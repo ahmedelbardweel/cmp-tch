@@ -60,6 +60,7 @@ const subscribeHref = (planId, isLoggedIn) => {
     return applied ? `${base}?coupon=${encodeURIComponent(applied)}` : base;
 };
 const isScrolled = ref(false);
+const videoReady = ref(false);
 
 const field = (base) => {
     const key = `${base}_${locale.value === 'en' ? 'en' : 'ar'}`;
@@ -137,6 +138,17 @@ onMounted(() => {
         cardsVisible.value = true;
     });
 
+    // Defer background hero video loading until after initial paint for 100 LCP score
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        window.requestIdleCallback(() => {
+            videoReady.value = true;
+        }, { timeout: 1200 });
+    } else {
+        setTimeout(() => {
+            videoReady.value = true;
+        }, 400);
+    }
+
     if (props.stats) {
         animateCount('users', props.stats.users, 150, 900);
         animateCount('plans', props.stats.plans, 300, 900);
@@ -166,7 +178,7 @@ onUnmounted(() => {
         >
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <Link href="/" class="inline-flex items-center gap-1.5 select-none">
-                    <img src="/images/logo.png" :alt="t('brand.name')" class="h-10 w-10 object-contain shrink-0" />
+                    <img src="/images/logo.png" :alt="t('brand.name')" width="40" height="40" class="h-10 w-10 object-contain shrink-0" />
                     <span
                         :class="[
                             'font-semibold text-base tracking-tight transition-colors',
@@ -178,6 +190,7 @@ onUnmounted(() => {
                 </Link>
 
                 <nav
+                    :aria-label="locale === 'ar' ? 'التنقل الرئيسي' : 'Main Navigation'"
                     :class="[
                         'hidden md:flex items-center gap-6 text-sm transition-colors',
                         isScrolled ? 'text-ink-secondary' : 'text-white/85',
@@ -266,15 +279,16 @@ onUnmounted(() => {
         <main class="flex-1">
             <!-- 1. Hero Section (Full 100vh with Background Video + Bottom Stats Cards) -->
             <section class="relative min-h-screen pt-16 flex flex-col justify-between overflow-hidden bg-primary-dark">
-                <!-- Background Video (Lightweight MP4 / WebM) -->
+                <!-- Background Video (Deferred after initial paint for fast LCP) -->
                 <video
-                    v-if="landing.hero_video_url"
+                    v-if="landing.hero_video_url && videoReady"
                     :src="landing.hero_video_url"
                     autoplay
                     muted
                     loop
                     playsinline
-                    preload="metadata"
+                    preload="none"
+                    aria-hidden="true"
                     class="absolute inset-0 w-full h-full object-cover"
                 />
 
@@ -540,7 +554,7 @@ onUnmounted(() => {
                     <!-- Brand & Summary -->
                     <div class="md:col-span-5 space-y-4">
                         <Link href="/" class="inline-flex items-center gap-1.5 select-none">
-                            <img src="/images/logo.png" :alt="t('brand.name')" class="h-10 w-10 object-contain shrink-0" />
+                            <img src="/images/logo.png" :alt="t('brand.name')" width="40" height="40" loading="lazy" class="h-10 w-10 object-contain shrink-0" />
                             <div>
                                 <span class="block font-bold text-[#E39A4E] text-base leading-tight">
                                     {{ t('brand.name') }}
