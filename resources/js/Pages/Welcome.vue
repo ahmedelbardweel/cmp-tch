@@ -82,7 +82,7 @@ const startTyping = (text) => {
         if (index <= text.length) {
             typedTitle.value = text.slice(0, index);
             index += 1;
-            typingTimer = setTimeout(tick, 55);
+            typingTimer = setTimeout(tick, 22);
         } else {
             isTyping.value = false;
         }
@@ -104,9 +104,9 @@ const animatedStats = reactive({
     devices: 0,
 });
 
-const cardsVisible = ref(false);
+const cardsVisible = ref(true);
 
-const animateCount = (key, target, delay = 0, duration = 1200) => {
+const animateCount = (key, target, delay = 0, duration = 550) => {
     const end = Number(target) || 0;
     if (end <= 0) {
         animatedStats[key] = 0;
@@ -138,15 +138,17 @@ onMounted(() => {
         cardsVisible.value = true;
     });
 
-    // Defer background hero video loading until after initial paint for 100 LCP score
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        window.requestIdleCallback(() => {
-            videoReady.value = true;
-        }, { timeout: 1200 });
-    } else {
-        setTimeout(() => {
-            videoReady.value = true;
-        }, 400);
+    // Load background video cleanly without blocking mobile Speed Index
+    const enableVideo = () => {
+        videoReady.value = true;
+    };
+    if (typeof window !== 'undefined') {
+        if (window.innerWidth >= 768) {
+            setTimeout(enableVideo, 1500);
+        } else {
+            window.addEventListener('touchstart', enableVideo, { once: true, passive: true });
+            window.addEventListener('scroll', enableVideo, { once: true, passive: true });
+        }
     }
 
     if (props.stats) {
@@ -317,7 +319,7 @@ onUnmounted(() => {
                             style="transition-delay: 100ms"
                         >
                             <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ animatedStats.users }}+</p>
-                            <p class="text-xs sm:text-sm text-white/75">
+                            <p class="text-xs sm:text-sm text-white/90">
                                 {{ locale === 'ar' ? 'المعلمون والمستخدمون' : 'Teachers & Users' }}
                             </p>
                         </div>
@@ -330,7 +332,7 @@ onUnmounted(() => {
                             style="transition-delay: 220ms"
                         >
                             <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ animatedStats.plans }}</p>
-                            <p class="text-xs sm:text-sm text-white/75">
+                            <p class="text-xs sm:text-sm text-white/90">
                                 {{ locale === 'ar' ? 'باقات الاشتراك المتاحة' : 'Subscription Plans' }}
                             </p>
                         </div>
@@ -429,6 +431,7 @@ onUnmounted(() => {
                                         <input
                                             v-model="couponCodes[plan.id]"
                                             type="text"
+                                            :aria-label="locale === 'ar' ? 'كود الخصم' : 'Coupon code'"
                                             :placeholder="locale === 'ar' ? 'كود خصم (اختياري)' : 'Coupon code (optional)'"
                                             class="flex-1 min-w-0 h-9 rounded-[5px] border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                             @keyup.enter.prevent="applyPlanCoupon(plan)"
@@ -559,13 +562,13 @@ onUnmounted(() => {
                                 <span class="block font-bold text-[#E39A4E] text-base leading-tight">
                                     {{ t('brand.name') }}
                                 </span>
-                                <span class="block text-xs text-white/60 mt-0.5">
+                                <span class="block text-xs text-white/80 mt-0.5">
                                     {{ locale === 'ar' ? 'منصة تعليمية تقنية' : 'Tech Education Platform' }}
                                 </span>
                             </div>
                         </Link>
 
-                        <p class="text-sm text-white/70 leading-relaxed max-w-sm">
+                        <p class="text-sm text-white/85 leading-relaxed max-w-sm">
                             {{ field('hero_subtitle') }}
                         </p>
                     </div>
@@ -575,7 +578,7 @@ onUnmounted(() => {
                         <h3 class="text-sm font-semibold text-white">
                             {{ locale === 'ar' ? 'روابط سريعة' : 'Quick Links' }}
                         </h3>
-                        <ul class="space-y-2 text-sm text-white/70">
+                        <ul class="space-y-2 text-sm text-white/85">
                             <li v-if="landing.show_pricing && plans?.length">
                                 <a href="#pricing" class="hover:text-white transition">
                                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Subscriptions' }}
