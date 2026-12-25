@@ -32,8 +32,8 @@ const sizeClasses = {
             :alt="t('brand.name')"
             :class="[sizeClasses[size] || sizeClasses.md, 'object-contain shrink-0']"
         />
-        <div v-if="showTitle" class="leading-tight">
-            <span class="block font-semibold text-accent text-sm sm:text-base tracking-tight whitespace-nowrap">
+        <div v-if="showTitle" class="leading-none">
+            <span class="block font-semibold text-accent text-sm sm:text-base tracking-tight whitespace-nowrap pt-1">
                 {{ t('brand.name') }}
             </span>
             <span v-if="subtitle" class="block text-xs text-ink-muted mt-0.5">

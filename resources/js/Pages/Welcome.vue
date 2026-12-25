@@ -183,7 +183,7 @@ onUnmounted(() => {
                     <img src="/images/logo.png" alt="" width="40" height="40" class="h-10 w-10 object-contain shrink-0" />
                     <span
                         :class="[
-                            'font-semibold text-base tracking-tight transition-colors',
+                            'font-semibold text-base tracking-tight leading-none pt-1 transition-colors whitespace-nowrap',
                             isScrolled ? 'text-accent' : 'text-[#E39A4E]',
                         ]"
                     >
