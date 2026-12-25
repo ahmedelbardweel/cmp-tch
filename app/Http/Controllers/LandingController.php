@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\LandingSetting;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
+use App\Models\TeacherReview;
+use App\Models\User;
+use App\Models\UserDevice;
+use App\Services\ActivityLogger;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class LandingController extends Controller
+{
+    public function show(): Response
+    {
+        $settings = LandingSetting::current();
+
+        $plans = $settings->show_pricing
+            ? SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()
+            : [];
+
+        $showReviews = (bool) ($settings->show_reviews ?? true);
+        $reviews = $showReviews
+            ? TeacherReview::where('status', TeacherReview::STATUS_APPROVED)
+                ->latest('approved_at')
+                ->limit(9)
+                ->get(['id', 'author_name', 'author_title', 'rating', 'content', 'approved_at'])
+            : collect();
+
+        $approvedCount = TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->count();
+        $averageRating = $approvedCount > 0
+            ? round((float) TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->avg('rating'), 1)
+            : 0;
+
+        return Inertia::render('Welcome', [
+            'landing' => $settings,
+            'plans' => $plans,
+            'reviews' => $reviews,
+            'reviewsSummary' => [
+                'count' => $approvedCount,
+                'average' => $averageRating,
+            ],
+            'stats' => [
+                'users' => User::where('is_active', true)->count(),
+                'plans' => SubscriptionPlan::where('is_active', true)->count(),
+                'subscriptions' => Subscription::where('status', Subscription::STATUS_ACTIVE)->count(),
+                'devices' => UserDevice::where('status', UserDevice::STATUS_APPROVED)->count(),
+            ],
+        ]);
+    }
+
+    public function edit(): Response
+    {
+        return Inertia::render('Landing/Edit', [
+            'landing' => LandingSetting::current(),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'hero_badge_ar' => ['nullable', 'string', 'max:120'],
+            'hero_badge_en' => ['nullable', 'string', 'max:120'],
+            'hero_title_ar' => ['required', 'string', 'max:200'],
+            'hero_title_en' => ['required', 'string', 'max:200'],
+            'hero_subtitle_ar' => ['nullable', 'string', 'max:1000'],
+            'hero_subtitle_en' => ['nullable', 'string', 'max:1000'],
+            'hero_cta_primary_ar' => ['nullable', 'string', 'max:80'],
+            'hero_cta_primary_en' => ['nullable', 'string', 'max:80'],
+            'hero_cta_secondary_ar' => ['nullable', 'string', 'max:80'],
+            'hero_cta_secondary_en' => ['nullable', 'string', 'max:80'],
+            'hero_video_url' => ['nullable', 'string', 'max:500'],
+            'hero_video_file' => ['nullable', 'file', 'mimes:mp4,webm', 'max:25600'],
+
+            'show_features' => ['required', 'boolean'],
+            'features_title_ar' => ['nullable', 'string', 'max:160'],
+            'features_title_en' => ['nullable', 'string', 'max:160'],
+            'features_subtitle_ar' => ['nullable', 'string', 'max:255'],
+            'features_subtitle_en' => ['nullable', 'string', 'max:255'],
+            'features' => ['nullable', 'array'],
+            'features.*.title_ar' => ['required', 'string', 'max:120'],
+            'features.*.title_en' => ['required', 'string', 'max:120'],
+            'features.*.desc_ar' => ['required', 'string', 'max:300'],
+            'features.*.desc_en' => ['required', 'string', 'max:300'],
+
+            'show_pricing' => ['required', 'boolean'],
+            'pricing_title_ar' => ['nullable', 'string', 'max:160'],
+            'pricing_title_en' => ['nullable', 'string', 'max:160'],
+            'pricing_subtitle_ar' => ['nullable', 'string', 'max:255'],
+            'pricing_subtitle_en' => ['nullable', 'string', 'max:255'],
+
+            'show_faq' => ['required', 'boolean'],
+            'faq_title_ar' => ['nullable', 'string', 'max:160'],
+            'faq_title_en' => ['nullable', 'string', 'max:160'],
+            'faqs' => ['nullable', 'array'],
+            'faqs.*.q_ar' => ['required', 'string', 'max:200'],
+            'faqs.*.q_en' => ['required', 'string', 'max:200'],
+            'faqs.*.a_ar' => ['required', 'string', 'max:500'],
+            'faqs.*.a_en' => ['required', 'string', 'max:500'],
+
+            'show_cta' => ['required', 'boolean'],
+            'cta_title_ar' => ['nullable', 'string', 'max:180'],
+            'cta_title_en' => ['nullable', 'string', 'max:180'],
+            'cta_subtitle_ar' => ['nullable', 'string', 'max:255'],
+            'cta_subtitle_en' => ['nullable', 'string', 'max:255'],
+
+            'contact_email' => ['nullable', 'email', 'max:150'],
+            'blog_url' => ['nullable', 'string', 'max:500'],
+            'login_url' => ['nullable', 'string', 'max:500'],
+            'footer_text_ar' => ['nullable', 'string', 'max:255'],
+            'footer_text_en' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $settings = LandingSetting::current();
+
+        if ($request->hasFile('hero_video_file')) {
+            $dir = public_path('videos');
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $ext = $request->file('hero_video_file')->getClientOriginalExtension() ?: 'mp4';
+            $filename = 'hero-'.time().'.'.$ext;
+            $request->file('hero_video_file')->move($dir, $filename);
+            $data['hero_video_url'] = '/videos/'.$filename;
+        }
+
+        unset($data['hero_video_file']);
+        $settings->update($data);
+
+        ActivityLogger::log(
+            category: 'settings',
+            action: 'landing.updated',
+            description: 'Updated Landing Page content & visibility settings',
+            actor: $request->user(),
+            target: $settings,
+            request: $request,
+        );
+
+        return back()->with('success', app()->getLocale() === 'ar'
+            ? 'تم حفظ إعدادات الصفحة الرئيسية بنجاح.'
+            : 'Landing page settings saved successfully.');
+    }
+}

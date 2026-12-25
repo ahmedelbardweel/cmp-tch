@@ -1,0 +1,329 @@
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { useLocale } from '../composables/useLocale';
+import BrandLogo from '../Components/UI/BrandLogo.vue';
+import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
+import NotificationBell from '../Components/UI/NotificationBell.vue';
+import AppAlert from '../Components/UI/AppAlert.vue';
+import AppBadge from '../Components/UI/AppBadge.vue';
+import AppButton from '../Components/UI/AppButton.vue';
+import AppIcon from '../Components/UI/AppIcon.vue';
+
+defineProps({
+    title: {
+        type: String,
+        default: '',
+    },
+});
+
+const page = usePage();
+const { locale } = useLocale();
+const mobileOpen = ref(false);
+const logoutForm = useForm({});
+
+const STORAGE_KEY = 'cmptch_sidebar_open_group';
+
+const loadInitialOpenKey = () => {
+    try {
+        return localStorage.getItem(STORAGE_KEY) || '';
+    } catch {
+        return '';
+    }
+};
+
+const openGroupKey = ref(loadInitialOpenKey());
+
+const closeAllGroups = () => {
+    openGroupKey.value = '';
+    try {
+        localStorage.setItem(STORAGE_KEY, '');
+    } catch {
+        // Storage unavailable
+    }
+};
+
+watch(
+    () => page.url,
+    (url) => {
+        if (url.split('?')[0] === '/dashboard') {
+            closeAllGroups();
+        }
+    },
+    { immediate: true },
+);
+
+const isGroupOpen = (key) => openGroupKey.value === key;
+
+const toggleGroup = (key) => {
+    openGroupKey.value = openGroupKey.value === key ? '' : key;
+    try {
+        localStorage.setItem(STORAGE_KEY, openGroupKey.value);
+    } catch {
+        // Storage unavailable
+    }
+};
+
+const user = computed(() => page.props.auth?.user);
+const perms = computed(() => user.value?.permissions || []);
+const can = (perm) => perms.value.includes(perm);
+
+const localizedRoleName = computed(() => {
+    if (!user.value?.role) return '';
+    return locale.value === 'ar' ? user.value.role.name_ar : user.value.role.name_en;
+});
+
+const isNameSameAsRole = computed(() => {
+    if (!user.value?.role) return false;
+    return user.value.name === user.value.role.name_ar || user.value.name === user.value.role.name_en;
+});
+
+const displayUserName = computed(() => {
+    if (!user.value) return '';
+    return isNameSameAsRole.value ? localizedRoleName.value : user.value.name;
+});
+
+const sidebarGroups = computed(() => {
+    const isAr = locale.value === 'ar';
+
+    const isContentStaff = can('content.view') || can('curriculum.manage') || can('edu_settings.manage');
+
+    const groups = [
+        {
+            key: 'teacherLibrary',
+            icon: 'library',
+            label: isAr ? 'المكتبة التعليمية' : 'Educational Library',
+            items: [
+                { href: '/library', label: isAr ? 'تصفح المناهج والمحتوى' : 'Browse Library', show: !isContentStaff },
+                { href: '/library/bookmarks', label: isAr ? 'محفوظاتي' : 'My Bookmarks', show: !isContentStaff },
+                { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
+            ],
+        },
+        {
+            key: 'contentMgmt',
+            icon: 'content',
+            label: isAr ? 'إدارة المناهج والمحتوى' : 'Curricula & Content',
+            items: [
+                { href: '/content', label: isAr ? 'المناهج والمحتوى' : 'Curricula & Content', show: can('content.view') },
+                { href: '/content/attachments', label: isAr ? 'مكتبة المرفقات' : 'Attachments Library', show: can('content.view') },
+            ],
+        },
+        {
+            key: 'professionalCourse',
+            icon: 'course',
+            label: isAr ? 'الدورة المهنية' : 'Professional Course',
+            items: [
+                { href: '/courses', label: isAr ? 'تصفح الدورة المهنية' : 'Browse Courses', show: !isContentStaff },
+                { href: '/courses-management', label: isAr ? 'إدارة الدورة المهنية' : 'Manage Courses', show: can('content.view') },
+            ],
+        },
+        {
+            key: 'eduSettings',
+            icon: 'edu',
+            label: isAr ? 'الإعدادات التعليمية' : 'Educational Settings',
+            items: [
+                { href: '/edu/setup', label: isAr ? 'المراحل والصفوف والمواد والأنواع' : 'Stages, Grades, Subjects & Types', show: can('edu_settings.manage') },
+            ],
+        },
+        {
+            key: 'billing',
+            icon: 'billing',
+            label:
+                can('finance.view') || can('payments.manage')
+                    ? (isAr ? 'إدارة المالية والاشتراكات وبوابة الدفع' : 'Finance, Subscriptions & Payments')
+                    : (isAr ? 'إدارة الاشتراكات' : 'Subscriptions'),
+            items: [
+                { href: '/finance', label: isAr ? 'المالية والفواتير' : 'Finance & Invoices', show: can('finance.view') },
+                { href: '/subscriptions', label: isAr ? 'الاشتراكات والباقات' : 'Subscriptions & Plans', show: true },
+                { href: '/subscriptions/history', label: isAr ? 'سجل الاشتراكات' : 'Subscriptions History', show: true },
+                { href: '/coupons', label: isAr ? 'كوبونات الخصم' : 'Discount Coupons', show: can('coupons.view') },
+                { href: '/payment-gateways', label: isAr ? 'بوابات الدفع' : 'Payment Gateways', show: can('payments.manage') },
+            ],
+        },
+        {
+            key: 'usersSecurity',
+            icon: 'users',
+            label: isAr ? 'إدارة المستخدمين والأجهزة والإشعارات' : 'Users, Devices & Notifications',
+            items: [
+                { href: '/users', label: isAr ? 'إدارة المستخدمين' : 'Users', show: can('users.view') },
+                { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
+                { href: '/devices', label: isAr ? 'إدارة الأجهزة' : 'Devices', show: can('devices.view') },
+                { href: '/notifications-management', label: isAr ? 'إدارة الإشعارات' : 'Notifications Management', show: can('notifications.manage') },
+                { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Logs', show: can('activity_logs.view') },
+            ],
+        },
+        {
+            key: 'news',
+            icon: 'news',
+            label: isAr ? 'أخبار الموقع' : 'Site News',
+            items: [
+                { href: '/news-management', label: isAr ? 'إدارة الأخبار' : 'Manage News', show: can('news.view') },
+            ],
+        },
+        {
+            key: 'account',
+            icon: 'settings',
+            label: isAr ? 'الحساب والإعدادات' : 'Account & Settings',
+            items: [
+                { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
+                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
+                { href: '/profile', label: isAr ? 'الملف الشخصي والأمان' : 'Profile & Security', show: true },
+            ],
+        },
+    ];
+
+    return groups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((i) => i.show),
+        }))
+        .filter((group) => group.items.length > 0);
+});
+
+const isActive = (href) => {
+    const cleanUrl = page.url.split('?')[0];
+    if (href === '/content') {
+        return cleanUrl === '/content' || /^\/content\/\d+/.test(cleanUrl);
+    }
+    if (href === '/library') {
+        return cleanUrl === '/library' || cleanUrl.startsWith('/library/content/');
+    }
+    return cleanUrl === href || (href !== '/' && cleanUrl.startsWith(href + '/'));
+};
+const groupHasActive = (group) => group.items.some((item) => isActive(item.href));
+
+const logout = () => logoutForm.post('/logout');
+</script>
+
+<template>
+    <div class="min-h-screen bg-canvas flex flex-col">
+        <!-- Header -->
+        <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button
+                        type="button"
+                        @click="mobileOpen = !mobileOpen"
+                        class="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:bg-surface-subtle cursor-pointer"
+                        aria-label="Menu"
+                    >
+                        ☰
+                    </button>
+                    <Link href="/dashboard">
+                        <BrandLogo />
+                    </Link>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <NotificationBell v-if="user" />
+                    <ThemeLocaleControls />
+                    <Link
+                        v-if="user"
+                        href="/profile"
+                        class="hidden md:inline-flex items-center gap-2 h-8 px-3 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition"
+                    >
+                        <span>{{ displayUserName }}</span>
+                        <AppBadge v-if="user.role && !isNameSameAsRole" variant="primary">
+                            {{ localizedRoleName }}
+                        </AppBadge>
+                    </Link>
+                    <button
+                        type="button"
+                        @click="logout"
+                        :disabled="logoutForm.processing"
+                        class="h-8 px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
+                    >
+                        <AppIcon name="logout" size="w-3.5 h-3.5" class="text-ink-muted" />
+                        <span>{{ locale === 'ar' ? 'خروج' : 'Log out' }}</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Body -->
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Sidebar -->
+            <aside :class="['lg:col-span-3 lg:sticky lg:top-22', mobileOpen ? 'block' : 'hidden lg:block']">
+                <nav class="bg-surface border border-border rounded-[5px] p-1.5 space-y-1">
+                    <!-- Dashboard Link -->
+                    <Link
+                        href="/dashboard"
+                        @click="mobileOpen = false; closeAllGroups()"
+                        :class="[
+                            'flex items-center gap-2.5 w-full px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                            isActive('/dashboard')
+                                ? 'bg-primary-soft text-primary-dark font-medium'
+                                : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                        ]"
+                    >
+                        <AppIcon name="dashboard" size="w-4 h-4" />
+                        <span>{{ locale === 'ar' ? 'لوحة التحكم' : 'Dashboard' }}</span>
+                    </Link>
+
+                    <!-- Collapsible Logical Sections -->
+                    <div
+                        v-for="group in sidebarGroups"
+                        :key="group.key"
+                        class="pt-1 border-t border-border-subtle"
+                    >
+                        <button
+                            type="button"
+                            @click="toggleGroup(group.key)"
+                            :aria-expanded="isGroupOpen(group.key)"
+                            :class="[
+                                'w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold rounded-[5px] transition-colors duration-150 cursor-pointer text-start focus:outline-none',
+                                groupHasActive(group) && !isGroupOpen(group.key)
+                                    ? 'bg-primary-soft text-primary-dark'
+                                    : 'text-ink-muted hover:text-ink hover:bg-surface-subtle',
+                            ]"
+                        >
+                            <span class="flex items-center gap-2 min-w-0">
+                                <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-80" />
+                                <span class="truncate">{{ group.label }}</span>
+                            </span>
+                            <AppIcon
+                                name="chevronDown"
+                                size="w-3.5 h-3.5"
+                                :class="['transition-transform duration-200', isGroupOpen(group.key) ? 'rotate-180' : '']"
+                            />
+                        </button>
+
+                        <div v-show="isGroupOpen(group.key)" class="mt-0.5 space-y-0.5 ps-2 border-s border-border-subtle ms-2.5">
+                            <Link
+                                v-for="item in group.items"
+                                :key="item.href"
+                                :href="item.href"
+                                @click="mobileOpen = false"
+                                :class="[
+                                    'block w-full px-3 py-1.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                    isActive(item.href)
+                                        ? 'bg-primary-soft text-primary-dark font-medium'
+                                        : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                                ]"
+                            >
+                                {{ item.label }}
+                            </Link>
+                        </div>
+                    </div>
+                </nav>
+            </aside>
+
+            <!-- Main -->
+            <main class="lg:col-span-9 space-y-5 min-w-0">
+                <AppAlert v-if="page.props.flash?.success" variant="success">
+                    {{ page.props.flash.success }}
+                </AppAlert>
+                <AppAlert v-if="page.props.flash?.error" variant="danger">
+                    {{ page.props.flash.error }}
+                </AppAlert>
+
+                <div v-if="title" class="flex items-center justify-between gap-4">
+                    <h1 class="text-xl font-bold text-primary-dark">{{ title }}</h1>
+                    <slot name="actions" />
+                </div>
+
+                <slot />
+            </main>
+        </div>
+    </div>
+</template>

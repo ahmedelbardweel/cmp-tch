@@ -1,0 +1,238 @@
+<?php
+
+use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ContentItemController;
+use App\Http\Controllers\CouponController;
+use App\Http\Controllers\CurriculumController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\EducationalSettingsController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\NewsController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfessionalCourseController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegistrationOtpController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TeacherLibraryController;
+use App\Http\Controllers\TeacherReviewController;
+use App\Http\Controllers\UserController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::post('/locale', function (Request $request) {
+    $validated = $request->validate([
+        'locale' => ['required', 'in:ar,en'],
+    ]);
+
+    session(['locale' => $validated['locale']]);
+
+    return back();
+})->name('locale.update');
+
+Route::get('/', [LandingController::class, 'show'])->name('home');
+Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1')->name('coupons.preview');
+
+Route::get('/design-system', function () {
+    return Inertia::render('DesignSystem');
+})->name('design-system');
+
+// Public Site News
+Route::get('/news', [NewsController::class, 'publicIndex'])->name('news.index');
+Route::get('/news/{slug}', [NewsController::class, 'publicShow'])->name('news.show');
+
+// Pre-registration Email OTP verification (guest only)
+Route::middleware('guest')->group(function () {
+    Route::post('/register/otp/send', [RegistrationOtpController::class, 'sendOtp'])->name('register.otp.send');
+    Route::post('/register/otp/verify', [RegistrationOtpController::class, 'verifyAndRegister'])->name('register.otp.verify');
+});
+
+// Pending / rejected / blocked device screen (authenticated, active, before device approval)
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/device-pending', [DeviceController::class, 'pendingNotice'])->name('device.pending');
+});
+
+// Protected application routes (auth + active + verified + approved device)
+Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Profile, Password, 2FA, Notifications & Own Devices
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
+    Route::post('/profile/notifications/test', [ProfileController::class, 'sendTestNotification'])->name('profile.notifications.test');
+    Route::post('/profile/devices/{device}/logout', [ProfileController::class, 'remoteLogoutOwnDevice'])->name('profile.devices.logout');
+
+    // Users Management
+    Route::get('/users', [UserController::class, 'index'])->middleware('permission:users.view')->name('users.index');
+    Route::post('/users', [UserController::class, 'store'])->middleware('permission:users.create')->name('users.store');
+    Route::get('/users/{user}', [UserController::class, 'show'])->middleware('permission:users.view')->name('users.show');
+    Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:users.update')->name('users.update');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
+    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->middleware('permission:users.toggle_status')->name('users.toggle-status');
+    Route::put('/users/{user}/role', [UserController::class, 'assignRole'])->middleware('permission:users.assign_roles')->name('users.assign-role');
+    Route::put('/users/{user}/permissions', [UserController::class, 'syncPermissions'])->middleware('permission:users.manage_permissions')->name('users.sync-permissions');
+    Route::patch('/users/{user}/max-devices', [UserController::class, 'updateMaxDevices'])->middleware('permission:devices.manage')->name('users.max-devices');
+    Route::post('/users/{user}/subscription', [UserController::class, 'activateSubscription'])->middleware('permission:subscriptions.manage')->name('users.subscription.activate');
+
+    // Roles & Permissions
+    Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:roles.view')->name('roles.index');
+    Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->middleware('permission:roles.manage_permissions')->name('roles.permissions.update');
+
+    // Devices Management
+    Route::get('/devices', [DeviceController::class, 'index'])->middleware('permission:devices.view')->name('devices.index');
+    Route::post('/devices/{device}/approve', [DeviceController::class, 'approve'])->middleware('permission:devices.approve')->name('devices.approve');
+    Route::post('/devices/{device}/reject', [DeviceController::class, 'reject'])->middleware('permission:devices.approve')->name('devices.reject');
+    Route::post('/devices/{device}/block', [DeviceController::class, 'block'])->middleware('permission:devices.block')->name('devices.block');
+    Route::post('/devices/{device}/revoke', [DeviceController::class, 'revoke'])->middleware('permission:devices.block')->name('devices.revoke');
+    Route::post('/devices/{device}/logout', [DeviceController::class, 'remoteLogout'])->middleware('permission:devices.remote_logout')->name('devices.logout');
+
+    // Activity Logs
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
+
+    // Subscriptions & Plans
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::get('/subscriptions/history', [SubscriptionController::class, 'history'])->name('subscriptions.history');
+    Route::post('/subscriptions/subscribe', [SubscriptionController::class, 'subscribe'])->name('subscriptions.subscribe');
+    Route::post('/subscriptions/checkout', [CheckoutController::class, 'start'])->name('checkout.start');
+    Route::get('/checkout/{reference}', [CheckoutController::class, 'show'])->name('checkout.show');
+    Route::post('/checkout/{reference}/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
+    Route::match(['get', 'post'], '/checkout/{reference}/callback', [CheckoutController::class, 'callback'])->name('checkout.callback');
+    Route::post('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+    Route::post('/subscriptions/plans', [SubscriptionController::class, 'storePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.store');
+    Route::put('/subscriptions/plans/{plan}', [SubscriptionController::class, 'updatePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.update');
+    Route::patch('/subscriptions/plans/{plan}/toggle', [SubscriptionController::class, 'togglePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.toggle');
+
+    // Discount Coupons
+    Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->name('coupons.validate');
+    Route::get('/coupons', [CouponController::class, 'index'])->middleware('permission:coupons.view')->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->middleware('permission:coupons.manage')->name('coupons.store');
+    Route::patch('/coupons/{coupon}/toggle', [CouponController::class, 'toggle'])->middleware('permission:coupons.manage')->name('coupons.toggle');
+    Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy'])->middleware('permission:coupons.manage')->name('coupons.destroy');
+
+    // Finance, Invoices & Payment Gateways
+    Route::get('/finance', [FinanceController::class, 'index'])->middleware('permission:finance.view')->name('finance.index');
+    Route::get('/finance/export', [FinanceController::class, 'exportCsv'])->middleware('permission:finance.view')->name('finance.export');
+    Route::post('/finance/invoices/{invoice}/mark-paid', [FinanceController::class, 'markPaid'])->middleware('permission:finance.manage')->name('finance.invoices.paid');
+    Route::post('/finance/transactions/{transaction}/refund', [FinanceController::class, 'refund'])->middleware('permission:finance.manage')->name('finance.transactions.refund');
+    Route::get('/payment-gateways', [FinanceController::class, 'gateways'])->middleware('permission:payments.manage')->name('payment-gateways.index');
+    Route::put('/payment-gateways/{gateway}', [FinanceController::class, 'updateGateway'])->middleware('permission:payments.manage')->name('payment-gateways.update');
+
+    // In-App & Manual Notifications Management
+    Route::post('/my-notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('my-notifications.read');
+    Route::post('/my-notifications/read-all', [NotificationController::class, 'markAllRead'])->name('my-notifications.read-all');
+    Route::get('/notifications-management', [NotificationController::class, 'index'])->middleware('permission:notifications.manage')->name('notifications.index');
+    Route::post('/notifications-management/send', [NotificationController::class, 'send'])->middleware('permission:notifications.manage')->name('notifications.send');
+
+    // Landing Page Management
+    Route::get('/landing-management', [LandingController::class, 'edit'])->middleware('permission:landing.manage')->name('landing.edit');
+    Route::put('/landing-management', [LandingController::class, 'update'])->middleware('permission:landing.manage')->name('landing.update');
+
+    // Site News Management
+    Route::get('/news-management', [NewsController::class, 'manage'])->middleware('permission:news.view')->name('news.manage');
+    Route::post('/news-management', [NewsController::class, 'store'])->middleware('permission:news.manage')->name('news.store');
+    Route::put('/news-management/{newsPost}', [NewsController::class, 'update'])->middleware('permission:news.manage')->name('news.update');
+    Route::patch('/news-management/{newsPost}/toggle-publish', [NewsController::class, 'togglePublish'])->middleware('permission:news.manage')->name('news.toggle-publish');
+    Route::patch('/news-management/{newsPost}/toggle-pin', [NewsController::class, 'togglePin'])->middleware('permission:news.manage')->name('news.toggle-pin');
+    Route::delete('/news-management/{newsPost}', [NewsController::class, 'destroy'])->middleware('permission:news.manage')->name('news.destroy');
+
+    // Smart Cascading Options API (Stage -> Grades/Tracks -> Subjects -> Units -> Lessons)
+    Route::get('/edu/cascade/options', [CurriculumController::class, 'cascadeOptions'])->name('edu.cascade');
+
+    // 1. Educational Settings (Master Data)
+    Route::middleware('permission:edu_settings.manage')->prefix('edu')->group(function () {
+        Route::get('/setup', [EducationalSettingsController::class, 'setup'])->name('edu.setup');
+        Route::get('/stages-grades', [EducationalSettingsController::class, 'stagesAndGrades'])->name('edu.stages-grades');
+        Route::post('/stages', [EducationalSettingsController::class, 'storeStage'])->name('edu.stages.store');
+        Route::delete('/stages/{stage}', [EducationalSettingsController::class, 'destroyStage'])->name('edu.stages.destroy');
+        Route::post('/grades', [EducationalSettingsController::class, 'storeGrade'])->name('edu.grades.store');
+        Route::delete('/grades/{grade}', [EducationalSettingsController::class, 'destroyGrade'])->name('edu.grades.destroy');
+
+        Route::get('/tracks', [EducationalSettingsController::class, 'tracks'])->name('edu.tracks');
+        Route::post('/tracks', [EducationalSettingsController::class, 'storeTrack'])->name('edu.tracks.store');
+        Route::delete('/tracks/{track}', [EducationalSettingsController::class, 'destroyTrack'])->name('edu.tracks.destroy');
+
+        Route::get('/subjects', [EducationalSettingsController::class, 'subjects'])->name('edu.subjects');
+        Route::post('/subjects', [EducationalSettingsController::class, 'storeSubject'])->name('edu.subjects.store');
+        Route::delete('/subjects/{subject}', [EducationalSettingsController::class, 'destroySubject'])->name('edu.subjects.destroy');
+
+        Route::get('/content-types', [EducationalSettingsController::class, 'contentTypes'])->name('edu.content-types');
+        Route::post('/taxonomy', [EducationalSettingsController::class, 'storeTaxonomy'])->name('edu.taxonomy.store');
+        Route::delete('/taxonomy/{kind}/{id}', [EducationalSettingsController::class, 'destroyTaxonomy'])->name('edu.taxonomy.destroy');
+    });
+
+    // 2. Curriculum Management
+    Route::middleware('permission:curriculum.manage')->prefix('curriculum')->group(function () {
+        Route::get('/years', [CurriculumController::class, 'years'])->name('curriculum.years');
+        Route::post('/years', [CurriculumController::class, 'storeYear'])->name('curriculum.years.store');
+        Route::patch('/years/{year}/current', [CurriculumController::class, 'setCurrentYear'])->name('curriculum.years.current');
+        Route::post('/years/{year}/clone', [CurriculumController::class, 'cloneYear'])->name('curriculum.years.clone');
+        Route::post('/semesters', [CurriculumController::class, 'storeSemester'])->name('curriculum.semesters.store');
+        Route::delete('/semesters/{semester}', [CurriculumController::class, 'destroySemester'])->name('curriculum.semesters.destroy');
+
+        Route::get('/builder', [CurriculumController::class, 'builder'])->name('curriculum.builder');
+        Route::post('/assign', [CurriculumController::class, 'storeCurriculum'])->name('curriculum.assign');
+        Route::post('/units', [CurriculumController::class, 'storeUnit'])->name('curriculum.units.store');
+        Route::post('/lessons', [CurriculumController::class, 'storeLesson'])->name('curriculum.lessons.store');
+        Route::post('/objectives', [CurriculumController::class, 'storeObjective'])->name('curriculum.objectives.store');
+
+        Route::get('/distribution', [CurriculumController::class, 'distribution'])->name('curriculum.distribution');
+        Route::post('/distribution', [CurriculumController::class, 'storeDistribution'])->name('curriculum.distribution.store');
+        Route::delete('/distribution/{distribution}', [CurriculumController::class, 'destroyDistribution'])->name('curriculum.distribution.destroy');
+    });
+
+    // 3. Content Management & Attachments Library
+    Route::prefix('content')->group(function () {
+        Route::get('/', [ContentItemController::class, 'index'])->middleware('permission:content.view')->name('content.index');
+        Route::get('/create', [ContentItemController::class, 'create'])->middleware('permission:content.create')->name('content.create');
+        Route::post('/', [ContentItemController::class, 'store'])->middleware('permission:content.create')->name('content.store');
+        Route::get('/attachments', [ContentItemController::class, 'attachments'])->middleware('permission:content.view')->name('content.attachments');
+        Route::delete('/attachments/{attachment}', [ContentItemController::class, 'destroyAttachment'])->middleware('permission:content.delete')->name('content.attachments.destroy');
+        Route::get('/{contentItem}/edit', [ContentItemController::class, 'edit'])->middleware('permission:content.update')->name('content.edit');
+        Route::put('/{contentItem}', [ContentItemController::class, 'update'])->middleware('permission:content.update')->name('content.update');
+        Route::patch('/{contentItem}/status', [ContentItemController::class, 'updateStatus'])->middleware('permission:content.review')->name('content.status');
+        Route::delete('/{contentItem}', [ContentItemController::class, 'destroy'])->middleware('permission:content.delete')->name('content.destroy');
+    });
+
+    // Teacher Card-Based Educational Library & Bookmarks
+    Route::prefix('library')->group(function () {
+        Route::get('/', [TeacherLibraryController::class, 'index'])->name('library.index');
+        Route::get('/bookmarks', [TeacherLibraryController::class, 'bookmarks'])->name('library.bookmarks');
+        Route::get('/content/{contentItem}', [TeacherLibraryController::class, 'show'])->name('library.show');
+        Route::post('/content/{contentItem}/bookmark', [TeacherLibraryController::class, 'toggleBookmark'])->name('library.bookmark');
+        Route::get('/attachments/{attachment}/download', [TeacherLibraryController::class, 'downloadAttachment'])->name('library.download');
+    });
+
+    // Teacher Reviews (Submit & Admin Moderation)
+    Route::get('/my-review', [TeacherReviewController::class, 'teacherForm'])->name('reviews.submit');
+    Route::post('/my-review', [TeacherReviewController::class, 'submitByTeacher'])->name('reviews.store');
+
+    Route::prefix('reviews-management')->middleware('permission:landing.manage')->group(function () {
+        Route::get('/', [TeacherReviewController::class, 'adminIndex'])->name('reviews.manage');
+        Route::post('/', [TeacherReviewController::class, 'adminStore'])->name('reviews.admin-store');
+        Route::patch('/toggle-section', [TeacherReviewController::class, 'toggleSection'])->name('reviews.toggle');
+        Route::patch('/{review}/status', [TeacherReviewController::class, 'updateStatus'])->name('reviews.status');
+        Route::delete('/{review}', [TeacherReviewController::class, 'destroy'])->name('reviews.destroy');
+    });
+
+    // Professional Courses (Teacher View + Progress Tracking)
+    Route::prefix('courses')->group(function () {
+        Route::get('/', [ProfessionalCourseController::class, 'index'])->name('courses.index');
+        Route::get('/{course}', [ProfessionalCourseController::class, 'show'])->name('courses.show');
+        Route::get('/lessons/{lesson}/stream', [ProfessionalCourseController::class, 'streamVideo'])->name('courses.lessons.stream');
+        Route::post('/lessons/{lesson}/toggle-complete', [ProfessionalCourseController::class, 'toggleComplete'])->name('courses.lessons.toggle');
+    });
+
+    // Professional Courses Management (Admin & Content Manager)
+    Route::prefix('courses-management')->middleware('permission:content.view')->group(function () {
+        Route::get('/', [ProfessionalCourseController::class, 'manage'])->name('courses.manage');
+        Route::post('/', [ProfessionalCourseController::class, 'storeCourse'])->middleware('permission:content.create')->name('courses.store');
+        Route::patch('/{course}/toggle', [ProfessionalCourseController::class, 'togglePublish'])->middleware('permission:content.update')->name('courses.toggle');
+        Route::delete('/{course}', [ProfessionalCourseController::class, 'destroyCourse'])->middleware('permission:content.delete')->name('courses.destroy');
+        Route::post('/{course}/lessons', [ProfessionalCourseController::class, 'storeLesson'])->middleware('permission:content.create')->name('courses.lessons.store');
+        Route::delete('/lessons/{lesson}', [ProfessionalCourseController::class, 'destroyLesson'])->middleware('permission:content.delete')->name('courses.lessons.destroy');
+    });
+});

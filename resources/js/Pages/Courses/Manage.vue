@@ -1,0 +1,327 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { useLocale } from '../../composables/useLocale';
+import AppLayout from '../../Layouts/AppLayout.vue';
+import AppCard from '../../Components/UI/AppCard.vue';
+import AppInput from '../../Components/UI/AppInput.vue';
+import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import AppButton from '../../Components/UI/AppButton.vue';
+import AppBadge from '../../Components/UI/AppBadge.vue';
+
+const props = defineProps({
+    courses: Array,
+});
+
+const { locale } = useLocale();
+const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
+    obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
+
+const showAddCourse = ref(false);
+const expandedCourseId = ref(props.courses?.[0]?.id || null);
+const addingLessonForCourseId = ref(null);
+
+const courseForm = useForm({
+    title_ar: '',
+    title_en: '',
+    instructor_name: '',
+    description_ar: '',
+    is_published: true,
+});
+
+const lessonForm = useForm({
+    title_ar: '',
+    title_en: '',
+    description: '',
+    video_url: '',
+    video_file: null,
+    attachment_file: null,
+    duration_minutes: '',
+    sort_order: '',
+});
+
+const submitCourse = () => {
+    courseForm.post('/courses-management', {
+        preserveScroll: true,
+        onSuccess: () => {
+            courseForm.reset();
+            showAddCourse.value = false;
+        },
+    });
+};
+
+const detectedDurationLabel = ref('');
+
+const onVideoFileSelected = (event) => {
+    const file = event.target.files?.[0] || null;
+    lessonForm.video_file = file;
+    lessonForm.duration_minutes = '';
+    detectedDurationLabel.value = '';
+
+    if (!file) return;
+
+    const objectUrl = URL.createObjectURL(file);
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => {
+        const secs = probe.duration;
+        if (Number.isFinite(secs) && secs > 0) {
+            const mins = Math.max(1, Math.round(secs / 60));
+            lessonForm.duration_minutes = mins;
+            const m = Math.floor(secs / 60);
+            const s = Math.floor(secs % 60);
+            detectedDurationLabel.value = `${m}:${String(s).padStart(2, '0')}`;
+        }
+        URL.revokeObjectURL(objectUrl);
+    };
+    probe.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+    };
+    probe.src = objectUrl;
+};
+
+const openLessonForm = (courseId) => {
+    if (addingLessonForCourseId.value === courseId) {
+        addingLessonForCourseId.value = null;
+        return;
+    }
+    lessonForm.reset();
+    detectedDurationLabel.value = '';
+    addingLessonForCourseId.value = courseId;
+    expandedCourseId.value = courseId;
+};
+
+const submitLesson = (courseId) => {
+    lessonForm.post(`/courses-management/${courseId}/lessons`, {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            lessonForm.reset();
+            addingLessonForCourseId.value = null;
+        },
+    });
+};
+
+const togglePublish = (courseId) => {
+    router.patch(`/courses-management/${courseId}/toggle`, {}, { preserveScroll: true });
+};
+
+const deleteCourse = (courseId) => {
+    if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذه الدورة وكافة دروسها؟' : 'Delete this course and all its lessons?')) {
+        router.delete(`/courses-management/${courseId}`, { preserveScroll: true });
+    }
+};
+
+const deleteLesson = (lessonId) => {
+    if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذا الدرس؟' : 'Delete this lesson?')) {
+        router.delete(`/courses-management/lessons/${lessonId}`, { preserveScroll: true });
+    }
+};
+</script>
+
+<template>
+    <Head :title="locale === 'ar' ? 'إدارة الدورة المهنية' : 'Manage Professional Courses'" />
+
+    <AppLayout :title="locale === 'ar' ? 'إدارة الدورة المهنية' : 'Manage Professional Courses'">
+        <template #actions>
+            <AppButton variant="primary" size="sm" @click="showAddCourse = !showAddCourse">
+                {{ showAddCourse
+                    ? (locale === 'ar' ? 'إغلاق' : 'Close')
+                    : (locale === 'ar' ? '+ إضافة دورة مهنية' : '+ Add Course') }}
+            </AppButton>
+        </template>
+
+        <!-- Add Course Form -->
+        <AppCard v-if="showAddCourse" :title="locale === 'ar' ? 'إنشاء دورة مهنية جديدة' : 'Create Professional Course'">
+            <form @submit.prevent="submitCourse" class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <AppInput
+                        v-model="courseForm.title_ar"
+                        :label="locale === 'ar' ? 'عنوان الدورة (عربي)' : 'Course Title (AR)'"
+                        :placeholder="locale === 'ar' ? 'مثال: دورة الرخصة المهنية للحاسب' : 'Professional License Course'"
+                        :error="courseForm.errors.title_ar"
+                        required
+                    />
+                    <AppInput
+                        v-model="courseForm.title_en"
+                        :label="locale === 'ar' ? 'العنوان (إنجليزي — اختياري)' : 'Title (EN)'"
+                        placeholder="CS Professional Course"
+                    />
+                    <AppInput
+                        v-model="courseForm.instructor_name"
+                        :label="locale === 'ar' ? 'اسم المدرب (اختياري)' : 'Instructor (Optional)'"
+                        :placeholder="locale === 'ar' ? 'أ. أحمد محمد' : 'Instructor Name'"
+                    />
+                </div>
+                <AppTextarea
+                    v-model="courseForm.description_ar"
+                    :label="locale === 'ar' ? 'نبذة عن الدورة' : 'Description'"
+                    :rows="3"
+                />
+                <label class="flex items-center gap-2 text-sm text-ink cursor-pointer">
+                    <input type="checkbox" v-model="courseForm.is_published" class="rounded-[5px] border-border" />
+                    <span>{{ locale === 'ar' ? 'نشر الدورة مباشرة للمعلمين' : 'Publish immediately for teachers' }}</span>
+                </label>
+                <AppButton type="submit" variant="primary" :loading="courseForm.processing">
+                    {{ locale === 'ar' ? 'حفظ الدورة' : 'Save Course' }}
+                </AppButton>
+            </form>
+        </AppCard>
+
+        <!-- Courses List -->
+        <div v-if="courses.length" class="space-y-4">
+            <AppCard
+                v-for="course in courses"
+                :key="course.id"
+                :title="nameOf(course)"
+                :subtitle="course.instructor_name ? (locale === 'ar' ? `المدرب: ${course.instructor_name}` : `Instructor: ${course.instructor_name}`) : ''"
+            >
+                <template #header>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <AppBadge :variant="course.is_published ? 'success' : 'neutral'" class="h-8 px-2.5 inline-flex items-center">
+                            {{ course.is_published ? (locale === 'ar' ? 'منشورة' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}
+                        </AppBadge>
+                        <AppBadge variant="primary" class="h-8 px-2.5 inline-flex items-center">
+                            {{ course.lessons_count || 0 }} {{ locale === 'ar' ? 'دروس' : 'lessons' }}
+                        </AppBadge>
+                        <AppButton size="sm" variant="accent" class="h-8" @click="openLessonForm(course.id)">
+                            {{ locale === 'ar' ? '+ رفع درس' : '+ Add Lesson' }}
+                        </AppButton>
+                        <AppButton size="sm" variant="secondary" class="h-8" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
+                            {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إخفاء الدروس' : 'Hide') : (locale === 'ar' ? 'عرض الدروس' : 'Lessons') }}
+                        </AppButton>
+                        <AppButton size="sm" variant="soft" class="h-8" @click="togglePublish(course.id)">
+                            {{ course.is_published ? (locale === 'ar' ? 'إخفاء' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}
+                        </AppButton>
+                        <AppButton size="sm" variant="danger" class="h-8" @click="deleteCourse(course.id)">
+                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                        </AppButton>
+                    </div>
+                </template>
+
+                <!-- Add Lesson Form (Inline inside Course) -->
+                <div
+                    v-if="addingLessonForCourseId === course.id"
+                    class="mb-4 p-4 rounded-[5px] border border-border bg-surface-subtle space-y-3"
+                >
+                    <h4 class="font-semibold text-sm text-primary-dark">
+                        {{ locale === 'ar' ? 'رفع درس جديد للدورة' : 'Upload New Lesson' }}
+                    </h4>
+                    <form @submit.prevent="submitLesson(course.id)" class="space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <AppInput
+                                v-model="lessonForm.title_ar"
+                                :label="locale === 'ar' ? 'عنوان الدرس' : 'Lesson Title'"
+                                :placeholder="locale === 'ar' ? 'الدرس الأول: مقدمة في الشبكات' : 'Lesson 1: Intro'"
+                                :error="lessonForm.errors.title_ar"
+                                required
+                            />
+                            <AppInput
+                                v-model="lessonForm.sort_order"
+                                type="number"
+                                min="1"
+                                :label="locale === 'ar' ? 'ترتيب الدرس (اختياري)' : 'Order'"
+                            />
+                        </div>
+
+                        <AppInput
+                            v-model="lessonForm.video_url"
+                            :label="locale === 'ar' ? 'رابط فيديو (YouTube / Vimeo / رابط مباشر — اختياري)' : 'Video URL (YouTube / Vimeo / Direct)'"
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            :error="lessonForm.errors.video_url"
+                        />
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label class="block text-sm font-medium text-ink">
+                                    {{ locale === 'ar' ? 'أو رفع ملف فيديو (MP4 / WebM)' : 'Or Upload Video File (MP4 / WebM)' }}
+                                </label>
+                                <input
+                                    type="file"
+                                    accept=".mp4,.webm,.mov"
+                                    @change="onVideoFileSelected"
+                                    class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:text-white cursor-pointer"
+                                />
+                                <p v-if="detectedDurationLabel" class="text-xs text-success">
+                                    {{ locale === 'ar' ? `المدة المكتشفة تلقائياً: ${detectedDurationLabel}` : `Auto-detected duration: ${detectedDurationLabel}` }}
+                                </p>
+                                <p v-if="lessonForm.errors.video_file" class="text-xs text-danger">{{ lessonForm.errors.video_file }}</p>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-sm font-medium text-ink">
+                                    {{ locale === 'ar' ? 'ملف مرفق للدرس (PDF / شرائح — اختياري)' : 'Lesson Handout (PDF / Slides — Optional)' }}
+                                </label>
+                                <input
+                                    type="file"
+                                    accept=".pdf,.doc,.docx,.ppt,.pptx,.zip"
+                                    @change="lessonForm.attachment_file = $event.target.files?.[0] || null"
+                                    class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-accent file:px-3 file:py-1 file:text-xs file:text-white cursor-pointer"
+                                />
+                                <p v-if="lessonForm.errors.attachment_file" class="text-xs text-danger">{{ lessonForm.errors.attachment_file }}</p>
+                            </div>
+                        </div>
+
+                        <AppTextarea
+                            v-model="lessonForm.description"
+                            :label="locale === 'ar' ? 'وصف أو ملخص الدرس (اختياري)' : 'Lesson Summary'"
+                            :rows="2"
+                        />
+
+                        <div class="flex items-center gap-2">
+                            <AppButton type="submit" variant="primary" size="sm" :loading="lessonForm.processing">
+                                {{ locale === 'ar' ? 'حفظ ورفع الدرس' : 'Save & Upload Lesson' }}
+                            </AppButton>
+                            <AppButton type="button" variant="secondary" size="sm" @click="addingLessonForCourseId = null">
+                                {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
+                            </AppButton>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Lessons List inside Course -->
+                <div v-if="expandedCourseId === course.id">
+                    <div v-if="course.lessons?.length" class="space-y-2">
+                        <div
+                            v-for="(lesson, idx) in course.lessons"
+                            :key="lesson.id"
+                            class="rounded-[5px] border border-border bg-surface-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-7 h-7 rounded-[5px] bg-primary-soft text-primary-dark text-xs font-bold inline-flex items-center justify-center shrink-0">
+                                    {{ idx + 1 }}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="font-medium text-sm text-ink truncate">{{ nameOf(lesson) }}</div>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted mt-0.5">
+                                        <span v-if="lesson.duration_minutes">{{ lesson.duration_minutes }} {{ locale === 'ar' ? 'دقيقة' : 'min' }}</span>
+                                        <span v-if="lesson.video_path">{{ locale === 'ar' ? 'فيديو مرفوع' : 'Uploaded video' }}</span>
+                                        <span v-else-if="lesson.video_url">{{ locale === 'ar' ? 'رابط فيديو' : 'Video link' }}</span>
+                                        <span v-if="lesson.attachment_name">· {{ lesson.attachment_name }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <AppButton size="sm" variant="danger" @click="deleteLesson(lesson.id)">
+                                {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                            </AppButton>
+                        </div>
+                    </div>
+                    <p v-else class="text-sm text-ink-muted py-3">
+                        {{ locale === 'ar' ? 'لا توجد دروس مرفوعة لهذه الدورة بعد. اضغط «+ رفع درس» بالأعلى.' : 'No lessons uploaded yet.' }}
+                    </p>
+                </div>
+            </AppCard>
+        </div>
+
+        <AppCard v-else>
+            <div class="py-8 text-center space-y-3">
+                <p class="text-sm text-ink-muted">
+                    {{ locale === 'ar' ? 'لا توجد دورات مهنية مضافة بعد.' : 'No professional courses created yet.' }}
+                </p>
+                <AppButton variant="primary" size="sm" @click="showAddCourse = true">
+                    {{ locale === 'ar' ? '+ إضافة أول دورة مهنية' : '+ Create First Course' }}
+                </AppButton>
+            </div>
+        </AppCard>
+    </AppLayout>
+</template>

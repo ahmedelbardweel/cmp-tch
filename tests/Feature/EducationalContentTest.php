@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicYear;
+use App\Models\ContentItem;
+use App\Models\ContentType;
+use App\Models\Curriculum;
+use App\Models\CurriculumLesson;
+use App\Models\CurriculumUnit;
+use App\Models\EducationalStage;
+use App\Models\Grade;
+use App\Models\Role;
+use App\Models\Semester;
+use App\Models\Subject;
+use App\Models\User;
+use App\Models\UserDevice;
+use Database\Seeders\EducationalSystemSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+class EducationalContentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createUserWithRole(string $roleSlug): User
+    {
+        $this->seed([RolesAndPermissionsSeeder::class, EducationalSystemSeeder::class]);
+
+        $role = Role::where('slug', $roleSlug)->firstOrFail();
+
+        $user = User::factory()->create([
+            'role_id' => $role->id,
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+
+        return $user;
+    }
+
+    public function test_content_manager_can_access_all_three_educational_sections(): void
+    {
+        $cm = $this->createUserWithRole(Role::CONTENT_MANAGER);
+        $headers = ['X-Device-ID' => 'test-device-cm-001'];
+
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/stages-grades')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/tracks')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/subjects')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/content-types')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/years')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/builder')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/distribution')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/content')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/content/create')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/content/attachments')->assertOk();
+    }
+
+    public function test_teacher_cannot_access_educational_management_routes(): void
+    {
+        $teacher = $this->createUserWithRole(Role::TEACHER);
+        $headers = ['X-Device-ID' => 'test-device-teacher-001'];
+
+        $this->actingAs($teacher)->withHeaders($headers)->get('/edu/stages-grades')->assertForbidden();
+        $this->actingAs($teacher)->withHeaders($headers)->get('/curriculum/years')->assertForbidden();
+        $this->actingAs($teacher)->withHeaders($headers)->get('/content')->assertForbidden();
+    }
+
+    public function test_admin_can_clone_academic_year_with_full_curriculum_structure(): void
+    {
+        $admin = $this->createUserWithRole(Role::ADMIN);
+        $sourceYear = AcademicYear::firstOrFail();
+
+        $this->actingAs($admin)
+            ->post("/curriculum/years/{$sourceYear->id}/clone", [
+                'name_ar' => '1449–1450 هـ',
+                'name_en' => '2027–2028',
+            ])
+            ->assertRedirect();
+
+        $clonedYear = AcademicYear::where('name_ar', '1449–1450 هـ')->firstOrFail();
+
+        $this->assertEquals($sourceYear->semesters()->count(), $clonedYear->semesters()->count());
+        $this->assertEquals($sourceYear->curricula()->count(), $clonedYear->curricula()->count());
+
+        $clonedCurriculum = Curriculum::where('academic_year_id', $clonedYear->id)->firstOrFail();
+        $this->assertGreaterThan(0, $clonedCurriculum->units()->count());
+        $this->assertGreaterThan(0, $clonedCurriculum->weeklyDistributions()->count());
+    }
+
+    public function test_smart_cascading_api_returns_only_linked_options(): void
+    {
+        $cm = $this->createUserWithRole(Role::CONTENT_MANAGER);
+
+        $year = AcademicYear::firstOrFail();
+        $primary = EducationalStage::where('name_ar', 'الابتدائية')->firstOrFail();
+        $grade6 = Grade::where('educational_stage_id', $primary->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
+        $sem1 = Semester::where('academic_year_id', $year->id)->firstOrFail();
+        $math = Subject::where('name_ar', 'الرياضيات')->firstOrFail();
+        $unit = CurriculumUnit::where('title_ar', 'الكسور')->firstOrFail();
+
+        $response = $this->actingAs($cm)->getJson('/edu/cascade/options?' . http_build_query([
+            'academic_year_id' => $year->id,
+            'educational_stage_id' => $primary->id,
+            'grade_id' => $grade6->id,
+            'semester_id' => $sem1->id,
+            'subject_id' => $math->id,
+            'curriculum_unit_id' => $unit->id,
+        ]));
+
+        $response->assertOk()
+            ->assertJsonCount(3, 'semesters')
+            ->assertJsonCount(6, 'grades')
+            ->assertJsonPath('subjects.0.name_ar', 'الرياضيات')
+            ->assertJsonPath('units.0.title_ar', 'الكسور')
+            ->assertJsonPath('lessons.0.title_ar', 'جمع الكسور');
+    }
+
+    public function test_content_manager_can_create_review_and_publish_content_with_attachment(): void
+    {
+        $cm = $this->createUserWithRole(Role::CONTENT_MANAGER);
+
+        $year = AcademicYear::firstOrFail();
+        $primary = EducationalStage::where('name_ar', 'الابتدائية')->firstOrFail();
+        $grade6 = Grade::where('educational_stage_id', $primary->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
+        $sem1 = Semester::where('academic_year_id', $year->id)->firstOrFail();
+        $math = Subject::where('name_ar', 'الرياضيات')->firstOrFail();
+        $unit = CurriculumUnit::where('title_ar', 'الكسور')->firstOrFail();
+        $lesson = CurriculumLesson::where('curriculum_unit_id', $unit->id)->firstOrFail();
+        $worksheet = ContentType::where('slug', 'worksheet')->firstOrFail();
+
+        $headers = ['X-Device-ID' => 'test-device-cm-content'];
+        $file = UploadedFile::fake()->create('fractions-worksheet.pdf', 120, 'application/pdf');
+
+        $this->actingAs($cm)->withHeaders($headers)->post('/content', [
+            'academic_year_id' => $year->id,
+            'educational_stage_id' => $primary->id,
+            'grade_id' => $grade6->id,
+            'semester_id' => $sem1->id,
+            'subject_id' => $math->id,
+            'curriculum_unit_id' => $unit->id,
+            'curriculum_lesson_id' => $lesson->id,
+            'content_type_id' => $worksheet->id,
+            'title' => 'ورقة عمل جمع الكسور',
+            'description' => 'تمارين تطبيقية للصف السادس',
+            'status' => 'in_review',
+            'attachments' => [$file],
+        ])->assertRedirect(route('content.index'));
+
+        $item = ContentItem::where('title', 'ورقة عمل جمع الكسور')->firstOrFail();
+        $this->assertEquals(ContentItem::STATUS_IN_REVIEW, $item->status);
+        $this->assertEquals(1, $item->attachments()->count());
+
+        // Publish via review workflow
+        $this->actingAs($cm)
+            ->withHeaders($headers)
+            ->patch("/content/{$item->id}/status", ['status' => 'published'])
+            ->assertRedirect();
+
+        $item->refresh();
+        $this->assertEquals(ContentItem::STATUS_PUBLISHED, $item->status);
+        $this->assertNotNull($item->published_at);
+
+        // Clean up uploaded test file
+        $att = $item->attachments()->first();
+        if ($att && is_file(public_path(ltrim($att->file_path, '/')))) {
+            @unlink(public_path(ltrim($att->file_path, '/')));
+        }
+    }
+}

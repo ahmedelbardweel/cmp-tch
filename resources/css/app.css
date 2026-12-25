@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.vue';
+
+@theme {
+    /* Typography */
+    --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+    /* Brand Palette (Derived from معلم الحاسب Logo) */
+    --color-primary: #485858;
+    --color-primary-hover: #3B4949;
+    --color-primary-dark: #2C3737;
+    --color-primary-soft: #F1F4F4;
+    --color-primary-muted: #DCE3E3;
+
+    --color-accent: #C87828;
+    --color-accent-hover: #B1681F;
+    --color-accent-soft: #FBF4EC;
+    --color-accent-muted: #F0D9BE;
+
+    /* Calm Neutrals & Light Gray Borders */
+    --color-canvas: #F9FAFA;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F4F6F6;
+    --color-border: #E5E7EB;
+    --color-border-subtle: #ECEEEF;
+    --color-border-strong: #D1D5DB;
+
+    /* Text Hierarchy */
+    --color-ink: #242E2E;
+    --color-ink-secondary: #5C6969;
+    --color-ink-muted: #859191;
+
+    /* Semantic Status (Calm & Muted) */
+    --color-success: #2F7D5B;
+    --color-success-soft: #EFF8F3;
+    --color-warning: #C87828;
+    --color-warning-soft: #FBF4EC;
+    --color-danger: #B94A48;
+    --color-danger-soft: #FDF2F2;
+    --color-info: #485858;
+    --color-info-soft: #F1F4F4;
+
+    /* Unified 5px Corner Radius */
+    --radius-ui: 5px;
+}
+
+.dark {
+    /* Dark Mode Brand & Calm Slate Surfaces */
+    --color-primary: #5D7272;
+    --color-primary-hover: #6D8484;
+    --color-primary-dark: #EEF2F2;
+    --color-primary-soft: #232E2E;
+    --color-primary-muted: #354545;
+
+    --color-accent: #D98A3A;
+    --color-accent-hover: #E39A4E;
+    --color-accent-soft: #2E2318;
+    --color-accent-muted: #523921;
+
+    --color-canvas: #141919;
+    --color-surface: #1B2222;
+    --color-surface-subtle: #232C2C;
+    --color-border: #2D3838;
+    --color-border-subtle: #252F2F;
+    --color-border-strong: #3D4B4B;
+
+    --color-ink: #EEF2F2;
+    --color-ink-secondary: #B4C0C0;
+    --color-ink-muted: #7F8F8F;
+
+    --color-success: #52B086;
+    --color-success-soft: #172B22;
+    --color-warning: #D98A3A;
+    --color-warning-soft: #2E2318;
+    --color-danger: #DC7674;
+    --color-danger-soft: #2E1B1B;
+    --color-info: #8FA6A6;
+    --color-info-soft: #232E2E;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        -webkit-text-size-adjust: 100%;
+        touch-action: manipulation;
+        color-scheme: light;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+        display: none;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+        line-height: 1.65;
+        transition: background-color 150ms ease, color 150ms ease;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    /* Prevent mobile auto-zoom on form controls (16px minimum) */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+        line-height: 1.5;
+        touch-action: manipulation;
+    }
+}
+
+@keyframes hero-pan {
+    0% {
+        transform: scale(1.02) translateX(0%);
+    }
+    50% {
+        transform: scale(1.09) translateX(-1.5%);
+    }
+    100% {
+        transform: scale(1.02) translateX(0%);
+    }
+}
+
+.animate-hero-pan {
+    animation: hero-pan 22s ease-in-out infinite;
+    will-change: transform;
+}

@@ -1,0 +1,386 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { useLocale } from '../composables/useLocale';
+import { useActivityFormatter } from '../composables/useActivityFormatter';
+import AppLayout from '../Layouts/AppLayout.vue';
+import AppCard from '../Components/UI/AppCard.vue';
+import AppBadge from '../Components/UI/AppBadge.vue';
+import AppIcon from '../Components/UI/AppIcon.vue';
+
+const props = defineProps({
+    stats: Object,
+    recentLogs: Array,
+});
+
+const page = usePage();
+const { locale } = useLocale();
+const { categoryMeta, formatDescription, relativeTime } = useActivityFormatter();
+
+const canViewAllLogs = computed(() => (page.props.auth?.user?.permissions || []).includes('activity_logs.view'));
+const selectedCategory = ref('all');
+
+const filterTabs = computed(() => [
+    { key: 'all', label: locale.value === 'ar' ? 'الكل' : 'All' },
+    { key: 'auth', label: locale.value === 'ar' ? 'الدخول' : 'Auth' },
+    { key: 'subscriptions', label: locale.value === 'ar' ? 'الاشتراكات' : 'Subscriptions' },
+    { key: 'content', label: locale.value === 'ar' ? 'المحتوى' : 'Content' },
+    { key: 'reviews', label: locale.value === 'ar' ? 'الآراء' : 'Reviews' },
+]);
+
+const filteredLogs = computed(() => {
+    const list = props.recentLogs || [];
+    if (selectedCategory.value === 'all') return list;
+    return list.filter((l) => l.category === selectedCategory.value);
+});
+</script>
+
+<template>
+    <Head :title="locale === 'ar' ? 'لوحة التحكم — معلم الحاسب' : 'Dashboard — Computer Teacher'" />
+
+    <AppLayout :title="locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'">
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <AppCard v-if="stats.total_users !== null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي المستخدمين' : 'Total Users' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_users }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="users" />
+                    </span>
+                </div>
+                <p class="text-xs text-success mt-1">
+                    {{ locale === 'ar' ? `النشطون: ${stats.active_users}` : `Active: ${stats.active_users}` }}
+                </p>
+            </AppCard>
+
+            <AppCard v-if="stats.pending_devices !== null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'أجهزة بانتظار الاعتماد' : 'Pending Devices' }}</p>
+                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.pending_devices }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="device" />
+                    </span>
+                </div>
+                <Link href="/devices?status=pending" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'مراجعة الأجهزة' : 'Review devices' }}
+                </Link>
+            </AppCard>
+
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'أجهزتي المعتمدة' : 'My Approved Devices' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.my_devices }} / {{ stats.max_devices }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="device" />
+                    </span>
+                </div>
+                <Link href="/profile" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'إدارة أجهزتي' : 'Manage devices' }}
+                </Link>
+            </AppCard>
+
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المصادقة الثنائية (2FA)' : 'Two-Factor Auth' }}</p>
+                        <div class="mt-2">
+                            <AppBadge :variant="stats.two_factor_enabled ? 'success' : 'accent'">
+                                {{
+                                    stats.two_factor_enabled
+                                        ? (locale === 'ar' ? 'مفعلة' : 'Enabled')
+                                        : (locale === 'ar' ? 'غير مفعلة' : 'Not Enabled')
+                                }}
+                            </AppBadge>
+                        </div>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="shield" />
+                    </span>
+                </div>
+                <Link href="/profile" class="text-xs text-primary hover:underline mt-2 inline-block">
+                    {{ locale === 'ar' ? 'إعدادات الأمان' : 'Security settings' }}
+                </Link>
+            </AppCard>
+        </div>
+
+        <!-- Subscriptions & Finance Row (4 Cards) -->
+        <div
+            v-if="stats.active_subscriptions !== null || stats.net_revenue !== null || stats.pending_invoices !== null || stats.active_coupons !== null"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
+            <AppCard v-if="stats.active_subscriptions !== null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الاشتراكات النشطة' : 'Active Subscriptions' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.active_subscriptions }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="billing" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? `بانتظار الدفع: ${stats.pending_subscriptions}` : `Pending: ${stats.pending_subscriptions}` }}
+                </p>
+                <Link href="/subscriptions" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'عرض الاشتراكات' : 'View subscriptions' }}
+                </Link>
+            </AppCard>
+
+            <AppCard v-if="stats.net_revenue !== null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
+                        <p class="text-2xl font-bold text-success mt-1">
+                            {{ stats.net_revenue }} <span class="text-xs font-normal text-ink-muted">SAR</span>
+                        </p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-success/10 text-success inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="wallet" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? `هذا الشهر: ${stats.monthly_revenue} SAR` : `This month: ${stats.monthly_revenue} SAR` }}
+                </p>
+                <Link href="/finance" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'التقارير المالية' : 'Finance report' }}
+                </Link>
+            </AppCard>
+
+            <AppCard v-if="stats.pending_invoices !== null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الفواتير المعلقة' : 'Pending Invoices' }}</p>
+                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.pending_invoices }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="file" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? `المدفوعة: ${stats.paid_invoices}` : `Paid: ${stats.paid_invoices}` }}
+                </p>
+                <Link href="/finance?status=pending" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'مراجعة الفواتير' : 'Review invoices' }}
+                </Link>
+            </AppCard>
+
+            <AppCard v-if="stats.active_coupons !== null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'كوبونات الخصم النشطة' : 'Active Coupons' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.active_coupons }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="tag" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? `مرات الاستخدام: ${stats.coupon_redemptions}` : `Redemptions: ${stats.coupon_redemptions}` }}
+                </p>
+                <Link href="/coupons" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'إدارة الكوبونات' : 'Manage coupons' }}
+                </Link>
+            </AppCard>
+        </div>
+
+        <!-- Educational Content Row (4 Cards for Admin/Content Manager, 2 Cards for Teacher) -->
+        <div
+            v-if="stats.total_content !== null"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي المحتوى التعليمي' : 'Total Content' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_content }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="content" />
+                    </span>
+                </div>
+                <p class="text-xs text-success mt-1">
+                    {{ locale === 'ar' ? `المنشور: ${stats.published_content}` : `Published: ${stats.published_content}` }}
+                </p>
+                <Link href="/content" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'إدارة المحتوى' : 'Manage content' }}
+                </Link>
+            </AppCard>
+
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'بانتظار المراجعة والنشر' : 'Pending Review' }}</p>
+                        <p class="text-2xl font-bold text-accent mt-1">{{ (stats.in_review_content || 0) + (stats.draft_content || 0) }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="clock" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar'
+                        ? `للمراجعة: ${stats.in_review_content} · مسودات: ${stats.draft_content}`
+                        : `In review: ${stats.in_review_content} · Drafts: ${stats.draft_content}` }}
+                </p>
+                <Link href="/content?view=queue" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'مراجعة المحتوى' : 'Review queue' }}
+                </Link>
+            </AppCard>
+
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المناهج الدراسية' : 'Curricula' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_curricula }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="edu" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar'
+                        ? `الوحدات: ${stats.total_units} · الدروس: ${stats.total_lessons}`
+                        : `Units: ${stats.total_units} · Lessons: ${stats.total_lessons}` }}
+                </p>
+                <Link href="/content" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'إدارة المناهج' : 'Manage curricula' }}
+                </Link>
+            </AppCard>
+
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'مكتبة المرفقات' : 'Attachments Library' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_attachments }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="paperclip" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? 'ملفات PDF / Word / PowerPoint' : 'PDF / Word / PowerPoint files' }}
+                </p>
+                <Link href="/content/attachments" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'عرض المرفقات' : 'View attachments' }}
+                </Link>
+            </AppCard>
+        </div>
+
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المكتبة التعليمية' : 'Educational Library' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.published_content }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="library" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? 'محتوى تعليمي جاهز للتصفح' : 'Published items ready to browse' }}
+                </p>
+                <Link href="/library" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'تصفح المكتبة' : 'Browse library' }}
+                </Link>
+            </AppCard>
+
+            <AppCard>
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks' }}</p>
+                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.my_bookmarks }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="bookmark" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? 'المحتويات المحفوظة للرجوع السريع' : 'Saved items for quick access' }}
+                </p>
+                <Link href="/library/bookmarks" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'عرض محفوظاتي' : 'View bookmarks' }}
+                </Link>
+            </AppCard>
+        </div>
+
+        <!-- Recent Activity Feed -->
+        <AppCard
+            :title="locale === 'ar' ? 'آخر العمليات' : 'Recent Activity'"
+            :subtitle="locale === 'ar' ? 'متابعة سريعة لأحدث الأحداث والنشاطات في المنصة' : 'Quick overview of the latest platform activity'"
+            :padding="false"
+        >
+            <template #header>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <button
+                            v-for="tab in filterTabs"
+                            :key="tab.key"
+                            type="button"
+                            @click="selectedCategory = tab.key"
+                            :class="[
+                                'px-2.5 py-1 rounded-[5px] text-xs transition cursor-pointer',
+                                selectedCategory === tab.key
+                                    ? 'bg-primary text-white font-medium'
+                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                            ]"
+                        >
+                            {{ tab.label }}
+                        </button>
+                    </div>
+                    <Link
+                        v-if="canViewAllLogs"
+                        href="/activity-logs"
+                        class="text-xs font-medium text-primary hover:underline ms-1"
+                    >
+                        {{ locale === 'ar' ? 'السجل الكامل ←' : 'Full Log →' }}
+                    </Link>
+                </div>
+            </template>
+
+            <div v-if="filteredLogs.length" class="divide-y divide-border-subtle">
+                <div
+                    v-for="log in filteredLogs"
+                    :key="log.id"
+                    class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-canvas/60 transition"
+                >
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span :class="['w-2 h-2 rounded-full mt-2 shrink-0', categoryMeta(log.category, locale).dot]" />
+                        <div class="min-w-0 space-y-1">
+                            <p class="text-sm text-ink leading-snug">
+                                {{ formatDescription(log, locale) }}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                                <AppBadge :variant="categoryMeta(log.category, locale).variant">
+                                    {{ categoryMeta(log.category, locale).label }}
+                                </AppBadge>
+                                <span v-if="log.actor?.name">
+                                    {{ locale === 'ar' ? 'بواسطة:' : 'By:' }}
+                                    <strong class="font-medium text-ink-secondary">{{ log.actor.name }}</strong>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <time
+                        :datetime="log.created_at"
+                        :title="new Date(log.created_at).toLocaleString()"
+                        class="text-xs text-ink-muted shrink-0 ps-5 sm:ps-0"
+                    >
+                        {{ relativeTime(log.created_at, locale) }}
+                    </time>
+                </div>
+            </div>
+
+            <div v-else class="px-5 py-8 text-center text-sm text-ink-muted">
+                {{ locale === 'ar' ? 'لا توجد عمليات مسجلة في هذا التصنيف حالياً.' : 'No activity recorded in this category yet.' }}
+            </div>
+        </AppCard>
+    </AppLayout>
+</template>
