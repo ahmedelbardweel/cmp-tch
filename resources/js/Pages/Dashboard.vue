@@ -317,32 +317,32 @@ const filteredLogs = computed(() => {
             :padding="false"
         >
             <template #header>
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex flex-wrap items-center gap-1">
-                        <button
-                            v-for="tab in filterTabs"
-                            :key="tab.key"
-                            type="button"
-                            @click="selectedCategory = tab.key"
-                            :class="[
-                                'px-2.5 py-1 rounded-[5px] text-xs transition cursor-pointer',
-                                selectedCategory === tab.key
-                                    ? 'bg-primary text-white font-medium'
-                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-                            ]"
-                        >
-                            {{ tab.label }}
-                        </button>
-                    </div>
-                    <Link
-                        v-if="canViewAllLogs"
-                        href="/activity-logs"
-                        class="text-xs font-medium text-primary hover:underline ms-1"
-                    >
-                        {{ locale === 'ar' ? 'السجل الكامل ←' : 'Full Log →' }}
-                    </Link>
-                </div>
+                <Link
+                    v-if="canViewAllLogs"
+                    href="/activity-logs"
+                    class="text-xs font-medium text-primary hover:underline whitespace-nowrap shrink-0"
+                >
+                    {{ locale === 'ar' ? 'السجل الكامل ←' : 'Full Log →' }}
+                </Link>
             </template>
+
+            <!-- Clean Full-Width Filter Tabs Row (Mobile-Friendly) -->
+            <div class="px-4 sm:px-5 py-2.5 border-b border-border-subtle bg-surface-subtle/40 flex items-center gap-1.5 overflow-x-auto">
+                <button
+                    v-for="tab in filterTabs"
+                    :key="tab.key"
+                    type="button"
+                    @click="selectedCategory = tab.key"
+                    :class="[
+                        'px-3 py-1 rounded-[5px] text-xs whitespace-nowrap transition cursor-pointer shrink-0',
+                        selectedCategory === tab.key
+                            ? 'bg-primary text-white font-medium'
+                            : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                    ]"
+                >
+                    {{ tab.label }}
+                </button>
+            </div>
 
             <div v-if="filteredLogs.length" class="divide-y divide-border-subtle">
                 <div

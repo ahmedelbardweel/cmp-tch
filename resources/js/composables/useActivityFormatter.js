@@ -31,6 +31,7 @@ export function useActivityFormatter() {
         const rules = [
             [/^User logged in:\s*(.+)$/i, (_, v) => `تم تسجيل الدخول للحساب (${v})`],
             [/^User logged out:\s*(.+)$/i, (_, v) => `تم تسجيل الخروج من الحساب (${v})`],
+            [/^Verified OTP & registered user\s+(.+)$/i, (_, v) => `تم التحقق عبر OTP وتسجيل حساب جديد (${v})`],
             [/^Failed login attempt for\s*(.+)$/i, (_, v) => `محاولة دخول فاشلة للحساب (${v})`],
             [/^Updated subscription plan\s+(.+)$/i, (_, v) => `تم تحديث باقة الاشتراك: ${v}`],
             [/^Created subscription plan\s+(.+)$/i, (_, v) => `تم إنشاء باقة اشتراك جديدة: ${v}`],
