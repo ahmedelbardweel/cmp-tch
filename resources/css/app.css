@@ -139,3 +139,12 @@
     animation: hero-pan 22s ease-in-out infinite;
     will-change: transform;
 }
+
+#nprogress .bar {
+    background: #D98A3A !important;
+    height: 3px !important;
+}
+
+#nprogress .peg {
+    box-shadow: 0 0 10px #D98A3A, 0 0 5px #D98A3A !important;
+}
