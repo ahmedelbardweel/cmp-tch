@@ -180,7 +180,7 @@ onUnmounted(() => {
         >
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <Link href="/" class="inline-flex items-center gap-1.5 select-none">
-                    <img src="/images/logo.png" :alt="t('brand.name')" width="40" height="40" class="h-10 w-10 object-contain shrink-0" />
+                    <img src="/images/logo.png" alt="" width="40" height="40" class="h-10 w-10 object-contain shrink-0" />
                     <span
                         :class="[
                             'font-semibold text-base tracking-tight transition-colors',
@@ -557,7 +557,7 @@ onUnmounted(() => {
                     <!-- Brand & Summary -->
                     <div class="md:col-span-5 space-y-4">
                         <Link href="/" class="inline-flex items-center gap-1.5 select-none">
-                            <img src="/images/logo.png" :alt="t('brand.name')" width="40" height="40" loading="lazy" class="h-10 w-10 object-contain shrink-0" />
+                            <img src="/images/logo.png" alt="" width="40" height="40" loading="lazy" class="h-10 w-10 object-contain shrink-0" />
                             <div>
                                 <span class="block font-bold text-[#E39A4E] text-base leading-tight">
                                     {{ t('brand.name') }}

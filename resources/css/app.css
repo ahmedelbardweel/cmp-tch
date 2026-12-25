@@ -19,8 +19,8 @@
     --color-primary-soft: #F1F4F4;
     --color-primary-muted: #DCE3E3;
 
-    --color-accent: #C87828;
-    --color-accent-hover: #B1681F;
+    --color-accent: #A65E18;
+    --color-accent-hover: #8F5013;
     --color-accent-soft: #FBF4EC;
     --color-accent-muted: #F0D9BE;
 
@@ -34,8 +34,8 @@
 
     /* Text Hierarchy */
     --color-ink: #242E2E;
-    --color-ink-secondary: #5C6969;
-    --color-ink-muted: #859191;
+    --color-ink-secondary: #4E5B5B;
+    --color-ink-muted: #5A6666;
 
     /* Semantic Status (Calm & Muted) */
     --color-success: #2F7D5B;
