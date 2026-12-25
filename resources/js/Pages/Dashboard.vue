@@ -40,7 +40,7 @@ const filteredLogs = computed(() => {
 
     <AppLayout :title="locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'">
         <!-- Stats Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <AppCard v-if="stats.total_users !== null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
@@ -113,7 +113,7 @@ const filteredLogs = computed(() => {
         <!-- Subscriptions & Finance Row (4 Cards) -->
         <div
             v-if="stats.active_subscriptions !== null || stats.net_revenue !== null || stats.pending_invoices !== null || stats.active_coupons !== null"
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
             <AppCard v-if="stats.active_subscriptions !== null">
                 <div class="flex items-start justify-between gap-2">
@@ -193,7 +193,7 @@ const filteredLogs = computed(() => {
         <!-- Educational Content Row (4 Cards for Admin/Content Manager, 2 Cards for Teacher) -->
         <div
             v-if="stats.total_content !== null"
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+            class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
@@ -272,7 +272,7 @@ const filteredLogs = computed(() => {
             </AppCard>
         </div>
 
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div v-else class="grid grid-cols-2 gap-3 sm:gap-4">
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
                     <div>
