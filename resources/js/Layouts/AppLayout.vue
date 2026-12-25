@@ -199,8 +199,8 @@ const logout = () => logoutForm.post('/logout');
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Header -->
         <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                     <button
                         type="button"
                         @click="mobileOpen = !mobileOpen"
@@ -214,7 +214,7 @@ const logout = () => logoutForm.post('/logout');
                     </Link>
                 </div>
 
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 shrink-0">
                     <NotificationBell v-if="user" />
                     <ThemeLocaleControls />
                     <Link
@@ -231,10 +231,12 @@ const logout = () => logoutForm.post('/logout');
                         type="button"
                         @click="logout"
                         :disabled="logoutForm.processing"
-                        class="h-8 px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
+                        :title="locale === 'ar' ? 'خروج' : 'Log out'"
+                        :aria-label="locale === 'ar' ? 'خروج' : 'Log out'"
+                        class="h-8 w-8 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
                     >
                         <AppIcon name="logout" size="w-3.5 h-3.5" class="text-ink-muted" />
-                        <span>{{ locale === 'ar' ? 'خروج' : 'Log out' }}</span>
+                        <span class="hidden sm:inline">{{ locale === 'ar' ? 'خروج' : 'Log out' }}</span>
                     </button>
                 </div>
             </div>
