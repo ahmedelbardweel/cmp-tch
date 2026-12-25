@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { ArrowDown } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -15,6 +16,13 @@ const props = defineProps({
 
 const { locale, t } = useLocale();
 const openFaq = ref(0);
+
+const scrollToPricing = () => {
+    const el = document.getElementById('pricing');
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+};
 
 // Per-card Coupon State on Landing Page
 const couponCodes = reactive({});
@@ -306,6 +314,17 @@ onUnmounted(() => {
                     <p class="text-base sm:text-lg text-white/85 max-w-2xl mx-auto leading-relaxed">
                         {{ field('hero_subtitle') }}
                     </p>
+
+                    <div v-if="landing.show_pricing && plans?.length" class="pt-2">
+                        <a
+                            href="#pricing"
+                            @click.prevent="scrollToPricing"
+                            class="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/35 shadow-sm transition-colors"
+                        >
+                            <span>{{ locale === 'ar' ? 'الاشتراكات' : 'Subscriptions' }}</span>
+                            <ArrowDown class="w-4 h-4 shrink-0" :stroke-width="2" />
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Bottom Numbers / Stats Cards Inside Hero -->
