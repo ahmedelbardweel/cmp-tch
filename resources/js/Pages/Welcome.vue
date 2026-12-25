@@ -279,8 +279,8 @@ onUnmounted(() => {
         </header>
 
         <main class="flex-1">
-            <!-- 1. Hero Section (Full 100vh with Background Video + Bottom Stats Cards) -->
-            <section class="relative min-h-screen pt-16 flex flex-col justify-between overflow-hidden bg-primary-dark">
+            <!-- 1. Hero Section (Full 100dvh for Mobile Chrome/Safari + Bottom Stats Cards) -->
+            <section class="relative min-h-[100dvh] pt-16 flex flex-col justify-between overflow-hidden bg-primary-dark">
                 <!-- Background Video (Deferred after initial paint for fast LCP) -->
                 <video
                     v-if="landing.hero_video_url && videoReady"
@@ -309,7 +309,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Bottom Numbers / Stats Cards Inside Hero -->
-                <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-8 sm:pb-10">
+                <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-10">
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <div
                             :class="[
