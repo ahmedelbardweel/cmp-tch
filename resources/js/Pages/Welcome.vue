@@ -505,7 +505,7 @@ onUnmounted(() => {
                             {{ locale === 'ar' ? 'آراء المعلمين' : 'What Teachers Say' }}
                         </h2>
                         <p class="text-sm sm:text-base text-ink-secondary">
-                            {{ locale === 'ar' ? 'تجارب حقيقية لمعلمين يعتمدون على منصة معلم الحاسب في تحضير وإدارة دروسهم.' : 'Real feedback from educators using Computer Teacher daily.' }}
+                            {{ locale === 'ar' ? 'تجارب حقيقية لمعلمين يعتمدون على منصة معلم الحاسب في تحضير وإدارة دروسهم.' : 'Real feedback from educators using cmp-tch daily.' }}
                         </p>
                     </div>
 

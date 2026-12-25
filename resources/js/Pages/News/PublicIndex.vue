@@ -31,7 +31,7 @@ const postExcerpt = (p) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'أخبار الموقع — معلم الحاسب' : 'Site News — Computer Teacher'" />
+    <Head :title="locale === 'ar' ? 'أخبار الموقع — معلم الحاسب' : 'Site News — cmp-tch'" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Header -->
@@ -67,7 +67,7 @@ const postExcerpt = (p) => {
                         {{ locale === 'ar' ? 'أخبار الموقع' : 'Site News' }}
                     </h1>
                     <p class="text-sm text-ink-secondary mt-1">
-                        {{ locale === 'ar' ? 'أحدث الإعلانات والتحديثات الرسمية لمنصة معلم الحاسب' : 'Latest announcements and official updates from Computer Teacher' }}
+                        {{ locale === 'ar' ? 'أحدث الإعلانات والتحديثات الرسمية لمنصة معلم الحاسب' : 'Latest announcements and official updates from cmp-tch' }}
                     </p>
                 </div>
 

@@ -179,7 +179,7 @@ export const messages = {
     },
     en: {
         brand: {
-            name: 'Computer Teacher',
+            name: 'cmp-tch',
             tagline: 'Tech Education Platform',
             designSystemSubtitle: 'Design System & Visual Identity',
         },
@@ -198,8 +198,8 @@ export const messages = {
             switchToLight: 'Switch to light mode',
         },
         welcome: {
-            badge: 'Computer Teacher Platform',
-            title: 'Welcome to Computer Teacher',
+            badge: 'cmp-tch Platform',
+            title: 'Welcome to cmp-tch',
             description: 'A calm, minimal interface built from the brand logo, supporting Light & Dark modes and Arabic & English.',
             ctaDesignSystem: 'Explore Design System',
             ctaRegister: 'Create an Account',
@@ -208,7 +208,7 @@ export const messages = {
             loginTitle: 'Log in',
             loginSubtitle: 'Enter your credentials to access your account',
             registerTitle: 'Create an Account',
-            registerSubtitle: 'Join the Computer Teacher platform',
+            registerSubtitle: 'Join the cmp-tch platform',
             name: 'Full Name',
             namePlaceholder: 'Ahmed Mohammed',
             email: 'Email Address',
@@ -223,10 +223,10 @@ export const messages = {
         dashboard: {
             title: 'Dashboard',
             welcomeUser: 'Welcome,',
-            signedInMessage: 'You are successfully signed in to Computer Teacher.',
+            signedInMessage: 'You are successfully signed in to cmp-tch.',
         },
         ds: {
-            pageTitle: 'Design System — Computer Teacher',
+            pageTitle: 'Design System — cmp-tch',
             sections: {
                 overview: 'Identity & Colors',
                 typography: 'Typography',
@@ -268,7 +268,7 @@ export const messages = {
             typography: {
                 title: 'Arabic & English Typography',
                 subtitle: 'IBM Plex Sans Arabic & IBM Plex Sans — crisp, calm, and legible for learning',
-                h1: 'Computer Teacher — Main Heading',
+                h1: 'cmp-tch — Main Heading',
                 h2: 'Digital Lessons & Curricula',
                 h3: 'Card and Section Subheading',
                 body: 'Standard body copy designed with comfortable line height for reading lessons and exercises.',

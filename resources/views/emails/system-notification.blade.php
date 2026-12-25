@@ -10,7 +10,7 @@
         <tr>
             <td style="background-color:#485858;padding:18px 24px;border-bottom:3px solid #C87828;">
                 <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.01em;">
-                    {{ $locale === 'ar' ? 'معلم الحاسب' : 'Computer Teacher' }}
+                    {{ $locale === 'ar' ? 'معلم الحاسب' : 'cmp-tch' }}
                 </span>
             </td>
         </tr>
@@ -41,7 +41,7 @@
         </tr>
         <tr>
             <td style="padding:14px 24px;background-color:#F4F6F6;border-top:1px solid #E5E7EB;font-size:12px;color:#859191;">
-                {{ $locale === 'ar' ? 'هذا إشعار تلقائي من منصة معلم الحاسب.' : 'This is an automated notification from Computer Teacher.' }}
+                {{ $locale === 'ar' ? 'هذا إشعار تلقائي من منصة معلم الحاسب.' : 'This is an automated notification from cmp-tch.' }}
             </td>
         </tr>
     </table>

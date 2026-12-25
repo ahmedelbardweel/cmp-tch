@@ -36,7 +36,7 @@ const filteredLogs = computed(() => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'لوحة التحكم — معلم الحاسب' : 'Dashboard — Computer Teacher'" />
+    <Head :title="locale === 'ar' ? 'لوحة التحكم — معلم الحاسب' : 'Dashboard — cmp-tch'" />
 
     <AppLayout :title="locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'">
         <!-- Stats Grid -->

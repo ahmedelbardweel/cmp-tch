@@ -40,7 +40,7 @@ const statusBadge = (status) => {
 
     <AppLayout :title="locale === 'ar' ? 'شاركنا رأيك' : 'Share Your Review'">
         <AppCard
-            :title="locale === 'ar' ? 'تقييمك لمنصة معلم الحاسب' : 'Rate Computer Teacher Platform'"
+            :title="locale === 'ar' ? 'تقييمك لمنصة معلم الحاسب' : 'Rate cmp-tch Platform'"
             :subtitle="locale === 'ar' ? 'يسعدنا سماع تجربتك مع المنصة، وسيتم عرض الآراء المعتمدة في الواجهة الرئيسية.' : 'We value your feedback. Approved reviews appear on the homepage.'"
         >
             <template v-if="review" #header>
