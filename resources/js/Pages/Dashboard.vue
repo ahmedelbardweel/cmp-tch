@@ -41,6 +41,42 @@ const filteredLogs = computed(() => {
     <AppLayout :title="locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'">
         <!-- Stats Grid -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <AppCard v-if="stats.total_content === null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المكتبة التعليمية' : 'Educational Library' }}</p>
+                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.published_content }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="library" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? 'محتوى تعليمي جاهز للتصفح' : 'Published items ready to browse' }}
+                </p>
+                <Link href="/library" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'تصفح المكتبة' : 'Browse library' }}
+                </Link>
+            </AppCard>
+
+            <AppCard v-if="stats.total_content === null">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks' }}</p>
+                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.my_bookmarks }}</p>
+                    </div>
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="bookmark" />
+                    </span>
+                </div>
+                <p class="text-xs text-ink-muted mt-1">
+                    {{ locale === 'ar' ? 'المحتويات المحفوظة للرجوع السريع' : 'Saved items for quick access' }}
+                </p>
+                <Link href="/library/bookmarks" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'عرض محفوظاتي' : 'View bookmarks' }}
+                </Link>
+            </AppCard>
+
             <AppCard v-if="stats.total_users !== null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
@@ -268,44 +304,6 @@ const filteredLogs = computed(() => {
                 </p>
                 <Link href="/content/attachments" class="text-xs text-primary hover:underline mt-1 inline-block">
                     {{ locale === 'ar' ? 'عرض المرفقات' : 'View attachments' }}
-                </Link>
-            </AppCard>
-        </div>
-
-        <div v-else class="grid grid-cols-2 gap-3 sm:gap-4">
-            <AppCard>
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المكتبة التعليمية' : 'Educational Library' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.published_content }}</p>
-                    </div>
-                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
-                        <AppIcon name="library" />
-                    </span>
-                </div>
-                <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? 'محتوى تعليمي جاهز للتصفح' : 'Published items ready to browse' }}
-                </p>
-                <Link href="/library" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'تصفح المكتبة' : 'Browse library' }}
-                </Link>
-            </AppCard>
-
-            <AppCard>
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks' }}</p>
-                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.my_bookmarks }}</p>
-                    </div>
-                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
-                        <AppIcon name="bookmark" />
-                    </span>
-                </div>
-                <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? 'المحتويات المحفوظة للرجوع السريع' : 'Saved items for quick access' }}
-                </p>
-                <Link href="/library/bookmarks" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'عرض محفوظاتي' : 'View bookmarks' }}
                 </Link>
             </AppCard>
         </div>
