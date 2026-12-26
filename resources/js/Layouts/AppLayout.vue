@@ -170,26 +170,24 @@ const sidebarGroups = computed(() => {
             key: 'billing',
             icon: 'billing',
             label:
-                can('finance.view') || can('payments.manage')
-                    ? (isAr ? 'إدارة المالية والاشتراكات وبوابة الدفع' : 'Finance, Subscriptions & Payments')
+                can('finance.view')
+                    ? (isAr ? 'إدارة المالية والاشتراكات' : 'Finance & Subscriptions')
                     : (isAr ? 'إدارة الاشتراكات' : 'Subscriptions'),
             items: [
                 { href: '/finance', label: isAr ? 'المالية والفواتير' : 'Finance & Invoices', show: can('finance.view') },
                 { href: '/subscriptions', label: isAr ? 'الاشتراكات والباقات' : 'Subscriptions & Plans', show: true },
                 { href: '/subscriptions/history', label: isAr ? 'سجل الاشتراكات' : 'Subscriptions History', show: true },
                 { href: '/coupons', label: isAr ? 'كوبونات الخصم' : 'Discount Coupons', show: can('coupons.view') },
-                { href: '/payment-gateways', label: isAr ? 'بوابات الدفع' : 'Payment Gateways', show: can('payments.manage') },
             ],
         },
         {
             key: 'usersSecurity',
             icon: 'users',
-            label: isAr ? 'إدارة المستخدمين والأجهزة والإشعارات' : 'Users, Devices & Notifications',
+            label: isAr ? 'إدارة المستخدمين والأجهزة' : 'Users & Devices',
             items: [
                 { href: '/users', label: isAr ? 'إدارة المستخدمين' : 'Users', show: can('users.view') },
                 { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
                 { href: '/devices', label: isAr ? 'إدارة الأجهزة' : 'Devices', show: can('devices.view') },
-                { href: '/notifications-management', label: isAr ? 'إدارة الإشعارات' : 'Notifications Management', show: can('notifications.manage') },
                 { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Logs', show: can('activity_logs.view') },
             ],
         },
@@ -201,6 +199,8 @@ const sidebarGroups = computed(() => {
                 { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
                 { href: '/news-management', label: isAr ? 'إدارة أخبار الموقع' : 'Manage Site News', show: can('news.view') },
                 { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
+                { href: '/payment-gateways', label: isAr ? 'إدارة بوابة الدفع' : 'Payment Gateways', show: can('payments.manage') },
+                { href: '/notifications-management', label: isAr ? 'إدارة الإشعارات' : 'Notifications Management', show: can('notifications.manage') },
                 { href: '/api-docs', label: isAr ? 'دليل ونسخ الـ API' : 'API Reference & Copy', show: can('landing.manage') },
             ],
         },
