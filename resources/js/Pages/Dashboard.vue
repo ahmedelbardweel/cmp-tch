@@ -308,6 +308,83 @@ const filteredLogs = computed(() => {
             </AppCard>
         </div>
 
+        <!-- Teacher Daily Quick Actions -->
+        <AppCard
+            v-if="stats.total_content === null"
+            :title="locale === 'ar' ? 'الإجراءات اليومية' : 'Daily Quick Actions'"
+            :subtitle="locale === 'ar' ? 'وصول سريع لأكثر الأقسام استخداماً في يومك الدراسي' : 'Quick access to the tools you use every day'"
+        >
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Link
+                    href="/library"
+                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"
+                >
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="library" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink group-hover:text-primary transition">
+                            {{ locale === 'ar' ? 'المكتبة التعليمية' : 'Browse Library' }}
+                        </p>
+                        <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                            {{ locale === 'ar' ? 'تحاضير، أوراق عمل وعروض' : 'Lessons, worksheets & slides' }}
+                        </p>
+                    </div>
+                </Link>
+
+                <Link
+                    href="/courses"
+                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-accent/40 transition"
+                >
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="course" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink group-hover:text-accent transition">
+                            {{ locale === 'ar' ? 'الدورة المهنية' : 'Professional Course' }}
+                        </p>
+                        <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                            {{ locale === 'ar' ? 'متابعة الدروس وتتبع إنجازك' : 'Watch lessons & track progress' }}
+                        </p>
+                    </div>
+                </Link>
+
+                <Link
+                    href="/library/bookmarks"
+                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-accent/40 transition"
+                >
+                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="bookmark" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink group-hover:text-accent transition">
+                            {{ locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks' }}
+                        </p>
+                        <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                            {{ locale === 'ar' ? 'الوصول السريع لما حفظته' : 'Quick access to saved items' }}
+                        </p>
+                    </div>
+                </Link>
+
+                <Link
+                    href="/subscriptions"
+                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"
+                >
+                    <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
+                        <AppIcon name="billing" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-ink group-hover:text-primary transition">
+                            {{ locale === 'ar' ? 'إدارة اشتراكي' : 'My Subscription' }}
+                        </p>
+                        <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                            {{ locale === 'ar' ? 'الباقات وحالة الاشتراك' : 'Plans & subscription status' }}
+                        </p>
+                    </div>
+                </Link>
+            </div>
+        </AppCard>
+
         <!-- Recent Activity Feed -->
         <AppCard
             :title="locale === 'ar' ? 'آخر العمليات' : 'Recent Activity'"
