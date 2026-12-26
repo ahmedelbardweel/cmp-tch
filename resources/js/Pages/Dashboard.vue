@@ -17,8 +17,80 @@ const page = usePage();
 const { locale } = useLocale();
 const { categoryMeta, formatDescription, relativeTime } = useActivityFormatter();
 
-const canViewAllLogs = computed(() => (page.props.auth?.user?.permissions || []).includes('activity_logs.view'));
+const permissions = computed(() => page.props.auth?.user?.permissions || []);
+const can = (perm) => permissions.value.includes(perm);
+const canViewAllLogs = computed(() => can('activity_logs.view'));
 const selectedCategory = ref('all');
+
+const staffDailyActions = computed(() => {
+    const isAr = locale.value === 'ar';
+    return [
+        {
+            href: '/content',
+            icon: 'content',
+            tone: 'primary',
+            title: isAr ? 'المناهج والمحتوى' : 'Curricula & Content',
+            desc: isAr ? 'إضافة ومراجعة المحتوى التعليمي' : 'Add & review educational content',
+            show: can('content.view'),
+        },
+        {
+            href: '/courses-management',
+            icon: 'course',
+            tone: 'accent',
+            title: isAr ? 'الدورة المهنية' : 'Professional Course',
+            desc: isAr ? 'رفع وإدارة دروس الدورة' : 'Upload & manage course lessons',
+            show: can('content.view'),
+        },
+        {
+            href: '/devices',
+            icon: 'device',
+            tone: 'accent',
+            title: isAr ? 'إدارة الأجهزة' : 'Manage Devices',
+            desc: isAr ? 'اعتماد ومراجعة أجهزة المستخدمين' : 'Approve & review user devices',
+            show: can('devices.view'),
+        },
+        {
+            href: '/users',
+            icon: 'users',
+            tone: 'primary',
+            title: isAr ? 'إدارة المستخدمين' : 'Manage Users',
+            desc: isAr ? 'الحسابات والصلاحيات والاشتراكات' : 'Accounts, roles & subscriptions',
+            show: can('users.view'),
+        },
+        {
+            href: '/subscriptions',
+            icon: 'billing',
+            tone: 'primary',
+            title: isAr ? 'الاشتراكات والباقات' : 'Subscriptions & Plans',
+            desc: isAr ? 'إدارة الباقات والمشتركين' : 'Manage plans & subscribers',
+            show: can('subscriptions.view'),
+        },
+        {
+            href: '/news-management',
+            icon: 'news',
+            tone: 'accent',
+            title: isAr ? 'أخبار الموقع' : 'Site News',
+            desc: isAr ? 'نشر وتعديل إعلانات المنصة' : 'Publish & edit announcements',
+            show: can('news.view'),
+        },
+        {
+            href: '/reviews-management',
+            icon: 'bookmark',
+            tone: 'primary',
+            title: isAr ? 'آراء المعلمين' : 'Teacher Reviews',
+            desc: isAr ? 'مراجعة واعتماد التقييمات' : 'Review & approve testimonials',
+            show: can('landing.manage'),
+        },
+        {
+            href: '/notifications-management',
+            icon: 'bell',
+            tone: 'accent',
+            title: isAr ? 'إرسال إشعار' : 'Send Notification',
+            desc: isAr ? 'تنبيهات فورية للمعلمين' : 'Instant alerts to teachers',
+            show: can('notifications.manage'),
+        },
+    ].filter((a) => a.show);
+});
 
 const filterTabs = computed(() => [
     { key: 'all', label: locale.value === 'ar' ? 'الكل' : 'All' },
@@ -307,6 +379,47 @@ const filteredLogs = computed(() => {
                 </Link>
             </AppCard>
         </div>
+
+        <!-- Admin / Content Manager Daily Quick Actions -->
+        <AppCard
+            v-if="stats.total_content !== null && staffDailyActions.length"
+            :title="locale === 'ar' ? 'الإجراءات اليومية' : 'Daily Quick Actions'"
+            :subtitle="locale === 'ar' ? 'وصول سريع لأكثر المهام الإدارية استخداماً' : 'Quick access to your most frequent management tasks'"
+        >
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Link
+                    v-for="action in staffDailyActions"
+                    :key="action.href"
+                    :href="action.href"
+                    :class="[
+                        'group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle transition',
+                        action.tone === 'accent' ? 'hover:border-accent/40' : 'hover:border-primary/40',
+                    ]"
+                >
+                    <span
+                        :class="[
+                            'w-9 h-9 rounded-[5px] inline-flex items-center justify-center shrink-0',
+                            action.tone === 'accent' ? 'bg-accent-soft text-accent' : 'bg-primary-soft text-primary',
+                        ]"
+                    >
+                        <AppIcon :name="action.icon" />
+                    </span>
+                    <div class="min-w-0">
+                        <p
+                            :class="[
+                                'text-sm font-semibold text-ink transition',
+                                action.tone === 'accent' ? 'group-hover:text-accent' : 'group-hover:text-primary',
+                            ]"
+                        >
+                            {{ action.title }}
+                        </p>
+                        <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                            {{ action.desc }}
+                        </p>
+                    </div>
+                </Link>
+            </div>
+        </AppCard>
 
         <!-- Teacher Daily Quick Actions -->
         <AppCard
