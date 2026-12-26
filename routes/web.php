@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
@@ -128,9 +129,10 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/notifications-management', [NotificationController::class, 'index'])->middleware('permission:notifications.manage')->name('notifications.index');
     Route::post('/notifications-management/send', [NotificationController::class, 'send'])->middleware('permission:notifications.manage')->name('notifications.send');
 
-    // Landing Page Management
+    // Landing Page Management & Site API Docs
     Route::get('/landing-management', [LandingController::class, 'edit'])->middleware('permission:landing.manage')->name('landing.edit');
     Route::put('/landing-management', [LandingController::class, 'update'])->middleware('permission:landing.manage')->name('landing.update');
+    Route::get('/api-docs', [ApiDocsController::class, 'index'])->middleware('permission:landing.manage')->name('api-docs.index');
 
     // Site News Management
     Route::get('/news-management', [NewsController::class, 'manage'])->middleware('permission:news.view')->name('news.manage');

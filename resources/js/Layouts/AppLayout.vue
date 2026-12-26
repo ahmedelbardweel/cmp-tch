@@ -189,17 +189,19 @@ const sidebarGroups = computed(() => {
                 { href: '/users', label: isAr ? 'إدارة المستخدمين' : 'Users', show: can('users.view') },
                 { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
                 { href: '/devices', label: isAr ? 'إدارة الأجهزة' : 'Devices', show: can('devices.view') },
-                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
                 { href: '/notifications-management', label: isAr ? 'إدارة الإشعارات' : 'Notifications Management', show: can('notifications.manage') },
                 { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Logs', show: can('activity_logs.view') },
             ],
         },
         {
-            key: 'news',
-            icon: 'news',
-            label: isAr ? 'أخبار الموقع' : 'Site News',
+            key: 'siteManagement',
+            icon: 'site',
+            label: isAr ? 'إدارة الموقع' : 'Site Management',
             items: [
-                { href: '/news-management', label: isAr ? 'إدارة الأخبار' : 'Manage News', show: can('news.view') },
+                { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
+                { href: '/news-management', label: isAr ? 'إدارة أخبار الموقع' : 'Manage Site News', show: can('news.view') },
+                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
+                { href: '/api-docs', label: isAr ? 'دليل ونسخ الـ API' : 'API Reference & Copy', show: can('landing.manage') },
             ],
         },
         {
@@ -207,7 +209,6 @@ const sidebarGroups = computed(() => {
             icon: 'settings',
             label: isAr ? 'الحساب والإعدادات' : 'Account & Settings',
             items: [
-                { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
                 { href: '/profile', label: isAr ? 'الملف الشخصي والأمان' : 'Profile & Security', show: true },
             ],
         },
