@@ -6,14 +6,12 @@ import {
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
-    Headphones,
     Mail,
     MapPin,
     Megaphone,
     Phone,
     Send,
     ShieldCheck,
-    Sparkles,
 } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
@@ -451,64 +449,50 @@ onUnmounted(() => {
 
             <!-- 1.5 About Us Section -->
             <section v-if="landing.show_about ?? true" id="about" class="py-16 sm:py-20 bg-surface border-b border-border">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-                        <!-- Narrative Column -->
-                        <div class="lg:col-span-5 space-y-4">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[5px] bg-accent-soft text-accent text-xs font-semibold border border-accent/20">
-                                <Sparkles class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
-                                <span>{{ field('about_badge') || (locale === 'ar' ? 'من نحن' : 'About Us') }}</span>
-                            </span>
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+                    <!-- Centered Header (Consistent with all other sections) -->
+                    <div class="text-center max-w-3xl mx-auto space-y-3">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
+                            {{ field('about_badge') || (locale === 'ar' ? 'من نحن' : 'About Us') }}
+                        </h2>
 
-                            <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark leading-snug">
-                                {{ field('about_title') || (locale === 'ar' ? 'منصة متخصصة لتمكين معلمي الحاسب' : 'Empowering Computer Science Teachers') }}
-                            </h2>
+                        <p v-if="field('about_title')" class="text-base sm:text-lg font-semibold text-ink">
+                            {{ field('about_title') }}
+                        </p>
 
-                            <p class="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                                {{ field('about_body') }}
+                        <p v-if="field('about_body')" class="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                            {{ field('about_body') }}
+                        </p>
+                    </div>
+
+                    <!-- Core Pillars / Cards -->
+                    <div v-if="aboutPoints.length" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div
+                            v-for="(point, idx) in aboutPoints"
+                            :key="idx"
+                            class="bg-canvas border border-border rounded-[5px] p-5 sm:p-6 space-y-2.5"
+                        >
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
+                                    0{{ idx + 1 }}
+                                </span>
+                                <h3 class="text-base font-bold text-primary-dark leading-snug">
+                                    {{ locale === 'ar' ? point.title_ar : (point.title_en || point.title_ar) }}
+                                </h3>
+                            </div>
+                            <p class="text-sm text-ink-secondary leading-relaxed">
+                                {{ locale === 'ar' ? point.desc_ar : (point.desc_en || point.desc_ar) }}
                             </p>
-
-                            <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                                <a
-                                    v-if="landing.show_contact ?? true"
-                                    href="#contact"
-                                    class="min-h-[42px] px-4 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm font-medium transition"
-                                >
-                                    {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
-                                </a>
-                                <a
-                                    v-if="landing.show_pricing && plans?.length"
-                                    href="#pricing"
-                                    class="min-h-[42px] px-4 inline-flex items-center justify-center rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-ink text-sm font-medium transition"
-                                >
-                                    {{ locale === 'ar' ? 'استعراض الباقات' : 'Explore Plans' }}
-                                </a>
-                            </div>
                         </div>
+                    </div>
 
-                        <!-- Core Pillars / Cards Column -->
-                        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div
-                                v-for="(point, idx) in aboutPoints"
-                                :key="idx"
-                                :class="[
-                                    'bg-canvas border border-border rounded-[5px] p-5 space-y-2.5',
-                                    aboutPoints.length === 3 && idx === 2 ? 'sm:col-span-2' : '',
-                                ]"
-                            >
-                                <div class="flex items-center gap-2.5">
-                                    <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
-                                        0{{ idx + 1 }}
-                                    </span>
-                                    <h3 class="text-base font-bold text-primary-dark leading-snug">
-                                        {{ locale === 'ar' ? point.title_ar : (point.title_en || point.title_ar) }}
-                                    </h3>
-                                </div>
-                                <p class="text-sm text-ink-secondary leading-relaxed">
-                                    {{ locale === 'ar' ? point.desc_ar : (point.desc_en || point.desc_ar) }}
-                                </p>
-                            </div>
-                        </div>
+                    <div v-if="landing.show_contact ?? true" class="flex justify-center">
+                        <a
+                            href="#contact"
+                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm font-medium transition"
+                        >
+                            {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
+                        </a>
                     </div>
                 </div>
             </section>
@@ -704,12 +688,7 @@ onUnmounted(() => {
             <section v-if="landing.show_contact ?? true" id="contact" class="py-16 sm:py-20 bg-canvas border-t border-border">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <!-- Section Header -->
-                    <div class="text-center max-w-2xl mx-auto space-y-3">
-                        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-[5px] bg-accent-soft text-accent text-xs font-semibold border border-accent/25">
-                            <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
-                            <Headphones class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
-                            <span>{{ field('contact_badge') || (locale === 'ar' ? 'تواصل معنا' : 'Contact Us') }}</span>
-                        </span>
+                    <div class="text-center max-w-2xl mx-auto space-y-2.5">
                         <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
                             {{ field('contact_title') || (locale === 'ar' ? 'لا تتردد في الاتصال بنا' : 'Feel Free to Reach Out') }}
                         </h2>
@@ -723,16 +702,11 @@ onUnmounted(() => {
                         <!-- Contact Info Card -->
                         <div class="lg:col-span-5 bg-surface border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between gap-6">
                             <div class="space-y-5">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-11 h-11 rounded-[5px] bg-[#A65E18] text-white inline-flex items-center justify-center shrink-0">
-                                        <Headphones class="w-5 h-5" :stroke-width="1.8" />
-                                    </div>
-                                    <div>
-                                        <h3 class="text-base sm:text-lg font-bold text-primary-dark leading-tight">
-                                            {{ locale === 'ar' ? 'معلومات التواصل' : 'Contact Information' }}
-                                        </h3>
-                                        <p class="text-xs text-ink-muted mt-0.5">{{ t('brand.name') }}</p>
-                                    </div>
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-bold text-primary-dark leading-tight">
+                                        {{ locale === 'ar' ? 'معلومات التواصل' : 'Contact Information' }}
+                                    </h3>
+                                    <p class="text-xs text-ink-muted mt-0.5">{{ t('brand.name') }}</p>
                                 </div>
 
                                 <p class="text-sm text-ink-secondary leading-relaxed">
