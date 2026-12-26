@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -18,16 +18,34 @@ const props = defineProps({
     difficultyLevels: Array,
 });
 
+const page = usePage();
 const { locale } = useLocale();
 const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_en || obj.name_ar)) : '—');
 
-// Card drill-down state
-const activeSection = ref(''); // '' | 'stages' | 'tracks' | 'subjects' | 'taxonomies'
+const allowedSections = ['stages', 'tracks', 'subjects', 'taxonomies'];
+const parseSectionFromUrl = (url) => {
+    const qs = (url || '').split('?')[1] || '';
+    const sec = new URLSearchParams(qs).get('section') || '';
+    return allowedSections.includes(sec) ? sec : '';
+};
+
+// Card drill-down state synced with ?section=...
+const activeSection = ref(parseSectionFromUrl(page.url));
 const selectedStageId = ref(null);
 const selectedTaxonomy = ref(''); // '' | 'content_type' | 'question_type' | 'difficulty_level'
 
 // Inline add form toggles
 const showAddForm = ref(false);
+
+watch(
+    () => page.url,
+    (url) => {
+        activeSection.value = parseSectionFromUrl(url);
+        selectedStageId.value = null;
+        selectedTaxonomy.value = '';
+        showAddForm.value = false;
+    },
+);
 
 const selectedStage = computed(() =>
     (props.stages || []).find((s) => String(s.id) === String(selectedStageId.value)) || null,

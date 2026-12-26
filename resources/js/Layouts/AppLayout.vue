@@ -163,7 +163,11 @@ const sidebarGroups = computed(() => {
             icon: 'edu',
             label: isAr ? 'الإعدادات التعليمية' : 'Educational Settings',
             items: [
-                { href: '/edu/setup', label: isAr ? 'المراحل والصفوف والمواد والأنواع' : 'Stages, Grades, Subjects & Types', show: can('edu_settings.manage') },
+                { href: '/edu/setup', label: isAr ? 'نظرة عامة (الكل)' : 'Overview (All)', show: can('edu_settings.manage') },
+                { href: '/edu/setup?section=stages', label: isAr ? 'المراحل والصفوف' : 'Stages & Grades', show: can('edu_settings.manage') },
+                { href: '/edu/setup?section=tracks', label: isAr ? 'المسارات والتخصصات' : 'Tracks & Specialties', show: can('edu_settings.manage') },
+                { href: '/edu/setup?section=subjects', label: isAr ? 'المواد الدراسية' : 'Subjects', show: can('edu_settings.manage') },
+                { href: '/edu/setup?section=taxonomies', label: isAr ? 'أنواع المحتوى والأسئلة' : 'Content & Question Types', show: can('edu_settings.manage') },
             ],
         },
         {
@@ -223,7 +227,14 @@ const sidebarGroups = computed(() => {
 });
 
 const isActive = (href) => {
-    const cleanUrl = page.url.split('?')[0];
+    const fullUrl = page.url;
+    if (href.includes('?')) {
+        return fullUrl === href;
+    }
+    const cleanUrl = fullUrl.split('?')[0];
+    if (href === '/edu/setup') {
+        return fullUrl === '/edu/setup';
+    }
     if (href === '/content') {
         return cleanUrl === '/content' || /^\/content\/\d+/.test(cleanUrl);
     }
