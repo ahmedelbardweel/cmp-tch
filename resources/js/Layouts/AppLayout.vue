@@ -148,6 +148,7 @@ const sidebarGroups = computed(() => {
                 { href: '/users', label: isAr ? 'إدارة المستخدمين' : 'Users', show: can('users.view') },
                 { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
                 { href: '/devices', label: isAr ? 'إدارة الأجهزة' : 'Devices', show: can('devices.view') },
+                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
                 { href: '/notifications-management', label: isAr ? 'إدارة الإشعارات' : 'Notifications Management', show: can('notifications.manage') },
                 { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Logs', show: can('activity_logs.view') },
             ],
@@ -166,7 +167,6 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'الحساب والإعدادات' : 'Account & Settings',
             items: [
                 { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
-                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
                 { href: '/profile', label: isAr ? 'الملف الشخصي والأمان' : 'Profile & Security', show: true },
             ],
         },
