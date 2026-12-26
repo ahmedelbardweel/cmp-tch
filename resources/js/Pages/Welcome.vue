@@ -278,18 +278,18 @@ onUnmounted(() => {
                     ]"
                 >
                     <a
-                        v-if="landing.show_about ?? true"
-                        href="#about"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
-                    </a>
-                    <a
                         v-if="landing.show_pricing && plans?.length"
                         href="#pricing"
                         :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
                     >
                         {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Pricing' }}
+                    </a>
+                    <a
+                        v-if="landing.show_about ?? true"
+                        href="#about"
+                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
+                    >
+                        {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
                     </a>
                     <a
                         v-if="(landing.show_reviews ?? true) && reviews?.length"
@@ -447,56 +447,6 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <!-- 1.5 About Us Section -->
-            <section v-if="landing.show_about ?? true" id="about" class="py-16 sm:py-20 bg-surface border-b border-border">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <!-- Centered Header (Consistent with all other sections) -->
-                    <div class="text-center max-w-3xl mx-auto space-y-3">
-                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
-                            {{ field('about_badge') || (locale === 'ar' ? 'من نحن' : 'About Us') }}
-                        </h2>
-
-                        <p v-if="field('about_title')" class="text-base sm:text-lg font-semibold text-ink">
-                            {{ field('about_title') }}
-                        </p>
-
-                        <p v-if="field('about_body')" class="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                            {{ field('about_body') }}
-                        </p>
-                    </div>
-
-                    <!-- Core Pillars / Cards -->
-                    <div v-if="aboutPoints.length" class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <div
-                            v-for="(point, idx) in aboutPoints"
-                            :key="idx"
-                            class="bg-canvas border border-border rounded-[5px] p-5 sm:p-6 space-y-2.5"
-                        >
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
-                                    0{{ idx + 1 }}
-                                </span>
-                                <h3 class="text-base font-bold text-primary-dark leading-snug">
-                                    {{ locale === 'ar' ? point.title_ar : (point.title_en || point.title_ar) }}
-                                </h3>
-                            </div>
-                            <p class="text-sm text-ink-secondary leading-relaxed">
-                                {{ locale === 'ar' ? point.desc_ar : (point.desc_en || point.desc_ar) }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div v-if="landing.show_contact ?? true" class="flex justify-center">
-                        <a
-                            href="#contact"
-                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm font-medium transition"
-                        >
-                            {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
-                        </a>
-                    </div>
-                </div>
-            </section>
-
             <!-- 2. Pricing & Subscriptions Section -->
             <section v-if="landing.show_pricing && plans?.length" id="pricing" class="py-16 sm:py-20">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
@@ -604,6 +554,56 @@ onUnmounted(() => {
                                 </Link>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.2 About Us Section -->
+            <section v-if="landing.show_about ?? true" id="about" class="py-16 sm:py-20 bg-surface border-t border-border">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+                    <!-- Centered Header (Consistent with all other sections) -->
+                    <div class="text-center max-w-3xl mx-auto space-y-3">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
+                            {{ field('about_badge') || (locale === 'ar' ? 'من نحن' : 'About Us') }}
+                        </h2>
+
+                        <p v-if="field('about_title')" class="text-base sm:text-lg font-semibold text-ink">
+                            {{ field('about_title') }}
+                        </p>
+
+                        <p v-if="field('about_body')" class="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                            {{ field('about_body') }}
+                        </p>
+                    </div>
+
+                    <!-- Core Pillars / Cards -->
+                    <div v-if="aboutPoints.length" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div
+                            v-for="(point, idx) in aboutPoints"
+                            :key="idx"
+                            class="bg-canvas border border-border rounded-[5px] p-5 sm:p-6 space-y-2.5"
+                        >
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
+                                    0{{ idx + 1 }}
+                                </span>
+                                <h3 class="text-base font-bold text-primary-dark leading-snug">
+                                    {{ locale === 'ar' ? point.title_ar : (point.title_en || point.title_ar) }}
+                                </h3>
+                            </div>
+                            <p class="text-sm text-ink-secondary leading-relaxed">
+                                {{ locale === 'ar' ? point.desc_ar : (point.desc_en || point.desc_ar) }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div v-if="landing.show_contact ?? true" class="flex justify-center">
+                        <a
+                            href="#contact"
+                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm font-medium transition"
+                        >
+                            {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
+                        </a>
                     </div>
                 </div>
             </section>
@@ -951,14 +951,14 @@ onUnmounted(() => {
                             {{ locale === 'ar' ? 'روابط سريعة' : 'Quick Links' }}
                         </h3>
                         <ul class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm text-white/90">
-                            <li v-if="landing.show_about ?? true">
-                                <a href="#about" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
-                                    {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
-                                </a>
-                            </li>
                             <li v-if="landing.show_pricing && plans?.length">
                                 <a href="#pricing" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Subscriptions' }}
+                                </a>
+                            </li>
+                            <li v-if="landing.show_about ?? true">
+                                <a href="#about" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
+                                    {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
                                 </a>
                             </li>
                             <li>
