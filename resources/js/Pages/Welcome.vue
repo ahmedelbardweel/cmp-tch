@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowDown, ArrowLeft, ArrowRight, Calendar, Pin } from 'lucide-vue-next';
+import { ArrowDown, ChevronLeft, ChevronRight, Megaphone } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -89,6 +89,24 @@ const field = (base) => {
 
 const fullHeroTitle = computed(() => field('hero_title'));
 
+const activeNewsIndex = ref(0);
+let newsTimer = null;
+
+const activeNews = computed(() => {
+    if (!props.news?.length) return null;
+    return props.news[activeNewsIndex.value % props.news.length];
+});
+
+const nextNews = () => {
+    if (!props.news?.length) return;
+    activeNewsIndex.value = (activeNewsIndex.value + 1) % props.news.length;
+};
+
+const prevNews = () => {
+    if (!props.news?.length) return;
+    activeNewsIndex.value = (activeNewsIndex.value - 1 + props.news.length) % props.news.length;
+};
+
 const handleScroll = () => {
     isScrolled.value = window.scrollY > 40;
 };
@@ -96,6 +114,10 @@ const handleScroll = () => {
 onMounted(() => {
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
+
+    if (props.news?.length > 1) {
+        newsTimer = setInterval(nextNews, 6000);
+    }
 
     // Load background video on desktop after paint, without blocking mobile Speed Index
     if (typeof window !== 'undefined' && window.innerWidth >= 768) {
@@ -107,6 +129,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     window.removeEventListener('scroll', handleScroll);
+    if (newsTimer) clearInterval(newsTimer);
 });
 </script>
 
@@ -114,15 +137,67 @@ onUnmounted(() => {
     <Head :title="t('brand.name')" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <!-- Navbar (Transparent over Hero, Solid Surface on Scroll) -->
-        <header
-            :class="[
-                'fixed top-0 inset-x-0 z-30 transition-all duration-300',
-                isScrolled
-                    ? 'bg-surface/95 backdrop-blur shadow-xs'
-                    : 'bg-gradient-to-b from-black/90 via-black/65 to-transparent',
-            ]"
-        >
+        <!-- Top News Bar + Navbar -->
+        <div class="fixed top-0 inset-x-0 z-30">
+            <!-- Compact Site News Announcement Bar -->
+            <div
+                v-if="activeNews"
+                class="bg-[#141919] text-white border-b border-white/10"
+            >
+                <div class="max-w-6xl mx-auto px-3 sm:px-6 min-h-[38px] py-1 flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#A65E18] text-white text-[11px] font-semibold shrink-0">
+                            <Megaphone class="w-3 h-3 shrink-0" :stroke-width="2" />
+                            <span>{{ locale === 'ar' ? 'أخبار الموقع' : 'News' }}</span>
+                        </span>
+                        <Link
+                            :href="`/news/${activeNews.slug}`"
+                            class="truncate text-white/95 hover:text-[#E39A4E] transition font-medium"
+                        >
+                            {{ locale === 'ar' ? activeNews.title_ar : (activeNews.title_en || activeNews.title_ar) }}
+                        </Link>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <template v-if="news.length > 1">
+                            <button
+                                type="button"
+                                @click="prevNews"
+                                :aria-label="locale === 'ar' ? 'الخبر السابق' : 'Previous news'"
+                                class="w-6 h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                            >
+                                <ChevronRight v-if="locale === 'ar'" class="w-3.5 h-3.5" :stroke-width="2" />
+                                <ChevronLeft v-else class="w-3.5 h-3.5" :stroke-width="2" />
+                            </button>
+                            <button
+                                type="button"
+                                @click="nextNews"
+                                :aria-label="locale === 'ar' ? 'الخبر التالي' : 'Next news'"
+                                class="w-6 h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                            >
+                                <ChevronLeft v-if="locale === 'ar'" class="w-3.5 h-3.5" :stroke-width="2" />
+                                <ChevronRight v-else class="w-3.5 h-3.5" :stroke-width="2" />
+                            </button>
+                        </template>
+                        <Link
+                            href="/news"
+                            class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[4px] border border-white/15 text-[11px] text-white/85 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
+                        >
+                            {{ locale === 'ar' ? 'كل الأخبار' : 'All news' }}
+                        </Link>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navbar (Transparent over Hero, Solid Surface on Scroll) -->
+            <header
+                :class="[
+                    'w-full transition-all duration-300',
+                    isScrolled
+                        ? 'bg-surface/95 backdrop-blur shadow-xs'
+                        : 'bg-gradient-to-b from-black/90 via-black/65 to-transparent',
+                ]"
+            >
             <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 <Link href="/" class="inline-flex items-center gap-1.5 select-none min-w-0">
                     <img src="/images/logo.png" alt="" width="40" height="40" class="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0" />
@@ -164,15 +239,7 @@ onUnmounted(() => {
                     >
                         {{ locale === 'ar' ? 'الأسئلة الشائعة' : 'FAQ' }}
                     </a>
-                    <a
-                        v-if="news?.length"
-                        href="#news"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'أخبار الموقع' : 'News' }}
-                    </a>
                     <Link
-                        v-else
                         href="/news"
                         :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
                     >
@@ -229,11 +296,12 @@ onUnmounted(() => {
                     </Link>
                 </div>
             </div>
-        </header>
+            </header>
+        </div>
 
         <main class="flex-1">
             <!-- 1. Hero Section (Full 100dvh for Mobile Chrome/Safari + Bottom Stats Cards) -->
-            <section class="relative min-h-[100dvh] pt-16 flex flex-col justify-between overflow-hidden bg-primary-dark">
+            <section :class="['relative min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-primary-dark', activeNews ? 'pt-26' : 'pt-16']">
                 <!-- Background Video (Deferred after initial paint for fast LCP) -->
                 <video
                     v-if="landing.hero_video_url && videoReady"
@@ -463,92 +531,6 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <!-- 2.8 Site News Section -->
-            <section
-                v-if="news?.length"
-                id="news"
-                class="py-16 sm:py-20 bg-canvas border-t border-border"
-            >
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div class="space-y-2 max-w-2xl">
-                            <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
-                                {{ locale === 'ar' ? 'أخبار الموقع' : 'Latest News & Updates' }}
-                            </h2>
-                            <p class="text-sm sm:text-base text-ink-secondary">
-                                {{
-                                    locale === 'ar'
-                                        ? 'أحدث الإعلانات والتحديثات الرسمية وإضافات المناهج على المنصة.'
-                                        : 'Latest official announcements, updates, and curriculum releases on the platform.'
-                                }}
-                            </p>
-                        </div>
-
-                        <Link
-                            href="/news"
-                            class="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-hover transition shrink-0"
-                        >
-                            <span>{{ locale === 'ar' ? 'عرض جميع الأخبار' : 'View all news' }}</span>
-                            <ArrowLeft v-if="locale === 'ar'" class="w-4 h-4" :stroke-width="1.75" />
-                            <ArrowRight v-else class="w-4 h-4" :stroke-width="1.75" />
-                        </Link>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <Link
-                            v-for="post in news"
-                            :key="post.id"
-                            :href="`/news/${post.slug}`"
-                            class="group bg-surface border border-border rounded-[5px] overflow-hidden flex flex-col justify-between hover:border-border-strong transition"
-                        >
-                            <div>
-                                <div v-if="post.image_url" class="aspect-[16/9] w-full overflow-hidden bg-surface-subtle border-b border-border">
-                                    <img
-                                        :src="post.image_url"
-                                        :alt="locale === 'ar' ? post.title_ar : (post.title_en || post.title_ar)"
-                                        loading="lazy"
-                                        class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                                    />
-                                </div>
-
-                                <div class="p-5 space-y-2.5">
-                                    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                                        <span
-                                            v-if="post.is_pinned"
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-accent-soft text-accent font-medium"
-                                        >
-                                            <Pin class="w-3 h-3" :stroke-width="1.75" />
-                                            {{ locale === 'ar' ? 'مثبّت' : 'Pinned' }}
-                                        </span>
-                                        <span v-if="post.published_at" class="inline-flex items-center gap-1">
-                                            <Calendar class="w-3.5 h-3.5" :stroke-width="1.75" />
-                                            {{ formatNewsDate(post.published_at) }}
-                                        </span>
-                                    </div>
-
-                                    <h3 class="font-semibold text-base text-ink group-hover:text-accent transition line-clamp-2">
-                                        {{ locale === 'ar' ? post.title_ar : (post.title_en || post.title_ar) }}
-                                    </h3>
-
-                                    <p
-                                        v-if="locale === 'ar' ? post.excerpt_ar : (post.excerpt_en || post.excerpt_ar)"
-                                        class="text-sm text-ink-secondary leading-relaxed line-clamp-3"
-                                    >
-                                        {{ locale === 'ar' ? post.excerpt_ar : (post.excerpt_en || post.excerpt_ar) }}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="px-5 pb-4 pt-3 border-t border-border-subtle flex items-center justify-between text-xs font-medium text-accent">
-                                <span>{{ locale === 'ar' ? 'اقرأ التفاصيل' : 'Read more' }}</span>
-                                <ArrowLeft v-if="locale === 'ar'" class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" :stroke-width="1.75" />
-                                <ArrowRight v-else class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" :stroke-width="1.75" />
-                            </div>
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
             <!-- 3. FAQ Section -->
             <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="py-16 sm:py-20 bg-surface border-t border-border">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
@@ -614,10 +596,10 @@ onUnmounted(() => {
                                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Subscriptions' }}
                                 </a>
                             </li>
-                            <li v-if="news?.length">
-                                <a href="#news" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
+                            <li>
+                                <Link href="/news" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'أخبار الموقع' : 'Site News' }}
-                                </a>
+                                </Link>
                             </li>
                             <li v-if="landing.show_faq && landing.faqs?.length">
                                 <a href="#faq" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">

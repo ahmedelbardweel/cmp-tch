@@ -6,6 +6,7 @@ use App\Models\NewsPost;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -113,6 +114,7 @@ class NewsController extends Controller
         ]);
 
         ActivityLogger::log('news', 'news.created', "Published news: {$post->title_ar}", $request->user(), $post, [], $request);
+        Cache::forget('landing_page_data');
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم نشر الخبر بنجاح.' : 'News article created successfully.');
     }
@@ -160,6 +162,7 @@ class NewsController extends Controller
         ]);
 
         ActivityLogger::log('news', 'news.updated', "Updated news: {$newsPost->title_ar}", $request->user(), $newsPost, [], $request);
+        Cache::forget('landing_page_data');
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث الخبر بنجاح.' : 'News article updated.');
     }
@@ -171,6 +174,7 @@ class NewsController extends Controller
             'is_published' => $next,
             'published_at' => $next ? ($newsPost->published_at ?? now()) : null,
         ]);
+        Cache::forget('landing_page_data');
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث حالة النشر.' : 'Publish status updated.');
     }
@@ -178,6 +182,7 @@ class NewsController extends Controller
     public function togglePin(Request $request, NewsPost $newsPost): RedirectResponse
     {
         $newsPost->update(['is_pinned' => ! $newsPost->is_pinned]);
+        Cache::forget('landing_page_data');
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث التثبيت.' : 'Pin status updated.');
     }
@@ -186,6 +191,7 @@ class NewsController extends Controller
     {
         $title = $newsPost->title_ar;
         $newsPost->delete();
+        Cache::forget('landing_page_data');
 
         ActivityLogger::log('news', 'news.deleted', "Deleted news: {$title}", $request->user(), null, ['title' => $title], $request);
 
