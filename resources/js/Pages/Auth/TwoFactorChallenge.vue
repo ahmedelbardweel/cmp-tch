@@ -23,12 +23,12 @@ const submit = () => form.post('/two-factor-challenge');
     <Head :title="locale === 'ar' ? 'المصادقة الثنائية' : 'Two-Factor Authentication'" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <div class="p-4 flex justify-end max-w-5xl w-full mx-auto">
+        <div class="px-3 py-3 sm:p-4 flex justify-end max-w-5xl w-full mx-auto">
             <ThemeLocaleControls />
         </div>
 
-        <div class="flex-1 flex items-center justify-center p-6">
-            <div class="max-w-md w-full space-y-5">
+        <div class="flex-1 flex items-center justify-center px-3 py-4 sm:p-6">
+            <div class="max-w-md w-full space-y-4 sm:space-y-5">
                 <div class="flex justify-center"><BrandLogo size="lg" :show-title="false" /></div>
 
                 <AppCard
@@ -42,7 +42,11 @@ const submit = () => form.post('/two-factor-challenge');
                     <form @submit.prevent="submit" class="space-y-4">
                         <AppInput
                             v-if="!useRecovery"
+                            id="tfa-code"
                             v-model="form.code"
+                            dir="ltr"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
                             :label="locale === 'ar' ? 'رمز التحقق' : 'Authentication Code'"
                             placeholder="123456"
                             :error="form.errors.code"
@@ -50,20 +54,23 @@ const submit = () => form.post('/two-factor-challenge');
                         />
                         <AppInput
                             v-else
+                            id="tfa-recovery"
                             v-model="form.recovery_code"
+                            dir="ltr"
+                            autocomplete="one-time-code"
                             :label="locale === 'ar' ? 'رمز الاسترداد' : 'Recovery Code'"
                             :error="form.errors.recovery_code"
                             required
                         />
 
-                        <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full">
-                            {{ locale === 'ar' ? 'تحقق ودخول' : 'Verify & Sign in' }}
+                        <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full min-h-[44px]">
+                            {{ form.processing ? (locale === 'ar' ? 'جاري التحقق...' : 'Verifying...') : (locale === 'ar' ? 'تحقق ودخول' : 'Verify & Sign in') }}
                         </AppButton>
 
                         <button
                             type="button"
                             @click="useRecovery = !useRecovery"
-                            class="w-full text-center text-xs text-accent hover:text-accent-hover underline cursor-pointer"
+                            class="w-full min-h-[44px] inline-flex items-center justify-center text-sm font-medium text-accent hover:text-accent-hover underline cursor-pointer"
                         >
                             {{
                                 useRecovery

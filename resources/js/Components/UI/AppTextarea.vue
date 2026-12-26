@@ -20,6 +20,10 @@ defineProps({
         type: String,
         default: '',
     },
+    dir: {
+        type: String,
+        default: undefined,
+    },
 });
 
 defineEmits(['update:modelValue']);
@@ -33,6 +37,7 @@ defineEmits(['update:modelValue']);
 
         <textarea
             :rows="rows"
+            :dir="dir"
             :value="modelValue"
             :placeholder="placeholder"
             @input="$emit('update:modelValue', $event.target.value)"

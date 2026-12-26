@@ -34,9 +34,9 @@ const classes = computed(() => {
     };
 
     const sizes = {
-        sm: 'px-3 py-1.5 text-xs',
-        md: 'px-4 py-2 text-sm',
-        lg: 'px-5 py-2.5 text-base',
+        sm: 'min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs',
+        md: 'min-h-[42px] sm:min-h-0 px-4 py-2 text-sm',
+        lg: 'min-h-[44px] px-5 py-2.5 text-base',
     };
 
     return [base, variants[props.variant] || variants.primary, sizes[props.size] || sizes.md];

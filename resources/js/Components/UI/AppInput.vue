@@ -36,6 +36,18 @@ defineProps({
         type: String,
         default: undefined,
     },
+    dir: {
+        type: String,
+        default: undefined,
+    },
+    inputmode: {
+        type: String,
+        default: undefined,
+    },
+    autocomplete: {
+        type: String,
+        default: undefined,
+    },
 });
 
 defineEmits(['update:modelValue']);
@@ -51,6 +63,9 @@ defineEmits(['update:modelValue']);
         <input
             :id="id"
             :type="type"
+            :dir="dir"
+            :inputmode="inputmode"
+            :autocomplete="autocomplete"
             :value="modelValue"
             :placeholder="placeholder"
             :required="required"

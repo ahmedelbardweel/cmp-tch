@@ -316,19 +316,21 @@ const toggleBookmark = (id) => {
                 </nav>
 
                 <!-- Quick Search -->
-                <form @submit.prevent="submitSearch" class="flex items-center gap-2 w-full md:w-96 min-w-0">
+                <form @submit.prevent="submitSearch" class="flex flex-col min-[380px]:flex-row items-stretch min-[380px]:items-center gap-2 w-full md:w-96 min-w-0">
                     <input
                         v-model="searchInput"
                         type="text"
                         :placeholder="locale === 'ar' ? 'ابحث في المكتبة...' : 'Search library...'"
-                        class="flex-1 min-w-0 h-10 rounded-[5px] border border-border bg-surface px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                        class="flex-1 min-w-0 min-h-[42px] sm:h-10 rounded-[5px] border border-border bg-surface px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                     />
-                    <AppButton type="submit" variant="primary" class="h-10 shrink-0 px-4">
-                        {{ locale === 'ar' ? 'بحث' : 'Search' }}
-                    </AppButton>
-                    <AppButton v-if="search" type="button" variant="secondary" class="h-10 shrink-0 px-3" @click="clearSearch">
-                        ×
-                    </AppButton>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <AppButton type="submit" variant="primary" class="flex-1 min-[380px]:flex-initial min-h-[42px] sm:h-10 px-4">
+                            {{ locale === 'ar' ? 'بحث' : 'Search' }}
+                        </AppButton>
+                        <AppButton v-if="search" type="button" variant="secondary" class="min-h-[42px] sm:h-10 px-3" @click="clearSearch">
+                            ×
+                        </AppButton>
+                    </div>
                 </form>
             </div>
         </AppCard>

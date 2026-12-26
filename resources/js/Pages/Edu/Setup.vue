@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -62,6 +63,19 @@ const openStage = (stageId) => {
 const openTaxonomy = (kind) => {
     selectedTaxonomy.value = kind;
     showAddForm.value = false;
+};
+
+const goBack = () => {
+    showAddForm.value = false;
+    if (selectedStageId.value) {
+        selectedStageId.value = null;
+        return;
+    }
+    if (selectedTaxonomy.value) {
+        selectedTaxonomy.value = '';
+        return;
+    }
+    activeSection.value = '';
 };
 
 const sectionTitle = computed(() => {
@@ -156,8 +170,14 @@ const submitTaxonomy = () => {
     });
 };
 
-const confirmDelete = (url) => {
-    if (confirm(locale.value === 'ar' ? 'هل أنت متأكد من الحذف؟' : 'Confirm deletion?')) {
+const confirmDelete = (url, itemName = '', impactNote = '') => {
+    const label = itemName ? ` «${itemName}»` : '';
+    const extra = impactNote ? `\n${impactNote}` : '';
+    const msg =
+        locale.value === 'ar'
+            ? `تحذير: هل أنت متأكد من حذف${label}؟${extra}`
+            : `Warning: Are you sure you want to delete${itemName ? ` "${itemName}"` : ' this item'}?${extra}`;
+    if (confirm(msg)) {
         router.delete(url, { preserveScroll: true });
     }
 };
@@ -167,52 +187,60 @@ const confirmDelete = (url) => {
     <Head :title="locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings'" />
 
     <AppLayout :title="locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings'">
-        <!-- Breadcrumb Bar -->
+        <!-- Breadcrumb + Back Bar -->
         <AppCard>
-            <nav class="flex flex-wrap items-center gap-1.5 text-sm">
-                <button
-                    type="button"
-                    @click="goHome"
-                    :class="[
-                        'px-2.5 py-1 rounded-[5px] transition cursor-pointer',
-                        !activeSection
-                            ? 'bg-primary-soft text-primary-dark font-semibold'
-                            : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-                    ]"
-                >
-                    {{ locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings' }}
-                </button>
-
-                <template v-if="activeSection">
-                    <span class="text-ink-muted">/</span>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <nav :aria-label="locale === 'ar' ? 'مسار التنقل' : 'Breadcrumb'" class="flex flex-wrap items-center gap-1.5 text-sm">
                     <button
                         type="button"
-                        @click="openSection(activeSection)"
+                        @click="goHome"
                         :class="[
-                            'px-2.5 py-1 rounded-[5px] transition cursor-pointer',
-                            !selectedStage && !selectedTaxonomy
+                            'min-h-[38px] px-3 py-1.5 rounded-[5px] transition cursor-pointer',
+                            !activeSection
                                 ? 'bg-primary-soft text-primary-dark font-semibold'
                                 : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                         ]"
                     >
-                        {{ sectionTitle }}
+                        {{ locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings' }}
                     </button>
-                </template>
 
-                <template v-if="selectedStage">
-                    <span class="text-ink-muted">/</span>
-                    <span class="px-2.5 py-1 rounded-[5px] bg-primary-soft text-primary-dark font-semibold">
-                        {{ nameOf(selectedStage) }}
-                    </span>
-                </template>
+                    <template v-if="activeSection">
+                        <span class="text-ink-muted">/</span>
+                        <button
+                            type="button"
+                            @click="openSection(activeSection)"
+                            :class="[
+                                'min-h-[38px] px-3 py-1.5 rounded-[5px] transition cursor-pointer',
+                                !selectedStage && !selectedTaxonomy
+                                    ? 'bg-primary-soft text-primary-dark font-semibold'
+                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                            ]"
+                        >
+                            {{ sectionTitle }}
+                        </button>
+                    </template>
 
-                <template v-if="taxonomyMeta">
-                    <span class="text-ink-muted">/</span>
-                    <span class="px-2.5 py-1 rounded-[5px] bg-primary-soft text-primary-dark font-semibold">
-                        {{ taxonomyMeta.label }}
-                    </span>
-                </template>
-            </nav>
+                    <template v-if="selectedStage">
+                        <span class="text-ink-muted">/</span>
+                        <span class="min-h-[38px] px-3 py-1.5 rounded-[5px] bg-primary-soft text-primary-dark font-semibold inline-flex items-center">
+                            {{ nameOf(selectedStage) }}
+                        </span>
+                    </template>
+
+                    <template v-if="taxonomyMeta">
+                        <span class="text-ink-muted">/</span>
+                        <span class="min-h-[38px] px-3 py-1.5 rounded-[5px] bg-primary-soft text-primary-dark font-semibold inline-flex items-center">
+                            {{ taxonomyMeta.label }}
+                        </span>
+                    </template>
+                </nav>
+
+                <AppButton v-if="activeSection" type="button" variant="secondary" size="sm" class="w-full sm:w-auto min-h-[40px] sm:min-h-0 shrink-0" @click="goBack">
+                    <ArrowRight v-if="locale === 'ar'" class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                    <ArrowLeft v-else class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                    <span>{{ locale === 'ar' ? 'رجوع' : 'Back' }}</span>
+                </AppButton>
+            </div>
         </AppCard>
 
         <!-- ==================== ROOT: 4 MASTER DATA CARDS ==================== -->
@@ -221,20 +249,20 @@ const confirmDelete = (url) => {
                 {{ locale === 'ar' ? 'اختر القسم للإعداد' : 'Select Section to Configure' }}
             </h2>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <button
                     type="button"
                     @click="openSection('stages')"
-                    class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                    class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5 min-h-[120px]"
                 >
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">
                                 {{ locale === 'ar' ? 'المراحل والصفوف الدراسية' : 'Stages & Grades' }}
                             </span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
-                        <p class="text-xs text-ink-muted">
+                        <p class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
                             {{ locale === 'ar' ? 'الابتدائية، المتوسطة، الثانوية والصفوف التابعة لها' : 'Primary, middle, high stages and their grades' }}
                         </p>
                     </div>
@@ -247,16 +275,16 @@ const confirmDelete = (url) => {
                 <button
                     type="button"
                     @click="openSection('tracks')"
-                    class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                    class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5 min-h-[120px]"
                 >
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">
                                 {{ locale === 'ar' ? 'المسارات والتخصصات' : 'Tracks & Specialties' }}
                             </span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
-                        <p class="text-xs text-ink-muted">
+                        <p class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
                             {{ locale === 'ar' ? 'العام، الشرعي، إدارة الأعمال وغيرها من مسارات الثانوية' : 'General, Sharia, Business and other tracks' }}
                         </p>
                     </div>
@@ -268,16 +296,16 @@ const confirmDelete = (url) => {
                 <button
                     type="button"
                     @click="openSection('subjects')"
-                    class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                    class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5 min-h-[120px]"
                 >
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">
                                 {{ locale === 'ar' ? 'المواد الدراسية' : 'Subjects' }}
                             </span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
-                        <p class="text-xs text-ink-muted">
+                        <p class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
                             {{ locale === 'ar' ? 'قائمة المواد الرئيسية المستخدمة في توزيع المناهج' : 'Master list of subjects assigned to curricula' }}
                         </p>
                     </div>
@@ -289,17 +317,17 @@ const confirmDelete = (url) => {
                 <button
                     type="button"
                     @click="openSection('taxonomies')"
-                    class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                    class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5 min-h-[120px]"
                 >
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">
                                 {{ locale === 'ar' ? 'أنواع المحتوى والأسئلة ومستويات الصعوبة' : 'Content Types, Questions & Difficulty' }}
                             </span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
-                        <p class="text-xs text-ink-muted">
-                            {{ locale === 'ar' ? 'تحضير، ورقة عمل، اختبار، اختيار متعدد، سهل / متوسط / صعب' : 'Workshops, exams, question types, difficulty levels' }}
+                        <p class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                            {{ locale === 'ar' ? 'تحضير، ورقة عمل، اختبار، اختيار متعدد، سهل / متوسط / صعب' : 'Worksheets, exams, question types, difficulty levels' }}
                         </p>
                     </div>
                     <div>
@@ -313,47 +341,58 @@ const confirmDelete = (url) => {
         <template v-else-if="activeSection === 'stages'">
             <!-- LEVEL 1A: STAGES CARDS -->
             <template v-if="!selectedStage">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h2 class="text-base font-bold text-primary-dark">
                         {{ locale === 'ar' ? 'اختر المرحلة التعليمية' : 'Select Educational Stage' }}
                     </h2>
-                    <AppButton size="sm" variant="primary" @click="showAddForm = !showAddForm">
-                        {{ showAddForm ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة مرحلة' : '+ Add Stage') }}
+                    <AppButton size="sm" variant="primary" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddForm = !showAddForm">
+                        {{ showAddForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة مرحلة' : '+ Add Stage') }}
                     </AppButton>
                 </div>
 
                 <AppCard v-if="showAddForm" :title="locale === 'ar' ? 'إضافة مرحلة تعليمية جديدة' : 'Add Educational Stage'">
-                    <form @submit.prevent="submitStage" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                        <AppInput v-model="stageForm.name_ar" :label="locale === 'ar' ? 'اسم المرحلة (عربي)' : 'Stage (AR)'" placeholder="الابتدائية" required />
-                        <AppInput v-model="stageForm.name_en" :label="locale === 'ar' ? 'الاسم (إنجليزي)' : 'Stage (EN)'" placeholder="Primary" />
-                        <label class="flex items-center gap-2 text-sm text-ink pb-2.5 cursor-pointer">
-                            <input type="checkbox" v-model="stageForm.has_tracks" class="rounded-[5px] border-border" />
-                            <span>{{ locale === 'ar' ? 'تدعم المسارات' : 'Has tracks' }}</span>
+                    <form @submit.prevent="submitStage" class="space-y-3.5">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                            <AppInput v-model="stageForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المرحلة (عربي)' : 'Stage Name (AR)'" placeholder="الابتدائية" :error="stageForm.errors.name_ar" required />
+                            <AppInput v-model="stageForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Stage Name (EN — optional)'" placeholder="Primary" :error="stageForm.errors.name_en" />
+                            <AppInput v-model="stageForm.sort_order" type="number" dir="ltr" :label="locale === 'ar' ? 'ترتيب العرض' : 'Sort Order'" :error="stageForm.errors.sort_order" />
+                        </div>
+                        <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
+                            <input type="checkbox" v-model="stageForm.has_tracks" class="w-4 h-4 rounded-[5px] border-border shrink-0" />
+                            <span>{{ locale === 'ar' ? 'هذه المرحلة تدعم المسارات والتخصصات (مثل المرحلة الثانوية)' : 'This stage supports tracks & specialties' }}</span>
                         </label>
-                        <AppButton type="submit" variant="primary" :loading="stageForm.processing">{{ locale === 'ar' ? 'حفظ المرحلة' : 'Save Stage' }}</AppButton>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <AppButton type="submit" variant="primary" :disabled="stageForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ المرحلة' : 'Save Stage' }}</AppButton>
+                            <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="showAddForm = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                        </div>
                     </form>
                 </AppCard>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
                     <div
                         v-for="stage in stages"
                         :key="stage.id"
-                        class="rounded-[5px] border border-border bg-surface p-5 hover:border-primary transition flex flex-col justify-between gap-4"
+                        class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary transition flex flex-col justify-between gap-3.5"
                     >
-                        <button type="button" @click="openStage(stage.id)" class="text-start space-y-1 cursor-pointer group">
+                        <button type="button" @click="openStage(stage.id)" class="w-full text-start space-y-1.5 cursor-pointer group min-h-[44px]">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ nameOf(stage) }}</span>
-                                <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                                <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ nameOf(stage) }}</span>
+                                <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                             </div>
-                            <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'انقر لعرض وإدارة الصفوف' : 'Click to manage grades' }}</p>
+                            <p class="text-xs sm:text-sm text-ink-secondary">{{ locale === 'ar' ? 'افتح لعرض وإدارة الصفوف التابعة' : 'Open to manage grades' }}</p>
                         </button>
-                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                             <div class="flex flex-wrap gap-1.5">
                                 <AppBadge variant="primary">{{ stage.grades?.length || 0 }} {{ locale === 'ar' ? 'صفوف' : 'grades' }}</AppBadge>
                                 <AppBadge v-if="stage.has_tracks" variant="accent">{{ locale === 'ar' ? 'مسارات' : 'Tracks' }}</AppBadge>
                             </div>
-                            <button type="button" @click="confirmDelete(`/edu/stages/${stage.id}`)" class="text-xs text-danger hover:underline cursor-pointer">
-                                {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                            <button
+                                type="button"
+                                @click="confirmDelete(`/edu/stages/${stage.id}`, nameOf(stage), locale === 'ar' ? 'قد يؤثر حذف المرحلة على الصفوف والمناهج المرتبطة بها.' : 'Deleting this stage may affect linked grades and curricula.')"
+                                class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                                <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
                             </button>
                         </div>
                     </div>
@@ -362,139 +401,173 @@ const confirmDelete = (url) => {
 
             <!-- LEVEL 1B: GRADES CARDS FOR SELECTED STAGE -->
             <template v-else>
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h2 class="text-base font-bold text-primary-dark">
                         {{ locale === 'ar' ? `صفوف مرحلة ${nameOf(selectedStage)}` : `${nameOf(selectedStage)} Grades` }}
                     </h2>
-                    <AppButton size="sm" variant="primary" @click="showAddForm = !showAddForm">
-                        {{ showAddForm ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة صف' : '+ Add Grade') }}
+                    <AppButton size="sm" variant="primary" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddForm = !showAddForm">
+                        {{ showAddForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة صف' : '+ Add Grade') }}
                     </AppButton>
                 </div>
 
-                <AppCard v-if="showAddForm" :title="locale === 'ar' ? 'إضافة صف دراسي جديد' : 'Add Grade'">
-                    <form @submit.prevent="submitGrade" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                        <AppInput v-model="gradeForm.name_ar" :label="locale === 'ar' ? 'اسم الصف (عربي)' : 'Grade (AR)'" placeholder="السادس الابتدائي" required />
-                        <AppInput v-model="gradeForm.name_en" :label="locale === 'ar' ? 'الاسم (إنجليزي)' : 'Grade (EN)'" placeholder="Grade 6" />
-                        <AppInput v-model="gradeForm.sort_order" type="number" :label="locale === 'ar' ? 'الترتيب' : 'Order'" />
-                        <AppButton type="submit" variant="primary" :loading="gradeForm.processing">{{ locale === 'ar' ? 'حفظ الصف' : 'Save Grade' }}</AppButton>
+                <AppCard v-if="showAddForm" :title="locale === 'ar' ? `إضافة صف دراسي جديد لمرحلة ${nameOf(selectedStage)}` : `Add Grade to ${nameOf(selectedStage)}`">
+                    <form @submit.prevent="submitGrade" class="space-y-3.5">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                            <AppInput v-model="gradeForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم الصف (عربي)' : 'Grade Name (AR)'" placeholder="السادس الابتدائي" :error="gradeForm.errors.name_ar" required />
+                            <AppInput v-model="gradeForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Grade Name (EN — optional)'" placeholder="Grade 6" :error="gradeForm.errors.name_en" />
+                            <AppInput v-model="gradeForm.sort_order" type="number" dir="ltr" :label="locale === 'ar' ? 'ترتيب العرض (رقم)' : 'Sort Order'" :error="gradeForm.errors.sort_order" />
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <AppButton type="submit" variant="primary" :disabled="gradeForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ الصف' : 'Save Grade' }}</AppButton>
+                            <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="showAddForm = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                        </div>
                     </form>
                 </AppCard>
 
-                <div v-if="selectedStage.grades?.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div v-if="selectedStage.grades?.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
                     <div
                         v-for="grade in selectedStage.grades"
                         :key="grade.id"
-                        class="rounded-[5px] border border-border bg-surface p-5 flex items-center justify-between gap-3"
+                        class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3"
                     >
                         <div>
-                            <div class="font-bold text-ink">{{ nameOf(grade) }}</div>
-                            <div v-if="grade.name_en && locale === 'ar'" class="text-xs text-ink-muted mt-0.5">{{ grade.name_en }}</div>
+                            <div class="font-bold text-base text-ink">{{ nameOf(grade) }}</div>
+                            <div v-if="grade.name_en && locale === 'ar'" class="text-xs text-ink-secondary mt-0.5" dir="ltr">{{ grade.name_en }}</div>
                         </div>
-                        <button type="button" @click="confirmDelete(`/edu/grades/${grade.id}`)" class="text-xs text-danger hover:underline cursor-pointer">
-                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </button>
+                        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-border-subtle">
+                            <span class="text-xs text-ink-muted">{{ locale === 'ar' ? `الترتيب: ${grade.sort_order ?? 0}` : `Order: ${grade.sort_order ?? 0}` }}</span>
+                            <button
+                                type="button"
+                                @click="confirmDelete(`/edu/grades/${grade.id}`, nameOf(grade), locale === 'ar' ? 'قد يؤثر حذف الصف على المناهج والمحتوى المرتبط به.' : 'Deleting this grade may affect linked curricula and content.')"
+                                class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                                <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <AppCard v-else>
-                    <p class="text-sm text-ink-muted py-6 text-center">{{ locale === 'ar' ? 'لا توجد صفوف لهذه المرحلة بعد.' : 'No grades added yet.' }}</p>
+                    <p class="text-sm text-ink-secondary py-6 text-center">{{ locale === 'ar' ? 'لا توجد صفوف لهذه المرحلة بعد.' : 'No grades added yet.' }}</p>
                 </AppCard>
             </template>
         </template>
 
         <!-- ==================== SECTION 2: TRACKS CARDS ==================== -->
         <template v-else-if="activeSection === 'tracks'">
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h2 class="text-base font-bold text-primary-dark">
                     {{ locale === 'ar' ? 'المسارات والتخصصات' : 'Tracks & Specialties' }}
                 </h2>
-                <AppButton size="sm" variant="primary" @click="showAddForm = !showAddForm">
-                    {{ showAddForm ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة مسار' : '+ Add Track') }}
+                <AppButton size="sm" variant="primary" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddForm = !showAddForm">
+                    {{ showAddForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة مسار' : '+ Add Track') }}
                 </AppButton>
             </div>
 
             <AppCard v-if="showAddForm" :title="locale === 'ar' ? 'إضافة مسار جديد' : 'Add Track'">
-                <form @submit.prevent="submitTrack" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'المرحلة المرتبطة' : 'Stage' }}</label>
-                        <select
-                            v-model="trackForm.educational_stage_id"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'عام' : 'General' }}</option>
-                            <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                        </select>
+                <form @submit.prevent="submitTrack" class="space-y-3.5">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <div class="space-y-1.5">
+                            <label for="track-stage-select" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'المرحلة المرتبطة' : 'Linked Stage' }}</label>
+                            <select
+                                id="track-stage-select"
+                                v-model="trackForm.educational_stage_id"
+                                class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
+                            >
+                                <option value="">{{ locale === 'ar' ? 'عام' : 'General' }}</option>
+                                <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                            </select>
+                        </div>
+                        <AppInput v-model="trackForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المسار (عربي)' : 'Track Name (AR)'" placeholder="المسار العام" :error="trackForm.errors.name_ar" required />
+                        <AppInput v-model="trackForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Track Name (EN — optional)'" placeholder="General Track" :error="trackForm.errors.name_en" />
                     </div>
-                    <AppInput v-model="trackForm.name_ar" :label="locale === 'ar' ? 'اسم المسار (عربي)' : 'Track (AR)'" placeholder="المسار العام" required />
-                    <AppInput v-model="trackForm.name_en" :label="locale === 'ar' ? 'الاسم (إنجليزي)' : 'Track (EN)'" placeholder="General Track" />
-                    <AppButton type="submit" variant="primary" :loading="trackForm.processing">{{ locale === 'ar' ? 'حفظ المسار' : 'Save Track' }}</AppButton>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <AppButton type="submit" variant="primary" :disabled="trackForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ المسار' : 'Save Track' }}</AppButton>
+                        <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="showAddForm = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                    </div>
                 </form>
             </AppCard>
 
-            <div v-if="tracks.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <div v-if="tracks.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
                 <div
                     v-for="track in tracks"
                     :key="track.id"
-                    class="rounded-[5px] border border-border bg-surface p-5 flex flex-col justify-between gap-3"
+                    class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3"
                 >
                     <div>
-                        <div class="font-bold text-ink">{{ nameOf(track) }}</div>
-                        <div v-if="track.name_en && locale === 'ar'" class="text-xs text-ink-muted mt-0.5">{{ track.name_en }}</div>
+                        <div class="font-bold text-base text-ink">{{ nameOf(track) }}</div>
+                        <div v-if="track.name_en && locale === 'ar'" class="text-xs text-ink-secondary mt-0.5" dir="ltr">{{ track.name_en }}</div>
                     </div>
-                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
+                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-border-subtle">
                         <AppBadge v-if="track.stage" variant="primary">{{ nameOf(track.stage) }}</AppBadge>
-                        <span v-else class="text-xs text-ink-muted">{{ locale === 'ar' ? 'عام' : 'General' }}</span>
-                        <button type="button" @click="confirmDelete(`/edu/tracks/${track.id}`)" class="text-xs text-danger hover:underline cursor-pointer">
-                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                        <span v-else class="text-xs text-ink-secondary">{{ locale === 'ar' ? 'عام' : 'General' }}</span>
+                        <button
+                            type="button"
+                            @click="confirmDelete(`/edu/tracks/${track.id}`, nameOf(track), locale === 'ar' ? 'قد يؤثر حذف المسار على المناهج المرتبطة به.' : 'Deleting this track may affect linked curricula.')"
+                            class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                            <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
                         </button>
                     </div>
                 </div>
             </div>
             <AppCard v-else>
-                <p class="text-sm text-ink-muted py-6 text-center">{{ locale === 'ar' ? 'لا توجد مسارات مضافة بعد.' : 'No tracks added yet.' }}</p>
+                <p class="text-sm text-ink-secondary py-6 text-center">{{ locale === 'ar' ? 'لا توجد مسارات مضافة بعد.' : 'No tracks added yet.' }}</p>
             </AppCard>
         </template>
 
         <!-- ==================== SECTION 3: SUBJECTS CARDS ==================== -->
         <template v-else-if="activeSection === 'subjects'">
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <h2 class="text-base font-bold text-primary-dark">
                     {{ locale === 'ar' ? 'المواد الدراسية' : 'Subjects' }}
                 </h2>
-                <AppButton size="sm" variant="primary" @click="showAddForm = !showAddForm">
-                    {{ showAddForm ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة مادة' : '+ Add Subject') }}
+                <AppButton size="sm" variant="primary" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddForm = !showAddForm">
+                    {{ showAddForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة مادة' : '+ Add Subject') }}
                 </AppButton>
             </div>
 
             <AppCard v-if="showAddForm" :title="locale === 'ar' ? 'إضافة مادة دراسية جديدة' : 'Add Subject'">
-                <form @submit.prevent="submitSubject" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                    <AppInput v-model="subjectForm.code" :label="locale === 'ar' ? 'الرمز (اختياري)' : 'Code'" placeholder="CS101" />
-                    <AppInput v-model="subjectForm.name_ar" :label="locale === 'ar' ? 'اسم المادة (عربي)' : 'Subject (AR)'" placeholder="المهارات الرقمية" required />
-                    <AppInput v-model="subjectForm.name_en" :label="locale === 'ar' ? 'الاسم (إنجليزي)' : 'Subject (EN)'" placeholder="Digital Skills" />
-                    <AppButton type="submit" variant="primary" :loading="subjectForm.processing">{{ locale === 'ar' ? 'حفظ المادة' : 'Save Subject' }}</AppButton>
+                <form @submit.prevent="submitSubject" class="space-y-3.5">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <AppInput v-model="subjectForm.code" dir="ltr" :label="locale === 'ar' ? 'الرمز (اختياري)' : 'Code (optional)'" placeholder="CS101" :error="subjectForm.errors.code" />
+                        <AppInput v-model="subjectForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المادة (عربي)' : 'Subject Name (AR)'" placeholder="المهارات الرقمية" :error="subjectForm.errors.name_ar" required />
+                        <AppInput v-model="subjectForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Subject Name (EN — optional)'" placeholder="Digital Skills" :error="subjectForm.errors.name_en" />
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <AppButton type="submit" variant="primary" :disabled="subjectForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ المادة' : 'Save Subject' }}</AppButton>
+                        <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="showAddForm = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                    </div>
                 </form>
             </AppCard>
 
-            <div v-if="subjects.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <div v-if="subjects.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
                 <div
                     v-for="sub in subjects"
                     :key="sub.id"
-                    class="rounded-[5px] border border-border bg-surface p-5 flex flex-col justify-between gap-3"
+                    class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3"
                 >
                     <div>
-                        <div class="font-bold text-ink">{{ nameOf(sub) }}</div>
-                        <div v-if="sub.name_en && locale === 'ar'" class="text-xs text-ink-muted mt-0.5">{{ sub.name_en }}</div>
+                        <div class="font-bold text-base text-ink">{{ nameOf(sub) }}</div>
+                        <div v-if="sub.name_en && locale === 'ar'" class="text-xs text-ink-secondary mt-0.5" dir="ltr">{{ sub.name_en }}</div>
                     </div>
-                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
+                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-border-subtle">
                         <AppBadge v-if="sub.code" variant="primary">{{ sub.code }}</AppBadge>
                         <span v-else class="text-xs text-ink-muted">—</span>
-                        <button type="button" @click="confirmDelete(`/edu/subjects/${sub.id}`)" class="text-xs text-danger hover:underline cursor-pointer">
-                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                        <button
+                            type="button"
+                            @click="confirmDelete(`/edu/subjects/${sub.id}`, nameOf(sub), locale === 'ar' ? 'قد يؤثر حذف المادة على المناهج والدروس المرتبطة بها.' : 'Deleting this subject may affect linked curricula.')"
+                            class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                            <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
                         </button>
                     </div>
                 </div>
             </div>
             <AppCard v-else>
-                <p class="text-sm text-ink-muted py-6 text-center">{{ locale === 'ar' ? 'لا توجد مواد دراسية بعد.' : 'No subjects added yet.' }}</p>
+                <p class="text-sm text-ink-secondary py-6 text-center">{{ locale === 'ar' ? 'لا توجد مواد دراسية بعد.' : 'No subjects added yet.' }}</p>
             </AppCard>
         </template>
 
@@ -504,15 +577,15 @@ const confirmDelete = (url) => {
                 <h2 class="text-base font-bold text-primary-dark">
                     {{ locale === 'ar' ? 'اختر نوع التصنيف' : 'Select Taxonomy Type' }}
                 </h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
                     <button
                         type="button"
                         @click="openTaxonomy('content_type')"
-                        class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                        class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'أنواع المحتوى' : 'Content Types' }}</span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'أنواع المحتوى' : 'Content Types' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
                         <div><AppBadge variant="primary">{{ contentTypes.length }} {{ locale === 'ar' ? 'أنواع' : 'items' }}</AppBadge></div>
                     </button>
@@ -520,11 +593,11 @@ const confirmDelete = (url) => {
                     <button
                         type="button"
                         @click="openTaxonomy('question_type')"
-                        class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                        class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'أنواع الأسئلة' : 'Question Types' }}</span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'أنواع الأسئلة' : 'Question Types' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
                         <div><AppBadge variant="primary">{{ questionTypes.length }} {{ locale === 'ar' ? 'أنواع' : 'items' }}</AppBadge></div>
                     </button>
@@ -532,11 +605,11 @@ const confirmDelete = (url) => {
                     <button
                         type="button"
                         @click="openTaxonomy('difficulty_level')"
-                        class="group text-start rounded-[5px] border border-border bg-surface p-6 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-4"
+                        class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'مستويات الصعوبة' : 'Difficulty Levels' }}</span>
-                            <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'مستويات الصعوبة' : 'Difficulty Levels' }}</span>
+                            <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
                         <div><AppBadge variant="primary">{{ difficultyLevels.length }} {{ locale === 'ar' ? 'مستويات' : 'items' }}</AppBadge></div>
                     </button>
@@ -544,38 +617,50 @@ const confirmDelete = (url) => {
             </template>
 
             <template v-else-if="taxonomyMeta">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h2 class="text-base font-bold text-primary-dark">{{ taxonomyMeta.label }}</h2>
-                    <AppButton size="sm" variant="primary" @click="showAddForm = !showAddForm">
-                        {{ showAddForm ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة جديد' : '+ Add Item') }}
+                    <AppButton size="sm" variant="primary" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddForm = !showAddForm">
+                        {{ showAddForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة جديد' : '+ Add Item') }}
                     </AppButton>
                 </div>
 
                 <AppCard v-if="showAddForm" :title="locale === 'ar' ? `إضافة إلى ${taxonomyMeta.label}` : `Add to ${taxonomyMeta.label}`">
-                    <form @submit.prevent="submitTaxonomy" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-                        <AppInput v-model="taxonomyForm.name_ar" :label="locale === 'ar' ? 'الاسم (عربي)' : 'Name (AR)'" :placeholder="taxonomyMeta.placeholder" required />
-                        <AppInput v-model="taxonomyForm.name_en" :label="locale === 'ar' ? 'الاسم (إنجليزي)' : 'Name (EN)'" />
-                        <AppButton type="submit" variant="primary" :loading="taxonomyForm.processing">{{ locale === 'ar' ? 'حفظ' : 'Save' }}</AppButton>
+                    <form @submit.prevent="submitTaxonomy" class="space-y-3.5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                            <AppInput v-model="taxonomyForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'الاسم (عربي)' : 'Name (AR)'" :placeholder="taxonomyMeta.placeholder" :error="taxonomyForm.errors.name_ar" required />
+                            <AppInput v-model="taxonomyForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Name (EN — optional)'" :error="taxonomyForm.errors.name_en" />
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <AppButton type="submit" variant="primary" :disabled="taxonomyForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ' : 'Save' }}</AppButton>
+                            <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="showAddForm = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                        </div>
                     </form>
                 </AppCard>
 
-                <div v-if="taxonomyMeta.items.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div v-if="taxonomyMeta.items.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
                     <div
                         v-for="item in taxonomyMeta.items"
                         :key="item.id"
-                        class="rounded-[5px] border border-border bg-surface p-5 flex items-center justify-between gap-3"
+                        class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-3"
                     >
                         <div>
-                            <div class="font-bold text-ink">{{ nameOf(item) }}</div>
-                            <div v-if="item.name_en && locale === 'ar'" class="text-xs text-ink-muted mt-0.5">{{ item.name_en }}</div>
+                            <div class="font-bold text-base text-ink">{{ nameOf(item) }}</div>
+                            <div v-if="item.name_en && locale === 'ar'" class="text-xs text-ink-secondary mt-0.5" dir="ltr">{{ item.name_en }}</div>
                         </div>
-                        <button type="button" @click="confirmDelete(`/edu/taxonomy/${selectedTaxonomy}/${item.id}`)" class="text-xs text-danger hover:underline cursor-pointer">
-                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </button>
+                        <div class="flex justify-end pt-2.5 border-t border-border-subtle">
+                            <button
+                                type="button"
+                                @click="confirmDelete(`/edu/taxonomy/${selectedTaxonomy}/${item.id}`, nameOf(item), locale === 'ar' ? 'سيتم إزالة هذا التصنيف من القائمة.' : 'This item will be removed from the taxonomy list.')"
+                                class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                                <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <AppCard v-else>
-                    <p class="text-sm text-ink-muted py-6 text-center">{{ locale === 'ar' ? 'لا توجد عناصر مضافة بعد.' : 'No items added yet.' }}</p>
+                    <p class="text-sm text-ink-secondary py-6 text-center">{{ locale === 'ar' ? 'لا توجد عناصر مضافة بعد.' : 'No items added yet.' }}</p>
                 </AppCard>
             </template>
         </template>

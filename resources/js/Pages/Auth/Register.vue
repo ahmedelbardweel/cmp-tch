@@ -146,12 +146,12 @@ const verifyAndRegister = () => {
     <Head :title="`${t('auth.registerTitle')} — ${t('brand.name')}`" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <div class="p-4 flex justify-end max-w-5xl w-full mx-auto">
+        <div class="px-3 py-3 sm:p-4 flex justify-end max-w-5xl w-full mx-auto">
             <ThemeLocaleControls />
         </div>
 
-        <div class="flex-1 flex items-center justify-center p-6">
-            <div class="max-w-xl w-full space-y-5">
+        <div class="flex-1 flex items-center justify-center px-3 py-4 sm:p-6">
+            <div class="max-w-xl w-full space-y-4 sm:space-y-5">
                 <div class="flex justify-center">
                     <Link href="/">
                         <BrandLogo size="lg" :show-title="false" />
@@ -168,9 +168,11 @@ const verifyAndRegister = () => {
                     :subtitle="t('auth.registerSubtitle')"
                 >
                     <form @submit.prevent="requestOtp" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                             <AppInput
+                                id="register-name"
                                 v-model="form.name"
+                                autocomplete="name"
                                 :label="t('auth.name')"
                                 :placeholder="t('auth.namePlaceholder')"
                                 :error="form.errors.name"
@@ -178,8 +180,12 @@ const verifyAndRegister = () => {
                             />
 
                             <AppInput
+                                id="register-email"
                                 v-model="form.email"
                                 type="email"
+                                dir="ltr"
+                                inputmode="email"
+                                autocomplete="email"
                                 :label="t('auth.email')"
                                 placeholder="name@example.com"
                                 :error="form.errors.email"
@@ -188,24 +194,26 @@ const verifyAndRegister = () => {
 
                             <!-- Saudi Mobile Number -->
                             <div class="space-y-1.5 sm:col-span-2">
-                                <label class="block text-sm font-medium text-ink">
+                                <label for="register-phone" class="block text-sm font-medium text-ink">
                                     {{ locale === 'ar' ? 'رقم الجوال السعودي' : 'Saudi Mobile Number' }}
                                     <span class="text-accent">*</span>
                                 </label>
                                 <div dir="ltr" class="flex items-stretch">
-                                    <span class="inline-flex items-center gap-1.5 px-3 rounded-s-[5px] border border-e-0 border-border bg-surface-subtle text-xs font-medium text-ink-secondary select-none">
+                                    <span class="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-s-[5px] border border-e-0 border-border bg-surface-subtle text-sm font-semibold text-ink-secondary select-none shrink-0">
                                         <span>🇸🇦</span>
                                         <span class="font-mono">+966</span>
                                     </span>
                                     <input
+                                        id="register-phone"
                                         v-model="form.phone"
                                         type="tel"
-                                        inputmode="numeric"
-                                        placeholder="5XXXXXXXX"
+                                        inputmode="tel"
+                                        autocomplete="tel-national"
+                                        placeholder="501234567"
                                         maxlength="12"
                                         required
                                         :class="[
-                                            'w-full rounded-e-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 font-mono',
+                                            'w-full min-h-[44px] rounded-e-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 font-mono',
                                             form.errors.phone
                                                 ? 'border-danger focus:border-danger focus:ring-danger/15'
                                                 : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
@@ -213,14 +221,17 @@ const verifyAndRegister = () => {
                                     />
                                 </div>
                                 <p v-if="form.errors.phone" class="text-xs text-danger">{{ form.errors.phone }}</p>
-                                <p v-else class="text-xs text-ink-muted">
-                                    {{ locale === 'ar' ? 'مثال: 501234567 أو 0501234567' : 'Example: 501234567 or 0501234567' }}
+                                <p v-else class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                                    {{ locale === 'ar' ? 'أدخل 9 أرقام تبدأ بـ 5 — مثال:' : 'Enter 9 digits starting with 5 — e.g.' }}
+                                    <span class="font-mono font-medium text-ink" dir="ltr">501234567</span>
                                 </p>
                             </div>
 
                             <AppInput
+                                id="register-password"
                                 v-model="form.password"
                                 type="password"
+                                autocomplete="new-password"
                                 :label="t('auth.password')"
                                 placeholder="••••••••"
                                 :error="form.errors.password"
@@ -228,32 +239,36 @@ const verifyAndRegister = () => {
                             />
 
                             <AppInput
+                                id="register-password-confirm"
                                 v-model="form.password_confirmation"
                                 type="password"
+                                autocomplete="new-password"
                                 :label="t('auth.confirmPassword')"
                                 placeholder="••••••••"
+                                :error="form.errors.password_confirmation"
                                 required
                             />
                         </div>
 
-                        <AppButton type="submit" variant="primary" :disabled="sendingOtp" class="w-full">
+                        <AppButton type="submit" variant="primary" :disabled="sendingOtp" class="w-full min-h-[44px]">
                             {{
                                 sendingOtp
-                                    ? (locale === 'ar' ? 'جاري المتابعة...' : 'Please wait...')
+                                    ? (locale === 'ar' ? 'جاري إرسال رمز التحقق...' : 'Sending verification code...')
                                     : t('auth.submitRegister')
                             }}
                         </AppButton>
 
                         <p class="text-center text-sm text-ink-secondary pt-1">
-                            {{ t('auth.haveAccount') }}
-                            <Link href="/login" class="font-medium text-accent hover:text-accent-hover underline">
+                            <span>{{ t('auth.haveAccount') }}</span>
+                            {{ ' ' }}
+                            <Link href="/login" class="min-h-[44px] inline-flex items-center font-semibold text-accent hover:text-accent-hover underline px-1">
                                 {{ t('nav.login') }}
                             </Link>
                         </p>
                     </form>
                 </AppCard>
 
-                <!-- Step 2: 6 Separate OTP Boxes (No Card Header) -->
+                <!-- Step 2: 6 Separate OTP Boxes (320px-safe grid) -->
                 <AppCard v-else>
                     <form @submit.prevent="verifyAndRegister" class="space-y-5">
                         <div class="space-y-2.5">
@@ -261,7 +276,7 @@ const verifyAndRegister = () => {
                                 {{ locale === 'ar' ? 'أدخل رمز التحقق (6 أرقام)' : 'Enter Verification Code (6 digits)' }}
                             </label>
 
-                            <div dir="ltr" class="flex items-center justify-center gap-2 sm:gap-2.5" @paste="onOtpPaste">
+                            <div dir="ltr" class="grid grid-cols-6 gap-1.5 sm:gap-2.5 max-w-xs mx-auto" @paste="onOtpPaste">
                                 <input
                                     v-for="(_, idx) in 6"
                                     :key="idx"
@@ -275,7 +290,7 @@ const verifyAndRegister = () => {
                                     @input="onOtpInput(idx, $event)"
                                     @keydown="onOtpKeydown(idx, $event)"
                                     :class="[
-                                        'w-11 h-12 sm:w-12 sm:h-13 rounded-[5px] border bg-surface text-center font-mono text-xl font-semibold text-ink transition-colors duration-150 focus:outline-none focus:ring-2',
+                                        'w-full h-12 sm:h-13 rounded-[5px] border bg-surface text-center font-mono text-xl font-semibold text-ink transition-colors duration-150 focus:outline-none focus:ring-2',
                                         form.errors.otp
                                             ? 'border-danger focus:border-danger focus:ring-danger/15'
                                             : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
@@ -286,16 +301,16 @@ const verifyAndRegister = () => {
                             <p v-if="form.errors.otp" class="text-xs text-danger text-center">{{ form.errors.otp }}</p>
                         </div>
 
-                        <AppButton type="submit" variant="primary" :disabled="form.processing || form.otp.length < 6" class="w-full">
-                            {{ locale === 'ar' ? 'تأكيد الرمز وإنشاء الحساب' : 'Verify & Create Account' }}
+                        <AppButton type="submit" variant="primary" :disabled="form.processing || form.otp.length < 6" class="w-full min-h-[44px]">
+                            {{ form.processing ? (locale === 'ar' ? 'جاري التحقق...' : 'Verifying...') : (locale === 'ar' ? 'تأكيد الرمز وإنشاء الحساب' : 'Verify & Create Account') }}
                         </AppButton>
 
-                        <div class="flex items-center justify-between gap-2 pt-2 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
                             <button
                                 type="button"
                                 :disabled="resendCooldown > 0 || sendingOtp"
                                 @click="requestOtp"
-                                class="text-accent hover:underline disabled:opacity-50 cursor-pointer"
+                                class="min-h-[44px] inline-flex items-center font-medium text-accent hover:underline disabled:opacity-50 cursor-pointer"
                             >
                                 {{
                                     resendCooldown > 0
@@ -307,7 +322,7 @@ const verifyAndRegister = () => {
                             <button
                                 type="button"
                                 @click="step = 1"
-                                class="text-ink-secondary hover:text-ink underline cursor-pointer"
+                                class="min-h-[44px] inline-flex items-center text-ink-secondary hover:text-ink underline cursor-pointer"
                             >
                                 {{ locale === 'ar' ? 'تعديل البيانات' : 'Edit Details' }}
                             </button>

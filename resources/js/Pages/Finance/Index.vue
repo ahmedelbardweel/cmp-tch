@@ -47,6 +47,36 @@ const refundTxn = (txnId) => {
         router.post(`/finance/transactions/${txnId}/refund`, {}, { preserveScroll: true });
     }
 };
+
+const clearFilters = () => {
+    filterForm.value.search = '';
+    filterForm.value.status = '';
+    router.get('/finance', { tab: activeTab.value }, { preserveState: true, replace: true });
+};
+
+const statusLabel = (status) => {
+    const ar = {
+        paid: 'مدفوعة',
+        completed: 'مكتملة',
+        pending: 'معلقة',
+        refunded: 'مستردة',
+        failed: 'فاشلة',
+    };
+    const en = {
+        paid: 'Paid',
+        completed: 'Completed',
+        pending: 'Pending',
+        refunded: 'Refunded',
+        failed: 'Failed',
+    };
+    return (locale.value === 'ar' ? ar[status] : en[status]) || status;
+};
+
+const typeLabel = (type) => {
+    if (type === 'refund') return locale.value === 'ar' ? 'استرداد' : 'Refund';
+    if (type === 'payment') return locale.value === 'ar' ? 'دفع' : 'Payment';
+    return type;
+};
 </script>
 
 <template>
@@ -54,77 +84,93 @@ const refundTxn = (txnId) => {
 
     <AppLayout :title="locale === 'ar' ? 'المالية والفواتير' : 'Finance & Invoices'">
         <template #actions>
-            <a href="/finance/export">
-                <AppButton variant="secondary" size="sm">
+            <a href="/finance/export" class="w-full sm:w-auto">
+                <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
                     {{ locale === 'ar' ? 'تصدير CSV' : 'Export CSV' }}
                 </AppButton>
             </a>
         </template>
 
-        <!-- KPI Summary -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <AppCard>
-                <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
-                <p class="text-2xl font-bold text-primary-dark mt-1">{{ summary.net_revenue }} <span class="text-xs font-normal text-ink-muted">SAR</span></p>
-                <p class="text-xs text-success mt-1">
-                    {{ locale === 'ar' ? `الفواتير المدفوعة: ${summary.paid_invoices}` : `Paid invoices: ${summary.paid_invoices}` }}
+        <!-- Compact & Readable KPI Summary -->
+        <div class="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
+                <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
+                <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
+                    {{ summary.net_revenue }}
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
                 </p>
-            </AppCard>
+                <p class="text-xs font-medium text-success">
+                    {{ locale === 'ar' ? `المدفوعة: ${summary.paid_invoices}` : `Paid: ${summary.paid_invoices}` }}
+                </p>
+            </div>
 
-            <AppCard>
-                <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إيرادات هذا الشهر' : 'Monthly Revenue' }}</p>
-                <p class="text-2xl font-bold text-primary-dark mt-1">{{ summary.monthly_revenue }} <span class="text-xs font-normal text-ink-muted">SAR</span></p>
-                <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? `فواتير معلقة: ${summary.pending_invoices}` : `Pending invoices: ${summary.pending_invoices}` }}
+            <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
+                <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'إيرادات الشهر' : 'Monthly Revenue' }}</p>
+                <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
+                    {{ summary.monthly_revenue }}
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
                 </p>
-            </AppCard>
+                <p class="text-xs text-ink-secondary">
+                    {{ locale === 'ar' ? `المعلقة: ${summary.pending_invoices}` : `Pending: ${summary.pending_invoices}` }}
+                </p>
+            </div>
 
-            <AppCard>
-                <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي الاستردادات' : 'Total Refunds' }}</p>
-                <p class="text-2xl font-bold text-danger mt-1">{{ summary.total_refunds }} <span class="text-xs font-normal text-ink-muted">SAR</span></p>
-                <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? `إجمالي الخصومات: ${summary.total_discounts} SAR` : `Discounts: ${summary.total_discounts} SAR` }}
+            <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
+                <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'الاستردادات' : 'Total Refunds' }}</p>
+                <p class="text-xl sm:text-2xl font-bold text-danger tabular-nums leading-tight">
+                    {{ summary.total_refunds }}
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
                 </p>
-            </AppCard>
+                <p class="text-xs text-ink-secondary">
+                    {{ locale === 'ar' ? `الخصومات: ${summary.total_discounts} SAR` : `Discounts: ${summary.total_discounts} SAR` }}
+                </p>
+            </div>
 
-            <AppCard>
-                <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'ضريبة القيمة المضافة (15%)' : 'VAT Collected (15%)' }}</p>
-                <p class="text-2xl font-bold text-accent mt-1">{{ summary.total_vat }} <span class="text-xs font-normal text-ink-muted">SAR</span></p>
-                <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? 'مشمولة في الفواتير المدفوعة' : 'Included in paid invoices' }}
+            <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
+                <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'ضريبة القيمة المضافة (15%)' : 'VAT Collected (15%)' }}</p>
+                <p class="text-xl sm:text-2xl font-bold text-accent tabular-nums leading-tight">
+                    {{ summary.total_vat }}
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
                 </p>
-            </AppCard>
+                <p class="text-xs text-ink-secondary">
+                    {{ locale === 'ar' ? 'مشمولة بالمدفوعة' : 'In paid invoices' }}
+                </p>
+            </div>
         </div>
 
         <!-- Tabs + Filters Bar -->
-        <div class="bg-surface border border-border rounded-[5px] p-4 space-y-4">
-            <div class="flex flex-wrap items-center gap-2 border-b border-border-subtle pb-3">
+        <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 space-y-3.5">
+            <div role="tablist" :aria-label="locale === 'ar' ? 'أقسام المالية' : 'Finance Sections'" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-b border-border-subtle pb-3">
                 <button
                     type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'invoices'"
                     @click="switchTab('invoices')"
                     :class="[
-                        'px-4 py-2 text-sm font-medium rounded-[5px] border transition cursor-pointer inline-flex items-center gap-2',
+                        'min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] border transition cursor-pointer inline-flex items-center justify-center gap-2',
                         activeTab === 'invoices'
                             ? 'bg-primary text-white border-primary'
-                            : 'bg-canvas text-ink-secondary border-border hover:text-ink',
+                            : 'bg-canvas text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle',
                     ]"
                 >
                     <span>{{ locale === 'ar' ? 'الفواتير' : 'Invoices' }}</span>
-                    <span class="text-xs opacity-80">({{ invoices.total }})</span>
+                    <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums', activeTab === 'invoices' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ invoices.total }}</span>
                 </button>
 
                 <button
                     type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'transactions'"
                     @click="switchTab('transactions')"
                     :class="[
-                        'px-4 py-2 text-sm font-medium rounded-[5px] border transition cursor-pointer inline-flex items-center gap-2',
+                        'min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] border transition cursor-pointer inline-flex items-center justify-center gap-2',
                         activeTab === 'transactions'
                             ? 'bg-primary text-white border-primary'
-                            : 'bg-canvas text-ink-secondary border-border hover:text-ink',
+                            : 'bg-canvas text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle',
                     ]"
                 >
                     <span>{{ locale === 'ar' ? 'المعاملات المالية' : 'Transactions' }}</span>
-                    <span class="text-xs opacity-80">({{ transactions.total }})</span>
+                    <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums', activeTab === 'transactions' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ transactions.total }}</span>
                 </button>
             </div>
 
@@ -139,8 +185,8 @@ const refundTxn = (txnId) => {
                     "
                 />
                 <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select v-model="filterForm.status" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <label for="finance-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
+                    <select id="finance-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
                         <template v-if="activeTab === 'invoices'">
                             <option value="paid">{{ locale === 'ar' ? 'مدفوعة' : 'Paid' }}</option>
@@ -156,13 +202,73 @@ const refundTxn = (txnId) => {
                         </template>
                     </select>
                 </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                <div class="flex items-center gap-2">
+                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
+                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+                    </AppButton>
+                </div>
             </form>
         </div>
 
         <!-- Invoices Tab -->
         <AppCard v-if="activeTab === 'invoices'" :padding="false">
-            <div class="overflow-x-auto">
+            <!-- Mobile Cards -->
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="inv in invoices.data" :key="`m-inv-${inv.id}`" class="p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-mono text-sm font-bold text-primary-dark break-all" dir="ltr">{{ inv.invoice_number }}</p>
+                            <p class="font-medium text-sm text-ink mt-0.5 truncate">{{ inv.user?.name || '—' }}</p>
+                            <p v-if="inv.user?.email" class="text-xs text-ink-secondary truncate" dir="ltr">{{ inv.user.email }}</p>
+                        </div>
+                        <AppBadge :variant="inv.status === 'paid' ? 'success' : inv.status === 'pending' ? 'accent' : 'danger'" class="shrink-0">
+                            {{ statusLabel(inv.status) }}
+                        </AppBadge>
+                    </div>
+
+                    <dl class="grid grid-cols-3 gap-2 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الإجمالي' : 'Total' }}</dt>
+                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ inv.total }} {{ inv.currency }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الضريبة' : 'VAT' }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink-secondary tabular-nums">{{ inv.tax_amount }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الخصم' : 'Discount' }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink-secondary tabular-nums">
+                                {{ Number(inv.discount_amount) > 0 ? `-${inv.discount_amount}` : '—' }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <AppButton v-if="inv.status === 'pending'" variant="primary" size="sm" class="w-full min-h-[42px]" @click="markPaid(inv.id)">
+                            {{ locale === 'ar' ? 'تأكيد السداد' : 'Mark Paid' }}
+                        </AppButton>
+                        <p v-else class="text-xs text-ink-secondary">
+                            {{ locale === 'ar' ? 'طريقة الدفع:' : 'Method:' }} <span class="font-medium text-ink">{{ inv.payment_method || '—' }}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div v-if="!invoices.data.length" class="py-8 px-4 text-center space-y-2">
+                    <p class="text-sm font-semibold text-ink">
+                        {{ locale === 'ar' ? 'لا توجد فواتير مطابقة حالياً' : 'No matching invoices found' }}
+                    </p>
+                    <p class="text-xs text-ink-secondary">
+                        {{ locale === 'ar' ? 'ستظهر فواتير الاشتراكات هنا تلقائياً عند إتمام أي طلب اشتراك.' : 'Subscription invoices will appear here automatically once created.' }}
+                    </p>
+                    <AppButton v-if="filterForm.search || filterForm.status" variant="secondary" size="sm" @click="clearFilters">
+                        {{ locale === 'ar' ? 'إعادة ضبط التصفية' : 'Reset Filters' }}
+                    </AppButton>
+                </div>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
@@ -189,7 +295,7 @@ const refundTxn = (txnId) => {
                             <td class="px-4 py-3 font-semibold text-ink">{{ inv.total }} {{ inv.currency }}</td>
                             <td class="px-4 py-3">
                                 <AppBadge :variant="inv.status === 'paid' ? 'success' : inv.status === 'pending' ? 'accent' : 'danger'">
-                                    {{ inv.status }}
+                                    {{ statusLabel(inv.status) }}
                                 </AppBadge>
                             </td>
                             <td class="px-4 py-3">
@@ -200,8 +306,8 @@ const refundTxn = (txnId) => {
                             </td>
                         </tr>
                         <tr v-if="!invoices.data.length">
-                            <td colspan="7" class="px-4 py-6 text-center text-ink-muted">
-                                {{ locale === 'ar' ? 'لا توجد فواتير مطابقة.' : 'No matching invoices.' }}
+                            <td colspan="7" class="px-4 py-8 text-center text-ink-secondary">
+                                {{ locale === 'ar' ? 'لا توجد فواتير مطابقة حالياً.' : 'No matching invoices.' }}
                             </td>
                         </tr>
                     </tbody>
@@ -212,7 +318,56 @@ const refundTxn = (txnId) => {
 
         <!-- Transactions Tab -->
         <AppCard v-else :padding="false">
-            <div class="overflow-x-auto">
+            <!-- Mobile Cards -->
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="txn in transactions.data" :key="`m-txn-${txn.id}`" class="p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-mono text-xs font-semibold text-ink break-all" dir="ltr">{{ txn.reference }}</p>
+                            <p class="font-medium text-sm text-ink mt-0.5 truncate">{{ txn.user?.name || '—' }}</p>
+                            <p v-if="txn.user?.email" class="text-xs text-ink-secondary truncate" dir="ltr">{{ txn.user.email }}</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1 shrink-0">
+                            <AppBadge :variant="txn.type === 'refund' ? 'danger' : 'primary'">{{ typeLabel(txn.type) }}</AppBadge>
+                            <AppBadge :variant="txn.status === 'completed' ? 'success' : txn.status === 'refunded' ? 'accent' : 'danger'">
+                                {{ statusLabel(txn.status) }}
+                            </AppBadge>
+                        </div>
+                    </div>
+
+                    <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ' : 'Amount' }}</dt>
+                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ txn.amount }} {{ txn.currency }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'بوابة الدفع' : 'Gateway' }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink-secondary">{{ txn.gateway_code || '—' }}</dd>
+                        </div>
+                    </dl>
+
+                    <div v-if="txn.type === 'payment' && txn.status === 'completed'" class="pt-1">
+                        <AppButton variant="soft" size="sm" class="w-full min-h-[42px]" @click="refundTxn(txn.id)">
+                            {{ locale === 'ar' ? 'تنفيذ استرداد مالي' : 'Process Refund' }}
+                        </AppButton>
+                    </div>
+                </div>
+
+                <div v-if="!transactions.data.length" class="py-8 px-4 text-center space-y-2">
+                    <p class="text-sm font-semibold text-ink">
+                        {{ locale === 'ar' ? 'لا توجد معاملات مالية مطابقة حالياً' : 'No matching transactions found' }}
+                    </p>
+                    <p class="text-xs text-ink-secondary">
+                        {{ locale === 'ar' ? 'ستظهر عمليات الدفع والاسترداد هنا فور تسجيلها عبر بوابات الدفع.' : 'Payment and refund transactions will appear here once recorded.' }}
+                    </p>
+                    <AppButton v-if="filterForm.search || filterForm.status" variant="secondary" size="sm" @click="clearFilters">
+                        {{ locale === 'ar' ? 'إعادة ضبط التصفية' : 'Reset Filters' }}
+                    </AppButton>
+                </div>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
@@ -233,13 +388,13 @@ const refundTxn = (txnId) => {
                                 <span class="text-xs text-ink-muted">{{ txn.user?.email }}</span>
                             </td>
                             <td class="px-4 py-3">
-                                <AppBadge :variant="txn.type === 'refund' ? 'danger' : 'primary'">{{ txn.type }}</AppBadge>
+                                <AppBadge :variant="txn.type === 'refund' ? 'danger' : 'primary'">{{ typeLabel(txn.type) }}</AppBadge>
                             </td>
                             <td class="px-4 py-3 text-xs text-ink-secondary">{{ txn.gateway_code || '-' }}</td>
                             <td class="px-4 py-3 font-semibold text-ink">{{ txn.amount }} {{ txn.currency }}</td>
                             <td class="px-4 py-3">
                                 <AppBadge :variant="txn.status === 'completed' ? 'success' : txn.status === 'refunded' ? 'accent' : 'danger'">
-                                    {{ txn.status }}
+                                    {{ statusLabel(txn.status) }}
                                 </AppBadge>
                             </td>
                             <td class="px-4 py-3">
@@ -255,8 +410,8 @@ const refundTxn = (txnId) => {
                             </td>
                         </tr>
                         <tr v-if="!transactions.data.length">
-                            <td colspan="7" class="px-4 py-6 text-center text-ink-muted">
-                                {{ locale === 'ar' ? 'لا توجد معاملات مطابقة.' : 'No matching transactions.' }}
+                            <td colspan="7" class="px-4 py-8 text-center text-ink-secondary">
+                                {{ locale === 'ar' ? 'لا توجد معاملات مالية مطابقة حالياً.' : 'No matching transactions.' }}
                             </td>
                         </tr>
                     </tbody>

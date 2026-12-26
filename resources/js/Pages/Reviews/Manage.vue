@@ -71,40 +71,47 @@ const statusBadge = (status) => {
 
     <AppLayout :title="locale === 'ar' ? 'إدارة آراء المعلمين' : 'Manage Teacher Reviews'">
         <template #actions>
-            <div class="flex flex-wrap items-center gap-2">
-                <AppButton size="sm" :variant="showReviewsSection ? 'secondary' : 'accent'" @click="toggleSection">
+            <div class="flex flex-col min-[400px]:flex-row flex-wrap items-stretch min-[400px]:items-center gap-2 w-full sm:w-auto">
+                <AppButton size="sm" :variant="showReviewsSection ? 'secondary' : 'accent'" class="w-full min-[400px]:w-auto" @click="toggleSection">
                     {{ showReviewsSection
                         ? (locale === 'ar' ? 'إخفاء القسم من الرئيسية' : 'Hide from Homepage')
                         : (locale === 'ar' ? 'إظهار القسم في الرئيسية' : 'Show on Homepage') }}
                 </AppButton>
-                <AppButton size="sm" variant="primary" @click="showAddForm = !showAddForm">
+                <AppButton size="sm" variant="primary" class="w-full min-[400px]:w-auto" @click="showAddForm = !showAddForm">
                     {{ showAddForm
-                        ? (locale === 'ar' ? 'إغلاق' : 'Close')
+                        ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form')
                         : (locale === 'ar' ? '+ إضافة رأي يدوياً' : '+ Add Review') }}
                 </AppButton>
             </div>
         </template>
 
         <!-- Manual Add Review Form -->
-        <AppCard v-if="showAddForm" :title="locale === 'ar' ? 'إضافة رأي معلم (يُنشر مباشرة)' : 'Add Teacher Review (Auto-Approved)'">
-            <form @submit.prevent="submitAdd" class="space-y-3">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <AppCard
+            v-if="showAddForm"
+            :title="locale === 'ar' ? 'إضافة رأي معلم' : 'Add Teacher Review'"
+            :subtitle="locale === 'ar' ? 'ملاحظة: يتم اعتماد الرأي المضاف يدوياً ونشره مباشرة في الصفحة الرئيسية.' : 'Note: Manually added reviews are approved and published directly to the homepage.'"
+        >
+            <form @submit.prevent="submitAdd" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                     <AppInput
                         v-model="addForm.author_name"
                         :label="locale === 'ar' ? 'اسم المعلم' : 'Teacher Name'"
                         :placeholder="locale === 'ar' ? 'أ. عبد الله العتيبي' : 'Abdullah Al-Otaibi'"
+                        :error="addForm.errors.author_name"
                         required
                     />
                     <AppInput
                         v-model="addForm.author_title"
-                        :label="locale === 'ar' ? 'المسمى / المرحلة (اختياري)' : 'Role / Stage'"
+                        :label="locale === 'ar' ? 'المسمى / المرحلة (اختياري)' : 'Role / Stage (optional)'"
                         :placeholder="locale === 'ar' ? 'معلم حاسب — المرحلة الثانوية' : 'CS Teacher — High School'"
+                        :error="addForm.errors.author_title"
                     />
                     <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التقييم' : 'Rating' }}</label>
+                        <label for="review-rating-select" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التقييم' : 'Rating' }}</label>
                         <select
+                            id="review-rating-select"
                             v-model="addForm.rating"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
+                            class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                         >
                             <option :value="5">5 / 5 ★★★★★</option>
                             <option :value="4">4 / 5 ★★★★</option>
@@ -112,61 +119,83 @@ const statusBadge = (status) => {
                             <option :value="2">2 / 5 ★★</option>
                             <option :value="1">1 / 5 ★</option>
                         </select>
+                        <p v-if="addForm.errors.rating" class="text-xs text-danger">{{ addForm.errors.rating }}</p>
                     </div>
                 </div>
                 <AppTextarea
                     v-model="addForm.content"
                     :label="locale === 'ar' ? 'نص الرأي' : 'Review Content'"
+                    :placeholder="locale === 'ar' ? 'اكتب نص تقييم المعلم هنا...' : 'Write the teacher testimonial here...'"
+                    :error="addForm.errors.content"
                     :rows="3"
                     required
                 />
-                <AppButton type="submit" variant="primary" :loading="addForm.processing">
-                    {{ locale === 'ar' ? 'حفظ ونشر في الرئيسية' : 'Save & Publish' }}
-                </AppButton>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                    <AppButton type="submit" variant="primary" :disabled="addForm.processing" class="w-full sm:w-auto">
+                        {{ addForm.processing
+                            ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...')
+                            : (locale === 'ar' ? 'حفظ ونشر مباشرة في الرئيسية' : 'Save & Publish Directly') }}
+                    </AppButton>
+                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto" @click="showAddForm = false">
+                        {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
+                    </AppButton>
+                </div>
             </form>
         </AppCard>
 
         <!-- Status Filter Tabs -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div role="tablist" :aria-label="locale === 'ar' ? 'تصفية الآراء حسب الحالة' : 'Filter reviews by status'" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
                 type="button"
+                role="tab"
+                :aria-selected="!filters?.status"
                 @click="filterBy('')"
                 :class="[
-                    'px-3.5 py-1.5 rounded-[5px] border text-sm transition cursor-pointer',
-                    !filters?.status ? 'bg-primary text-white border-primary font-medium' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    !filters?.status ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
-                {{ locale === 'ar' ? 'الكل' : 'All' }} ({{ counts.all }})
+                <span>{{ locale === 'ar' ? 'الكل' : 'All' }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', !filters?.status ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.all }}</span>
             </button>
             <button
                 type="button"
+                role="tab"
+                :aria-selected="filters?.status === 'pending'"
                 @click="filterBy('pending')"
                 :class="[
-                    'px-3.5 py-1.5 rounded-[5px] border text-sm transition cursor-pointer',
-                    filters?.status === 'pending' ? 'bg-primary text-white border-primary font-medium' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    filters?.status === 'pending' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
-                {{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }} ({{ counts.pending }})
+                <span>{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'pending' ? 'bg-white/20 text-white' : 'bg-accent-soft text-accent']">{{ counts.pending }}</span>
             </button>
             <button
                 type="button"
+                role="tab"
+                :aria-selected="filters?.status === 'approved'"
                 @click="filterBy('approved')"
                 :class="[
-                    'px-3.5 py-1.5 rounded-[5px] border text-sm transition cursor-pointer',
-                    filters?.status === 'approved' ? 'bg-primary text-white border-primary font-medium' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    filters?.status === 'approved' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
-                {{ locale === 'ar' ? 'المعتمدة' : 'Approved' }} ({{ counts.approved }})
+                <span>{{ locale === 'ar' ? 'المعتمدة' : 'Approved' }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'approved' ? 'bg-white/20 text-white' : 'bg-success-soft text-success']">{{ counts.approved }}</span>
             </button>
             <button
                 type="button"
+                role="tab"
+                :aria-selected="filters?.status === 'rejected'"
                 @click="filterBy('rejected')"
                 :class="[
-                    'px-3.5 py-1.5 rounded-[5px] border text-sm transition cursor-pointer',
-                    filters?.status === 'rejected' ? 'bg-primary text-white border-primary font-medium' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    filters?.status === 'rejected' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
-                {{ locale === 'ar' ? 'المخفية' : 'Hidden' }} ({{ counts.rejected }})
+                <span>{{ locale === 'ar' ? 'المخفية' : 'Hidden' }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'rejected' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.rejected }}</span>
             </button>
         </div>
 
@@ -175,15 +204,15 @@ const statusBadge = (status) => {
             <div
                 v-for="rev in reviews.data"
                 :key="rev.id"
-                class="rounded-[5px] border border-border bg-surface p-5 flex flex-col justify-between gap-4"
+                class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-4"
             >
                 <div class="space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="font-bold text-ink">{{ rev.author_name }}</div>
-                            <div v-if="rev.author_title" class="text-xs text-ink-muted">{{ rev.author_title }}</div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-ink break-words">{{ rev.author_name }}</div>
+                            <div v-if="rev.author_title" class="text-xs text-ink-secondary mt-0.5">{{ rev.author_title }}</div>
                         </div>
-                        <AppBadge :variant="statusBadge(rev.status).variant">
+                        <AppBadge :variant="statusBadge(rev.status).variant" class="shrink-0">
                             {{ statusBadge(rev.status).label }}
                         </AppBadge>
                     </div>
@@ -195,7 +224,7 @@ const statusBadge = (status) => {
                     <p class="text-sm text-ink-secondary leading-relaxed">{{ rev.content }}</p>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-end gap-1.5 pt-3 border-t border-border-subtle">
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border-subtle">
                     <AppButton v-if="rev.status !== 'approved'" size="sm" variant="primary" @click="setStatus(rev.id, 'approved')">
                         {{ locale === 'ar' ? 'اعتماد ونشر' : 'Approve' }}
                     </AppButton>
@@ -209,9 +238,26 @@ const statusBadge = (status) => {
             </div>
         </div>
         <AppCard v-else>
-            <p class="text-sm text-ink-muted py-6 text-center">
-                {{ locale === 'ar' ? 'لا توجد آراء مسجلة في هذا التصنيف حالياً.' : 'No reviews found in this filter.' }}
-            </p>
+            <div class="py-8 px-4 text-center space-y-3">
+                <p class="text-sm font-semibold text-ink">
+                    {{ locale === 'ar' ? 'لا توجد آراء في هذا التصنيف حالياً' : 'No reviews in this category yet' }}
+                </p>
+                <p class="text-xs sm:text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
+                    {{
+                        locale === 'ar'
+                            ? 'عندما يشارك المعلمون تقييماتهم ستظهر هنا للمراجعة، أو يمكنك إضافة رأي يدوياً لنشره مباشرة في الصفحة الرئيسية.'
+                            : 'Teacher reviews will appear here for moderation, or you can manually add a review to publish directly on the homepage.'
+                    }}
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <AppButton v-if="!showAddForm" size="sm" variant="primary" @click="showAddForm = true">
+                        {{ locale === 'ar' ? '+ إضافة رأي يدوياً' : '+ Add Review' }}
+                    </AppButton>
+                    <AppButton v-if="filters?.status" size="sm" variant="secondary" @click="filterBy('')">
+                        {{ locale === 'ar' ? 'عرض جميع الآراء' : 'Show All Reviews' }}
+                    </AppButton>
+                </div>
+            </div>
         </AppCard>
 
         <AppPagination v-if="reviews.links?.length > 3" :links="reviews.links" />

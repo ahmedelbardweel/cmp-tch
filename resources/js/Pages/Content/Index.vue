@@ -478,19 +478,21 @@ const statusBadge = (status) => {
                         </template>
                     </nav>
 
-                    <form @submit.prevent="submitCardSearch" class="flex items-center gap-2 w-full md:w-96 min-w-0">
+                    <form @submit.prevent="submitCardSearch" class="flex flex-col min-[380px]:flex-row items-stretch min-[380px]:items-center gap-2 w-full md:w-96 min-w-0">
                         <input
                             v-model="searchInput"
                             type="text"
                             :placeholder="locale === 'ar' ? 'ابحث في المحتوى...' : 'Search content...'"
-                            class="flex-1 min-w-0 h-10 rounded-[5px] border border-border bg-surface px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                            class="flex-1 min-w-0 min-h-[42px] sm:h-10 rounded-[5px] border border-border bg-surface px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                         />
-                        <AppButton type="submit" variant="primary" class="h-10 shrink-0 px-4">
-                            {{ locale === 'ar' ? 'بحث' : 'Search' }}
-                        </AppButton>
-                        <AppButton v-if="filters?.search" type="button" variant="secondary" class="h-10 shrink-0 px-3" @click="clearCardSearch">
-                            ×
-                        </AppButton>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <AppButton type="submit" variant="primary" class="flex-1 min-[380px]:flex-initial min-h-[42px] sm:h-10 px-4">
+                                {{ locale === 'ar' ? 'بحث' : 'Search' }}
+                            </AppButton>
+                            <AppButton v-if="filters?.search" type="button" variant="secondary" class="min-h-[42px] sm:h-10 px-3" @click="clearCardSearch">
+                                ×
+                            </AppButton>
+                        </div>
                     </form>
                 </div>
             </AppCard>
@@ -539,11 +541,11 @@ const statusBadge = (status) => {
 
             <!-- STEP 1: ACADEMIC YEARS (+ INLINE ADD & CLONE) -->
             <template v-else-if="!selectedYear">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h2 class="text-base font-bold text-primary-dark">
                         {{ locale === 'ar' ? 'اختر العام الدراسي' : 'Select Academic Year' }}
                     </h2>
-                    <AppButton v-if="can('curriculum.manage')" size="sm" variant="primary" @click="showAddYear = !showAddYear">
+                    <AppButton v-if="can('curriculum.manage')" size="sm" variant="primary" class="w-full sm:w-auto" @click="showAddYear = !showAddYear">
                         {{ showAddYear ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة عام دراسي' : '+ Add Academic Year') }}
                     </AppButton>
                 </div>
@@ -578,20 +580,20 @@ const statusBadge = (status) => {
                     </form>
                 </AppCard>
 
-                <div v-if="years.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div v-if="years.length" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
                     <div
                         v-for="year in years"
                         :key="year.id"
-                        class="rounded-[5px] border border-border bg-surface p-5 hover:border-primary transition flex flex-col justify-between gap-4"
+                        class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary transition flex flex-col justify-between gap-3.5"
                     >
-                        <button type="button" @click="selectYear(year.id)" class="text-start space-y-1.5 cursor-pointer group">
+                        <button type="button" @click="selectYear(year.id)" class="w-full text-start space-y-1.5 cursor-pointer group min-h-[44px]">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ nameOf(year) }}</span>
-                                <span class="text-ink-muted group-hover:text-primary transition">{{ locale === 'ar' ? '←' : '→' }}</span>
+                                <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ nameOf(year) }}</span>
+                                <span class="text-ink-secondary group-hover:text-primary transition text-base shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                             </div>
-                            <p class="text-xs text-ink-muted">{{ year.semesters_count || 0 }} {{ locale === 'ar' ? 'فصول دراسية' : 'semesters' }}</p>
+                            <p class="text-xs sm:text-sm text-ink-secondary">{{ year.semesters_count || 0 }} {{ locale === 'ar' ? 'فصول دراسية' : 'semesters' }}</p>
                         </button>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <AppBadge v-if="year.is_current" variant="success">{{ locale === 'ar' ? 'الحالي' : 'Current' }}</AppBadge>
                                 <AppBadge variant="primary">{{ year.items_count || 0 }} {{ locale === 'ar' ? 'محتوى' : 'items' }}</AppBadge>
@@ -601,7 +603,7 @@ const statusBadge = (status) => {
                                 v-if="can('curriculum.manage')"
                                 type="button"
                                 @click="cloneSourceYearId = year.id"
-                                class="text-xs text-accent hover:underline cursor-pointer"
+                                class="min-h-[36px] px-2.5 py-1 rounded-[5px] border border-border-subtle text-xs font-medium text-accent hover:bg-accent-soft transition cursor-pointer"
                             >
                                 {{ locale === 'ar' ? 'نسخ لعام جديد' : 'Clone' }}
                             </button>
@@ -612,11 +614,11 @@ const statusBadge = (status) => {
 
             <!-- STEP 2: SEMESTERS (+ INLINE ADD) -->
             <template v-else-if="!selectedSemester">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h2 class="text-base font-bold text-primary-dark">
                         {{ locale === 'ar' ? 'اختر الفصل الدراسي' : 'Select Semester' }}
                     </h2>
-                    <AppButton v-if="can('curriculum.manage')" size="sm" variant="primary" @click="showAddSemester = !showAddSemester">
+                    <AppButton v-if="can('curriculum.manage')" size="sm" variant="primary" class="w-full sm:w-auto" @click="showAddSemester = !showAddSemester">
                         {{ showAddSemester ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة فصل دراسي' : '+ Add Semester') }}
                     </AppButton>
                 </div>

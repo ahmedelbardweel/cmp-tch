@@ -112,7 +112,7 @@ const filteredLogs = computed(() => {
 
     <AppLayout :title="locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'">
         <!-- Stats Grid -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <AppCard v-if="stats.total_content === null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
@@ -221,7 +221,7 @@ const filteredLogs = computed(() => {
         <!-- Subscriptions & Finance Row (4 Cards) -->
         <div
             v-if="stats.active_subscriptions !== null || stats.net_revenue !== null || stats.pending_invoices !== null || stats.active_coupons !== null"
-            class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+            class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
             <AppCard v-if="stats.active_subscriptions !== null">
                 <div class="flex items-start justify-between gap-2">
@@ -301,7 +301,7 @@ const filteredLogs = computed(() => {
         <!-- Educational Content Row (4 Cards for Admin/Content Manager, 2 Cards for Teacher) -->
         <div
             v-if="stats.total_content !== null"
-            class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+            class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
@@ -386,7 +386,7 @@ const filteredLogs = computed(() => {
             :title="locale === 'ar' ? 'الإجراءات اليومية' : 'Daily Quick Actions'"
             :subtitle="locale === 'ar' ? 'وصول سريع لأكثر المهام الإدارية استخداماً' : 'Quick access to your most frequent management tasks'"
         >
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
                 <Link
                     v-for="action in staffDailyActions"
                     :key="action.href"
@@ -427,7 +427,7 @@ const filteredLogs = computed(() => {
             :title="locale === 'ar' ? 'الإجراءات اليومية' : 'Daily Quick Actions'"
             :subtitle="locale === 'ar' ? 'وصول سريع لأكثر الأقسام استخداماً في يومك الدراسي' : 'Quick access to the tools you use every day'"
         >
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
                 <Link
                     href="/library"
                     class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"

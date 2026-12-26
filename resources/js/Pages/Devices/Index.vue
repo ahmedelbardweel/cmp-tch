@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ChevronDown, Clock, Monitor, Smartphone, Trash2, User as UserIcon } from 'lucide-vue-next';
+import { ChevronDown, Clock, Monitor, MoreVertical, Smartphone, Trash2, User as UserIcon } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -21,6 +21,11 @@ const filterForm = ref({
 });
 
 const openUsers = reactive({});
+const openActionMenuId = ref(null);
+
+const toggleActionMenu = (devId) => {
+    openActionMenuId.value = openActionMenuId.value === devId ? null : devId;
+};
 
 const syncDefaultOpen = () => {
     const list = props.users?.data || [];
@@ -39,14 +44,43 @@ const toggleUser = (id) => {
 };
 
 const applyFilters = () => router.get('/devices', filterForm.value, { preserveState: true, replace: true });
-const act = (id, action) => router.post(`/devices/${id}/${action}`, {}, { preserveScroll: true });
+const clearFilters = () => {
+    filterForm.value.search = '';
+    filterForm.value.status = '';
+    router.get('/devices', {}, { preserveState: true, replace: true });
+};
+
+const act = (devOrId, action) => {
+    const id = typeof devOrId === 'object' ? devOrId.id : devOrId;
+    const name = typeof devOrId === 'object' ? devOrId.device_name : `#${id}`;
+
+    const confirmMessages = {
+        block: locale.value === 'ar'
+            ? `تأكيد حظر الجهاز «${name}»؟ سيُمنع نهائياً من الدخول وتُنهى جلسته فوراً.`
+            : `Confirm blocking "${name}"? Access will be blocked and its session terminated.`,
+        reject: locale.value === 'ar'
+            ? `تأكيد رفض الجهاز «${name}»؟ سيُرفض الطلب وتُنهى جلسته.`
+            : `Confirm rejecting "${name}"?`,
+        revoke: locale.value === 'ar'
+            ? `تأكيد إلغاء اعتماد الجهاز «${name}»؟ سيتحول إلى «بانتظار الاعتماد» وتُنهى جلسته.`
+            : `Revoke approval for "${name}" and terminate its session?`,
+    };
+
+    if (confirmMessages[action] && !window.confirm(confirmMessages[action])) {
+        return;
+    }
+
+    openActionMenuId.value = null;
+    router.post(`/devices/${id}/${action}`, {}, { preserveScroll: true });
+};
 
 const deleteDevice = (dev) => {
     const msg =
         locale.value === 'ar'
-            ? `هل تريد حذف الجهاز "${dev.device_name}" نهائياً وتسجيل خروجه؟`
-            : `Delete device "${dev.device_name}" permanently and terminate its session?`;
+            ? `تحذير: هل تريد حذف الجهاز «${dev.device_name}» نهائياً من السجل وإنهاء جلسته؟`
+            : `Warning: Delete device "${dev.device_name}" permanently and terminate its session?`;
     if (window.confirm(msg)) {
+        openActionMenuId.value = null;
         router.delete(`/devices/${dev.id}`, { preserveScroll: true });
     }
 };
@@ -101,8 +135,8 @@ const formatDate = (value) => {
                     :placeholder="locale === 'ar' ? 'الجهاز، IP، أو المستخدم...' : 'Device, IP, or user...'"
                 />
                 <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select v-model="filterForm.status" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
+                    <select id="devices-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</option>
                         <option value="approved">{{ locale === 'ar' ? 'معتمد' : 'Approved' }}</option>
@@ -110,7 +144,12 @@ const formatDate = (value) => {
                         <option value="blocked">{{ locale === 'ar' ? 'محظور' : 'Blocked' }}</option>
                     </select>
                 </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                <div class="flex items-center gap-2">
+                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
+                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+                    </AppButton>
+                </div>
             </form>
         </AppCard>
 
@@ -172,44 +211,118 @@ const formatDate = (value) => {
                     <div
                         v-for="dev in u.devices"
                         :key="dev.id"
-                        class="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-canvas/70 transition"
+                        class="px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 hover:bg-canvas/70 transition"
                     >
                         <div class="flex items-start sm:items-center gap-3 min-w-0">
-                            <div class="w-8 h-8 rounded-[5px] bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0 mt-0.5 sm:mt-0">
+                            <div class="w-9 h-9 rounded-[5px] bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0 mt-0.5 sm:mt-0">
                                 <Smartphone v-if="isMobilePlatform(dev.platform)" class="w-4 h-4" :stroke-width="1.75" />
                                 <Monitor v-else class="w-4 h-4" :stroke-width="1.75" />
                             </div>
-                            <div class="min-w-0 flex-1">
+                            <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-medium text-sm text-ink">{{ dev.device_name }}</span>
+                                    <span class="font-semibold text-sm sm:text-base text-ink break-words">{{ dev.device_name }}</span>
                                     <AppBadge :variant="statusVariant(dev.status)">
                                         {{ statusLabel(dev.status) }}
                                     </AppBadge>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted mt-1">
-                                    <span class="font-mono" dir="ltr">{{ dev.ip_address || '—' }}</span>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+                                    <span class="font-mono" dir="ltr">IP: {{ dev.ip_address || '—' }}</span>
                                     <span class="inline-flex items-center gap-1">
-                                        <Clock class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                                        <Clock class="w-3.5 h-3.5 shrink-0 text-ink-muted" :stroke-width="1.75" />
                                         {{ formatDate(dev.last_used_at) }}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="act(dev.id, 'approve')">
+                        <!-- Mobile Actions Trigger + Structured Action Menu -->
+                        <div class="lg:hidden space-y-2">
+                            <div class="flex items-center gap-2">
+                                <AppButton
+                                    v-if="dev.status !== 'approved'"
+                                    variant="primary"
+                                    size="sm"
+                                    class="flex-1 min-h-[42px]"
+                                    @click="act(dev, 'approve')"
+                                >
+                                    {{ locale === 'ar' ? 'اعتماد الجهاز' : 'Approve Device' }}
+                                </AppButton>
+                                <button
+                                    type="button"
+                                    @click="toggleActionMenu(dev.id)"
+                                    :aria-expanded="openActionMenuId === dev.id"
+                                    class="flex-1 min-h-[42px] px-3 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border bg-surface text-xs font-semibold text-ink hover:bg-surface-subtle transition cursor-pointer"
+                                >
+                                    <MoreVertical class="w-4 h-4 text-ink-muted shrink-0" :stroke-width="1.75" />
+                                    <span>{{ openActionMenuId === dev.id ? (locale === 'ar' ? 'إغلاق الإجراءات' : 'Hide Actions') : (locale === 'ar' ? 'إجراءات الجهاز' : 'Device Actions') }}</span>
+                                </button>
+                            </div>
+
+                            <div
+                                v-if="openActionMenuId === dev.id"
+                                class="rounded-[5px] border border-border bg-canvas divide-y divide-border-subtle overflow-hidden"
+                            >
+                                <button
+                                    v-if="dev.status === 'pending'"
+                                    type="button"
+                                    @click="act(dev, 'reject')"
+                                    class="w-full min-h-[48px] px-3.5 py-2.5 text-start hover:bg-surface-subtle transition cursor-pointer"
+                                >
+                                    <span class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'رفض الجهاز' : 'Reject Device' }}</span>
+                                    <span class="block text-xs text-ink-secondary mt-0.5">{{ locale === 'ar' ? 'رفض طلب الدخول وإنهاء الجلسة الحالية.' : 'Decline access request and end session.' }}</span>
+                                </button>
+                                <button
+                                    v-if="dev.status === 'approved'"
+                                    type="button"
+                                    @click="act(dev, 'revoke')"
+                                    class="w-full min-h-[48px] px-3.5 py-2.5 text-start hover:bg-surface-subtle transition cursor-pointer"
+                                >
+                                    <span class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'إلغاء الاعتماد' : 'Revoke Approval' }}</span>
+                                    <span class="block text-xs text-ink-secondary mt-0.5">{{ locale === 'ar' ? 'إعادة الجهاز لحالة «بانتظار الاعتماد» وإنهاء جلسته.' : 'Return device to pending state and end session.' }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="act(dev, 'logout')"
+                                    class="w-full min-h-[48px] px-3.5 py-2.5 text-start hover:bg-surface-subtle transition cursor-pointer"
+                                >
+                                    <span class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'تسجيل خروج عن بُعد' : 'Remote Logout' }}</span>
+                                    <span class="block text-xs text-ink-secondary mt-0.5">{{ locale === 'ar' ? 'إنهاء الجلسة النشطة فوراً مع إبقاء الجهاز معتمداً.' : 'End active session immediately while keeping approval.' }}</span>
+                                </button>
+                                <button
+                                    v-if="dev.status !== 'blocked'"
+                                    type="button"
+                                    @click="act(dev, 'block')"
+                                    class="w-full min-h-[48px] px-3.5 py-2.5 text-start hover:bg-danger-soft/50 transition cursor-pointer"
+                                >
+                                    <span class="block text-sm font-semibold text-danger">{{ locale === 'ar' ? 'حظر الجهاز' : 'Block Device' }}</span>
+                                    <span class="block text-xs text-ink-secondary mt-0.5">{{ locale === 'ar' ? 'منع الجهاز نهائياً من الدخول إلى الحساب.' : 'Permanently block this device from signing in.' }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="deleteDevice(dev)"
+                                    class="w-full min-h-[48px] px-3.5 py-2.5 text-start hover:bg-danger-soft/50 transition cursor-pointer"
+                                >
+                                    <span class="block text-sm font-semibold text-danger">{{ locale === 'ar' ? 'حذف سجل الجهاز نهائياً' : 'Delete Device Record' }}</span>
+                                    <span class="block text-xs text-ink-secondary mt-0.5">{{ locale === 'ar' ? 'إزالة الجهاز من القائمة بالكامل وإنهاء جلسته.' : 'Remove device from list permanently and end session.' }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Desktop Inline Actions -->
+                        <div class="hidden lg:flex flex-wrap items-center gap-1.5 shrink-0">
+                            <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="act(dev, 'approve')">
                                 {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                             </AppButton>
-                            <AppButton v-if="dev.status === 'pending'" variant="secondary" size="sm" @click="act(dev.id, 'reject')">
+                            <AppButton v-if="dev.status === 'pending'" variant="secondary" size="sm" @click="act(dev, 'reject')">
                                 {{ locale === 'ar' ? 'رفض' : 'Reject' }}
                             </AppButton>
-                            <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="act(dev.id, 'revoke')">
+                            <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="act(dev, 'revoke')">
                                 {{ locale === 'ar' ? 'إلغاء اعتماد' : 'Revoke' }}
                             </AppButton>
-                            <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="act(dev.id, 'block')">
+                            <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="act(dev, 'block')">
                                 {{ locale === 'ar' ? 'حظر' : 'Block' }}
                             </AppButton>
-                            <AppButton variant="ghost" size="sm" @click="act(dev.id, 'logout')">
+                            <AppButton variant="ghost" size="sm" @click="act(dev, 'logout')">
                                 {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
                             </AppButton>
                             <button

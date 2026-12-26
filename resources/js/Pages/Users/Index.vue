@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -81,8 +81,19 @@ const whatsappUrl = (phone) => {
 };
 
 const toggleStatus = (id) => router.patch(`/users/${id}/toggle-status`, {}, { preserveScroll: true });
-const deleteUser = (id) => {
-    if (confirm(locale.value === 'ar' ? 'هل أنت متأكد من حذف هذا المستخدم؟' : 'Delete this user?')) {
+
+const onModalKeydown = (e) => {
+    if (e.key === 'Escape' && subscribeTarget.value) {
+        closeSubscribeModal();
+    }
+};
+
+onMounted(() => document.addEventListener('keydown', onModalKeydown));
+onUnmounted(() => document.removeEventListener('keydown', onModalKeydown));
+const deleteUser = (user) => {
+    const label = user?.name ? `${user.name} (${user.email})` : `#${user?.id ?? user}`;
+    const id = user?.id ?? user;
+    if (confirm(locale.value === 'ar' ? `تحذير: هل أنت متأكد من حذف الحساب «${label}» نهائياً؟ لا يمكن التراجع عن هذا الإجراء.` : `Warning: Permanently delete user "${label}"? This cannot be undone.`)) {
         router.delete(`/users/${id}`);
     }
 };
@@ -141,9 +152,88 @@ const deleteUser = (id) => {
             </form>
         </AppCard>
 
-        <!-- Users Table -->
+        <!-- Users Mobile Cards + Desktop Table -->
         <AppCard :padding="false">
-            <div class="overflow-x-auto">
+            <!-- Mobile Cards -->
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="u in users.data" :key="`m-${u.id}`" class="p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <Link :href="`/users/${u.id}`" class="font-semibold text-base text-primary-dark hover:underline block truncate">
+                                {{ u.name }}
+                            </Link>
+                            <p class="text-xs text-ink-secondary truncate mt-0.5" dir="ltr">{{ u.email }}</p>
+                        </div>
+                        <AppBadge :variant="u.is_active ? 'success' : 'danger'" class="shrink-0">
+                            {{ u.is_active ? (locale === 'ar' ? 'نشط' : 'Active') : (locale === 'ar' ? 'معطل' : 'Inactive') }}
+                        </AppBadge>
+                    </div>
+
+                    <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الدور' : 'Role' }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink">
+                                {{ u.role ? (locale === 'ar' ? u.role.name_ar : u.role.name_en) : '—' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الاشتراك' : 'Subscription' }}</dt>
+                            <dd class="mt-0.5 font-medium text-ink">
+                                <span v-if="u.subscriptions?.length" class="text-success">
+                                    {{ locale === 'ar' ? u.subscriptions[0].plan?.name_ar : u.subscriptions[0].plan?.name_en }}
+                                </span>
+                                <span v-else class="text-ink-secondary">{{ locale === 'ar' ? 'غير مشترك' : 'None' }}</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Devices' }}</dt>
+                            <dd class="mt-0.5 font-semibold text-ink tabular-nums">
+                                {{ u.approved_devices_count }} / {{ u.max_devices }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'آخر دخول' : 'Last Login' }}</dt>
+                            <dd class="mt-0.5 text-ink-secondary truncate">
+                                {{ u.last_login_at ? new Date(u.last_login_at).toLocaleString(locale === 'ar' ? 'ar-SA' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }) : '—' }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <a
+                            v-if="whatsappUrl(u.phone)"
+                            :href="whatsappUrl(u.phone)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 text-xs font-medium rounded-[5px] border border-[#25D366]/35 bg-[#25D366]/15 text-[#1B9E4B] dark:text-[#4ADE80] hover:bg-[#25D366]/25 transition"
+                            :title="u.phone"
+                        >
+                            <span>{{ locale === 'ar' ? 'تواصل واتساب' : 'WhatsApp' }}</span>
+                        </a>
+                        <AppButton variant="soft" size="sm" class="min-h-[42px] w-full" @click="openSubscribeModal(u)">
+                            {{ locale === 'ar' ? 'تفعيل اشتراك' : 'Subscribe' }}
+                        </AppButton>
+                        <Link :href="`/users/${u.id}`" class="w-full">
+                            <AppButton variant="secondary" size="sm" class="min-h-[42px] w-full">{{ locale === 'ar' ? 'عرض التفاصيل' : 'Details' }}</AppButton>
+                        </Link>
+                        <AppButton variant="soft" size="sm" class="min-h-[42px] w-full" @click="toggleStatus(u.id)">
+                            {{ u.is_active ? (locale === 'ar' ? 'تعطيل الحساب' : 'Disable') : (locale === 'ar' ? 'تفعيل الحساب' : 'Enable') }}
+                        </AppButton>
+                    </div>
+
+                    <div class="pt-2 border-t border-border-subtle">
+                        <AppButton variant="danger" size="sm" class="min-h-[42px] w-full" @click="deleteUser(u)">
+                            {{ locale === 'ar' ? 'حذف المستخدم نهائياً' : 'Delete User Permanently' }}
+                        </AppButton>
+                    </div>
+                </div>
+                <p v-if="!users.data?.length" class="p-6 text-center text-sm text-ink-secondary">
+                    {{ locale === 'ar' ? 'لا يوجد مستخدمون مطابقون.' : 'No matching users.' }}
+                </p>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
@@ -204,7 +294,7 @@ const deleteUser = (id) => {
                                     <AppButton variant="soft" size="sm" @click="toggleStatus(u.id)">
                                         {{ u.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable') : (locale === 'ar' ? 'تفعيل' : 'Enable') }}
                                     </AppButton>
-                                    <AppButton variant="danger" size="sm" @click="deleteUser(u.id)">
+                                    <AppButton variant="danger" size="sm" @click="deleteUser(u)">
                                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                                     </AppButton>
                                 </div>
@@ -217,6 +307,9 @@ const deleteUser = (id) => {
         <!-- Quick Activate Subscription Modal -->
         <div
             v-if="subscribeTarget"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="locale === 'ar' ? 'تفعيل اشتراك للمستخدم' : 'Activate User Subscription'"
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             @click.self="closeSubscribeModal"
         >

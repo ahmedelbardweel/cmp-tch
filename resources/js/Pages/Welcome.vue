@@ -198,12 +198,12 @@ onUnmounted(() => {
                     : 'bg-gradient-to-b from-black/90 via-black/65 to-transparent',
             ]"
         >
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                <Link href="/" class="inline-flex items-center gap-1.5 select-none">
-                    <img src="/images/logo.png" alt="" width="40" height="40" class="h-10 w-10 object-contain shrink-0" />
+            <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+                <Link href="/" class="inline-flex items-center gap-1.5 select-none min-w-0">
+                    <img src="/images/logo.png" alt="" width="40" height="40" class="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0" />
                     <span
                         :class="[
-                            'font-semibold text-base tracking-tight leading-none pt-1 transition-colors whitespace-nowrap',
+                            'font-semibold text-sm sm:text-base tracking-tight leading-none pt-1 transition-colors whitespace-nowrap truncate',
                             isScrolled ? 'text-accent' : 'text-[#E39A4E]',
                         ]"
                     >
@@ -264,13 +264,13 @@ onUnmounted(() => {
                     </a>
                 </nav>
 
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <ThemeLocaleControls :force-dark="!isScrolled" />
                     <Link
                         v-if="$page.props.auth?.user"
                         href="/dashboard"
                         :class="[
-                            'h-8 px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition',
+                            'h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition whitespace-nowrap shrink-0',
                             !isScrolled
                                 ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
                                 : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
@@ -282,7 +282,7 @@ onUnmounted(() => {
                         v-else-if="landing.login_url && landing.login_url.startsWith('http')"
                         :href="landing.login_url"
                         :class="[
-                            'h-8 px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition',
+                            'h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition whitespace-nowrap shrink-0',
                             !isScrolled
                                 ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
                                 : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
@@ -294,7 +294,7 @@ onUnmounted(() => {
                         v-else
                         :href="landing.login_url || '/login'"
                         :class="[
-                            'h-8 px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition',
+                            'h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition whitespace-nowrap shrink-0',
                             !isScrolled
                                 ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
                                 : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
@@ -326,20 +326,20 @@ onUnmounted(() => {
                 <div class="absolute inset-0 bg-gradient-to-b from-[#242E2E]/70 via-[#242E2E]/60 to-[#141919]/90" />
 
                 <!-- Centered Title & Subtitle -->
-                <div class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-10 text-center space-y-5">
-                    <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-tight min-h-[1.25em] md:whitespace-nowrap">
+                <div class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-14 sm:pb-10 text-center space-y-4 sm:space-y-5">
+                    <h1 class="text-[22px] sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-snug min-h-[1.3em] md:whitespace-nowrap">
                         {{ typedTitle }}
                     </h1>
 
-                    <p class="text-base sm:text-lg text-white/85 max-w-2xl mx-auto leading-relaxed">
+                    <p class="text-[15px] sm:text-lg text-white/92 max-w-2xl mx-auto leading-relaxed">
                         {{ field('hero_subtitle') }}
                     </p>
 
-                    <div v-if="landing.show_pricing && plans?.length" class="pt-2">
+                    <div v-if="landing.show_pricing && plans?.length" class="pt-1 sm:pt-2 w-full sm:w-auto flex justify-center">
                         <a
                             href="#pricing"
                             @click.prevent="scrollToPricing"
-                            class="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/35 shadow-sm transition-colors"
+                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
                         >
                             <span>{{ locale === 'ar' ? 'الاشتراكات' : 'Subscriptions' }}</span>
                             <ArrowDown class="w-4 h-4 shrink-0" :stroke-width="2" />
@@ -348,56 +348,56 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Bottom Numbers / Stats Cards Inside Hero -->
-                <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:pb-10">
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-10">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                         <div
                             :class="[
-                                'bg-[#1B2222]/70 backdrop-blur-sm border border-white/15 rounded-[5px] px-5 py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
+                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
                                 cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
                             ]"
                             style="transition-delay: 100ms"
                         >
                             <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ animatedStats.users }}+</p>
-                            <p class="text-xs sm:text-sm text-white/90">
+                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'المعلمون والمستخدمون' : 'Teachers & Users' }}
                             </p>
                         </div>
 
                         <div
                             :class="[
-                                'bg-[#1B2222]/70 backdrop-blur-sm border border-white/15 rounded-[5px] px-5 py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
+                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
                                 cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
                             ]"
                             style="transition-delay: 220ms"
                         >
                             <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ animatedStats.plans }}</p>
-                            <p class="text-xs sm:text-sm text-white/90">
+                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'باقات الاشتراك المتاحة' : 'Subscription Plans' }}
                             </p>
                         </div>
 
                         <div
                             :class="[
-                                'bg-[#1B2222]/70 backdrop-blur-sm border border-white/15 rounded-[5px] px-5 py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
+                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
                                 cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
                             ]"
                             style="transition-delay: 340ms"
                         >
                             <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ animatedStats.subscriptions }}+</p>
-                            <p class="text-xs sm:text-sm text-white/75">
+                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الاشتراكات النشطة' : 'Active Subscriptions' }}
                             </p>
                         </div>
 
                         <div
                             :class="[
-                                'bg-[#1B2222]/70 backdrop-blur-sm border border-white/15 rounded-[5px] px-5 py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
+                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
                                 cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
                             ]"
                             style="transition-delay: 460ms"
                         >
                             <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ animatedStats.devices }}+</p>
-                            <p class="text-xs sm:text-sm text-white/75">
+                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Approved Devices' }}
                             </p>
                         </div>
@@ -417,47 +417,50 @@ onUnmounted(() => {
                         <div
                             v-for="plan in plans"
                             :key="plan.id"
-                            class="bg-surface border border-border rounded-[5px] p-6 flex flex-col justify-between space-y-6"
+                            class="bg-surface border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between space-y-5"
                         >
                             <div class="space-y-4">
                                 <div>
-                                    <h3 class="text-lg font-bold text-primary-dark">
+                                    <h3 class="text-lg sm:text-xl font-bold text-primary-dark">
                                         {{ locale === 'ar' ? plan.name_ar : plan.name_en }}
                                     </h3>
-                                    <p class="text-xs text-ink-muted mt-1">
+                                    <p v-if="locale === 'ar' ? plan.description_ar : plan.description_en" class="text-sm text-ink-secondary mt-1 leading-relaxed">
                                         {{ locale === 'ar' ? plan.description_ar : plan.description_en }}
                                     </p>
                                 </div>
 
-                                <div class="py-3 border-y border-border-subtle">
+                                <div class="py-3.5 border-y border-border-subtle space-y-2.5">
                                     <template v-if="couponResults[plan.id]?.valid">
-                                        <div class="flex items-baseline gap-2">
-                                            <span class="text-3xl font-bold text-accent">{{ Number(couponResults[plan.id].final_price).toFixed(2) }}</span>
-                                            <span class="text-xs text-ink-muted">{{ plan.currency }}</span>
-                                            <span class="text-sm text-ink-muted line-through">{{ plan.price }}</span>
+                                        <div class="flex items-baseline gap-2 flex-wrap">
+                                            <span class="text-3xl font-bold text-accent tabular-nums">{{ Number(couponResults[plan.id].final_price).toFixed(2) }}</span>
+                                            <span class="text-sm font-medium text-ink-secondary">{{ plan.currency }}</span>
+                                            <span class="text-sm text-ink-muted line-through tabular-nums">{{ plan.price }}</span>
                                         </div>
-                                        <span class="block text-xs text-success mt-1">
+                                        <span class="inline-block text-xs font-medium text-success bg-success-soft px-2 py-0.5 rounded-[5px]">
                                             {{ locale === 'ar'
                                                 ? `وفّرت ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ${plan.currency}`
                                                 : `You save ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ${plan.currency}` }}
                                         </span>
                                     </template>
                                     <template v-else>
-                                        <span class="text-3xl font-bold text-primary-dark">{{ plan.price }}</span>
-                                        <span class="text-xs text-ink-muted ms-1">{{ plan.currency }}</span>
+                                        <div class="flex items-baseline gap-1.5">
+                                            <span class="text-3xl font-bold text-primary-dark tabular-nums">{{ plan.price }}</span>
+                                            <span class="text-sm font-medium text-ink-secondary">{{ plan.currency }}</span>
+                                        </div>
                                     </template>
-                                    <span class="block text-xs text-ink-muted mt-1">
-                                        {{
-                                            locale === 'ar'
-                                                ? `لمدة ${plan.duration_days} يوماً • حتى ${plan.max_devices} أجهزة`
-                                                : `${plan.duration_days} days • up to ${plan.max_devices} devices`
-                                        }}
-                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-secondary">
+                                        <span class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle">
+                                            {{ locale === 'ar' ? `المدة: ${plan.duration_days} يوماً` : `Duration: ${plan.duration_days} days` }}
+                                        </span>
+                                        <span class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle">
+                                            {{ locale === 'ar' ? `حتى ${plan.max_devices} أجهزة` : `Up to ${plan.max_devices} devices` }}
+                                        </span>
+                                    </div>
                                 </div>
 
-                                <ul v-if="(locale === 'ar' ? plan.features_ar : plan.features_en)?.length" class="space-y-2 text-sm text-ink-secondary">
-                                    <li v-for="item in (locale === 'ar' ? plan.features_ar : plan.features_en)" :key="item" class="flex items-center gap-2">
-                                        <span class="text-accent font-bold">✓</span>
+                                <ul v-if="(locale === 'ar' ? plan.features_ar : plan.features_en)?.length" class="space-y-2.5 text-sm text-ink-secondary leading-relaxed">
+                                    <li v-for="item in (locale === 'ar' ? plan.features_ar : plan.features_en)" :key="item" class="flex items-start gap-2">
+                                        <span class="text-accent font-bold mt-0.5 shrink-0">✓</span>
                                         <span>{{ item }}</span>
                                     </li>
                                 </ul>
@@ -472,14 +475,14 @@ onUnmounted(() => {
                                             type="text"
                                             :aria-label="locale === 'ar' ? 'كود الخصم' : 'Coupon code'"
                                             :placeholder="locale === 'ar' ? 'كود خصم (اختياري)' : 'Coupon code (optional)'"
-                                            class="flex-1 min-w-0 h-9 rounded-[5px] border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                            class="flex-1 min-w-0 min-h-[42px] sm:h-9 rounded-[5px] border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                             @keyup.enter.prevent="applyPlanCoupon(plan)"
                                         />
                                         <AppButton
                                             type="button"
                                             size="sm"
                                             variant="secondary"
-                                            class="h-9 shrink-0"
+                                            class="min-h-[42px] sm:h-9 shrink-0"
                                             :loading="couponLoading[plan.id]"
                                             @click="applyPlanCoupon(plan)"
                                         >
@@ -661,12 +664,13 @@ onUnmounted(() => {
                             <button
                                 type="button"
                                 @click="openFaq = openFaq === idx ? -1 : idx"
-                                class="w-full px-5 py-4 flex items-center justify-between gap-3 text-start text-sm font-semibold text-ink hover:bg-surface-subtle transition cursor-pointer"
+                                :aria-expanded="openFaq === idx"
+                                class="w-full min-h-[48px] px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-start text-sm sm:text-base font-semibold text-ink hover:bg-surface-subtle transition cursor-pointer"
                             >
-                                <span>{{ locale === 'ar' ? faq.q_ar : faq.q_en }}</span>
-                                <span class="text-ink-muted shrink-0">{{ openFaq === idx ? '−' : '+' }}</span>
+                                <span class="leading-snug">{{ locale === 'ar' ? faq.q_ar : faq.q_en }}</span>
+                                <span class="w-7 h-7 rounded-[5px] border border-border-subtle bg-surface inline-flex items-center justify-center text-ink-secondary shrink-0 text-base leading-none">{{ openFaq === idx ? '−' : '+' }}</span>
                             </button>
-                            <div v-if="openFaq === idx" class="px-5 pb-4 text-sm text-ink-secondary leading-relaxed border-t border-border-subtle pt-3">
+                            <div v-if="openFaq === idx" class="px-4 sm:px-5 pb-4 text-sm text-ink-secondary leading-relaxed border-t border-border-subtle pt-3.5">
                                 {{ locale === 'ar' ? faq.a_ar : faq.a_en }}
                             </div>
                         </div>
@@ -699,33 +703,33 @@ onUnmounted(() => {
                     </div>
 
                     <!-- Quick Links -->
-                    <div class="md:col-span-3 space-y-3">
+                    <div class="md:col-span-3 space-y-2">
                         <h3 class="text-sm font-semibold text-white">
                             {{ locale === 'ar' ? 'روابط سريعة' : 'Quick Links' }}
                         </h3>
-                        <ul class="space-y-2 text-sm text-white/85">
+                        <ul class="space-y-0.5 text-sm text-white/90">
                             <li v-if="landing.show_pricing && plans?.length">
-                                <a href="#pricing" class="hover:text-white transition">
+                                <a href="#pricing" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Subscriptions' }}
                                 </a>
                             </li>
                             <li v-if="news?.length">
-                                <a href="#news" class="hover:text-white transition">
+                                <a href="#news" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'أخبار الموقع' : 'Site News' }}
                                 </a>
                             </li>
                             <li v-if="landing.show_faq && landing.faqs?.length">
-                                <a href="#faq" class="hover:text-white transition">
+                                <a href="#faq" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'الأسئلة الشائعة' : 'FAQ' }}
                                 </a>
                             </li>
                             <li>
-                                <Link href="/login" class="hover:text-white transition">
+                                <Link href="/login" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ t('nav.login') }}
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/register" class="hover:text-white transition">
+                                <Link href="/register" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ t('nav.register') }}
                                 </Link>
                             </li>
@@ -737,7 +741,7 @@ onUnmounted(() => {
                         <h3 class="text-sm font-semibold text-white">
                             {{ locale === 'ar' ? 'التواصل والدعم' : 'Contact & Support' }}
                         </h3>
-                        <p class="text-sm text-white/70 leading-relaxed">
+                        <p class="text-sm text-white/80 leading-relaxed">
                             {{
                                 locale === 'ar'
                                     ? 'للاستفسارات أو الدعم الفني أو تفعيل الاشتراكات، يسعدنا تواصلك معنا عبر البريد الإلكتروني.'
@@ -748,7 +752,7 @@ onUnmounted(() => {
                         <a
                             v-if="landing.contact_email"
                             :href="`mailto:${landing.contact_email}`"
-                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-[5px] border border-white/15 bg-white/5 text-sm text-white hover:bg-white/10 transition"
+                            class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] border border-white/20 bg-white/5 text-sm text-white hover:bg-white/10 transition"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#E39A4E] shrink-0">
                                 <rect width="20" height="16" x="2" y="4" rx="2" />

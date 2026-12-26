@@ -44,7 +44,27 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
         </AppCard>
 
         <AppCard :padding="false">
-            <div class="overflow-x-auto">
+            <!-- Mobile Cards -->
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="log in logs.data" :key="`m-${log.id}`" class="p-4 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <AppBadge :variant="log.action.includes('failed') || log.action.includes('blocked') ? 'danger' : 'primary'">
+                            {{ log.category }}
+                        </AppBadge>
+                        <span class="text-[11px] text-ink-muted">{{ new Date(log.created_at).toLocaleString() }}</span>
+                    </div>
+                    <p class="text-sm text-ink break-words">{{ log.description }}</p>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                        <span class="truncate" dir="ltr">{{ log.actor?.email || '-' }}</span>
+                        <span class="font-mono" dir="ltr">{{ log.ip_address || '-' }}</span>
+                    </div>
+                </div>
+                <p v-if="!logs.data?.length" class="p-6 text-center text-sm text-ink-secondary">
+                    {{ locale === 'ar' ? 'لا توجد عمليات مسجلة.' : 'No activity logs found.' }}
+                </p>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>

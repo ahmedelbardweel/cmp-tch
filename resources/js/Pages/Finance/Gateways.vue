@@ -1,8 +1,9 @@
 <script setup>
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
@@ -24,12 +25,37 @@ const forms = reactive(
                 is_active: g.is_active,
                 config: { ...(g.config || {}) },
             },
-        ])
-    )
+        ]),
+    ),
 );
 
+const savingId = ref(null);
+const savedId = ref(null);
+const gatewayErrors = reactive({});
+
 const saveGateway = (id) => {
-    router.put(`/payment-gateways/${id}`, forms[id], { preserveScroll: true });
+    gatewayErrors[id] = '';
+    savedId.value = null;
+    router.put(`/payment-gateways/${id}`, forms[id], {
+        preserveScroll: true,
+        onStart: () => {
+            savingId.value = id;
+        },
+        onSuccess: () => {
+            savedId.value = id;
+        },
+        onError: (errors) => {
+            const firstErr = Object.values(errors || {})[0];
+            gatewayErrors[id] =
+                firstErr ||
+                (locale.value === 'ar'
+                    ? 'تعذر حفظ إعدادات البوابة. يرجى التحقق من المدخلات.'
+                    : 'Could not save gateway settings. Please check your inputs.');
+        },
+        onFinish: () => {
+            savingId.value = null;
+        },
+    });
 };
 </script>
 
@@ -37,54 +63,97 @@ const saveGateway = (id) => {
     <Head :title="locale === 'ar' ? 'بوابات الدفع' : 'Payment Gateways'" />
 
     <AppLayout :title="locale === 'ar' ? 'بوابات الدفع' : 'Payment Gateways'">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
             <AppCard
                 v-for="gateway in gateways"
                 :key="gateway.id"
                 :title="locale === 'ar' ? gateway.name_ar : gateway.name_en"
+                :subtitle="gateway.code"
             >
                 <template #header>
-                    <AppBadge :variant="forms[gateway.id].is_active ? 'success' : 'neutral'">
-                        {{ forms[gateway.id].is_active ? (locale === 'ar' ? 'مفعلة' : 'Active') : (locale === 'ar' ? 'معطلة' : 'Inactive') }}
-                    </AppBadge>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <AppBadge :variant="forms[gateway.id].mode === 'live' ? 'primary' : 'accent'">
+                            {{ forms[gateway.id].mode === 'live' ? (locale === 'ar' ? 'مباشر' : 'Live') : (locale === 'ar' ? 'تجريبي' : 'Sandbox') }}
+                        </AppBadge>
+                        <AppBadge :variant="forms[gateway.id].is_active ? 'success' : 'neutral'">
+                            {{ forms[gateway.id].is_active ? (locale === 'ar' ? 'مفعلة' : 'Active') : (locale === 'ar' ? 'معطلة' : 'Inactive') }}
+                        </AppBadge>
+                    </div>
                 </template>
 
                 <form @submit.prevent="saveGateway(gateway.id)" class="space-y-4">
-                    <div class="flex items-center justify-between gap-4">
-                        <label class="flex items-center gap-2 text-sm text-ink cursor-pointer">
+                    <AppAlert v-if="gatewayErrors[gateway.id]" variant="danger">
+                        {{ gatewayErrors[gateway.id] }}
+                    </AppAlert>
+
+                    <!-- Status Toggle & Environment stacked cleanly on mobile -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                        <label class="flex items-center gap-3 min-h-[48px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm font-medium text-ink cursor-pointer">
                             <input
                                 v-model="forms[gateway.id].is_active"
                                 type="checkbox"
-                                class="rounded-[5px] border-border text-primary"
+                                class="w-5 h-5 rounded-[5px] border-border text-primary shrink-0"
                             />
-                            <span>{{ locale === 'ar' ? 'تفعيل بوابة الدفع' : 'Enable Gateway' }}</span>
+                            <span class="leading-snug">{{ locale === 'ar' ? 'تفعيل بوابة الدفع' : 'Enable Gateway' }}</span>
                         </label>
 
-                        <div class="w-40">
-                            <AppSelect
-                                v-model="forms[gateway.id].mode"
-                                :options="[
-                                    { value: 'sandbox', label: locale === 'ar' ? 'تجريبي (Sandbox)' : 'Sandbox' },
-                                    { value: 'live', label: locale === 'ar' ? 'مباشر (Live)' : 'Live' },
-                                ]"
-                            />
-                        </div>
+                        <AppSelect
+                            v-model="forms[gateway.id].mode"
+                            :label="locale === 'ar' ? 'بيئة التشغيل' : 'Environment'"
+                            :options="[
+                                { value: 'sandbox', label: locale === 'ar' ? 'تجريبي (Sandbox)' : 'Sandbox (Test)' },
+                                { value: 'live', label: locale === 'ar' ? 'مباشر (Live)' : 'Live (Production)' },
+                            ]"
+                        />
                     </div>
 
-                    <div v-if="gateway.code === 'bank_transfer'" class="space-y-3">
-                        <AppInput v-model="forms[gateway.id].config.bank_name" :label="locale === 'ar' ? 'اسم البنك' : 'Bank Name'" />
-                        <AppInput v-model="forms[gateway.id].config.account_name" :label="locale === 'ar' ? 'اسم الحساب' : 'Account Name'" />
-                        <AppInput v-model="forms[gateway.id].config.iban" label="IBAN" placeholder="SA00 0000 0000 0000 0000 0000" />
+                    <!-- Gateway Credentials / Bank Details -->
+                    <div v-if="gateway.code === 'bank_transfer'" class="space-y-3 pt-2 border-t border-border-subtle">
+                        <AppInput
+                            v-model="forms[gateway.id].config.bank_name"
+                            :label="locale === 'ar' ? 'اسم البنك' : 'Bank Name'"
+                        />
+                        <AppInput
+                            v-model="forms[gateway.id].config.account_name"
+                            :label="locale === 'ar' ? 'اسم صاحب الحساب' : 'Account Holder Name'"
+                        />
+                        <AppInput
+                            v-model="forms[gateway.id].config.iban"
+                            dir="ltr"
+                            :label="locale === 'ar' ? 'رقم الآيبان (IBAN)' : 'IBAN'"
+                            placeholder="SA00 0000 0000 0000 0000 0000"
+                        />
                     </div>
 
-                    <div v-else class="space-y-3">
-                        <AppInput v-model="forms[gateway.id].config.publishable_key" :label="locale === 'ar' ? 'المفتاح العام (Publishable Key)' : 'Publishable Key'" />
-                        <AppInput v-model="forms[gateway.id].config.secret_key" type="password" :label="locale === 'ar' ? 'المفتاح السري (Secret Key)' : 'Secret Key'" />
+                    <div v-else class="space-y-3 pt-2 border-t border-border-subtle">
+                        <AppInput
+                            v-model="forms[gateway.id].config.publishable_key"
+                            dir="ltr"
+                            :label="locale === 'ar' ? 'المفتاح العام (Publishable Key)' : 'Publishable Key'"
+                            placeholder="pk_..."
+                        />
+                        <AppInput
+                            v-model="forms[gateway.id].config.secret_key"
+                            type="password"
+                            dir="ltr"
+                            :label="locale === 'ar' ? 'المفتاح السري (Secret Key)' : 'Secret Key'"
+                            :hint="locale === 'ar' ? 'يُخفى المفتاح السري تلقائياً لحماية بيانات الدفع.' : 'Secret key is masked automatically for security.'"
+                        />
                     </div>
 
-                    <AppButton type="submit" variant="primary" size="sm">
-                        {{ locale === 'ar' ? 'حفظ الإعدادات' : 'Save Settings' }}
-                    </AppButton>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-2 border-t border-border-subtle">
+                        <AppButton
+                            type="submit"
+                            variant="primary"
+                            :disabled="savingId === gateway.id"
+                            class="w-full sm:w-auto min-h-[44px]"
+                        >
+                            {{ savingId === gateway.id ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ الإعدادات' : 'Save Settings') }}
+                        </AppButton>
+                        <span v-if="savedId === gateway.id" class="text-xs font-medium text-success">
+                            {{ locale === 'ar' ? 'تم حفظ إعدادات البوابة بنجاح.' : 'Gateway settings saved.' }}
+                        </span>
+                    </div>
                 </form>
             </AppCard>
         </div>

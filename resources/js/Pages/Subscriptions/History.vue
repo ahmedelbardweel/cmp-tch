@@ -26,6 +26,12 @@ const applyFilters = () => {
     router.get('/subscriptions/history', filterForm.value, { preserveState: true, replace: true });
 };
 
+const clearFilters = () => {
+    filterForm.value.search = '';
+    filterForm.value.status = '';
+    router.get('/subscriptions/history', {}, { preserveState: true, replace: true });
+};
+
 const cancelSub = (id) => {
     if (confirm(locale.value === 'ar' ? 'هل تريد إلغاء هذا الاشتراك؟' : 'Cancel this subscription?')) {
         router.post(`/subscriptions/${id}/cancel`, {}, { preserveScroll: true });
@@ -37,6 +43,22 @@ const statusVariant = (status) => {
     if (status === 'pending') return 'accent';
     return 'neutral';
 };
+
+const statusLabel = (status) => {
+    const ar = {
+        active: 'نشط',
+        pending: 'بانتظار الدفع',
+        cancelled: 'ملغي',
+        expired: 'منتهي',
+    };
+    const en = {
+        active: 'Active',
+        pending: 'Pending Payment',
+        cancelled: 'Cancelled',
+        expired: 'Expired',
+    };
+    return (locale.value === 'ar' ? ar[status] : en[status]) || status;
+};
 </script>
 
 <template>
@@ -44,8 +66,8 @@ const statusVariant = (status) => {
 
     <AppLayout :title="locale === 'ar' ? 'سجل الاشتراكات' : 'Subscriptions History'">
         <template #actions>
-            <Link href="/subscriptions">
-                <AppButton variant="secondary" size="sm">
+            <Link href="/subscriptions" class="w-full sm:w-auto">
+                <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Pricing' }}
                 </AppButton>
             </Link>
@@ -64,8 +86,8 @@ const statusVariant = (status) => {
                     "
                 />
                 <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select v-model="filterForm.status" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <label for="sub-history-status" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
+                    <select id="sub-history-status" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
                         <option value="active">{{ locale === 'ar' ? 'نشط' : 'Active' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الدفع' : 'Pending' }}</option>
@@ -73,13 +95,89 @@ const statusVariant = (status) => {
                         <option value="expired">{{ locale === 'ar' ? 'منتهي' : 'Expired' }}</option>
                     </select>
                 </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                <div class="flex items-center gap-2">
+                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
+                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+                    </AppButton>
+                </div>
             </form>
         </AppCard>
 
-        <!-- Subscriptions Log Table -->
+        <!-- Subscriptions Log Cards (Mobile) + Table (Desktop) -->
         <AppCard :padding="false">
-            <div class="overflow-x-auto">
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="sub in subscriptions.data" :key="`m-${sub.id}`" class="p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-base text-ink">
+                                {{ locale === 'ar' ? sub.plan?.name_ar : sub.plan?.name_en }}
+                            </p>
+                            <template v-if="canViewAll && sub.user">
+                                <Link :href="`/users/${sub.user.id}`" class="text-xs font-medium text-primary-dark hover:underline block truncate mt-0.5">
+                                    {{ sub.user.name }}
+                                </Link>
+                                <p class="text-xs text-ink-secondary truncate" dir="ltr">{{ sub.user.email }}</p>
+                            </template>
+                        </div>
+                        <AppBadge :variant="statusVariant(sub.status)" class="shrink-0">{{ statusLabel(sub.status) }}</AppBadge>
+                    </div>
+
+                    <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ المدفوع' : 'Amount' }}</dt>
+                            <dd class="mt-0.5 font-bold text-ink tabular-nums">
+                                {{ sub.final_price }} {{ sub.currency }}
+                                <span v-if="Number(sub.discount_amount) > 0" class="block text-[11px] font-medium text-success">
+                                    {{ locale === 'ar' ? `خصم -${sub.discount_amount}` : `Discount -${sub.discount_amount}` }}
+                                </span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'كوبون الخصم' : 'Coupon' }}</dt>
+                            <dd class="mt-0.5">
+                                <AppBadge v-if="sub.coupon" variant="accent">{{ sub.coupon.code }}</AppBadge>
+                                <span v-else class="text-ink-secondary">—</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'تاريخ البداية' : 'Starts' }}</dt>
+                            <dd class="mt-0.5 text-ink-secondary">{{ sub.starts_at ? new Date(sub.starts_at).toLocaleDateString() : '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'تاريخ الانتهاء' : 'Ends' }}</dt>
+                            <dd class="mt-0.5 text-ink-secondary">{{ sub.ends_at ? new Date(sub.ends_at).toLocaleDateString() : '—' }}</dd>
+                        </div>
+                    </dl>
+
+                    <div v-if="sub.status === 'active'" class="pt-1">
+                        <AppButton variant="soft" size="sm" class="w-full min-h-[42px]" @click="cancelSub(sub.id)">
+                            {{ locale === 'ar' ? 'إلغاء الاشتراك' : 'Cancel Subscription' }}
+                        </AppButton>
+                    </div>
+                </div>
+
+                <div v-if="!subscriptions.data?.length" class="py-8 px-4 text-center space-y-2.5">
+                    <p class="text-sm font-semibold text-ink">
+                        {{ locale === 'ar' ? 'لا توجد اشتراكات مسجلة حالياً' : 'No subscriptions recorded yet' }}
+                    </p>
+                    <p class="text-xs text-ink-secondary max-w-sm mx-auto leading-relaxed">
+                        {{ locale === 'ar' ? 'سيظهر هنا سجل جميع الاشتراكات وتواريخها وحالاتها فور إتمام أول اشتراك.' : 'All subscription records, dates, and statuses will appear here once created.' }}
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <AppButton v-if="filterForm.search || filterForm.status" variant="secondary" size="sm" @click="clearFilters">
+                            {{ locale === 'ar' ? 'إعادة ضبط التصفية' : 'Reset Filters' }}
+                        </AppButton>
+                        <Link href="/subscriptions">
+                            <AppButton variant="primary" size="sm">
+                                {{ locale === 'ar' ? 'استعراض الباقات' : 'Browse Plans' }}
+                            </AppButton>
+                        </Link>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
@@ -115,7 +213,7 @@ const statusVariant = (status) => {
                                 </span>
                             </td>
                             <td class="px-4 py-3">
-                                <AppBadge :variant="statusVariant(sub.status)">{{ sub.status }}</AppBadge>
+                                <AppBadge :variant="statusVariant(sub.status)">{{ statusLabel(sub.status) }}</AppBadge>
                             </td>
                             <td class="px-4 py-3 text-xs text-ink-muted">
                                 {{ sub.starts_at ? new Date(sub.starts_at).toLocaleDateString() : '-' }}

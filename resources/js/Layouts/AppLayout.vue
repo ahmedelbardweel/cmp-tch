@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { Menu, X } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
@@ -20,7 +21,46 @@ defineProps({
 const page = usePage();
 const { locale } = useLocale();
 const mobileOpen = ref(false);
+const menuBtnRef = ref(null);
+const closeBtnRef = ref(null);
 const logoutForm = useForm({});
+
+const openMobileDrawer = async () => {
+    mobileOpen.value = true;
+    await nextTick();
+    closeBtnRef.value?.focus();
+};
+
+const closeMobileDrawer = (returnFocus = true) => {
+    if (!mobileOpen.value) return;
+    mobileOpen.value = false;
+    if (returnFocus) {
+        nextTick(() => menuBtnRef.value?.focus());
+    }
+};
+
+watch(mobileOpen, (val) => {
+    if (typeof document !== 'undefined') {
+        document.body.style.overflow = val ? 'hidden' : '';
+    }
+});
+
+const onGlobalKeydown = (e) => {
+    if (e.key === 'Escape' && mobileOpen.value) {
+        closeMobileDrawer(true);
+    }
+};
+
+onMounted(() => {
+    document.addEventListener('keydown', onGlobalKeydown);
+});
+
+onUnmounted(() => {
+    document.removeEventListener('keydown', onGlobalKeydown);
+    if (typeof document !== 'undefined') {
+        document.body.style.overflow = '';
+    }
+});
 
 const STORAGE_KEY = 'cmptch_sidebar_open_group';
 
@@ -46,6 +86,7 @@ const closeAllGroups = () => {
 watch(
     () => page.url,
     (url) => {
+        mobileOpen.value = false;
         if (url.split('?')[0] === '/dashboard') {
             closeAllGroups();
         }
@@ -199,22 +240,25 @@ const logout = () => logoutForm.post('/logout');
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Header -->
         <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
-            <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
+                <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
                     <button
+                        ref="menuBtnRef"
                         type="button"
-                        @click="mobileOpen = !mobileOpen"
-                        class="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:bg-surface-subtle cursor-pointer"
-                        aria-label="Menu"
+                        @click="mobileOpen ? closeMobileDrawer(false) : openMobileDrawer()"
+                        :aria-expanded="mobileOpen"
+                        aria-controls="mobile-nav-drawer"
+                        class="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
+                        :aria-label="locale === 'ar' ? 'فتح القائمة الجانبية' : 'Open navigation menu'"
                     >
-                        ☰
+                        <Menu class="w-5 h-5" :stroke-width="1.75" />
                     </button>
-                    <Link href="/dashboard">
-                        <BrandLogo />
+                    <Link href="/dashboard" class="min-w-0">
+                        <BrandLogo size="sm" />
                     </Link>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <NotificationBell v-if="user" />
                     <ThemeLocaleControls />
                     <Link
@@ -233,24 +277,153 @@ const logout = () => logoutForm.post('/logout');
                         :disabled="logoutForm.processing"
                         :title="locale === 'ar' ? 'خروج' : 'Log out'"
                         :aria-label="locale === 'ar' ? 'خروج' : 'Log out'"
-                        class="h-8 w-8 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
+                        class="h-9 w-9 sm:h-8 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer shrink-0"
                     >
-                        <AppIcon name="logout" size="w-3.5 h-3.5" class="text-ink-muted" />
+                        <AppIcon name="logout" size="w-4 h-4 sm:w-3.5 sm:h-3.5" class="text-ink-muted" />
                         <span class="hidden sm:inline">{{ locale === 'ar' ? 'خروج' : 'Log out' }}</span>
                     </button>
                 </div>
             </div>
         </header>
 
+        <!-- Fixed Mobile Navigation Drawer (Accessible, Scroll-Locked, RTL/LTR Aware) -->
+        <Teleport to="body">
+            <div
+                v-if="mobileOpen"
+                id="mobile-nav-drawer"
+                role="dialog"
+                aria-modal="true"
+                :aria-label="locale === 'ar' ? 'القائمة الرئيسية' : 'Main Navigation'"
+                class="fixed inset-0 z-50 lg:hidden flex"
+            >
+                <!-- Backdrop -->
+                <div
+                    class="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+                    aria-hidden="true"
+                    @click="closeMobileDrawer(true)"
+                />
+
+                <!-- Slide-over Panel -->
+                <div class="relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] bg-surface border-e border-border shadow-xl">
+                    <!-- Drawer Header -->
+                    <div class="px-4 h-16 border-b border-border flex items-center justify-between gap-2 shrink-0">
+                        <Link href="/dashboard" @click="closeMobileDrawer(false)">
+                            <BrandLogo size="sm" />
+                        </Link>
+                        <button
+                            ref="closeBtnRef"
+                            type="button"
+                            @click="closeMobileDrawer(true)"
+                            class="h-11 w-11 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
+                            :aria-label="locale === 'ar' ? 'إغلاق القائمة' : 'Close menu'"
+                        >
+                            <X class="w-5 h-5" :stroke-width="1.75" />
+                        </button>
+                    </div>
+
+                    <!-- User Summary Strip -->
+                    <Link
+                        v-if="user"
+                        href="/profile"
+                        @click="closeMobileDrawer(false)"
+                        class="px-4 py-3 border-b border-border-subtle bg-surface-subtle/50 flex items-center justify-between gap-2 hover:bg-surface-subtle transition shrink-0"
+                    >
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-ink truncate">{{ displayUserName }}</p>
+                            <p class="text-xs text-ink-muted truncate" dir="ltr">{{ user.email }}</p>
+                        </div>
+                        <AppBadge v-if="user.role && !isNameSameAsRole" variant="primary" class="shrink-0">
+                            {{ localizedRoleName }}
+                        </AppBadge>
+                    </Link>
+
+                    <!-- Scrollable Nav List -->
+                    <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
+                        <Link
+                            href="/dashboard"
+                            @click="closeMobileDrawer(false); closeAllGroups()"
+                            :class="[
+                                'flex items-center gap-2.5 w-full min-h-[44px] px-3 py-2.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                isActive('/dashboard')
+                                    ? 'bg-primary-soft text-primary-dark font-semibold'
+                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                            ]"
+                        >
+                            <AppIcon name="dashboard" size="w-4 h-4" />
+                            <span>{{ locale === 'ar' ? 'لوحة التحكم' : 'Dashboard' }}</span>
+                        </Link>
+
+                        <div
+                            v-for="group in sidebarGroups"
+                            :key="group.key"
+                            class="pt-1.5 border-t border-border-subtle"
+                        >
+                            <button
+                                type="button"
+                                @click="toggleGroup(group.key)"
+                                :aria-expanded="isGroupOpen(group.key)"
+                                :class="[
+                                    'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold rounded-[5px] transition-colors duration-150 cursor-pointer text-start',
+                                    groupHasActive(group) && !isGroupOpen(group.key)
+                                        ? 'bg-primary-soft text-primary-dark'
+                                        : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
+                                ]"
+                            >
+                                <span class="flex items-center gap-2.5 min-w-0">
+                                    <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-85 shrink-0" />
+                                    <span class="truncate">{{ group.label }}</span>
+                                </span>
+                                <AppIcon
+                                    name="chevronDown"
+                                    size="w-4 h-4"
+                                    :class="['transition-transform duration-200 shrink-0', isGroupOpen(group.key) ? 'rotate-180' : '']"
+                                />
+                            </button>
+
+                            <div v-show="isGroupOpen(group.key)" class="mt-1 space-y-1 ps-2.5 border-s border-border-subtle ms-3">
+                                <Link
+                                    v-for="item in group.items"
+                                    :key="item.href"
+                                    :href="item.href"
+                                    @click="closeMobileDrawer(false)"
+                                    :class="[
+                                        'flex items-center w-full min-h-[44px] px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                        isActive(item.href)
+                                            ? 'bg-primary-soft text-primary-dark font-semibold'
+                                            : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                                    ]"
+                                >
+                                    {{ item.label }}
+                                </Link>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <!-- Drawer Footer -->
+                    <div class="p-3 border-t border-border shrink-0">
+                        <button
+                            type="button"
+                            @click="closeMobileDrawer(false); logout()"
+                            :disabled="logoutForm.processing"
+                            class="w-full min-h-[44px] px-3 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border bg-surface text-sm font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
+                        >
+                            <AppIcon name="logout" size="w-4 h-4" class="text-ink-muted" />
+                            <span>{{ locale === 'ar' ? 'تسجيل الخروج' : 'Log out' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
         <!-- Body -->
-        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Sidebar -->
-            <aside :class="['lg:col-span-3 lg:sticky lg:top-22', mobileOpen ? 'block' : 'hidden lg:block']">
+        <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+            <!-- Desktop Sidebar -->
+            <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-22">
                 <nav class="bg-surface border border-border rounded-[5px] p-1.5 space-y-1">
                     <!-- Dashboard Link -->
                     <Link
                         href="/dashboard"
-                        @click="mobileOpen = false; closeAllGroups()"
+                        @click="closeAllGroups()"
                         :class="[
                             'flex items-center gap-2.5 w-full px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
                             isActive('/dashboard')
@@ -295,7 +468,6 @@ const logout = () => logoutForm.post('/logout');
                                 v-for="item in group.items"
                                 :key="item.href"
                                 :href="item.href"
-                                @click="mobileOpen = false"
                                 :class="[
                                     'block w-full px-3 py-1.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
                                     isActive(item.href)
@@ -311,7 +483,7 @@ const logout = () => logoutForm.post('/logout');
             </aside>
 
             <!-- Main -->
-            <main class="lg:col-span-9 space-y-5 min-w-0">
+            <main class="lg:col-span-9 space-y-4 sm:space-y-5 min-w-0">
                 <AppAlert v-if="page.props.flash?.success" variant="success">
                     {{ page.props.flash.success }}
                 </AppAlert>
@@ -319,9 +491,11 @@ const logout = () => logoutForm.post('/logout');
                     {{ page.props.flash.error }}
                 </AppAlert>
 
-                <div v-if="title" class="flex items-center justify-between gap-4">
-                    <h1 class="text-xl font-bold text-primary-dark">{{ title }}</h1>
-                    <slot name="actions" />
+                <div v-if="title" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
+                    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">
+                        <slot name="actions" />
+                    </div>
                 </div>
 
                 <slot />

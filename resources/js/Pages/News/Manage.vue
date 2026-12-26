@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ExternalLink } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -79,6 +80,10 @@ const submit = () => {
 };
 
 const applySearch = () => router.get('/news-management', { search: search.value }, { preserveState: true, replace: true });
+const clearSearch = () => {
+    search.value = '';
+    router.get('/news-management', {}, { preserveState: true, replace: true });
+};
 const togglePublish = (id) => router.patch(`/news-management/${id}/toggle-publish`, {}, { preserveScroll: true });
 const togglePin = (id) => router.patch(`/news-management/${id}/toggle-pin`, {}, { preserveScroll: true });
 const remove = (id) => {
@@ -93,14 +98,15 @@ const remove = (id) => {
 
     <AppLayout :title="locale === 'ar' ? 'إدارة أخبار الموقع' : 'Manage Site News'">
         <template #actions>
-            <div class="flex items-center gap-2">
-                <a href="/news" target="_blank">
-                    <AppButton variant="secondary" size="sm">
-                        {{ locale === 'ar' ? 'عرض صفحة الأخبار' : 'View News Page' }}
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <a href="/news" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
+                    <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
+                        <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                        <span>{{ locale === 'ar' ? 'عرض صفحة الأخبار' : 'View News Page' }}</span>
                     </AppButton>
                 </a>
-                <AppButton variant="primary" size="sm" @click="showForm ? (showForm = false) : openCreate()">
-                    {{ showForm ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة خبر' : '+ Add News') }}
+                <AppButton variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" @click="showForm ? (showForm = false) : openCreate()">
+                    {{ showForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة خبر' : '+ Add News') }}
                 </AppButton>
             </div>
         </template>
@@ -109,65 +115,200 @@ const remove = (id) => {
         <AppCard
             v-if="showForm"
             :title="editingId ? (locale === 'ar' ? 'تعديل الخبر' : 'Edit News Article') : (locale === 'ar' ? 'إضافة خبر جديد' : 'Publish New Article')"
+            :subtitle="locale === 'ar' ? 'الحقول المعلّمة بـ (*) مطلوبة، ويمكنك حفظ الخبر كمسودة أو نشره فوراً.' : 'Fields marked with (*) are required. You can save as draft or publish immediately.'"
         >
-            <form @submit.prevent="submit" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <AppInput v-model="form.title_ar" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.title_ar" required />
-                    <AppInput v-model="form.title_en" :label="locale === 'ar' ? 'العنوان (إنجليزي - اختياري)' : 'Title (EN - optional)'" />
-                    <AppInput v-model="form.excerpt_ar" :label="locale === 'ar' ? 'ملخص قصير (عربي)' : 'Short Excerpt (AR)'" />
-                    <AppInput v-model="form.excerpt_en" :label="locale === 'ar' ? 'ملخص قصير (إنجليزي)' : 'Short Excerpt (EN)'" />
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <AppTextarea v-model="form.body_ar" :rows="5" :label="locale === 'ar' ? 'محتوى الخبر (عربي)' : 'Article Content (AR)'" :error="form.errors.body_ar" required />
-                    <AppTextarea v-model="form.body_en" :rows="5" :label="locale === 'ar' ? 'محتوى الخبر (إنجليزي - اختياري)' : 'Article Content (EN - optional)'" />
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                    <AppInput v-model="form.image_url" :label="locale === 'ar' ? 'رابط صورة الغلاف (اختياري)' : 'Cover Image URL (optional)'" placeholder="/images/news/..." />
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'أو رفع صورة غلاف' : 'Or Upload Cover Image' }}
-                        </label>
-                        <input
-                            type="file"
-                            accept="image/*"
-                            @change="form.image_file = $event.target.files?.[0] || null"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3 py-1.5 text-sm text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary-soft file:px-3 file:py-1 file:text-xs file:font-medium file:text-primary-dark"
+            <form @submit.prevent="submit" class="space-y-5">
+                <!-- Group 1: Arabic Content (Required) -->
+                <div class="space-y-3.5">
+                    <h3 class="text-sm font-semibold text-primary-dark">
+                        {{ locale === 'ar' ? '1. المحتوى باللغة العربية (مطلوب)' : '1. Arabic Content (Required)' }}
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <AppInput
+                            v-model="form.title_ar"
+                            dir="rtl"
+                            :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'"
+                            :error="form.errors.title_ar"
+                            required
                         />
+                        <AppInput
+                            v-model="form.excerpt_ar"
+                            dir="rtl"
+                            :label="locale === 'ar' ? 'ملخص قصير (عربي — اختياري)' : 'Short Excerpt (AR — optional)'"
+                            :error="form.errors.excerpt_ar"
+                        />
+                    </div>
+                    <AppTextarea
+                        v-model="form.body_ar"
+                        dir="rtl"
+                        :rows="5"
+                        :label="locale === 'ar' ? 'محتوى الخبر (عربي) *' : 'Article Content (AR) *'"
+                        :error="form.errors.body_ar"
+                    />
+                </div>
+
+                <!-- Group 2: English Content (Optional) -->
+                <div class="space-y-3.5 pt-4 border-t border-border-subtle">
+                    <h3 class="text-sm font-semibold text-primary-dark">
+                        {{ locale === 'ar' ? '2. المحتوى باللغة الإنجليزية (اختياري)' : '2. English Content (Optional)' }}
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <AppInput
+                            v-model="form.title_en"
+                            dir="ltr"
+                            :label="locale === 'ar' ? 'العنوان (إنجليزي — اختياري)' : 'Title (EN — optional)'"
+                            :error="form.errors.title_en"
+                        />
+                        <AppInput
+                            v-model="form.excerpt_en"
+                            dir="ltr"
+                            :label="locale === 'ar' ? 'ملخص قصير (إنجليزي — اختياري)' : 'Short Excerpt (EN — optional)'"
+                            :error="form.errors.excerpt_en"
+                        />
+                    </div>
+                    <AppTextarea
+                        v-model="form.body_en"
+                        dir="ltr"
+                        :rows="4"
+                        :label="locale === 'ar' ? 'محتوى الخبر (إنجليزي — اختياري)' : 'Article Content (EN — optional)'"
+                        :error="form.errors.body_en"
+                    />
+                </div>
+
+                <!-- Group 3: Cover Image & Publishing Options -->
+                <div class="space-y-3.5 pt-4 border-t border-border-subtle">
+                    <h3 class="text-sm font-semibold text-primary-dark">
+                        {{ locale === 'ar' ? '3. صورة الغلاف وخيارات النشر' : '3. Cover Image & Publishing Options' }}
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-end">
+                        <AppInput
+                            v-model="form.image_url"
+                            dir="ltr"
+                            :label="locale === 'ar' ? 'رابط صورة الغلاف (اختياري)' : 'Cover Image URL (optional)'"
+                            placeholder="/images/news/..."
+                            :error="form.errors.image_url"
+                        />
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-medium text-ink">
+                                {{ locale === 'ar' ? 'أو رفع صورة غلاف (اختياري)' : 'Or Upload Cover Image (optional)' }}
+                            </label>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                @change="form.image_file = $event.target.files?.[0] || null"
+                                class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-primary-dark"
+                            />
+                            <p v-if="form.errors.image_file" class="text-xs text-danger">{{ form.errors.image_file }}</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-3 min-h-[52px] p-3 rounded-[5px] border border-border bg-canvas cursor-pointer">
+                            <input v-model="form.is_published" type="checkbox" class="w-4 h-4 mt-0.5 rounded-[5px] border-border text-primary shrink-0" />
+                            <div class="space-y-0.5">
+                                <span class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'نشر الخبر فوراً' : 'Publish immediately' }}</span>
+                                <span class="block text-xs text-ink-secondary">
+                                    {{ form.is_published
+                                        ? (locale === 'ar' ? 'سيظهر الخبر مباشرة للزوار في الرئيسية وصفحة الأخبار.' : 'Will be visible immediately on homepage & news page.')
+                                        : (locale === 'ar' ? 'سيُحفظ كمسودة مخفية ولن يظهر للزوار حتى تنشره.' : 'Will be saved as hidden draft until published.') }}
+                                </span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 min-h-[52px] p-3 rounded-[5px] border border-border bg-canvas cursor-pointer">
+                            <input v-model="form.is_pinned" type="checkbox" class="w-4 h-4 mt-0.5 rounded-[5px] border-border text-primary shrink-0" />
+                            <div class="space-y-0.5">
+                                <span class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'تثبيت في الأعلى' : 'Pin to top' }}</span>
+                                <span class="block text-xs text-ink-secondary">
+                                    {{ locale === 'ar' ? 'يعرض الخبر في مقدمة قائمة الأخبار دائماً.' : 'Keeps this article at the top of the news list.' }}
+                                </span>
+                            </div>
+                        </label>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-5 text-sm">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input v-model="form.is_published" type="checkbox" class="rounded-[5px] border-border text-primary" />
-                        <span>{{ locale === 'ar' ? 'نشر الخبر فوراً' : 'Publish immediately' }}</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input v-model="form.is_pinned" type="checkbox" class="rounded-[5px] border-border text-primary" />
-                        <span>{{ locale === 'ar' ? 'تثبيت في الأعلى' : 'Pin to top' }}</span>
-                    </label>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-border-subtle">
+                    <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full sm:w-auto min-h-[44px]">
+                        {{ editingId
+                            ? (locale === 'ar' ? 'حفظ التعديلات' : 'Save Changes')
+                            : form.is_published
+                                ? (locale === 'ar' ? 'نشر الخبر الآن' : 'Publish News Now')
+                                : (locale === 'ar' ? 'حفظ كمسودة' : 'Save as Draft') }}
+                    </AppButton>
+                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[44px]" @click="showForm = false">
+                        {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
+                    </AppButton>
                 </div>
-
-                <AppButton type="submit" variant="primary" :disabled="form.processing">
-                    {{ editingId ? (locale === 'ar' ? 'حفظ التعديلات' : 'Save Changes') : (locale === 'ar' ? 'نشر الخبر' : 'Publish News') }}
-                </AppButton>
             </form>
         </AppCard>
 
         <!-- Search -->
         <AppCard>
-            <form @submit.prevent="applySearch" class="flex flex-wrap items-end gap-3">
-                <div class="flex-1 min-w-[200px]">
+            <form @submit.prevent="applySearch" class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+                <div class="flex-1 min-w-0">
                     <AppInput v-model="search" :label="locale === 'ar' ? 'بحث في الأخبار' : 'Search News'" :placeholder="locale === 'ar' ? 'عنوان الخبر...' : 'Article title...'" />
                 </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'بحث' : 'Search' }}</AppButton>
+                <div class="flex items-center gap-2 shrink-0">
+                    <AppButton type="submit" variant="primary" class="flex-1 sm:flex-initial min-h-[42px]">{{ locale === 'ar' ? 'بحث' : 'Search' }}</AppButton>
+                    <AppButton v-if="search || filters?.search" type="button" variant="secondary" class="min-h-[42px]" @click="clearSearch">
+                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+                    </AppButton>
+                </div>
             </form>
         </AppCard>
 
-        <!-- News Table -->
+        <!-- News Mobile Cards + Desktop Table -->
         <AppCard :padding="false">
-            <div class="overflow-x-auto">
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="post in posts.data" :key="`m-${post.id}`" class="p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <Link :href="`/news/${post.slug}`" class="font-semibold text-base text-primary-dark hover:underline break-words">
+                            {{ locale === 'en' && post.title_en ? post.title_en : post.title_ar }}
+                        </Link>
+                        <div class="flex flex-wrap gap-1 shrink-0">
+                            <AppBadge v-if="post.is_pinned" variant="accent">{{ locale === 'ar' ? 'مثبت' : 'Pinned' }}</AppBadge>
+                            <AppBadge :variant="post.is_published ? 'success' : 'neutral'">
+                                {{ post.is_published ? (locale === 'ar' ? 'منشور' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}
+                            </AppBadge>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-ink-secondary">
+                        <span>{{ post.author?.name || '—' }}</span>
+                        <span>{{ new Date(post.published_at || post.created_at).toLocaleDateString() }}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-border-subtle">
+                        <AppButton size="sm" variant="secondary" class="min-h-[40px] w-full" @click="openEdit(post)">
+                            {{ locale === 'ar' ? 'تعديل' : 'Edit' }}
+                        </AppButton>
+                        <AppButton size="sm" variant="soft" class="min-h-[40px] w-full" @click="togglePublish(post.id)">
+                            {{ post.is_published ? (locale === 'ar' ? 'إخفاء' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}
+                        </AppButton>
+                        <AppButton size="sm" variant="soft" class="min-h-[40px] w-full" @click="togglePin(post.id)">
+                            {{ post.is_pinned ? (locale === 'ar' ? 'إلغاء التثبيت' : 'Unpin') : (locale === 'ar' ? 'تثبيت' : 'Pin') }}
+                        </AppButton>
+                        <AppButton size="sm" variant="danger" class="min-h-[40px] w-full" @click="remove(post.id)">
+                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                        </AppButton>
+                    </div>
+                </div>
+                <div v-if="!posts.data?.length" class="py-8 px-4 text-center space-y-2.5">
+                    <p class="text-sm font-semibold text-ink">
+                        {{ locale === 'ar' ? 'لا توجد أخبار مسجلة حالياً' : 'No news articles yet' }}
+                    </p>
+                    <p class="text-xs text-ink-secondary max-w-sm mx-auto leading-relaxed">
+                        {{ locale === 'ar' ? 'أضف إعلانات المنصة والتحديثات الجديدة لتظهر للمعلمين والزوار في الرئيسية وصفحة الأخبار.' : 'Add platform announcements and updates to display on the homepage and news page.' }}
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <AppButton v-if="!showForm" size="sm" variant="primary" @click="openCreate">
+                            {{ locale === 'ar' ? '+ إضافة أول خبر' : '+ Add First Article' }}
+                        </AppButton>
+                        <AppButton v-if="filters?.search" size="sm" variant="secondary" @click="clearSearch">
+                            {{ locale === 'ar' ? 'مسح البحث' : 'Clear Search' }}
+                        </AppButton>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>

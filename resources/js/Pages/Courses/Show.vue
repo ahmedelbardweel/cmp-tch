@@ -120,8 +120,8 @@ const directVideoSrc = computed(() => {
                     </div>
 
                     <!-- Clean Lesson Info (Zero Clutter) -->
-                    <div class="p-5 space-y-3">
-                        <h2 class="text-lg font-bold text-ink">{{ nameOf(currentLesson) }}</h2>
+                    <div class="p-4 sm:p-5 space-y-3">
+                        <h2 class="text-base sm:text-lg font-bold text-ink">{{ nameOf(currentLesson) }}</h2>
 
                         <p v-if="currentLesson.description" class="text-sm text-ink-secondary leading-relaxed whitespace-pre-line">
                             {{ currentLesson.description }}
@@ -169,7 +169,7 @@ const directVideoSrc = computed(() => {
                             v-for="(lesson, idx) in lessons"
                             :key="lesson.id"
                             :class="[
-                                'px-4 py-3 flex items-center justify-between gap-3 transition',
+                                'px-3.5 sm:px-4 py-3 min-h-[48px] flex items-center justify-between gap-3 transition',
                                 currentLesson.id === lesson.id
                                     ? 'bg-primary-soft text-primary-dark'
                                     : 'hover:bg-surface-subtle text-ink',

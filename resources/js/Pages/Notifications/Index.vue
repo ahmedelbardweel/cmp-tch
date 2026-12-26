@@ -146,7 +146,27 @@ const targetLabel = (b) => {
             :title="locale === 'ar' ? 'سجل الإشعارات المرسلة يدوياً' : 'Sent Notifications History'"
             :padding="false"
         >
-            <div class="overflow-x-auto">
+            <!-- Mobile Cards -->
+            <div class="md:hidden divide-y divide-border-subtle">
+                <div v-for="b in broadcasts.data" :key="`m-${b.id}`" class="p-4 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="font-semibold text-sm text-ink break-words">{{ b.title }}</p>
+                        <AppBadge :variant="b.channel === 'both' ? 'accent' : 'primary'" class="shrink-0">
+                            {{ channelLabel(b.channel) }}
+                        </AppBadge>
+                    </div>
+                    <p class="text-xs text-ink-secondary line-clamp-2">{{ b.body }}</p>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted pt-1 border-t border-border-subtle">
+                        <span>{{ targetLabel(b) }} ({{ b.recipients_count }})</span>
+                        <span>{{ new Date(b.created_at).toLocaleDateString() }}</span>
+                    </div>
+                </div>
+                <p v-if="!broadcasts.data?.length" class="p-6 text-center text-sm text-ink-secondary">
+                    {{ locale === 'ar' ? 'لا توجد إشعارات مرسلة بعد.' : 'No broadcasts sent yet.' }}
+                </p>
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
