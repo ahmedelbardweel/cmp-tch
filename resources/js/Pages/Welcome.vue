@@ -420,8 +420,12 @@ onUnmounted(() => {
                         {{ field('hero_subtitle') }}
                     </p>
 
-                    <div v-if="landing.show_pricing && plans?.length" class="pt-1 sm:pt-2 w-full sm:w-auto flex justify-center">
+                    <div
+                        v-if="(landing.show_pricing && plans?.length) || !$page.props.auth?.user"
+                        class="pt-1 sm:pt-2 w-full sm:w-auto flex flex-wrap items-center justify-center gap-3"
+                    >
                         <a
+                            v-if="landing.show_pricing && plans?.length"
                             href="#pricing"
                             @click.prevent="scrollToPricing"
                             class="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
@@ -429,6 +433,23 @@ onUnmounted(() => {
                             <span>{{ locale === 'ar' ? 'الاشتراكات' : 'Subscriptions' }}</span>
                             <ArrowDown class="w-4 h-4 shrink-0" :stroke-width="2" />
                         </a>
+
+                        <template v-if="!$page.props.auth?.user">
+                            <a
+                                v-if="landing.login_url && landing.login_url.startsWith('http')"
+                                :href="landing.login_url"
+                                class="inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
+                            >
+                                {{ t('nav.login') }}
+                            </a>
+                            <Link
+                                v-else
+                                :href="landing.login_url || '/login'"
+                                class="inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
+                            >
+                                {{ t('nav.login') }}
+                            </Link>
+                        </template>
                     </div>
                 </div>
 
