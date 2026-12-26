@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ArrowDown, ArrowLeft, ArrowRight, Calendar, Pin } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
@@ -88,100 +88,25 @@ const field = (base) => {
 };
 
 const fullHeroTitle = computed(() => field('hero_title'));
-const typedTitle = ref('');
-const isTyping = ref(true);
-let typingTimer = null;
-
-const startTyping = (text) => {
-    if (typingTimer) clearTimeout(typingTimer);
-    typedTitle.value = '';
-    isTyping.value = true;
-    let index = 0;
-
-    const tick = () => {
-        if (index <= text.length) {
-            typedTitle.value = text.slice(0, index);
-            index += 1;
-            typingTimer = setTimeout(tick, 22);
-        } else {
-            isTyping.value = false;
-        }
-    };
-
-    tick();
-};
-
-watch(fullHeroTitle, (val) => startTyping(val || ''), { immediate: false });
 
 const handleScroll = () => {
     isScrolled.value = window.scrollY > 40;
 };
 
-const animatedStats = reactive({
-    users: 0,
-    plans: 0,
-    subscriptions: 0,
-    devices: 0,
-});
-
-const cardsVisible = ref(true);
-
-const animateCount = (key, target, delay = 0, duration = 550) => {
-    const end = Number(target) || 0;
-    if (end <= 0) {
-        animatedStats[key] = 0;
-        return;
-    }
-
-    setTimeout(() => {
-        const startTime = performance.now();
-        const step = (now) => {
-            const progress = Math.min((now - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 2);
-            animatedStats[key] = Math.floor(eased * end);
-            if (progress < 1) {
-                requestAnimationFrame(step);
-            } else {
-                animatedStats[key] = end;
-            }
-        };
-        requestAnimationFrame(step);
-    }, delay);
-};
-
 onMounted(() => {
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    startTyping(fullHeroTitle.value || '');
 
-    requestAnimationFrame(() => {
-        cardsVisible.value = true;
-    });
-
-    // Load background video cleanly without blocking mobile Speed Index
-    const enableVideo = () => {
-        videoReady.value = true;
-    };
-    if (typeof window !== 'undefined') {
-        if (window.innerWidth >= 768) {
-            setTimeout(enableVideo, 1500);
-        } else {
-            window.addEventListener('touchstart', enableVideo, { once: true, passive: true });
-            window.addEventListener('scroll', enableVideo, { once: true, passive: true });
-        }
-    }
-
-    if (props.stats) {
-        animateCount('users', props.stats.users, 150, 900);
-        animateCount('plans', props.stats.plans, 300, 900);
-        animateCount('subscriptions', props.stats.subscriptions, 450, 900);
-        animateCount('devices', props.stats.devices, 600, 900);
+    // Load background video on desktop after paint, without blocking mobile Speed Index
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+        setTimeout(() => {
+            videoReady.value = true;
+        }, 1200);
     }
 });
 
 onUnmounted(() => {
     window.removeEventListener('scroll', handleScroll);
-    if (typingTimer) clearTimeout(typingTimer);
 });
 </script>
 
@@ -327,8 +252,8 @@ onUnmounted(() => {
 
                 <!-- Centered Title & Subtitle -->
                 <div class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-14 sm:pb-10 text-center space-y-4 sm:space-y-5">
-                    <h1 class="text-[22px] sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-snug min-h-[1.3em] md:whitespace-nowrap">
-                        {{ typedTitle }}
+                    <h1 class="text-[22px] sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-snug md:whitespace-nowrap">
+                        {{ fullHeroTitle }}
                     </h1>
 
                     <p class="text-[15px] sm:text-lg text-white/92 max-w-2xl mx-auto leading-relaxed">
@@ -347,56 +272,32 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <!-- Bottom Numbers / Stats Cards Inside Hero -->
+                <!-- Bottom Numbers / Stats Cards Inside Hero (Instant Render, No Scroll Animation) -->
                 <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-10">
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                        <div
-                            :class="[
-                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
-                                cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
-                            ]"
-                            style="transition-delay: 100ms"
-                        >
-                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ animatedStats.users }}+</p>
+                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
+                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ stats.users || 0 }}+</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'المعلمون والمستخدمون' : 'Teachers & Users' }}
                             </p>
                         </div>
 
-                        <div
-                            :class="[
-                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
-                                cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
-                            ]"
-                            style="transition-delay: 220ms"
-                        >
-                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ animatedStats.plans }}</p>
+                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
+                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ stats.plans || 0 }}</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'باقات الاشتراك المتاحة' : 'Subscription Plans' }}
                             </p>
                         </div>
 
-                        <div
-                            :class="[
-                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
-                                cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
-                            ]"
-                            style="transition-delay: 340ms"
-                        >
-                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ animatedStats.subscriptions }}+</p>
+                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
+                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ stats.subscriptions || 0 }}+</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الاشتراكات النشطة' : 'Active Subscriptions' }}
                             </p>
                         </div>
 
-                        <div
-                            :class="[
-                                'bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1 transition-all duration-500 hover:-translate-y-0.5',
-                                cardsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
-                            ]"
-                            style="transition-delay: 460ms"
-                        >
-                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ animatedStats.devices }}+</p>
+                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
+                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ stats.devices || 0 }}+</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Approved Devices' }}
                             </p>

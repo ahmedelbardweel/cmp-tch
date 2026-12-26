@@ -12,57 +12,71 @@ use App\Models\UserDevice;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class LandingController extends Controller
 {
-    public function show(): Response
+    public function show(Request $request): Response|HttpResponse
     {
-        $settings = LandingSetting::current();
+        $payload = Cache::remember('landing_page_data', 60, function () {
+            $settings = LandingSetting::current();
 
-        $plans = $settings->show_pricing
-            ? SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()
-            : [];
+            $plans = $settings->show_pricing
+                ? SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()
+                : [];
 
-        $showReviews = (bool) ($settings->show_reviews ?? true);
-        $reviews = $showReviews
-            ? TeacherReview::where('status', TeacherReview::STATUS_APPROVED)
-                ->latest('approved_at')
-                ->limit(9)
-                ->get(['id', 'author_name', 'author_title', 'rating', 'content', 'approved_at'])
-            : collect();
+            $showReviews = (bool) ($settings->show_reviews ?? true);
+            $reviews = $showReviews
+                ? TeacherReview::where('status', TeacherReview::STATUS_APPROVED)
+                    ->latest('approved_at')
+                    ->limit(9)
+                    ->get(['id', 'author_name', 'author_title', 'rating', 'content', 'approved_at'])
+                : collect();
 
-        $approvedCount = TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->count();
-        $averageRating = $approvedCount > 0
-            ? round((float) TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->avg('rating'), 1)
-            : 0;
+            $approvedCount = TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->count();
+            $averageRating = $approvedCount > 0
+                ? round((float) TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->avg('rating'), 1)
+                : 0;
 
-        $news = NewsPost::query()
-            ->with('author:id,name')
-            ->where('is_published', true)
-            ->orderByDesc('is_pinned')
-            ->latest('published_at')
-            ->latest('id')
-            ->limit(3)
-            ->get(['id', 'author_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at']);
+            $news = NewsPost::query()
+                ->with('author:id,name')
+                ->where('is_published', true)
+                ->orderByDesc('is_pinned')
+                ->latest('published_at')
+                ->latest('id')
+                ->limit(3)
+                ->get(['id', 'author_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at']);
 
-        return Inertia::render('Welcome', [
-            'landing' => $settings,
-            'plans' => $plans,
-            'reviews' => $reviews,
-            'news' => $news,
-            'reviewsSummary' => [
-                'count' => $approvedCount,
-                'average' => $averageRating,
-            ],
-            'stats' => [
-                'users' => User::where('is_active', true)->count(),
-                'plans' => SubscriptionPlan::where('is_active', true)->count(),
-                'subscriptions' => Subscription::where('status', Subscription::STATUS_ACTIVE)->count(),
-                'devices' => UserDevice::where('status', UserDevice::STATUS_APPROVED)->count(),
-            ],
-        ]);
+            return [
+                'landing' => $settings,
+                'plans' => $plans,
+                'reviews' => $reviews,
+                'news' => $news,
+                'reviewsSummary' => [
+                    'count' => $approvedCount,
+                    'average' => $averageRating,
+                ],
+                'stats' => [
+                    'users' => User::where('is_active', true)->count(),
+                    'plans' => SubscriptionPlan::where('is_active', true)->count(),
+                    'subscriptions' => Subscription::where('status', Subscription::STATUS_ACTIVE)->count(),
+                    'devices' => UserDevice::where('status', UserDevice::STATUS_APPROVED)->count(),
+                ],
+            ];
+        });
+
+        $inertiaResponse = Inertia::render('Welcome', $payload);
+
+        if (! $request->user() && ! $request->header('X-Inertia')) {
+            return $inertiaResponse
+                ->toResponse($request)
+                ->header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+        }
+
+        return $inertiaResponse;
     }
 
     public function edit(): Response
@@ -142,6 +156,7 @@ class LandingController extends Controller
 
         unset($data['hero_video_file']);
         $settings->update($data);
+        Cache::forget('landing_page_data');
 
         ActivityLogger::log(
             category: 'settings',
