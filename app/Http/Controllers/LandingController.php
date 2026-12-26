@@ -45,7 +45,7 @@ class LandingController extends Controller
             ->latest('published_at')
             ->latest('id')
             ->limit(3)
-            ->get(['id', 'user_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at']);
+            ->get(['id', 'author_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at']);
 
         return Inertia::render('Welcome', [
             'landing' => $settings,
