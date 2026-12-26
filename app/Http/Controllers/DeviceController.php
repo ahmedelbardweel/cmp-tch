@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\DeviceManager;
 use Illuminate\Http\RedirectResponse;
@@ -15,23 +16,51 @@ class DeviceController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = UserDevice::query()
-            ->with(['user:id,name,email,max_devices', 'approver:id,name']);
+        $status = $request->input('status');
+        $search = trim((string) $request->input('search'));
 
-        if ($status = $request->input('status')) {
-            $query->where('status', $status);
-        }
-
-        if ($search = trim((string) $request->input('search'))) {
-            $query->where(function ($q) use ($search) {
-                $q->where('device_name', 'like', "%{$search}%")
-                    ->orWhere('ip_address', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
-            });
-        }
+        $users = User::query()
+            ->select(['id', 'name', 'email', 'role_id', 'max_devices'])
+            ->with(['role:id,slug,name_ar,name_en'])
+            ->whereHas('devices', function ($q) use ($status, $search) {
+                if ($status) {
+                    $q->where('status', $status);
+                }
+                if ($search !== '') {
+                    $q->where(function ($sub) use ($search) {
+                        $sub->where('device_name', 'like', "%{$search}%")
+                            ->orWhere('ip_address', 'like', "%{$search}%")
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                    });
+                }
+            })
+            ->with(['devices' => function ($q) use ($status, $search) {
+                if ($status) {
+                    $q->where('status', $status);
+                }
+                if ($search !== '') {
+                    $q->where(function ($sub) use ($search) {
+                        $sub->where('device_name', 'like', "%{$search}%")
+                            ->orWhere('ip_address', 'like', "%{$search}%")
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                    });
+                }
+                $q->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END")
+                    ->orderByDesc('last_used_at');
+            }])
+            ->withCount([
+                'devices as approved_devices_count' => fn ($q) => $q->where('status', UserDevice::STATUS_APPROVED),
+                'devices as pending_devices_count' => fn ($q) => $q->where('status', UserDevice::STATUS_PENDING),
+                'devices as total_devices_count',
+            ])
+            ->withMax('devices', 'last_used_at')
+            ->orderByDesc('pending_devices_count')
+            ->orderByDesc('devices_max_last_used_at')
+            ->paginate(12)
+            ->withQueryString();
 
         return Inertia::render('Devices/Index', [
-            'devices' => $query->latest('last_used_at')->paginate(15)->withQueryString(),
+            'users' => $users,
             'filters' => $request->only(['status', 'search']),
         ]);
     }
@@ -95,5 +124,12 @@ class DeviceController extends Controller
         $this->devices->remoteLogout($device, $request->user(), $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تسجيل الخروج عن بُعد للجهاز.' : 'Remote logout executed.');
+    }
+
+    public function destroy(Request $request, UserDevice $device): RedirectResponse
+    {
+        $this->devices->delete($device, $request->user(), $request);
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف سجل الجهاز بنجاح.' : 'Device deleted successfully.');
     }
 }

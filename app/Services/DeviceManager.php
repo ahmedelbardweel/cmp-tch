@@ -285,6 +285,25 @@ class DeviceManager
         );
     }
 
+    public function delete(UserDevice $device, User $actor, Request $request): void
+    {
+        $ownerEmail = $device->user?->email ?? 'unknown';
+        $deviceName = $device->device_name;
+
+        $this->terminateSessions($device);
+
+        ActivityLogger::log(
+            category: 'devices',
+            action: 'device.deleted',
+            description: "Deleted device {$deviceName} ({$ownerEmail})",
+            actor: $actor,
+            target: $device,
+            request: $request,
+        );
+
+        $device->delete();
+    }
+
     public function terminateSessions(UserDevice $device): void
     {
         if ($device->session_id && config('session.driver') === 'database') {

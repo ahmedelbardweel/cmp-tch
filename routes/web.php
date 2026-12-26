@@ -89,6 +89,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::post('/devices/{device}/block', [DeviceController::class, 'block'])->middleware('permission:devices.block')->name('devices.block');
     Route::post('/devices/{device}/revoke', [DeviceController::class, 'revoke'])->middleware('permission:devices.block')->name('devices.revoke');
     Route::post('/devices/{device}/logout', [DeviceController::class, 'remoteLogout'])->middleware('permission:devices.remote_logout')->name('devices.logout');
+    Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->middleware('permission:devices.block')->name('devices.destroy');
 
     // Activity Logs
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
