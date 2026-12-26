@@ -30,6 +30,15 @@ const form = useForm({
     hero_video_url: props.landing.hero_video_url || '',
     hero_video_file: null,
 
+    show_about: props.landing.show_about ?? true,
+    about_badge_ar: props.landing.about_badge_ar || '',
+    about_badge_en: props.landing.about_badge_en || '',
+    about_title_ar: props.landing.about_title_ar || '',
+    about_title_en: props.landing.about_title_en || '',
+    about_body_ar: props.landing.about_body_ar || '',
+    about_body_en: props.landing.about_body_en || '',
+    about_points: (props.landing.about_points || []).map((p) => ({ ...p })),
+
     show_features: false,
     features: [],
 
@@ -46,7 +55,26 @@ const form = useForm({
 
     show_cta: false,
 
+    show_contact: props.landing.show_contact ?? true,
+    contact_badge_ar: props.landing.contact_badge_ar || '',
+    contact_badge_en: props.landing.contact_badge_en || '',
+    contact_title_ar: props.landing.contact_title_ar || '',
+    contact_title_en: props.landing.contact_title_en || '',
+    contact_subtitle_ar: props.landing.contact_subtitle_ar || '',
+    contact_subtitle_en: props.landing.contact_subtitle_en || '',
+    contact_location_ar: props.landing.contact_location_ar || '',
+    contact_location_en: props.landing.contact_location_en || '',
     contact_email: props.landing.contact_email || '',
+    contact_phone: props.landing.contact_phone || '',
+    contact_whatsapp: props.landing.contact_whatsapp || '',
+
+    social_whatsapp: props.landing.social_whatsapp || '',
+    social_twitter: props.landing.social_twitter || '',
+    social_instagram: props.landing.social_instagram || '',
+    social_youtube: props.landing.social_youtube || '',
+    social_telegram: props.landing.social_telegram || '',
+    social_tiktok: props.landing.social_tiktok || '',
+
     blog_url: props.landing.blog_url || '',
     login_url: props.landing.login_url || '',
     footer_text_ar: props.landing.footer_text_ar || '',
@@ -56,8 +84,11 @@ const form = useForm({
 const openSections = reactive({
     visibility: true,
     hero: true,
+    about: false,
     pricing: false,
     faq: false,
+    contact: false,
+    socials: false,
     links: false,
     footer: false,
 });
@@ -67,12 +98,15 @@ const toggleSection = (key) => {
 };
 
 const sectionErrorKeys = {
-    visibility: ['show_pricing', 'show_faq'],
+    visibility: ['show_about', 'show_pricing', 'show_faq', 'show_contact'],
     hero: ['hero_badge_ar', 'hero_badge_en', 'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en', 'hero_video_url', 'hero_video_file'],
+    about: ['about_badge_ar', 'about_badge_en', 'about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
     pricing: ['pricing_title_ar', 'pricing_title_en', 'pricing_subtitle_ar', 'pricing_subtitle_en'],
     faq: ['faq_title_ar', 'faq_title_en', 'faqs'],
+    contact: ['contact_badge_ar', 'contact_badge_en', 'contact_title_ar', 'contact_title_en', 'contact_subtitle_ar', 'contact_subtitle_en', 'contact_location_ar', 'contact_location_en', 'contact_email', 'contact_phone', 'contact_whatsapp'],
+    socials: ['social_whatsapp', 'social_twitter', 'social_instagram', 'social_youtube', 'social_telegram', 'social_tiktok'],
     links: ['blog_url', 'login_url'],
-    footer: ['footer_text_ar', 'footer_text_en', 'contact_email'],
+    footer: ['footer_text_ar', 'footer_text_en'],
 };
 
 const sectionHasError = (key) => {
@@ -97,6 +131,22 @@ watch(
     },
     { deep: true },
 );
+
+const addAboutPoint = () => {
+    openSections.about = true;
+    form.about_points.push({ title_ar: '', title_en: '', desc_ar: '', desc_en: '' });
+};
+
+const removeAboutPoint = (idx) => {
+    const preview = form.about_points[idx]?.title_ar || form.about_points[idx]?.title_en || `#${idx + 1}`;
+    const msg =
+        locale.value === 'ar'
+            ? `هل تريد حذف البطاقة رقم ${idx + 1} (${preview})؟ لن تُحذف نهائياً إلا بعد حفظ التغييرات.`
+            : `Remove item #${idx + 1} (${preview})? Changes are applied when you save.`;
+    if (window.confirm(msg)) {
+        form.about_points.splice(idx, 1);
+    }
+};
 
 const addFaq = () => {
     openSections.faq = true;
@@ -169,12 +219,20 @@ const submit = () =>
                 <div v-show="openSections.visibility" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                         <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
+                            <input v-model="form.show_about" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
+                            <span>{{ locale === 'ar' ? 'إظهار قسم «من نحن»' : 'Show About Us Section' }}</span>
+                        </label>
+                        <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
                             <input v-model="form.show_pricing" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
                             <span>{{ locale === 'ar' ? 'إظهار قسم الباقات والاشتراكات' : 'Show Plans & Pricing Section' }}</span>
                         </label>
                         <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
                             <input v-model="form.show_faq" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
                             <span>{{ locale === 'ar' ? 'إظهار قسم الأسئلة الشائعة' : 'Show FAQ Section' }}</span>
+                        </label>
+                        <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
+                            <input v-model="form.show_contact" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
+                            <span>{{ locale === 'ar' ? 'إظهار قسم «تواصل معنا»' : 'Show Contact Us Section' }}</span>
                         </label>
                     </div>
                 </div>
@@ -231,7 +289,70 @@ const submit = () =>
                 </div>
             </section>
 
-            <!-- 3. Pricing Headings -->
+            <!-- 3. About Us Section -->
+            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
+                <button
+                    type="button"
+                    @click="toggleSection('about')"
+                    :aria-expanded="openSections.about"
+                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
+                >
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <h2 class="text-sm sm:text-base font-semibold text-ink">
+                            {{ locale === 'ar' ? '3. قسم «من نحن» (About Us)' : '3. About Us Section' }}
+                        </h2>
+                        <AppBadge variant="neutral">{{ form.about_points.length }}</AppBadge>
+                        <AppBadge v-if="sectionHasError('about')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
+                    </div>
+                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.about ? 'rotate-180' : '']" :stroke-width="1.75" />
+                </button>
+                <div v-show="openSections.about" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <AppInput v-model="form.about_badge_ar" dir="rtl" :label="locale === 'ar' ? 'الشارة (عربي)' : 'Badge (AR)'" :error="form.errors.about_badge_ar" />
+                        <AppInput v-model="form.about_badge_en" dir="ltr" :label="locale === 'ar' ? 'الشارة (إنجليزي)' : 'Badge (EN)'" :error="form.errors.about_badge_en" />
+                        <AppInput v-model="form.about_title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.about_title_ar" />
+                        <AppInput v-model="form.about_title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.about_title_en" />
+                        <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" :label="locale === 'ar' ? 'النص التعريفي (عربي)' : 'About Body (AR)'" :error="form.errors.about_body_ar" />
+                        <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" :label="locale === 'ar' ? 'النص التعريفي (إنجليزي)' : 'About Body (EN)'" :error="form.errors.about_body_en" />
+                    </div>
+
+                    <div class="space-y-3 pt-2 border-t border-border-subtle">
+                        <div class="text-xs sm:text-sm font-semibold text-primary-dark">
+                            {{ locale === 'ar' ? 'بطاقات ومرتكزات «من نحن»' : 'About Pillars / Cards' }}
+                        </div>
+
+                        <div
+                            v-for="(point, idx) in form.about_points"
+                            :key="idx"
+                            class="p-4 rounded-[5px] bg-canvas border border-border space-y-3"
+                        >
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+                                <span class="text-xs sm:text-sm font-semibold text-primary-dark">
+                                    {{ locale === 'ar' ? `بطاقة #${idx + 1}` : `Card #${idx + 1}` }}
+                                </span>
+                                <AppButton type="button" variant="danger" size="sm" @click="removeAboutPoint(idx)">
+                                    <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                                    <span>{{ locale === 'ar' ? 'حذف' : 'Remove' }}</span>
+                                </AppButton>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <AppInput v-model="point.title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors[`about_points.${idx}.title_ar`]" required />
+                                <AppInput v-model="point.title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors[`about_points.${idx}.title_en`]" required />
+                                <AppTextarea v-model="point.desc_ar" dir="rtl" :rows="3" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Description (AR)'" :error="form.errors[`about_points.${idx}.desc_ar`]" />
+                                <AppTextarea v-model="point.desc_en" dir="ltr" :rows="3" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Description (EN)'" :error="form.errors[`about_points.${idx}.desc_en`]" />
+                            </div>
+                        </div>
+
+                        <AppButton type="button" variant="soft" class="w-full sm:w-auto min-h-[44px]" @click="addAboutPoint">
+                            <Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />
+                            <span>{{ locale === 'ar' ? 'إضافة بطاقة جديدة' : 'Add New Card' }}</span>
+                        </AppButton>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Pricing Headings -->
             <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
                 <button
                     type="button"
@@ -242,7 +363,7 @@ const submit = () =>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="text-sm sm:text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? '3. عناوين قسم الباقات والاشتراكات' : '3. Plans & Subscriptions Headings' }}
+                                {{ locale === 'ar' ? '4. عناوين قسم الباقات والاشتراكات' : '4. Plans & Subscriptions Headings' }}
                             </h2>
                             <AppBadge v-if="sectionHasError('pricing')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
                         </div>
@@ -272,7 +393,7 @@ const submit = () =>
                 >
                     <div class="flex flex-wrap items-center gap-2 min-w-0">
                         <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '4. الأسئلة الشائعة (FAQ)' : '4. Frequently Asked Questions (FAQ)' }}
+                            {{ locale === 'ar' ? '5. الأسئلة الشائعة (FAQ)' : '5. Frequently Asked Questions (FAQ)' }}
                         </h2>
                         <AppBadge variant="neutral">{{ form.faqs.length }}</AppBadge>
                         <AppBadge v-if="sectionHasError('faq')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
@@ -341,7 +462,78 @@ const submit = () =>
                 </div>
             </section>
 
-            <!-- 5. External Links (Blog & Login URL) -->
+            <!-- 6. Contact Us Section -->
+            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
+                <button
+                    type="button"
+                    @click="toggleSection('contact')"
+                    :aria-expanded="openSections.contact"
+                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
+                >
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-semibold text-ink">
+                                {{ locale === 'ar' ? '6. قسم «تواصل معنا» ومعلومات الاتصال' : '6. Contact Us Section & Details' }}
+                            </h2>
+                            <AppBadge v-if="sectionHasError('contact')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
+                        </div>
+                        <p class="text-xs text-ink-muted mt-0.5">
+                            {{ locale === 'ar' ? 'تحكّم بالعنوان والموقع والبريد ورقم الجوال والواتساب؛ وتُحفظ الرسائل في صفحة رسائل التواصل.' : 'Manage heading, location, email, phone & WhatsApp; incoming messages appear in Contact Messages.' }}
+                        </p>
+                    </div>
+                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.contact ? 'rotate-180' : '']" :stroke-width="1.75" />
+                </button>
+                <div v-show="openSections.contact" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <AppInput v-model="form.contact_badge_ar" dir="rtl" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.contact_badge_ar" />
+                        <AppInput v-model="form.contact_badge_en" dir="ltr" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.contact_badge_en" />
+                        <AppInput v-model="form.contact_title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Title (AR)'" :error="form.errors.contact_title_ar" />
+                        <AppInput v-model="form.contact_title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Title (EN)'" :error="form.errors.contact_title_en" />
+                        <AppInput v-model="form.contact_subtitle_ar" dir="rtl" :label="locale === 'ar' ? 'الوصف المختصر (عربي)' : 'Subtitle (AR)'" :error="form.errors.contact_subtitle_ar" />
+                        <AppInput v-model="form.contact_subtitle_en" dir="ltr" :label="locale === 'ar' ? 'الوصف المختصر (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.contact_subtitle_en" />
+                        <AppInput v-model="form.contact_location_ar" dir="rtl" :label="locale === 'ar' ? 'الموقع (عربي)' : 'Location (AR)'" :error="form.errors.contact_location_ar" />
+                        <AppInput v-model="form.contact_location_en" dir="ltr" :label="locale === 'ar' ? 'الموقع (إنجليزي)' : 'Location (EN)'" :error="form.errors.contact_location_en" />
+                        <AppInput v-model="form.contact_email" type="email" dir="ltr" :label="locale === 'ar' ? 'البريد الإلكتروني للتواصل' : 'Contact Email'" placeholder="support@cmp-tch.com" :error="form.errors.contact_email" />
+                        <AppInput v-model="form.contact_phone" type="tel" dir="ltr" :label="locale === 'ar' ? 'رقم الجوال للاتصال' : 'Phone Number'" placeholder="00966504883472" :error="form.errors.contact_phone" />
+                        <AppInput v-model="form.contact_whatsapp" type="tel" dir="ltr" :label="locale === 'ar' ? 'رقم الواتساب (بصيغة دولية بدون +)' : 'WhatsApp Number (international digits)'" placeholder="966504883472" :error="form.errors.contact_whatsapp" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. Footer Social Media Icons -->
+            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
+                <button
+                    type="button"
+                    @click="toggleSection('socials')"
+                    :aria-expanded="openSections.socials"
+                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
+                >
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-semibold text-ink">
+                                {{ locale === 'ar' ? '7. أيقونات التواصل الاجتماعي في الفوتر' : '7. Footer Social Media Links' }}
+                            </h2>
+                            <AppBadge v-if="sectionHasError('socials')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
+                        </div>
+                        <p class="text-xs text-ink-muted mt-0.5">
+                            {{ locale === 'ar' ? 'اترك أي رابط فارغاً لإخفاء أيقونته تلقائياً من الفوتر.' : 'Leave any URL blank to automatically hide its icon from the footer.' }}
+                        </p>
+                    </div>
+                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.socials ? 'rotate-180' : '']" :stroke-width="1.75" />
+                </button>
+                <div v-show="openSections.socials" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <AppInput v-model="form.social_whatsapp" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط واتساب (WhatsApp)' : 'WhatsApp URL'" placeholder="https://wa.me/966504883472" :error="form.errors.social_whatsapp" />
+                        <AppInput v-model="form.social_twitter" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط تويتر / X' : 'Twitter / X URL'" placeholder="https://x.com/..." :error="form.errors.social_twitter" />
+                        <AppInput v-model="form.social_instagram" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط إنستغرام (Instagram)' : 'Instagram URL'" placeholder="https://instagram.com/..." :error="form.errors.social_instagram" />
+                        <AppInput v-model="form.social_youtube" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط يوتيوب (YouTube)' : 'YouTube URL'" placeholder="https://youtube.com/..." :error="form.errors.social_youtube" />
+                        <AppInput v-model="form.social_telegram" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط تيليجرام (Telegram)' : 'Telegram URL'" placeholder="https://t.me/..." :error="form.errors.social_telegram" />
+                        <AppInput v-model="form.social_tiktok" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط تيك توك (TikTok)' : 'TikTok URL'" placeholder="https://tiktok.com/@..." :error="form.errors.social_tiktok" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. External Links (Blog & Login URL) -->
             <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
                 <button
                     type="button"
@@ -352,7 +544,7 @@ const submit = () =>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="text-sm sm:text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? '5. روابط الشريط العلوي (المدونة وتسجيل الدخول)' : '5. Top Navbar Links (Blog & Login)' }}
+                                {{ locale === 'ar' ? '8. روابط الشريط العلوي (المدونة وتسجيل الدخول)' : '8. Top Navbar Links (Blog & Login)' }}
                             </h2>
                             <AppBadge v-if="sectionHasError('links')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
                         </div>
@@ -380,7 +572,7 @@ const submit = () =>
                 </div>
             </section>
 
-            <!-- 6. Footer & Contact -->
+            <!-- 9. Footer Text -->
             <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
                 <button
                     type="button"
@@ -390,7 +582,7 @@ const submit = () =>
                 >
                     <div class="flex flex-wrap items-center gap-2 min-w-0">
                         <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '6. التذييل والتواصل (Footer)' : '6. Footer & Contact' }}
+                            {{ locale === 'ar' ? '9. نص حقوق التذييل (Footer)' : '9. Footer Copyright Text' }}
                         </h2>
                         <AppBadge v-if="sectionHasError('footer')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
                     </div>
@@ -400,7 +592,6 @@ const submit = () =>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <AppInput v-model="form.footer_text_ar" dir="rtl" :label="locale === 'ar' ? 'نص التذييل (عربي)' : 'Footer Text (AR)'" :error="form.errors.footer_text_ar" />
                         <AppInput v-model="form.footer_text_en" dir="ltr" :label="locale === 'ar' ? 'نص التذييل (إنجليزي)' : 'Footer Text (EN)'" :error="form.errors.footer_text_en" />
-                        <AppInput v-model="form.contact_email" type="email" dir="ltr" :label="locale === 'ar' ? 'بريد التواصل' : 'Contact Email'" :error="form.errors.contact_email" />
                     </div>
                 </div>
             </section>

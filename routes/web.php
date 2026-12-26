@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CurriculumController;
@@ -36,6 +37,7 @@ Route::post('/locale', function (Request $request) {
 })->name('locale.update');
 
 Route::get('/', [LandingController::class, 'show'])->name('home');
+Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
 Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1')->name('coupons.preview');
 
 Route::get('/design-system', function () {
@@ -129,9 +131,12 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/notifications-management', [NotificationController::class, 'index'])->middleware('permission:notifications.manage')->name('notifications.index');
     Route::post('/notifications-management/send', [NotificationController::class, 'send'])->middleware('permission:notifications.manage')->name('notifications.send');
 
-    // Landing Page Management & Site API Docs
+    // Landing Page Management, Contact Messages & Site API Docs
     Route::get('/landing-management', [LandingController::class, 'edit'])->middleware('permission:landing.manage')->name('landing.edit');
     Route::put('/landing-management', [LandingController::class, 'update'])->middleware('permission:landing.manage')->name('landing.update');
+    Route::get('/contact-messages', [ContactMessageController::class, 'index'])->middleware('permission:landing.manage')->name('contact-messages.index');
+    Route::patch('/contact-messages/{contactMessage}/status', [ContactMessageController::class, 'updateStatus'])->middleware('permission:landing.manage')->name('contact-messages.status');
+    Route::delete('/contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->middleware('permission:landing.manage')->name('contact-messages.destroy');
     Route::get('/api-docs', [ApiDocsController::class, 'index'])->middleware('permission:landing.manage')->name('api-docs.index');
 
     // Site News Management

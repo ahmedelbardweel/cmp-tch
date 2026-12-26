@@ -25,6 +25,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'status' => fn () => $request->session()->get('status'),
+                'contact_success' => fn () => $request->session()->get('contact_success'),
             ],
             'notifications' => $user ? [
                 'unread_count' => $user->inAppNotifications()->whereNull('read_at')->count(),

@@ -201,6 +201,7 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'إدارة الموقع' : 'Site Management',
             items: [
                 { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
+                { href: '/contact-messages', label: isAr ? 'رسائل التواصل' : 'Contact Messages', show: can('landing.manage') },
                 { href: '/news-management', label: isAr ? 'إدارة أخبار الموقع' : 'Manage Site News', show: can('news.view') },
                 { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
                 { href: '/payment-gateways', label: isAr ? 'إدارة بوابة الدفع' : 'Payment Gateways', show: can('payments.manage') },

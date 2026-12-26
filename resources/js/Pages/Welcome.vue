@@ -1,7 +1,20 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
-import { ArrowDown, ChevronLeft, ChevronRight, Megaphone } from 'lucide-vue-next';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import {
+    ArrowDown,
+    CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
+    Headphones,
+    Mail,
+    MapPin,
+    Megaphone,
+    Phone,
+    Send,
+    ShieldCheck,
+    Sparkles,
+} from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -88,6 +101,54 @@ const field = (base) => {
 };
 
 const fullHeroTitle = computed(() => field('hero_title'));
+
+const aboutPoints = computed(() => {
+    return Array.isArray(props.landing?.about_points) ? props.landing.about_points : [];
+});
+
+const whatsappDigits = computed(() => {
+    const raw = props.landing?.contact_whatsapp || props.landing?.contact_phone || '';
+    return String(raw).replace(/\D+/g, '');
+});
+
+const whatsappHref = computed(() => {
+    if (props.landing?.social_whatsapp) return props.landing.social_whatsapp;
+    if (whatsappDigits.value) return `https://wa.me/${whatsappDigits.value}`;
+    return '';
+});
+
+const socialLinks = computed(() => {
+    const items = [
+        { key: 'whatsapp', label: 'WhatsApp', url: props.landing?.social_whatsapp || (whatsappDigits.value ? `https://wa.me/${whatsappDigits.value}` : '') },
+        { key: 'twitter', label: 'X / Twitter', url: props.landing?.social_twitter || '' },
+        { key: 'instagram', label: 'Instagram', url: props.landing?.social_instagram || '' },
+        { key: 'youtube', label: 'YouTube', url: props.landing?.social_youtube || '' },
+        { key: 'telegram', label: 'Telegram', url: props.landing?.social_telegram || '' },
+        { key: 'tiktok', label: 'TikTok', url: props.landing?.social_tiktok || '' },
+    ];
+    return items.filter((item) => Boolean(item.url && item.url.trim()));
+});
+
+const contactForm = useForm({
+    name: '',
+    email: '',
+    phone: '',
+    subject: '',
+    message: '',
+});
+
+const contactSent = ref(false);
+
+const submitContact = () => {
+    contactSent.value = false;
+    contactForm.post('/contact', {
+        preserveScroll: true,
+        onSuccess: () => {
+            contactForm.reset();
+            contactSent.value = true;
+        },
+    });
+};
 
 const activeNewsIndex = ref(0);
 let newsTimer = null;
@@ -219,6 +280,13 @@ onUnmounted(() => {
                     ]"
                 >
                     <a
+                        v-if="landing.show_about ?? true"
+                        href="#about"
+                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
+                    >
+                        {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
+                    </a>
+                    <a
                         v-if="landing.show_pricing && plans?.length"
                         href="#pricing"
                         :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
@@ -238,6 +306,13 @@ onUnmounted(() => {
                         :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
                     >
                         {{ locale === 'ar' ? 'الأسئلة الشائعة' : 'FAQ' }}
+                    </a>
+                    <a
+                        v-if="landing.show_contact ?? true"
+                        href="#contact"
+                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
+                    >
+                        {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
                     </a>
                     <Link
                         href="/news"
@@ -369,6 +444,70 @@ onUnmounted(() => {
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Approved Devices' }}
                             </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1.5 About Us Section -->
+            <section v-if="landing.show_about ?? true" id="about" class="py-16 sm:py-20 bg-surface border-b border-border">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+                        <!-- Narrative Column -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[5px] bg-accent-soft text-accent text-xs font-semibold border border-accent/20">
+                                <Sparkles class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
+                                <span>{{ field('about_badge') || (locale === 'ar' ? 'من نحن' : 'About Us') }}</span>
+                            </span>
+
+                            <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark leading-snug">
+                                {{ field('about_title') || (locale === 'ar' ? 'منصة متخصصة لتمكين معلمي الحاسب' : 'Empowering Computer Science Teachers') }}
+                            </h2>
+
+                            <p class="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                                {{ field('about_body') }}
+                            </p>
+
+                            <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                                <a
+                                    v-if="landing.show_contact ?? true"
+                                    href="#contact"
+                                    class="min-h-[42px] px-4 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm font-medium transition"
+                                >
+                                    {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
+                                </a>
+                                <a
+                                    v-if="landing.show_pricing && plans?.length"
+                                    href="#pricing"
+                                    class="min-h-[42px] px-4 inline-flex items-center justify-center rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-ink text-sm font-medium transition"
+                                >
+                                    {{ locale === 'ar' ? 'استعراض الباقات' : 'Explore Plans' }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Core Pillars / Cards Column -->
+                        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div
+                                v-for="(point, idx) in aboutPoints"
+                                :key="idx"
+                                :class="[
+                                    'bg-canvas border border-border rounded-[5px] p-5 space-y-2.5',
+                                    aboutPoints.length === 3 && idx === 2 ? 'sm:col-span-2' : '',
+                                ]"
+                            >
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
+                                        0{{ idx + 1 }}
+                                    </span>
+                                    <h3 class="text-base font-bold text-primary-dark leading-snug">
+                                        {{ locale === 'ar' ? point.title_ar : (point.title_en || point.title_ar) }}
+                                    </h3>
+                                </div>
+                                <p class="text-sm text-ink-secondary leading-relaxed">
+                                    {{ locale === 'ar' ? point.desc_ar : (point.desc_en || point.desc_ar) }}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -560,6 +699,253 @@ onUnmounted(() => {
                     </div>
                 </div>
             </section>
+
+            <!-- 4. Contact Us Section -->
+            <section v-if="landing.show_contact ?? true" id="contact" class="py-16 sm:py-20 bg-canvas border-t border-border">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+                    <!-- Section Header -->
+                    <div class="text-center max-w-2xl mx-auto space-y-3">
+                        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-[5px] bg-accent-soft text-accent text-xs font-semibold border border-accent/25">
+                            <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+                            <Headphones class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
+                            <span>{{ field('contact_badge') || (locale === 'ar' ? 'تواصل معنا' : 'Contact Us') }}</span>
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
+                            {{ field('contact_title') || (locale === 'ar' ? 'لا تتردد في الاتصال بنا' : 'Feel Free to Reach Out') }}
+                        </h2>
+                        <p class="text-sm sm:text-base text-ink-secondary">
+                            {{ field('contact_subtitle') || (locale === 'ar' ? 'للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.' : 'For any inquiry — our team responds within 24 hours.') }}
+                        </p>
+                    </div>
+
+                    <!-- Two-Column Contact Layout -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                        <!-- Contact Info Card -->
+                        <div class="lg:col-span-5 bg-surface border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between gap-6">
+                            <div class="space-y-5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-11 h-11 rounded-[5px] bg-[#A65E18] text-white inline-flex items-center justify-center shrink-0">
+                                        <Headphones class="w-5 h-5" :stroke-width="1.8" />
+                                    </div>
+                                    <div>
+                                        <h3 class="text-base sm:text-lg font-bold text-primary-dark leading-tight">
+                                            {{ locale === 'ar' ? 'معلومات التواصل' : 'Contact Information' }}
+                                        </h3>
+                                        <p class="text-xs text-ink-muted mt-0.5">{{ t('brand.name') }}</p>
+                                    </div>
+                                </div>
+
+                                <p class="text-sm text-ink-secondary leading-relaxed">
+                                    {{
+                                        locale === 'ar'
+                                            ? 'اختر القناة الأنسب لك — كل الطرق تصل إلى الفريق نفسه.'
+                                            : 'Choose the channel that suits you best — every path reaches our team directly.'
+                                    }}
+                                </p>
+
+                                <div class="space-y-2.5">
+                                    <div v-if="field('contact_location')" class="bg-canvas border border-border-subtle rounded-[5px] px-4 py-3 flex items-center gap-3">
+                                        <span class="w-9 h-9 rounded-[5px] bg-surface border border-border inline-flex items-center justify-center text-accent shrink-0">
+                                            <MapPin class="w-4 h-4" :stroke-width="1.8" />
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-[11px] text-ink-muted">{{ locale === 'ar' ? 'الموقع' : 'Location' }}</p>
+                                            <p class="text-sm font-semibold text-ink break-words">{{ field('contact_location') }}</p>
+                                        </div>
+                                    </div>
+
+                                    <a
+                                        v-if="landing.contact_email"
+                                        :href="`mailto:${landing.contact_email}`"
+                                        class="bg-canvas border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition"
+                                    >
+                                        <span class="w-9 h-9 rounded-[5px] bg-surface border border-border inline-flex items-center justify-center text-accent shrink-0">
+                                            <Mail class="w-4 h-4" :stroke-width="1.8" />
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-[11px] text-ink-muted">{{ locale === 'ar' ? 'البريد الإلكتروني' : 'Email' }}</p>
+                                            <p class="text-sm font-semibold text-ink font-mono break-all" dir="ltr">{{ landing.contact_email }}</p>
+                                        </div>
+                                    </a>
+
+                                    <a
+                                        v-if="landing.contact_phone"
+                                        :href="`tel:${landing.contact_phone}`"
+                                        class="bg-canvas border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition"
+                                    >
+                                        <span class="w-9 h-9 rounded-[5px] bg-surface border border-border inline-flex items-center justify-center text-accent shrink-0">
+                                            <Phone class="w-4 h-4" :stroke-width="1.8" />
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-[11px] text-ink-muted">{{ locale === 'ar' ? 'الجوال / واتساب' : 'Phone / WhatsApp' }}</p>
+                                            <p class="text-sm font-semibold text-ink font-mono" dir="ltr">{{ landing.contact_phone }}</p>
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-border-subtle">
+                                <a
+                                    v-if="whatsappHref"
+                                    :href="whatsappHref"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="flex-1 min-w-[150px] min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-medium transition"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0">
+                                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                                    </svg>
+                                    <span>{{ locale === 'ar' ? 'راسلنا عبر واتساب' : 'Chat on WhatsApp' }}</span>
+                                </a>
+
+                                <a
+                                    v-if="landing.contact_phone"
+                                    :href="`tel:${landing.contact_phone}`"
+                                    class="min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-ink text-sm font-medium transition"
+                                >
+                                    <Phone class="w-4 h-4 text-accent shrink-0" :stroke-width="1.8" />
+                                    <span>{{ locale === 'ar' ? 'اتصل بنا' : 'Call Us' }}</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Contact Form Card -->
+                        <div class="lg:col-span-7 bg-surface border border-border rounded-[5px] p-5 sm:p-6 space-y-5">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-bold text-primary-dark">
+                                    {{ locale === 'ar' ? 'أرسل رسالتك' : 'Send Your Message' }}
+                                </h3>
+                                <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+                                    {{ locale === 'ar' ? 'املأ النموذج وسنعود إليك عبر البريد أو الجوال.' : 'Fill out the form and we will get back to you via email or phone.' }}
+                                </p>
+                            </div>
+
+                            <div
+                                v-if="contactSent || $page.props.flash?.contact_success"
+                                class="flex items-start gap-2.5 p-3.5 rounded-[5px] bg-success-soft border border-success/30 text-success text-sm"
+                            >
+                                <CheckCircle2 class="w-4 h-4 mt-0.5 shrink-0" :stroke-width="2" />
+                                <span>
+                                    {{ $page.props.flash?.contact_success || (locale === 'ar' ? 'تم إرسال رسالتك بنجاح! سنتواصل معك قريباً.' : 'Your message was sent successfully!') }}
+                                </span>
+                            </div>
+
+                            <form class="space-y-4" @submit.prevent="submitContact">
+                                <div class="space-y-1.5">
+                                    <label for="contact-name" class="block text-sm font-medium text-ink">
+                                        {{ locale === 'ar' ? 'الاسم' : 'Full Name' }} <span class="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        id="contact-name"
+                                        v-model="contactForm.name"
+                                        type="text"
+                                        required
+                                        autocomplete="name"
+                                        :placeholder="locale === 'ar' ? 'الاسم الكامل' : 'Your full name'"
+                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                    />
+                                    <p v-if="contactForm.errors.name" class="text-xs text-danger">{{ contactForm.errors.name }}</p>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label for="contact-email" class="block text-sm font-medium text-ink">
+                                            {{ locale === 'ar' ? 'البريد الإلكتروني' : 'Email' }} <span class="text-danger">*</span>
+                                        </label>
+                                        <input
+                                            id="contact-email"
+                                            v-model="contactForm.email"
+                                            type="email"
+                                            dir="ltr"
+                                            inputmode="email"
+                                            autocomplete="email"
+                                            required
+                                            placeholder="you@example.com"
+                                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        />
+                                        <p v-if="contactForm.errors.email" class="text-xs text-danger">{{ contactForm.errors.email }}</p>
+                                    </div>
+
+                                    <div class="space-y-1.5">
+                                        <label for="contact-phone" class="block text-sm font-medium text-ink">
+                                            {{ locale === 'ar' ? 'رقم الجوال' : 'Phone Number' }}
+                                        </label>
+                                        <input
+                                            id="contact-phone"
+                                            v-model="contactForm.phone"
+                                            type="tel"
+                                            dir="ltr"
+                                            inputmode="tel"
+                                            autocomplete="tel"
+                                            placeholder="05xxxxxxxx"
+                                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        />
+                                        <p v-if="contactForm.errors.phone" class="text-xs text-danger">{{ contactForm.errors.phone }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label for="contact-subject" class="block text-sm font-medium text-ink">
+                                        {{ locale === 'ar' ? 'عنوان الموضوع' : 'Subject' }} <span class="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        id="contact-subject"
+                                        v-model="contactForm.subject"
+                                        type="text"
+                                        required
+                                        :placeholder="locale === 'ar' ? 'موضوع رسالتك باختصار' : 'Brief subject of your message'"
+                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                    />
+                                    <p v-if="contactForm.errors.subject" class="text-xs text-danger">{{ contactForm.errors.subject }}</p>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <label for="contact-message" class="block text-sm font-medium text-ink">
+                                        {{ locale === 'ar' ? 'نص الرسالة' : 'Message' }} <span class="text-danger">*</span>
+                                    </label>
+                                    <textarea
+                                        id="contact-message"
+                                        v-model="contactForm.message"
+                                        rows="4"
+                                        required
+                                        :placeholder="locale === 'ar' ? 'اكتب تفاصيل رسالتك هنا...' : 'Write your message details here...'"
+                                        class="w-full rounded-[5px] border border-border bg-canvas px-3.5 py-2.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                    ></textarea>
+                                    <p v-if="contactForm.errors.message" class="text-xs text-danger">{{ contactForm.errors.message }}</p>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                                    <p class="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                                        <ShieldCheck class="w-4 h-4 text-success shrink-0" :stroke-width="1.8" />
+                                        <span>
+                                            {{
+                                                locale === 'ar'
+                                                    ? 'بإرسالك النموذج فأنت توافق على سياسة الخصوصية الخاصة بالموقع.'
+                                                    : 'By submitting this form, you agree to our privacy policy.'
+                                            }}
+                                        </span>
+                                    </p>
+
+                                    <button
+                                        type="submit"
+                                        :disabled="contactForm.processing"
+                                        class="min-h-[44px] px-6 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] disabled:opacity-60 text-white text-sm font-medium transition cursor-pointer shrink-0"
+                                    >
+                                        <Send class="w-4 h-4 shrink-0" :stroke-width="1.8" />
+                                        <span>
+                                            {{
+                                                contactForm.processing
+                                                    ? (locale === 'ar' ? 'جارٍ الإرسال...' : 'Sending...')
+                                                    : (locale === 'ar' ? 'إرسال الرسالة' : 'Send Message')
+                                            }}
+                                        </span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
 
         <!-- Professional Footer (Distinct Deep Brand Slate) -->
@@ -583,6 +969,49 @@ onUnmounted(() => {
                         <p class="text-sm text-white/85 leading-relaxed max-w-sm">
                             {{ field('hero_subtitle') }}
                         </p>
+
+                        <!-- Social Media Icons -->
+                        <div v-if="socialLinks.length" class="flex flex-wrap items-center gap-2.5 pt-1">
+                            <a
+                                v-for="soc in socialLinks"
+                                :key="soc.key"
+                                :href="soc.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                :aria-label="soc.label"
+                                :title="soc.label"
+                                class="w-10 h-10 rounded-full border border-white/15 bg-white/5 hover:bg-[#A65E18] hover:border-[#E39A4E]/50 text-white/80 hover:text-white inline-flex items-center justify-center transition"
+                            >
+                                <!-- WhatsApp -->
+                                <svg v-if="soc.key === 'whatsapp'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]">
+                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                                </svg>
+                                <!-- Twitter / X -->
+                                <svg v-else-if="soc.key === 'twitter'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-[17px] h-[17px]">
+                                    <path d="M22.46 6c-.77.35-1.6.58-2.46.69a4.3 4.3 0 0 0 1.88-2.38 8.59 8.59 0 0 1-2.72 1.04 4.28 4.28 0 0 0-7.29 3.9A12.14 12.14 0 0 1 3.15 4.9a4.28 4.28 0 0 0 1.32 5.71 4.24 4.24 0 0 1-1.94-.54v.05a4.28 4.28 0 0 0 3.43 4.2 4.3 4.3 0 0 1-1.93.07 4.28 4.28 0 0 0 4 2.97A8.58 8.58 0 0 1 2 19.54a12.1 12.1 0 0 0 6.56 1.92c7.88 0 12.2-6.53 12.2-12.2 0-.19 0-.37-.01-.56A8.72 8.72 0 0 0 22.46 6z" />
+                                </svg>
+                                <!-- Instagram -->
+                                <svg v-else-if="soc.key === 'instagram'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]">
+                                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                                </svg>
+                                <!-- YouTube -->
+                                <svg v-else-if="soc.key === 'youtube'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[19px] h-[19px]">
+                                    <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                                    <path d="m10 15 5-3-5-3z" />
+                                </svg>
+                                <!-- Telegram -->
+                                <svg v-else-if="soc.key === 'telegram'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]">
+                                    <path d="m22 2-7 20-4-9-9-4Z" />
+                                    <path d="M22 2 11 13" />
+                                </svg>
+                                <!-- TikTok -->
+                                <svg v-else-if="soc.key === 'tiktok'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]">
+                                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+                                </svg>
+                            </a>
+                        </div>
                     </div>
 
                     <!-- Quick Links -->
@@ -591,6 +1020,11 @@ onUnmounted(() => {
                             {{ locale === 'ar' ? 'روابط سريعة' : 'Quick Links' }}
                         </h3>
                         <ul class="space-y-0.5 text-sm text-white/90">
+                            <li v-if="landing.show_about ?? true">
+                                <a href="#about" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
+                                    {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
+                                </a>
+                            </li>
                             <li v-if="landing.show_pricing && plans?.length">
                                 <a href="#pricing" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Subscriptions' }}
@@ -604,6 +1038,11 @@ onUnmounted(() => {
                             <li v-if="landing.show_faq && landing.faqs?.length">
                                 <a href="#faq" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'الأسئلة الشائعة' : 'FAQ' }}
+                                </a>
+                            </li>
+                            <li v-if="landing.show_contact ?? true">
+                                <a href="#contact" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
+                                    {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
                                 </a>
                             </li>
                             <li>
