@@ -100,6 +100,25 @@ const field = (base) => {
 
 const fullHeroTitle = computed(() => field('hero_title'));
 
+const visibleSections = computed(() => {
+    const order = [];
+    if (props.landing?.show_pricing && props.plans?.length) order.push('pricing');
+    if (props.landing?.show_about ?? true) order.push('about');
+    if ((props.landing?.show_reviews ?? true) && props.reviews?.length) order.push('reviews');
+    if (props.landing?.show_faq && props.landing?.faqs?.length) order.push('faq');
+    if (props.landing?.show_contact ?? true) order.push('contact');
+    return order;
+});
+
+const isAltSection = (key) => {
+    const idx = visibleSections.value.indexOf(key);
+    return idx >= 0 && idx % 2 === 1;
+};
+
+const sectionBgClass = (key) => (isAltSection(key) ? 'bg-surface border-t border-border' : 'bg-canvas border-t border-border');
+const cardBgClass = (key) => (isAltSection(key) ? 'bg-canvas' : 'bg-surface');
+const innerBgClass = (key) => (isAltSection(key) ? 'bg-surface' : 'bg-canvas');
+
 const aboutPoints = computed(() => {
     return Array.isArray(props.landing?.about_points) ? props.landing.about_points : [];
 });
@@ -448,7 +467,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 2. Pricing & Subscriptions Section -->
-            <section v-if="landing.show_pricing && plans?.length" id="pricing" class="py-16 sm:py-20">
+            <section v-if="landing.show_pricing && plans?.length" id="pricing" :class="['py-16 sm:py-20', sectionBgClass('pricing')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <div class="text-center max-w-2xl mx-auto space-y-2">
                         <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">{{ field('pricing_title') }}</h2>
@@ -459,7 +478,7 @@ onUnmounted(() => {
                         <div
                             v-for="plan in plans"
                             :key="plan.id"
-                            class="bg-surface border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between space-y-5"
+                            :class="[cardBgClass('pricing'), 'border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between space-y-5']"
                         >
                             <div class="space-y-4">
                                 <div>
@@ -559,7 +578,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 2.2 About Us Section -->
-            <section v-if="landing.show_about ?? true" id="about" class="py-16 sm:py-20 bg-surface border-t border-border">
+            <section v-if="landing.show_about ?? true" id="about" :class="['py-16 sm:py-20', sectionBgClass('about')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <!-- Centered Header (Consistent with all other sections) -->
                     <div class="text-center max-w-3xl mx-auto space-y-3">
@@ -581,7 +600,7 @@ onUnmounted(() => {
                         <div
                             v-for="(point, idx) in aboutPoints"
                             :key="idx"
-                            class="bg-canvas border border-border rounded-[5px] p-5 sm:p-6 space-y-2.5"
+                            :class="[cardBgClass('about'), 'border border-border rounded-[5px] p-5 sm:p-6 space-y-2.5']"
                         >
                             <div class="flex items-center gap-2.5">
                                 <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
@@ -612,7 +631,7 @@ onUnmounted(() => {
             <section
                 v-if="(landing.show_reviews ?? true) && reviews?.length"
                 id="reviews"
-                class="py-16 sm:py-20 bg-surface border-t border-border"
+                :class="['py-16 sm:py-20', sectionBgClass('reviews')]"
             >
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <div class="text-center max-w-2xl mx-auto space-y-2.5">
@@ -628,7 +647,7 @@ onUnmounted(() => {
                         <div
                             v-for="rev in reviews"
                             :key="rev.id"
-                            class="bg-canvas border border-border rounded-[5px] p-6 flex flex-col justify-between gap-5"
+                            :class="[cardBgClass('reviews'), 'border border-border rounded-[5px] p-6 flex flex-col justify-between gap-5']"
                         >
                             <div class="space-y-3">
                                 <div class="flex items-center gap-0.5 text-base">
@@ -655,7 +674,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 3. FAQ Section -->
-            <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="py-16 sm:py-20 bg-surface border-t border-border">
+            <section v-if="landing.show_faq && landing.faqs?.length" id="faq" :class="['py-16 sm:py-20', sectionBgClass('faq')]">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
                     <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark text-center">
                         {{ field('faq_title') }}
@@ -665,7 +684,7 @@ onUnmounted(() => {
                         <div
                             v-for="(faq, idx) in landing.faqs"
                             :key="idx"
-                            class="bg-canvas border border-border rounded-[5px] overflow-hidden"
+                            :class="[cardBgClass('faq'), 'border border-border rounded-[5px] overflow-hidden']"
                         >
                             <button
                                 type="button"
@@ -685,7 +704,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 4. Contact Us Section -->
-            <section v-if="landing.show_contact ?? true" id="contact" class="py-16 sm:py-20 bg-canvas border-t border-border">
+            <section v-if="landing.show_contact ?? true" id="contact" :class="['py-16 sm:py-20', sectionBgClass('contact')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <!-- Section Header -->
                     <div class="text-center max-w-2xl mx-auto space-y-2.5">
@@ -700,7 +719,7 @@ onUnmounted(() => {
                     <!-- Two-Column Contact Layout -->
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                         <!-- Contact Info Card -->
-                        <div class="lg:col-span-5 bg-surface border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between gap-6">
+                        <div :class="['lg:col-span-5 border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between gap-6', cardBgClass('contact')]">
                             <div class="space-y-5">
                                 <div>
                                     <h3 class="text-base sm:text-lg font-bold text-primary-dark leading-tight">
@@ -718,8 +737,8 @@ onUnmounted(() => {
                                 </p>
 
                                 <div class="space-y-2.5">
-                                    <div v-if="field('contact_location')" class="bg-canvas border border-border-subtle rounded-[5px] px-4 py-3 flex items-center gap-3">
-                                        <span class="w-9 h-9 rounded-[5px] bg-surface border border-border inline-flex items-center justify-center text-accent shrink-0">
+                                    <div v-if="field('contact_location')" :class="[innerBgClass('contact'), 'border border-border-subtle rounded-[5px] px-4 py-3 flex items-center gap-3']">
+                                        <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
                                             <MapPin class="w-4 h-4" :stroke-width="1.8" />
                                         </span>
                                         <div class="min-w-0">
@@ -731,9 +750,9 @@ onUnmounted(() => {
                                     <a
                                         v-if="landing.contact_email"
                                         :href="`mailto:${landing.contact_email}`"
-                                        class="bg-canvas border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition"
+                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
                                     >
-                                        <span class="w-9 h-9 rounded-[5px] bg-surface border border-border inline-flex items-center justify-center text-accent shrink-0">
+                                        <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
                                             <Mail class="w-4 h-4" :stroke-width="1.8" />
                                         </span>
                                         <div class="min-w-0">
@@ -745,9 +764,9 @@ onUnmounted(() => {
                                     <a
                                         v-if="landing.contact_phone"
                                         :href="`tel:${landing.contact_phone}`"
-                                        class="bg-canvas border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition"
+                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
                                     >
-                                        <span class="w-9 h-9 rounded-[5px] bg-surface border border-border inline-flex items-center justify-center text-accent shrink-0">
+                                        <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
                                             <Phone class="w-4 h-4" :stroke-width="1.8" />
                                         </span>
                                         <div class="min-w-0">
@@ -775,7 +794,7 @@ onUnmounted(() => {
                                 <a
                                     v-if="landing.contact_phone"
                                     :href="`tel:${landing.contact_phone}`"
-                                    class="min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-ink text-sm font-medium transition"
+                                    :class="[innerBgClass('contact'), 'min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border hover:bg-surface-subtle text-ink text-sm font-medium transition']"
                                 >
                                     <Phone class="w-4 h-4 text-accent shrink-0" :stroke-width="1.8" />
                                     <span>{{ locale === 'ar' ? 'اتصل بنا' : 'Call Us' }}</span>
@@ -784,7 +803,7 @@ onUnmounted(() => {
                         </div>
 
                         <!-- Contact Form Card -->
-                        <div class="lg:col-span-7 bg-surface border border-border rounded-[5px] p-5 sm:p-6 space-y-5">
+                        <div :class="['lg:col-span-7 border border-border rounded-[5px] p-5 sm:p-6 space-y-5', cardBgClass('contact')]">
                             <div>
                                 <h3 class="text-base sm:text-lg font-bold text-primary-dark">
                                     {{ locale === 'ar' ? 'أرسل رسالتك' : 'Send Your Message' }}
@@ -816,7 +835,7 @@ onUnmounted(() => {
                                         required
                                         autocomplete="name"
                                         :placeholder="locale === 'ar' ? 'الاسم الكامل' : 'Your full name'"
-                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                     />
                                     <p v-if="contactForm.errors.name" class="text-xs text-danger">{{ contactForm.errors.name }}</p>
                                 </div>
@@ -835,7 +854,7 @@ onUnmounted(() => {
                                             autocomplete="email"
                                             required
                                             placeholder="you@example.com"
-                                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                            :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                         />
                                         <p v-if="contactForm.errors.email" class="text-xs text-danger">{{ contactForm.errors.email }}</p>
                                     </div>
@@ -852,7 +871,7 @@ onUnmounted(() => {
                                             inputmode="tel"
                                             autocomplete="tel"
                                             placeholder="05xxxxxxxx"
-                                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                            :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                         />
                                         <p v-if="contactForm.errors.phone" class="text-xs text-danger">{{ contactForm.errors.phone }}</p>
                                     </div>
@@ -868,7 +887,7 @@ onUnmounted(() => {
                                         type="text"
                                         required
                                         :placeholder="locale === 'ar' ? 'موضوع رسالتك باختصار' : 'Brief subject of your message'"
-                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                     />
                                     <p v-if="contactForm.errors.subject" class="text-xs text-danger">{{ contactForm.errors.subject }}</p>
                                 </div>
@@ -883,7 +902,7 @@ onUnmounted(() => {
                                         rows="4"
                                         required
                                         :placeholder="locale === 'ar' ? 'اكتب تفاصيل رسالتك هنا...' : 'Write your message details here...'"
-                                        class="w-full rounded-[5px] border border-border bg-canvas px-3.5 py-2.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        :class="[innerBgClass('contact'), 'w-full rounded-[5px] border border-border px-3.5 py-2.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                     ></textarea>
                                     <p v-if="contactForm.errors.message" class="text-xs text-danger">{{ contactForm.errors.message }}</p>
                                 </div>
