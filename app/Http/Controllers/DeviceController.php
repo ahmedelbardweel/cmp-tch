@@ -45,10 +45,16 @@ class DeviceController extends Controller
             return redirect()->route('dashboard');
         }
 
+        $connectedDevices = $user->devices()
+            ->where('status', UserDevice::STATUS_APPROVED)
+            ->orderByDesc('last_used_at')
+            ->get(['id', 'device_name', 'platform', 'browser', 'ip_address', 'last_used_at', 'approved_at']);
+
         return Inertia::render('Auth/DevicePending', [
             'device' => $device,
             'approvedCount' => $user->approvedDevicesCount(),
             'maxDevices' => $user->max_devices,
+            'connectedDevices' => $connectedDevices,
         ]);
     }
 

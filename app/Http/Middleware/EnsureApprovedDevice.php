@@ -23,7 +23,7 @@ class EnsureApprovedDevice
         $device = $this->devices->registerOrTouch($user, $request, null, $sessionId);
 
         if (! $device->isApproved()) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if (($request->expectsJson() || $request->is('api/*')) && ! $request->header('X-Inertia')) {
                 return response()->json([
                     'message' => 'Device is not approved.',
                     'device_status' => $device->status,
