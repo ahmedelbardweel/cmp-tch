@@ -26,7 +26,7 @@ class DeviceManager
         }
 
         $uuid = (string) Str::uuid();
-        Cookie::queue(cookie(self::COOKIE_NAME, $uuid, 60 * 24 * 365, '/', null, false, true, false, 'lax'));
+        Cookie::queue(cookie(self::COOKIE_NAME, $uuid, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'lax'));
 
         return $uuid;
     }
@@ -39,25 +39,31 @@ class DeviceManager
         $ua = $ua ?? '';
 
         $platform = match (true) {
+            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS',
+            str_contains($ua, 'Android') => 'Android',
             str_contains($ua, 'Windows') => 'Windows',
             str_contains($ua, 'Macintosh') || str_contains($ua, 'Mac OS') => 'macOS',
-            str_contains($ua, 'Android') => 'Android',
-            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS',
             str_contains($ua, 'Linux') => 'Linux',
             default => 'Unknown OS',
         };
 
+        $deviceLabel = match (true) {
+            str_contains($ua, 'iPhone') => 'iPhone',
+            str_contains($ua, 'iPad') => 'iPad',
+            default => $platform,
+        };
+
         $browser = match (true) {
-            str_contains($ua, 'Edg/') => 'Edge',
-            str_contains($ua, 'Chrome/') => 'Chrome',
-            str_contains($ua, 'Firefox/') => 'Firefox',
-            str_contains($ua, 'Safari/') && ! str_contains($ua, 'Chrome/') => 'Safari',
+            str_contains($ua, 'Edg/') || str_contains($ua, 'EdgiOS/') || str_contains($ua, 'EdgA/') => 'Edge',
+            str_contains($ua, 'CriOS/') || str_contains($ua, 'Chrome/') => 'Chrome',
+            str_contains($ua, 'FxiOS/') || str_contains($ua, 'Firefox/') => 'Firefox',
+            str_contains($ua, 'Safari/') => 'Safari',
             str_contains($ua, 'Postman') => 'Postman',
             str_contains($ua, 'curl') => 'cURL',
             default => 'Browser / Client',
         };
 
-        $deviceName = $explicitName ?: "{$browser} on {$platform}";
+        $deviceName = $explicitName ?: "{$browser} on {$deviceLabel}";
 
         return [
             'platform' => $platform,
@@ -78,9 +84,22 @@ class DeviceManager
             ->where('device_uuid', $uuid)
             ->first();
 
+        // Fallback match: if cookie was cleared or not yet persisted, avoid duplicating the exact same browser + IP
+        if (! $device && ! $request->header('X-Device-ID') && $request->userAgent()) {
+            $device = UserDevice::where('user_id', $user->id)
+                ->where('user_agent', $request->userAgent())
+                ->where('ip_address', $request->ip())
+                ->latest('last_used_at')
+                ->first();
+
+            if ($device) {
+                Cookie::queue(cookie(self::COOKIE_NAME, $device->device_uuid, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'lax'));
+            }
+        }
+
         if ($device) {
             $updateData = [
-                'device_name' => $explicitName ?: $device->device_name,
+                'device_name' => $explicitName ?: $meta['device_name'],
                 'platform' => $meta['platform'],
                 'browser' => $meta['browser'],
                 'ip_address' => $request->ip(),
