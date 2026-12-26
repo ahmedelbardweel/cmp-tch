@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowDown } from 'lucide-vue-next';
+import { ArrowDown, ArrowLeft, ArrowRight, Calendar, Pin } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -10,6 +10,7 @@ const props = defineProps({
     landing: Object,
     plans: Array,
     reviews: { type: Array, default: () => [] },
+    news: { type: Array, default: () => [] },
     reviewsSummary: { type: Object, default: () => ({ count: 0, average: 0 }) },
     stats: Object,
 });
@@ -21,6 +22,17 @@ const scrollToPricing = () => {
     const el = document.getElementById('pricing');
     if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+};
+
+const formatNewsDate = (value) => {
+    if (!value) return '';
+    try {
+        return new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-SA' : 'en-US', {
+            dateStyle: 'medium',
+        }).format(new Date(value));
+    } catch {
+        return value;
     }
 };
 
@@ -227,7 +239,15 @@ onUnmounted(() => {
                     >
                         {{ locale === 'ar' ? 'الأسئلة الشائعة' : 'FAQ' }}
                     </a>
+                    <a
+                        v-if="news?.length"
+                        href="#news"
+                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
+                    >
+                        {{ locale === 'ar' ? 'أخبار الموقع' : 'News' }}
+                    </a>
                     <Link
+                        v-else
                         href="/news"
                         :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
                     >
@@ -539,6 +559,92 @@ onUnmounted(() => {
                 </div>
             </section>
 
+            <!-- 2.8 Site News Section -->
+            <section
+                v-if="news?.length"
+                id="news"
+                class="py-16 sm:py-20 bg-canvas border-t border-border"
+            >
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div class="space-y-2 max-w-2xl">
+                            <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
+                                {{ locale === 'ar' ? 'أخبار الموقع' : 'Latest News & Updates' }}
+                            </h2>
+                            <p class="text-sm sm:text-base text-ink-secondary">
+                                {{
+                                    locale === 'ar'
+                                        ? 'أحدث الإعلانات والتحديثات الرسمية وإضافات المناهج على المنصة.'
+                                        : 'Latest official announcements, updates, and curriculum releases on the platform.'
+                                }}
+                            </p>
+                        </div>
+
+                        <Link
+                            href="/news"
+                            class="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-hover transition shrink-0"
+                        >
+                            <span>{{ locale === 'ar' ? 'عرض جميع الأخبار' : 'View all news' }}</span>
+                            <ArrowLeft v-if="locale === 'ar'" class="w-4 h-4" :stroke-width="1.75" />
+                            <ArrowRight v-else class="w-4 h-4" :stroke-width="1.75" />
+                        </Link>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <Link
+                            v-for="post in news"
+                            :key="post.id"
+                            :href="`/news/${post.slug}`"
+                            class="group bg-surface border border-border rounded-[5px] overflow-hidden flex flex-col justify-between hover:border-border-strong transition"
+                        >
+                            <div>
+                                <div v-if="post.image_url" class="aspect-[16/9] w-full overflow-hidden bg-surface-subtle border-b border-border">
+                                    <img
+                                        :src="post.image_url"
+                                        :alt="locale === 'ar' ? post.title_ar : (post.title_en || post.title_ar)"
+                                        loading="lazy"
+                                        class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                                    />
+                                </div>
+
+                                <div class="p-5 space-y-2.5">
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                                        <span
+                                            v-if="post.is_pinned"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-accent-soft text-accent font-medium"
+                                        >
+                                            <Pin class="w-3 h-3" :stroke-width="1.75" />
+                                            {{ locale === 'ar' ? 'مثبّت' : 'Pinned' }}
+                                        </span>
+                                        <span v-if="post.published_at" class="inline-flex items-center gap-1">
+                                            <Calendar class="w-3.5 h-3.5" :stroke-width="1.75" />
+                                            {{ formatNewsDate(post.published_at) }}
+                                        </span>
+                                    </div>
+
+                                    <h3 class="font-semibold text-base text-ink group-hover:text-accent transition line-clamp-2">
+                                        {{ locale === 'ar' ? post.title_ar : (post.title_en || post.title_ar) }}
+                                    </h3>
+
+                                    <p
+                                        v-if="locale === 'ar' ? post.excerpt_ar : (post.excerpt_en || post.excerpt_ar)"
+                                        class="text-sm text-ink-secondary leading-relaxed line-clamp-3"
+                                    >
+                                        {{ locale === 'ar' ? post.excerpt_ar : (post.excerpt_en || post.excerpt_ar) }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="px-5 pb-4 pt-3 border-t border-border-subtle flex items-center justify-between text-xs font-medium text-accent">
+                                <span>{{ locale === 'ar' ? 'اقرأ التفاصيل' : 'Read more' }}</span>
+                                <ArrowLeft v-if="locale === 'ar'" class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" :stroke-width="1.75" />
+                                <ArrowRight v-else class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" :stroke-width="1.75" />
+                            </div>
+                        </Link>
+                    </div>
+                </div>
+            </section>
+
             <!-- 3. FAQ Section -->
             <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="py-16 sm:py-20 bg-surface border-t border-border">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
@@ -601,6 +707,11 @@ onUnmounted(() => {
                             <li v-if="landing.show_pricing && plans?.length">
                                 <a href="#pricing" class="hover:text-white transition">
                                     {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Subscriptions' }}
+                                </a>
+                            </li>
+                            <li v-if="news?.length">
+                                <a href="#news" class="hover:text-white transition">
+                                    {{ locale === 'ar' ? 'أخبار الموقع' : 'Site News' }}
                                 </a>
                             </li>
                             <li v-if="landing.show_faq && landing.faqs?.length">
