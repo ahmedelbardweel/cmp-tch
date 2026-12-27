@@ -101,7 +101,7 @@ const submitCheckout = () => {
 
                                 <div v-if="locale === 'ar' ? product.description_ar : (product.description_en || product.description_ar)" class="pt-4 border-t border-border-subtle space-y-2">
                                     <h2 class="text-sm font-semibold text-primary-dark">
-                                        {{ locale === 'ar' ? 'تفاصيل ومحتويات العرض' : 'What is included' }}
+                                        {{ locale === 'ar' ? 'تفاصيل ومحتويات المنتج' : 'Product Details' }}
                                     </h2>
                                     <p class="text-sm text-ink-secondary leading-relaxed whitespace-pre-line">
                                         {{ locale === 'ar' ? product.description_ar : (product.description_en || product.description_ar) }}
@@ -116,7 +116,7 @@ const submitCheckout = () => {
                                         class="min-h-[42px] px-4 inline-flex items-center gap-2 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-sm font-medium text-ink transition"
                                     >
                                         <ExternalLink class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" />
-                                        <span>{{ locale === 'ar' ? 'معاينة عينة من العرض' : 'Preview Sample' }}</span>
+                                        <span>{{ locale === 'ar' ? 'معاينة عينة من المنتج' : 'Preview Sample' }}</span>
                                     </a>
                                 </div>
                             </div>
@@ -248,7 +248,7 @@ const submitCheckout = () => {
                 <!-- Related Products -->
                 <div v-if="related.length" class="space-y-4 pt-6 border-t border-border">
                     <h2 class="text-lg font-bold text-primary-dark">
-                        {{ locale === 'ar' ? 'عروض أخرى قد تهمك' : 'Related Presentations' }}
+                        {{ locale === 'ar' ? 'منتجات أخرى قد تهمك' : 'Related Products' }}
                     </h2>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <Link

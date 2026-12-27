@@ -159,14 +159,14 @@ const deleteProduct = (p) => {
                 </Link>
                 <AppButton variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="openCreateProduct">
                     <Plus class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
-                    <span>{{ locale === 'ar' ? 'إضافة عرض جديد' : 'Add Product' }}</span>
+                    <span>{{ locale === 'ar' ? 'إضافة منتج جديد' : 'Add Product' }}</span>
                 </AppButton>
             </div>
         </template>
 
         <div class="space-y-6">
             <!-- Categories Card -->
-            <AppCard :title="locale === 'ar' ? 'تصنيفات المتجر (مثل: الذكاء الاصطناعي، الأمن السيبراني)' : 'Store Categories'">
+            <AppCard :title="locale === 'ar' ? 'تصنيفات المتجر' : 'Store Categories'">
                 <div class="space-y-4">
                     <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="addCategory">
                         <div class="sm:col-span-5">
@@ -207,12 +207,12 @@ const deleteProduct = (p) => {
             <!-- Add / Edit Product Form -->
             <AppCard
                 v-if="showProductForm"
-                :title="editingProductId ? (locale === 'ar' ? 'تعديل عرض تقديمي' : 'Edit Product') : (locale === 'ar' ? 'إضافة عرض تقديمي جديد للمتجر' : 'Add New Store Product')"
+                :title="editingProductId ? (locale === 'ar' ? 'تعديل منتج' : 'Edit Product') : (locale === 'ar' ? 'إضافة منتج جديد للمتجر' : 'Add New Store Product')"
             >
                 <form class="space-y-4" @submit.prevent="saveProduct">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="productForm.title_ar" dir="rtl" :label="locale === 'ar' ? 'عنوان العرض (عربي) *' : 'Title (AR) *'" :error="productForm.errors.title_ar" required />
-                        <AppInput v-model="productForm.title_en" dir="ltr" :label="locale === 'ar' ? 'عنوان العرض (إنجليزي)' : 'Title (EN)'" :error="productForm.errors.title_en" />
+                        <AppInput v-model="productForm.title_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المنتج (عربي) *' : 'Title (AR) *'" :error="productForm.errors.title_ar" required />
+                        <AppInput v-model="productForm.title_en" dir="ltr" :label="locale === 'ar' ? 'اسم المنتج (إنجليزي)' : 'Title (EN)'" :error="productForm.errors.title_en" />
 
                         <AppSelect
                             v-model="productForm.category_id"
@@ -232,8 +232,8 @@ const deleteProduct = (p) => {
                         <AppInput v-model="productForm.summary_ar" dir="rtl" :label="locale === 'ar' ? 'وصف مختصر (عربي)' : 'Short Summary (AR)'" :error="productForm.errors.summary_ar" />
                         <AppInput v-model="productForm.summary_en" dir="ltr" :label="locale === 'ar' ? 'وصف مختصر (إنجليزي)' : 'Short Summary (EN)'" :error="productForm.errors.summary_en" />
 
-                        <AppTextarea v-model="productForm.description_ar" dir="rtl" :rows="4" :label="locale === 'ar' ? 'التفاصيل ومحتويات العرض (عربي)' : 'Full Description (AR)'" :error="productForm.errors.description_ar" />
-                        <AppTextarea v-model="productForm.description_en" dir="ltr" :rows="4" :label="locale === 'ar' ? 'التفاصيل ومحتويات العرض (إنجليزي)' : 'Full Description (EN)'" :error="productForm.errors.description_en" />
+                        <AppTextarea v-model="productForm.description_ar" dir="rtl" :rows="4" :label="locale === 'ar' ? 'التفاصيل والمحتويات (عربي)' : 'Full Description (AR)'" :error="productForm.errors.description_ar" />
+                        <AppTextarea v-model="productForm.description_en" dir="ltr" :rows="4" :label="locale === 'ar' ? 'التفاصيل والمحتويات (إنجليزي)' : 'Full Description (EN)'" :error="productForm.errors.description_en" />
 
                         <AppInput v-model="productForm.cover_image_url" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط صورة الغلاف (اختياري)' : 'Cover Image URL (optional)'" placeholder="https://..." :error="productForm.errors.cover_image_url" />
                         <AppInput v-model="productForm.preview_url" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط معاينة عينة مجانية (اختياري)' : 'Free Preview URL (optional)'" placeholder="https://..." :error="productForm.errors.preview_url" />
@@ -394,11 +394,11 @@ const deleteProduct = (p) => {
             <div v-else class="bg-surface border border-border rounded-[5px] p-10 text-center space-y-3">
                 <ShoppingBag class="w-8 h-8 text-ink-muted mx-auto" :stroke-width="1.5" />
                 <p class="text-sm font-medium text-ink">
-                    {{ locale === 'ar' ? 'لا توجد عروض تقديمية في المتجر بعد.' : 'No products in the store yet.' }}
+                    {{ locale === 'ar' ? 'لا توجد منتجات في المتجر بعد.' : 'No products in the store yet.' }}
                 </p>
                 <AppButton variant="primary" @click="openCreateProduct">
                     <Plus class="w-4 h-4 shrink-0" :stroke-width="2" />
-                    <span>{{ locale === 'ar' ? 'إضافة أول عرض تقديمي' : 'Add First Product' }}</span>
+                    <span>{{ locale === 'ar' ? 'إضافة أول منتج' : 'Add First Product' }}</span>
                 </AppButton>
             </div>
         </div>

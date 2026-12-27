@@ -138,7 +138,7 @@ const sidebarGroups = computed(() => {
                 { href: '/library', label: isAr ? 'تصفح المناهج والمحتوى' : 'Browse Library', show: !isContentStaff },
                 { href: '/library/bookmarks', label: isAr ? 'محفوظاتي' : 'My Bookmarks', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
-                { href: '/store', label: isAr ? 'متجر العروض التقديمية' : 'Presentations Store', show: !isContentStaff },
+                { href: '/store', label: isAr ? 'المتجر الرقمي' : 'Digital Store', show: !isContentStaff },
                 { href: '/my-purchases', label: isAr ? 'مشترياتي من المتجر' : 'My Store Purchases', show: !isContentStaff },
             ],
         },

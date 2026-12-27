@@ -1009,7 +1009,7 @@ onUnmounted(() => {
                             </li>
                             <li>
                                 <Link href="/store" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
-                                    {{ locale === 'ar' ? 'متجر العروض' : 'Store' }}
+                                    {{ locale === 'ar' ? 'المتجر' : 'Store' }}
                                 </Link>
                             </li>
                             <li>

@@ -30,7 +30,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'متجر العروض التقديمية — معلم الحاسب' : 'Digital Store — cmp-tch'" />
+    <Head :title="locale === 'ar' ? 'المتجر — معلم الحاسب' : 'Store — cmp-tch'" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Public Header -->
@@ -73,19 +73,15 @@ const applyFilters = (categorySlug = activeCategory.value) => {
             <!-- Store Intro -->
             <section class="bg-surface border-b border-border py-10 sm:py-12">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-                    <div class="max-w-3xl space-y-2.5">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-accent-soft text-accent text-xs font-semibold border border-accent/20">
-                            <ShoppingBag class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
-                            <span>{{ locale === 'ar' ? 'متجر العروض والملفات الرقمية' : 'Digital Presentations Store' }}</span>
-                        </div>
+                    <div class="max-w-3xl space-y-2">
                         <h1 class="text-2xl sm:text-3xl font-bold text-primary-dark">
-                            {{ locale === 'ar' ? 'عروض تقديمية جاهزة لمواد الحاسب والتقنية' : 'Ready-to-Use Computer & Tech Presentations' }}
+                            {{ locale === 'ar' ? 'المتجر الرقمي' : 'Digital Store' }}
                         </h1>
                         <p class="text-sm sm:text-base text-ink-secondary leading-relaxed">
                             {{
                                 locale === 'ar'
-                                    ? 'عروض احترافية منظمة لمواد الذكاء الاصطناعي، الأمن السيبراني، والمواد التقنية. يمكنك الشراء والتحميل الفوري بحساب أو بدون حساب عبر بوابة Paylink.sa.'
-                                    : 'Professional presentations for Artificial Intelligence, Cybersecurity, and tech courses. Instant purchase and download via Paylink.sa — no account required.'
+                                    ? 'منتجات وملفات رقمية جاهزة للتحميل الفوري — يمكنك الشراء بسهولة بحساب أو بدون حساب عبر بوابة Paylink.sa.'
+                                    : 'Ready-to-download digital products and resources — instant purchase with or without an account via Paylink.sa.'
                             }}
                         </p>
                     </div>
@@ -98,7 +94,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 <input
                                     v-model="search"
                                     type="search"
-                                    :placeholder="locale === 'ar' ? 'ابحث عن عرض تقديمي أو مادة...' : 'Search presentations or topics...'"
+                                    :placeholder="locale === 'ar' ? 'ابحث في منتجات المتجر...' : 'Search store products...'"
                                     class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                 />
                             </div>
@@ -219,10 +215,10 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                     <div v-else class="bg-surface border border-border rounded-[5px] p-10 text-center space-y-2.5">
                         <ShoppingBag class="w-9 h-9 text-ink-muted mx-auto" :stroke-width="1.5" />
                         <p class="text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? 'لا توجد عروض متاحة في هذا القسم حالياً.' : 'No products found right now.' }}
+                            {{ locale === 'ar' ? 'لا توجد منتجات متاحة في هذا القسم حالياً.' : 'No products found right now.' }}
                         </p>
                         <p class="text-sm text-ink-muted">
-                            {{ locale === 'ar' ? 'تابعنا قريباً لإضافة عروض تقديمية جديدة للذكاء الاصطناعي والأمن السيبراني.' : 'Check back soon for new AI and Cybersecurity presentations.' }}
+                            {{ locale === 'ar' ? 'سيتم إضافة منتجات وملفات رقمية جديدة قريباً.' : 'New digital products will be added soon.' }}
                         </p>
                     </div>
 
