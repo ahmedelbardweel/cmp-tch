@@ -1,54 +1,48 @@
 <script setup>
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { Monitor, Smartphone, Clock, ShieldAlert } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
+import { useDeviceLabels } from '../../composables/useDeviceLabels';
+import AppAlert from '../../Components/UI/AppAlert.vue';
 import BrandLogo from '../../Components/UI/BrandLogo.vue';
 import ThemeLocaleControls from '../../Components/UI/ThemeLocaleControls.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 
-defineProps({
+const props = defineProps({
     device: Object,
     approvedCount: Number,
     maxDevices: Number,
+    needsAdmin: Boolean,
+    replacementsLeft: Number, // null means no limit
+    replacementLimit: Number,
+    replacementDays: Number,
     connectedDevices: {
         type: Array,
         default: () => [],
     },
 });
 
+const page = usePage();
 const { locale } = useLocale();
+const { isMobilePlatform, statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 const logoutForm = useForm({});
+const replaceForm = useForm({});
+const checkForm = useForm({});
+const selectedId = ref(null);
 
-const isMobilePlatform = (platform) => ['Android', 'iOS'].includes(platform);
+// Once the device is approved the server sends this page to the dashboard by itself.
+usePoll(20000);
 
-const statusLabel = (status) => {
-    const ar = {
-        pending: 'بانتظار الاعتماد',
-        approved: 'معتمد',
-        rejected: 'مرفوض',
-        blocked: 'محظور',
-    };
-    const en = {
-        pending: 'Pending Approval',
-        approved: 'Approved',
-        rejected: 'Rejected',
-        blocked: 'Blocked',
-    };
-    return (locale.value === 'ar' ? ar[status] : en[status]) || status;
-};
+const canReplace = computed(() =>
+    props.device.status === 'pending' && !props.needsAdmin && props.replacementsLeft !== 0 && props.connectedDevices.length > 0
+);
 
-const formatDate = (value) => {
-    if (!value) return '—';
-    try {
-        return new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-SA' : 'en-US', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-        }).format(new Date(value));
-    } catch {
-        return value;
-    }
+const replaceDevice = () => {
+    if (!selectedId.value) return;
+    replaceForm.post(`/device-pending/replace/${selectedId.value}`, { preserveScroll: true });
 };
 </script>
 
@@ -64,6 +58,8 @@ const formatDate = (value) => {
             <div class="max-w-lg w-full space-y-5">
                 <div class="flex justify-center"><BrandLogo size="lg" :show-title="false" /></div>
 
+                <AppAlert v-if="page.props.flash?.error" variant="danger">{{ page.props.flash.error }}</AppAlert>
+
                 <AppCard :title="locale === 'ar' ? 'حالة الجهاز الحالي' : 'Current Device Status'">
                     <div class="space-y-4 text-sm text-ink-secondary">
                         <div class="flex items-center justify-between gap-3 p-3 rounded-[5px] bg-canvas border border-border">
@@ -77,18 +73,25 @@ const formatDate = (value) => {
                                     <p class="text-xs text-ink-muted" dir="ltr">{{ device.ip_address || '—' }}</p>
                                 </div>
                             </div>
-                            <AppBadge :variant="device.status === 'blocked' || device.status === 'rejected' ? 'danger' : 'accent'">
+                            <AppBadge :variant="statusVariant(device.status)">
                                 {{ statusLabel(device.status) }}
                             </AppBadge>
                         </div>
 
-                        <p v-if="device.status === 'pending'">
-                            {{
-                                locale === 'ar'
-                                    ? 'هذا الجهاز بانتظار موافقة مدير النظام قبل السماح بالوصول. الأجهزة المعتمدة حالياً:'
-                                    : 'This device is awaiting administrator approval before access is granted. Currently approved devices:'
-                            }}
-                            <strong class="text-ink">{{ approvedCount }} / {{ maxDevices }}</strong>
+                        <p v-if="device.status === 'pending'" class="leading-relaxed">
+                            <template v-if="canReplace">
+                                {{ locale === 'ar'
+                                    ? `وصلت إلى حد الأجهزة في حسابك (${maxDevices}). اختر جهازًا لم تعد تستخدمه ليحل هذا الجهاز مكانه، أو انتظر موافقة مدير النظام.`
+                                    : `You have reached your device limit (${maxDevices}). Pick a device you no longer use and this one will take its place, or wait for an administrator.` }}
+                            </template>
+                            <template v-else-if="replacementsLeft === 0 && !needsAdmin">
+                                {{ locale === 'ar'
+                                    ? `استبدلت ${replacementLimit} من أجهزتك خلال آخر ${replacementDays} يومًا، لذلك يحتاج هذا الجهاز موافقة مدير النظام.`
+                                    : `You replaced ${replacementLimit} devices in the last ${replacementDays} days, so this one needs administrator approval.` }}
+                            </template>
+                            <template v-else>
+                                {{ locale === 'ar' ? 'يحتاج هذا الجهاز موافقة مدير النظام قبل الدخول.' : 'This device needs administrator approval before you can continue.' }}
+                            </template>
                         </p>
                         <p v-else class="text-danger flex items-center gap-2">
                             <ShieldAlert class="w-4 h-4 shrink-0" :stroke-width="1.75" />
@@ -105,16 +108,17 @@ const formatDate = (value) => {
                         <div v-if="connectedDevices.length" class="pt-2 space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <h3 class="text-xs font-semibold text-ink uppercase tracking-wide">
-                                    {{ locale === 'ar' ? 'الأجهزة المتصلة بحسابك حالياً' : 'Currently Connected Devices' }}
+                                    {{ locale === 'ar' ? 'أجهزتك المعتمدة' : 'Your approved devices' }}
                                 </h3>
-                                <span class="text-xs text-ink-muted">{{ connectedDevices.length }}</span>
+                                <span class="text-xs text-ink-muted">{{ approvedCount }} / {{ maxDevices }}</span>
                             </div>
 
                             <div class="space-y-2">
-                                <div
+                                <component
+                                    :is="canReplace ? 'label' : 'div'"
                                     v-for="item in connectedDevices"
                                     :key="item.id"
-                                    class="flex items-center justify-between gap-3 p-3 rounded-[5px] bg-surface-subtle/60 border border-border"
+                                    :class="['flex items-center justify-between gap-3 p-3 rounded-[5px] bg-surface-subtle/60 border', canReplace ? 'cursor-pointer' : '', selectedId === item.id ? 'border-primary' : 'border-border']"
                                 >
                                     <div class="flex items-center gap-3 min-w-0">
                                         <div class="w-8 h-8 rounded-[5px] bg-surface border border-border flex items-center justify-center text-ink-secondary shrink-0">
@@ -127,20 +131,36 @@ const formatDate = (value) => {
                                                 <span dir="ltr">{{ item.ip_address || '—' }}</span>
                                                 <span class="inline-flex items-center gap-1">
                                                     <Clock class="w-3 h-3 shrink-0" :stroke-width="1.75" />
-                                                    {{ formatDate(item.last_used_at || item.approved_at) }}
+                                                    {{ lastSeen(item.last_used_at || item.approved_at) }}
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
-                                    <AppBadge variant="success">
-                                        {{ locale === 'ar' ? 'متصل' : 'Connected' }}
-                                    </AppBadge>
-                                </div>
+                                    <input
+                                        v-if="canReplace"
+                                        v-model="selectedId"
+                                        type="radio"
+                                        name="replace-device"
+                                        :value="item.id"
+                                        class="w-5 h-5 border-border text-primary focus:ring-primary/20 shrink-0"
+                                    />
+                                </component>
                             </div>
                         </div>
 
+                        <div v-if="canReplace" class="space-y-2">
+                            <AppButton variant="primary" class="w-full min-h-[44px]" :disabled="!selectedId || replaceForm.processing" @click="replaceDevice">
+                                {{ locale === 'ar' ? 'استبدال الجهاز المختار والدخول' : 'Replace selected device and continue' }}
+                            </AppButton>
+                            <p v-if="replacementsLeft !== null" class="text-xs text-ink-muted text-center">
+                                {{ locale === 'ar'
+                                    ? `المرات المتبقية: ${replacementsLeft} من ${replacementLimit} كل ${replacementDays} يومًا. سيُسجَّل الخروج من الجهاز المختار.`
+                                    : `${replacementsLeft} of ${replacementLimit} replacements left per ${replacementDays} days. The selected device will be signed out.` }}
+                            </p>
+                        </div>
+
                         <div class="flex items-center justify-between gap-3 pt-2">
-                            <AppButton variant="primary" @click="router.visit('/dashboard')">
+                            <AppButton :variant="canReplace ? 'secondary' : 'primary'" :disabled="checkForm.processing" @click="checkForm.get('/device-pending')">
                                 {{ locale === 'ar' ? 'إعادة التحقق' : 'Check Again' }}
                             </AppButton>
                             <AppButton variant="secondary" @click="logoutForm.post('/logout')">

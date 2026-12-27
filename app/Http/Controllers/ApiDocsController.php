@@ -47,7 +47,7 @@ class ApiDocsController extends Controller
                 'permission' => null,
                 'title_ar' => 'تسجيل الدخول واستلام Bearer Token',
                 'title_en' => 'Login & Issue Bearer Token',
-                'body' => ['email' => 'teacher@cmptch.sa', 'password' => 'password', 'device_name' => 'iPhone 15'],
+                'body' => ['email' => 'teacher@cmptch.sa', 'password' => 'password', 'device_name' => 'iPhone 15', 'code' => '123456 (2FA only)'],
             ],
             [
                 'module' => 'auth',

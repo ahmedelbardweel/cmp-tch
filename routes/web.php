@@ -73,6 +73,7 @@ Route::middleware('guest')->group(function () {
 // Pending / rejected / blocked device screen (authenticated, active, before device approval)
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/device-pending', [DeviceController::class, 'pendingNotice'])->name('device.pending');
+    Route::post('/device-pending/replace/{device}', [DeviceController::class, 'replace'])->middleware(['verified', 'throttle:10,1'])->name('device.replace');
 });
 
 // Protected application routes (auth + active + verified + approved device)
@@ -84,6 +85,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
     Route::post('/profile/notifications/test', [ProfileController::class, 'sendTestNotification'])->name('profile.notifications.test');
     Route::post('/profile/devices/{device}/logout', [ProfileController::class, 'remoteLogoutOwnDevice'])->name('profile.devices.logout');
+    Route::post('/profile/devices/logout-others', [ProfileController::class, 'logoutOtherDevices'])->name('profile.devices.logout-others');
+    Route::patch('/profile/devices/{device}', [ProfileController::class, 'renameOwnDevice'])->name('profile.devices.rename');
+    Route::delete('/profile/devices/{device}', [ProfileController::class, 'removeOwnDevice'])->name('profile.devices.remove');
 
     // Users Management
     Route::get('/users', [UserController::class, 'index'])->middleware('permission:users.view')->name('users.index');

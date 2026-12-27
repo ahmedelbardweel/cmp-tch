@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\EnsureApiEmailIsVerified;
 use App\Http\Middleware\EnsureApprovedDevice;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureUserIsActive::class,
             'permission' => CheckPermission::class,
             'approved.device' => EnsureApprovedDevice::class,
+            'api.verified' => EnsureApiEmailIsVerified::class,
             'api.auth' => AuthenticateApiToken::class,
         ]);
     })

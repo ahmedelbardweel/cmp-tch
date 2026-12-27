@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\DeviceManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -91,6 +92,10 @@ class UserApiController extends Controller
         }
 
         $user->update($data);
+
+        if (isset($data['password'])) {
+            app(DeviceManager::class)->signOutEverywhere($user, $user->is($request->user()) ? $request : null);
+        }
 
         ActivityLogger::log('users', 'user.updated', "API updated user {$user->email}", $request->user(), $user, [], $request);
 

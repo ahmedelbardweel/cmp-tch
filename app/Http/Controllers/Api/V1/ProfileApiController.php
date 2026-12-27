@@ -36,10 +36,18 @@ class ProfileApiController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
 
-        $user->update([
+        $email = strtolower($data['email']);
+        $emailChanged = $email !== strtolower($user->email);
+
+        $user->forceFill([
             'name' => $data['name'],
-            'email' => strtolower($data['email']),
-        ]);
+            'email' => $email,
+            'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
+        ])->save();
+
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+        }
 
         return response()->json([
             'message' => 'Profile updated.',
@@ -57,6 +65,8 @@ class ProfileApiController extends Controller
         $request->user()->update([
             'password' => Hash::make($request->input('password')),
         ]);
+
+        $this->devices->signOutEverywhere($request->user(), $request);
 
         ActivityLogger::log('auth', 'auth.password_changed', "API password changed for {$request->user()->email}", $request->user(), $request->user(), [], $request);
 

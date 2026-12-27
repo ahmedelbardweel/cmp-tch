@@ -16,7 +16,12 @@ const form = useForm({
     recovery_code: '',
 });
 
-const submit = () => form.post('/two-factor-challenge');
+const submit = () => form.post('/two-factor-challenge', { onError: () => form.reset() });
+const switchMethod = () => {
+    useRecovery.value = !useRecovery.value;
+    form.reset();
+    form.clearErrors();
+};
 </script>
 
 <template>
@@ -69,7 +74,7 @@ const submit = () => form.post('/two-factor-challenge');
 
                         <button
                             type="button"
-                            @click="useRecovery = !useRecovery"
+                            @click="switchMethod"
                             class="w-full min-h-[44px] inline-flex items-center justify-center text-sm font-medium text-accent hover:text-accent-hover underline cursor-pointer"
                         >
                             {{

@@ -29,6 +29,9 @@ class UserDevice extends Model
         'revoked_at',
     ];
 
+    /** The session id is a login credential and must never reach a page or the API. */
+    protected $hidden = ['session_id'];
+
     protected function casts(): array
     {
         return [

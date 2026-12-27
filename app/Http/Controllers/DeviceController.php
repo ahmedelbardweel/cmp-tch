@@ -62,6 +62,7 @@ class DeviceController extends Controller
         return Inertia::render('Devices/Index', [
             'users' => $users,
             'filters' => $request->only(['status', 'search']),
+            'currentDeviceId' => $request->attributes->get('current_device')?->id,
         ]);
     }
 
@@ -84,7 +85,45 @@ class DeviceController extends Controller
             'approvedCount' => $user->approvedDevicesCount(),
             'maxDevices' => $user->max_devices,
             'connectedDevices' => $connectedDevices,
+            'needsAdmin' => $this->devices->requiresAdminApproval($user),
+            'replacementsLeft' => $this->devices->replacementsLeft($user),
+            'replacementLimit' => DeviceManager::REPLACEMENT_LIMIT,
+            'replacementDays' => DeviceManager::REPLACEMENT_WINDOW_DAYS,
         ]);
+    }
+
+    /** The waiting device takes the place of an approved one that the user picks. */
+    public function replace(Request $request, UserDevice $device): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($device->user_id === $user->id, 403);
+
+        $current = $this->devices->registerOrTouch($user, $request, null, $request->session()->getId());
+        if ($current->isApproved()) {
+            return redirect()->route('dashboard');
+        }
+
+        $result = $this->devices->replaceOwn($user, $device, $current, $request);
+        if (! $result['ok']) {
+            return back()->with('error', $result['message']);
+        }
+
+        return redirect()->route('dashboard')->with('success', app()->getLocale() === 'ar'
+            ? 'تم اعتماد هذا الجهاز بدل الجهاز السابق.'
+            : 'This device has replaced the previous one.');
+    }
+
+    /** Locking out the device in use would shut the administrator out of this very page. */
+    private function isCurrentDevice(Request $request, UserDevice $device): bool
+    {
+        return $request->attributes->get('current_device')?->is($device) ?? false;
+    }
+
+    private function refuseCurrentDevice(): RedirectResponse
+    {
+        return back()->with('error', app()->getLocale() === 'ar'
+            ? 'هذا هو الجهاز الذي تستخدمه الآن، ولا يمكن إيقافه من هنا.'
+            : 'This is the device you are using now, so it cannot be disabled here.');
     }
 
     public function approve(Request $request, UserDevice $device): RedirectResponse
@@ -100,6 +139,10 @@ class DeviceController extends Controller
 
     public function reject(Request $request, UserDevice $device): RedirectResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return $this->refuseCurrentDevice();
+        }
+
         $this->devices->reject($device, $request->user(), $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم رفض الجهاز.' : 'Device rejected.');
@@ -107,6 +150,10 @@ class DeviceController extends Controller
 
     public function block(Request $request, UserDevice $device): RedirectResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return $this->refuseCurrentDevice();
+        }
+
         $this->devices->block($device, $request->user(), $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حظر الجهاز.' : 'Device blocked.');
@@ -114,6 +161,10 @@ class DeviceController extends Controller
 
     public function revoke(Request $request, UserDevice $device): RedirectResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return $this->refuseCurrentDevice();
+        }
+
         $this->devices->revokeApproval($device, $request->user(), $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم إلغاء اعتماد الجهاز.' : 'Device approval revoked.');
@@ -128,6 +179,10 @@ class DeviceController extends Controller
 
     public function destroy(Request $request, UserDevice $device): RedirectResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return $this->refuseCurrentDevice();
+        }
+
         $this->devices->delete($device, $request->user(), $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف سجل الجهاز بنجاح.' : 'Device deleted successfully.');

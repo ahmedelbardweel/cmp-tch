@@ -135,7 +135,7 @@ class PlatformHardeningTest extends TestCase
         $this->get('/media/../../.env')->assertNotFound();
     }
 
-    public function test_remote_logout_removes_the_session_and_remember_token(): void
+    public function test_remote_logout_removes_the_session_and_keeps_other_devices_remembered(): void
     {
         config(['session.driver' => 'database']);
         $teacher = $this->user(Role::TEACHER);
@@ -146,6 +146,8 @@ class PlatformHardeningTest extends TestCase
         app(DeviceManager::class)->terminateSessions($device);
 
         $this->assertDatabaseMissing('sessions', ['id' => 'sess-1']);
-        $this->assertNotSame('old', $teacher->fresh()->remember_token);
+        // The signed-out device is refused by DeviceManager::mayResume (see LoginAndDevicesTest).
+        $this->assertNull($device->fresh()->session_id);
+        $this->assertSame('old', $teacher->fresh()->remember_token);
     }
 }

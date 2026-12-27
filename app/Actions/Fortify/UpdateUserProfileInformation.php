@@ -20,6 +20,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        // Sign-in looks the address up in lower case.
+        $input['email'] = strtolower(trim((string) ($input['email'] ?? '')));
+
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
 
@@ -32,7 +35,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             ],
         ])->validateWithBag('updateProfileInformation');
 
-        if ($input['email'] !== $user->email &&
+        if ($input['email'] !== strtolower($user->email) &&
             $user instanceof MustVerifyEmail) {
             $this->updateVerifiedUser($user, $input);
         } else {

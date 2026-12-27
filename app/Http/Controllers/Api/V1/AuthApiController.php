@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Fortify;
 
 class AuthApiController extends Controller
 {
@@ -65,6 +67,8 @@ class AuthApiController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:150'],
+            'code' => ['nullable', 'string', 'max:20'],
+            'recovery_code' => ['nullable', 'string', 'max:100'],
         ]);
 
         $throttleKey = 'api-login:'.strtolower($data['email']).'|'.$request->ip();
@@ -108,6 +112,18 @@ class AuthApiController extends Controller
             return response()->json(['message' => 'Account is deactivated.'], 403);
         }
 
+        if ($user->hasEnabledTwoFactorAuthentication() && ! $this->passesTwoFactor($user, $data)) {
+            $attempted = ! empty($data['code']) || ! empty($data['recovery_code']);
+            if ($attempted) {
+                RateLimiter::hit($throttleKey, 60);
+            }
+
+            return response()->json([
+                'message' => $attempted ? 'The two-factor code is invalid.' : 'Two-factor code required.',
+                'two_factor_required' => true,
+            ], 422);
+        }
+
         RateLimiter::clear($throttleKey);
 
         $device = $this->devices->registerOrTouch($user, $request, $data['device_name'] ?? null);
@@ -144,6 +160,28 @@ class AuthApiController extends Controller
             'permissions' => $user->effectivePermissions(),
             'device' => $device,
         ]);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function passesTwoFactor(User $user, array $data): bool
+    {
+        if (! empty($data['code'])) {
+            return app(TwoFactorAuthenticationProvider::class)->verify(
+                Fortify::currentEncrypter()->decrypt($user->two_factor_secret),
+                $data['code'],
+            );
+        }
+
+        if (! empty($data['recovery_code'])) {
+            $match = collect($user->recoveryCodes())->first(fn ($code) => hash_equals($code, $data['recovery_code']));
+            if ($match) {
+                $user->replaceRecoveryCode($match);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function logout(Request $request): JsonResponse
@@ -192,6 +230,8 @@ class AuthApiController extends Controller
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                $this->devices->signOutEverywhere($user);
             }
         );
 

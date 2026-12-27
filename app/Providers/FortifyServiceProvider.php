@@ -14,6 +14,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -62,6 +63,8 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('Auth/TwoFactorChallenge'));
 
+        Fortify::confirmPasswordView(fn () => Inertia::render('Auth/ConfirmPassword'));
+
         // Custom authentication check to enforce active status
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::where('email', strtolower((string) $request->email))->first();
@@ -101,11 +104,25 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));
+            // Shown as a normal form error; the default 429 page would open as a raw error window.
+            $tooMany = function (Request $request, array $headers) {
+                throw ValidationException::withMessages([
+                    'email' => __('auth.throttle', ['seconds' => $headers['Retry-After'] ?? 60]),
+                ])->status(429);
+            };
+
+            return [
+                Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request))->response($tooMany),
+                Limit::perMinute(30)->by('login-ip:'.$request->ip())->response($tooMany),
+            ];
         });
 
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+            return Limit::perMinute(5)->by($request->session()->get('login.id'))->response(function (Request $request, array $headers) {
+                throw ValidationException::withMessages([
+                    $request->filled('recovery_code') ? 'recovery_code' : 'code' => __('auth.throttle', ['seconds' => $headers['Retry-After'] ?? 60]),
+                ])->status(429);
+            });
         });
 
         Event::listen(Login::class, function (Login $event) {
@@ -115,6 +132,18 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             $request = request();
+
+            // A device that was signed out remotely may not come back through its "remember me" cookie.
+            $guard = Auth::guard('web');
+            if ($event->guard === 'web' && $guard->viaRemember() && ! app(DeviceManager::class)->mayResume($user, $request)) {
+                $guard->logoutCurrentDevice();
+                $request->session()->flash('status', app()->getLocale() === 'ar'
+                    ? 'انتهت جلسة هذا الجهاز. سجّل الدخول من جديد.'
+                    : 'This device was signed out. Please log in again.');
+
+                return;
+            }
+
             $user->forceFill([
                 'last_login_at' => now(),
                 'last_login_ip' => $request->ip(),

@@ -1,6 +1,9 @@
 <script setup>
+import { computed, ref } from 'vue';
+import { Monitor, Smartphone } from 'lucide-vue-next';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
+import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -11,10 +14,12 @@ const props = defineProps({
     twoFactor: Object,
     devices: Array,
     currentDeviceId: Number,
+    replacementsLeft: Number, // null means no limit
 });
 
 const page = usePage();
 const { locale } = useLocale();
+const { isMobilePlatform, statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 const user = page.props.auth.user;
 
 const profileForm = useForm({
@@ -39,10 +44,12 @@ const notifForm = useForm({
 const updateNotifications = () => notifForm.put('/profile/notifications', { preserveScroll: true });
 const sendTestEmail = () => router.post('/profile/notifications/test', {}, { preserveScroll: true });
 
-const updateProfile = () => profileForm.put('/user/profile-information', { preserveScroll: true });
+const updateProfile = () => profileForm.put('/user/profile-information', { errorBag: 'updateProfileInformation', preserveScroll: true });
 
+// Changing the password also signs every other device out.
 const updatePassword = () =>
     passwordForm.put('/user/password', {
+        errorBag: 'updatePassword',
         preserveScroll: true,
         onSuccess: () => passwordForm.reset(),
     });
@@ -50,6 +57,7 @@ const updatePassword = () =>
 const enableTwoFactor = () => router.post('/user/two-factor-authentication', {}, { preserveScroll: true });
 const confirmTwoFactor = () =>
     confirm2faForm.post('/user/confirmed-two-factor-authentication', {
+        errorBag: 'confirmTwoFactorAuthentication',
         preserveScroll: true,
         onSuccess: () => confirm2faForm.reset(),
     });
@@ -63,7 +71,35 @@ const disableTwoFactor = () => {
     }
 };
 const regenerateCodes = () => router.post('/user/two-factor-recovery-codes', {}, { preserveScroll: true });
+
+const approvedCount = computed(() => props.devices.filter((d) => d.status === 'approved').length);
+const hasOthers = computed(() => props.devices.some((d) => d.id !== props.currentDeviceId));
+const renamingId = ref(null);
+const renameForm = useForm({ device_name: '' });
+
+const startRename = (dev) => {
+    renamingId.value = dev.id;
+    renameForm.clearErrors();
+    renameForm.device_name = dev.device_name;
+};
+const saveRename = () =>
+    renameForm.patch(`/profile/devices/${renamingId.value}`, {
+        preserveScroll: true,
+        onSuccess: () => { renamingId.value = null; },
+    });
 const logoutDevice = (id) => router.post(`/profile/devices/${id}/logout`, {}, { preserveScroll: true });
+const logoutOthers = () => {
+    if (confirm(locale.value === 'ar' ? 'تسجيل الخروج من كل أجهزتك الأخرى؟' : 'Sign out of all your other devices?')) {
+        router.post('/profile/devices/logout-others', {}, { preserveScroll: true });
+    }
+};
+const removeDevice = (dev) => {
+    const left = props.replacementsLeft;
+    const msg = locale.value === 'ar'
+        ? `إزالة «${dev.device_name}» من حسابك؟ سيُسجَّل خروجه ويصبح مكانه متاحًا لجهاز آخر.${left === null ? '' : ` المرات المتبقية: ${left}.`}`
+        : `Remove "${dev.device_name}"? It will be signed out and its place freed for another device.${left === null ? '' : ` Changes left: ${left}.`}`;
+    if (confirm(msg)) router.delete(`/profile/devices/${dev.id}`, { preserveScroll: true });
+};
 </script>
 
 <template>
@@ -104,7 +140,7 @@ const logoutDevice = (id) => router.post(`/profile/devices/${id}/logout`, {}, { 
                             {{ passwordForm.processing ? (locale === 'ar' ? 'جاري التحديث...' : 'Updating...') : (locale === 'ar' ? 'تحديث كلمة المرور' : 'Update Password') }}
                         </AppButton>
                         <span v-if="passwordForm.recentlySuccessful" class="text-xs font-medium text-success">
-                            {{ locale === 'ar' ? 'تم تحديث كلمة المرور بنجاح.' : 'Password updated.' }}
+                            {{ locale === 'ar' ? 'تم تحديث كلمة المرور، وتم الخروج من أجهزتك الأخرى.' : 'Password updated. Your other devices were signed out.' }}
                         </span>
                     </div>
                 </form>
@@ -157,8 +193,8 @@ const logoutDevice = (id) => router.post(`/profile/devices/${id}/logout`, {}, { 
                     </div>
                 </div>
 
-                <div v-if="twoFactor.enabled" class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-border-subtle">
-                    <div class="space-y-3">
+                <div v-if="twoFactor.qrCodeSvg || twoFactor.recoveryCodes?.length" class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-border-subtle">
+                    <div v-if="twoFactor.qrCodeSvg" class="space-y-3">
                         <p class="text-sm text-ink-secondary leading-relaxed">
                             {{ locale === 'ar' ? 'امسح رمز QR عبر تطبيق Google Authenticator أو Authy:' : 'Scan this QR code with Google Authenticator or Authy:' }}
                         </p>
@@ -183,6 +219,9 @@ const logoutDevice = (id) => router.post(`/profile/devices/${id}/logout`, {}, { 
 
                     <div v-if="twoFactor.recoveryCodes?.length" class="space-y-2">
                         <p class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'رموز الاسترداد الطارئة' : 'Emergency Recovery Codes' }}</p>
+                        <p class="text-xs text-ink-secondary leading-relaxed">
+                            {{ locale === 'ar' ? 'احفظها الآن في مكان آمن، فلن تظهر مرة أخرى. يدخلك كل رمز مرة واحدة إذا فقدت هاتفك.' : 'Save them somewhere safe now; they will not be shown again. Each one signs you in once if you lose your phone.' }}
+                        </p>
                         <div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 p-3 rounded-[5px] bg-canvas border border-border font-mono text-xs text-ink" dir="ltr">
                             <div v-for="code in twoFactor.recoveryCodes" :key="code">{{ code }}</div>
                         </div>
@@ -229,67 +268,54 @@ const logoutDevice = (id) => router.post(`/profile/devices/${id}/logout`, {}, { 
         <!-- My Devices -->
         <AppCard
             :title="locale === 'ar' ? 'الأجهزة المسجلة لحسابي' : 'My Registered Devices'"
-            :subtitle="locale === 'ar' ? `الحد الأقصى المسموح به: ${user.max_devices}` : `Allowed device limit: ${user.max_devices}`"
+            :subtitle="locale === 'ar' ? `المعتمدة: ${approvedCount} من ${user.max_devices}` : `Approved: ${approvedCount} of ${user.max_devices}`"
             :padding="false"
         >
-            <!-- Mobile Cards -->
-            <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="dev in devices" :key="`m-${dev.id}`" class="p-4 space-y-2.5">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-medium text-sm text-ink break-words">
-                                {{ dev.device_name }}
-                            </p>
-                            <p class="font-mono text-xs text-ink-muted mt-0.5" dir="ltr">{{ dev.ip_address || '—' }}</p>
+            <div class="divide-y divide-border-subtle">
+                <div v-for="dev in devices" :key="dev.id" class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <form v-if="renamingId === dev.id" class="flex-1 flex flex-col sm:flex-row sm:items-start gap-2" @submit.prevent="saveRename">
+                        <div class="flex-1 max-w-sm">
+                            <AppInput :id="`device-name-${dev.id}`" v-model="renameForm.device_name" :error="renameForm.errors.device_name" :placeholder="locale === 'ar' ? 'مثل: حاسوب المدرسة' : 'e.g. School computer'" required />
                         </div>
-                        <div class="flex flex-wrap items-center gap-1 shrink-0">
-                            <AppBadge v-if="dev.id === currentDeviceId" variant="primary">
-                                {{ locale === 'ar' ? 'الحالي' : 'Current' }}
-                            </AppBadge>
-                            <AppBadge :variant="dev.status === 'approved' ? 'success' : dev.status === 'pending' ? 'accent' : 'danger'">
-                                {{ dev.status === 'approved' ? (locale === 'ar' ? 'معتمد' : 'Approved') : dev.status === 'pending' ? (locale === 'ar' ? 'معلق' : 'Pending') : dev.status }}
-                            </AppBadge>
+                        <AppButton type="submit" variant="primary" :disabled="renameForm.processing" class="min-h-[42px]">{{ locale === 'ar' ? 'حفظ' : 'Save' }}</AppButton>
+                        <AppButton variant="secondary" class="min-h-[42px]" @click="renamingId = null">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                    </form>
+                    <template v-else>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-[5px] bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0">
+                                <Smartphone v-if="isMobilePlatform(dev.platform)" class="w-4 h-4" :stroke-width="1.75" />
+                                <Monitor v-else class="w-4 h-4" :stroke-width="1.75" />
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-medium text-sm text-ink break-words">{{ dev.device_name }}</span>
+                                    <AppBadge v-if="dev.id === currentDeviceId" variant="primary">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</AppBadge>
+                                    <AppBadge :variant="statusVariant(dev.status)">{{ statusLabel(dev.status) }}</AppBadge>
+                                </div>
+                                <p class="text-xs text-ink-muted mt-1">
+                                    {{ lastSeen(dev.last_used_at) }} · <span dir="ltr">{{ dev.platform }} · {{ dev.ip_address || '—' }}</span>
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    <AppButton variant="secondary" size="sm" class="w-full" @click="logoutDevice(dev.id)">
-                        {{ locale === 'ar' ? 'خروج عن بُعد' : 'Remote Logout' }}
-                    </AppButton>
+                        <div class="flex flex-wrap gap-1.5 shrink-0">
+                            <AppButton variant="ghost" size="sm" @click="startRename(dev)">{{ locale === 'ar' ? 'تسمية' : 'Rename' }}</AppButton>
+                            <template v-if="dev.id !== currentDeviceId && dev.status === 'approved'">
+                                <AppButton variant="secondary" size="sm" @click="logoutDevice(dev.id)">{{ locale === 'ar' ? 'تسجيل خروجه' : 'Sign out' }}</AppButton>
+                                <AppButton variant="danger" size="sm" :disabled="replacementsLeft === 0" @click="removeDevice(dev)">{{ locale === 'ar' ? 'إزالة' : 'Remove' }}</AppButton>
+                            </template>
+                        </div>
+                    </template>
                 </div>
             </div>
-
-            <!-- Desktop Table -->
-            <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-sm text-start">
-                    <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
-                        <tr>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الجهاز' : 'Device' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">IP</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'إجراء' : 'Action' }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border-subtle">
-                        <tr v-for="dev in devices" :key="dev.id">
-                            <td class="px-4 py-3 text-ink font-medium">
-                                {{ dev.device_name }}
-                                <AppBadge v-if="dev.id === currentDeviceId" variant="primary" class="ms-1">
-                                    {{ locale === 'ar' ? 'الحالي' : 'Current' }}
-                                </AppBadge>
-                            </td>
-                            <td class="px-4 py-3 font-mono text-xs text-ink-muted">{{ dev.ip_address }}</td>
-                            <td class="px-4 py-3">
-                                <AppBadge :variant="dev.status === 'approved' ? 'success' : dev.status === 'pending' ? 'accent' : 'danger'">
-                                    {{ dev.status }}
-                                </AppBadge>
-                            </td>
-                            <td class="px-4 py-3">
-                                <AppButton variant="secondary" size="sm" @click="logoutDevice(dev.id)">
-                                    {{ locale === 'ar' ? 'خروج عن بُعد' : 'Remote Logout' }}
-                                </AppButton>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="p-4 border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-xs text-ink-muted leading-relaxed">
+                    <template v-if="replacementsLeft !== null">
+                        {{ locale === 'ar' ? `يمكنك إزالة أجهزتك أو استبدالها مرتين كل 30 يومًا. المتبقي: ${replacementsLeft}.` : `You can remove or replace a device twice every 30 days. Left: ${replacementsLeft}.` }}
+                    </template>
+                </p>
+                <AppButton v-if="hasOthers" variant="secondary" size="sm" class="shrink-0" @click="logoutOthers">
+                    {{ locale === 'ar' ? 'الخروج من كل الأجهزة الأخرى' : 'Sign out all other devices' }}
+                </AppButton>
             </div>
         </AppCard>
     </AppLayout>

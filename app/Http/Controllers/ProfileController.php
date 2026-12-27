@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\UserDevice;
 use App\Notifications\SystemEventNotification;
+use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Fortify;
 
 class ProfileController extends Controller
 {
@@ -20,14 +22,21 @@ class ProfileController extends Controller
         $twoFactorEnabled = ! is_null($user->two_factor_secret);
         $twoFactorConfirmed = ! is_null($user->two_factor_confirmed_at);
 
+        // Recovery codes are shown once, right after they are created, and not on every visit.
+        $showCodes = $twoFactorEnabled && in_array($request->session()->get('status'), [
+            Fortify::TWO_FACTOR_AUTHENTICATION_CONFIRMED,
+            Fortify::RECOVERY_CODES_GENERATED,
+        ], true);
+
         return Inertia::render('Profile/Show', [
             'twoFactor' => [
                 'enabled' => $twoFactorEnabled,
                 'confirmed' => $twoFactorConfirmed,
-                'qrCodeSvg' => $twoFactorEnabled ? $user->twoFactorQrCodeSvg() : null,
-                'recoveryCodes' => $twoFactorEnabled ? json_decode(decrypt($user->two_factor_recovery_codes), true) : [],
+                'qrCodeSvg' => $twoFactorEnabled && ! $twoFactorConfirmed ? $user->twoFactorQrCodeSvg() : null,
+                'recoveryCodes' => $showCodes ? $user->recoveryCodes() : [],
             ],
             'devices' => $user->devices()->latest('last_used_at')->get(),
+            'replacementsLeft' => $this->devices->replacementsLeft($user),
             'currentDeviceId' => $request->attributes->get('current_device')?->id,
         ]);
     }
@@ -36,9 +45,61 @@ class ProfileController extends Controller
     {
         abort_unless($device->user_id === $request->user()->id, 403);
 
+        // Signing out the current device is what the normal log out does.
+        if ($request->attributes->get('current_device')?->is($device)) {
+            return back()->with('error', app()->getLocale() === 'ar'
+                ? 'هذا هو جهازك الحالي. استخدم زر تسجيل الخروج.'
+                : 'This is your current device. Use the log out button.');
+        }
+
         $this->devices->remoteLogout($device, $request->user(), $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تسجيل الخروج من الجهاز بنجاح.' : 'Device signed out.');
+    }
+
+    public function logoutOtherDevices(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $this->devices->signOutEverywhere($user, $request);
+
+        ActivityLogger::log(
+            category: 'devices',
+            action: 'device.remote_logout',
+            description: "Signed out all other devices ({$user->email})",
+            actor: $user,
+            target: $user,
+            request: $request,
+        );
+
+        return back()->with('success', app()->getLocale() === 'ar'
+            ? 'تم تسجيل الخروج من كل أجهزتك الأخرى.'
+            : 'All your other devices were signed out.');
+    }
+
+    public function renameOwnDevice(Request $request, UserDevice $device): RedirectResponse
+    {
+        abort_unless($device->user_id === $request->user()->id, 403);
+
+        $data = $request->validate(['device_name' => ['required', 'string', 'max:60']]);
+        $device->update($data);
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم تغيير اسم الجهاز.' : 'Device renamed.');
+    }
+
+    public function removeOwnDevice(Request $request, UserDevice $device): RedirectResponse
+    {
+        abort_unless($device->user_id === $request->user()->id, 403);
+
+        $isAr = app()->getLocale() === 'ar';
+        if ($request->attributes->get('current_device')?->is($device)) {
+            return back()->with('error', $isAr ? 'لا يمكنك إزالة الجهاز الذي تستخدمه الآن.' : 'You cannot remove the device you are using.');
+        }
+
+        $result = $this->devices->replaceOwn($request->user(), $device, null, $request);
+
+        return $result['ok']
+            ? back()->with('success', $isAr ? 'تمت إزالة الجهاز، ويمكنك الدخول من جهاز جديد مكانه.' : 'Device removed. You can sign in from a new one.')
+            : back()->with('error', $result['message']);
     }
 
     public function updateNotifications(Request $request): RedirectResponse

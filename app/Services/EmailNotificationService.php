@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserDevice;
 use App\Notifications\SystemEventNotification;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -26,6 +27,7 @@ class EmailNotificationService
         'device.blocked',
         'device.rejected',
         'device.remote_logout',
+        'device.replaced',
     ];
 
     public static function notifyForActivity(
@@ -50,6 +52,11 @@ class EmailNotificationService
 
                 $isCritical = in_array($log->action, self::CRITICAL_ACTIONS, true);
                 if (! $isCritical && ! ($recipient->email_notifications_enabled ?? true)) {
+                    continue;
+                }
+
+                // One warning per quarter hour, so that guessing a password cannot flood the owner's inbox.
+                if ($log->action === 'auth.login_failed' && ! Cache::add("login-failed-mail:{$recipient->id}", true, now()->addMinutes(15))) {
                     continue;
                 }
 
@@ -210,6 +217,9 @@ class EmailNotificationService
             'device.remote_logout' => $isAr
                 ? ['subject' => 'تسجيل خروج عن بُعد', 'title' => 'إنهاء جلسة جهاز', 'body' => 'تم تنفيذ تسجيل خروج عن بُعد لأحد الأجهزة المرتبطة بحسابك.']
                 : ['subject' => 'Remote Logout Executed', 'title' => 'Device Signed Out', 'body' => 'A remote logout was executed on one of your devices.'],
+            'device.replaced' => $isAr
+                ? ['subject' => 'تغيير في أجهزة حسابك', 'title' => 'تمت إزالة جهاز أو استبداله', 'body' => 'تمت إزالة أحد أجهزة حسابك أو استبداله بجهاز جديد. إذا لم تكن أنت، غيّر كلمة المرور فوراً.']
+                : ['subject' => 'Your Devices Changed', 'title' => 'A Device Was Removed or Replaced', 'body' => 'One of your devices was removed or replaced with a new one. If this was not you, change your password immediately.'],
             'device.limit_updated' => $isAr
                 ? ['subject' => 'تحديث عدد الأجهزة المسموح بها', 'title' => 'تعديل حد الأجهزة', 'body' => 'تم تحديث الحد الأقصى لعدد الأجهزة المسموح بها لحسابك.']
                 : ['subject' => 'Allowed Device Limit Updated', 'title' => 'Device Limit Changed', 'body' => 'Your maximum allowed devices limit has been updated.'],

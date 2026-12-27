@@ -31,9 +31,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthApiController::class, 'logout']);
         Route::post('/auth/email/verification-notification', [AuthApiController::class, 'resendVerification']);
 
+        Route::get('/profile', [ProfileApiController::class, 'show']);
+    });
+
+    Route::middleware(['api.auth', 'active', 'api.verified'])->group(function () {
         // Profile API
         Route::prefix('profile')->group(function () {
-            Route::get('/', [ProfileApiController::class, 'show']);
             Route::put('/', [ProfileApiController::class, 'update']);
             Route::put('/password', [ProfileApiController::class, 'updatePassword']);
             Route::put('/notifications', [ProfileApiController::class, 'updateNotifications']);

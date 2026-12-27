@@ -3,6 +3,7 @@ import { reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronDown, Clock, Monitor, MoreVertical, Smartphone, Trash2, User as UserIcon } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
+import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -12,9 +13,11 @@ import AppBadge from '../../Components/UI/AppBadge.vue';
 const props = defineProps({
     users: Object,
     filters: Object,
+    currentDeviceId: Number,
 });
 
 const { locale } = useLocale();
+const { isMobilePlatform, statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 const filterForm = ref({
     search: props.filters?.search || '',
     status: props.filters?.status || '',
@@ -56,8 +59,8 @@ const act = (devOrId, action) => {
 
     const confirmMessages = {
         block: locale.value === 'ar'
-            ? `تأكيد حظر الجهاز «${name}»؟ سيُمنع نهائياً من الدخول وتُنهى جلسته فوراً.`
-            : `Confirm blocking "${name}"? Access will be blocked and its session terminated.`,
+            ? `تأكيد حظر الجهاز «${name}»؟ سيُمنع من الدخول وتُنهى جلسته فوراً، وأي جهاز جديد على هذا الحساب سينتظر موافقتك.`
+            : `Confirm blocking "${name}"? Its session ends now, and any new device on this account will wait for your approval.`,
         reject: locale.value === 'ar'
             ? `تأكيد رفض الجهاز «${name}»؟ سيُرفض الطلب وتُنهى جلسته.`
             : `Confirm rejecting "${name}"?`,
@@ -77,36 +80,12 @@ const act = (devOrId, action) => {
 const deleteDevice = (dev) => {
     const msg =
         locale.value === 'ar'
-            ? `تحذير: هل تريد حذف الجهاز «${dev.device_name}» نهائياً من السجل وإنهاء جلسته؟`
-            : `Warning: Delete device "${dev.device_name}" permanently and terminate its session?`;
+            ? `تحذير: هل تريد حذف الجهاز «${dev.device_name}» نهائياً من السجل وإنهاء جلسته؟${['blocked', 'rejected'].includes(dev.status) ? ' الحذف يرفع المنع، فقد يتمكن الجهاز من الدخول مجدداً.' : ''}`
+            : `Warning: Delete device "${dev.device_name}" permanently and terminate its session?${['blocked', 'rejected'].includes(dev.status) ? ' This also lifts the block, so it may sign in again.' : ''}`;
     if (window.confirm(msg)) {
         openActionMenuId.value = null;
         router.delete(`/devices/${dev.id}`, { preserveScroll: true });
     }
-};
-
-const isMobilePlatform = (platform) => ['Android', 'iOS'].includes(platform);
-
-const statusLabel = (status) => {
-    const ar = {
-        approved: 'معتمد',
-        pending: 'بانتظار الاعتماد',
-        rejected: 'مرفوض',
-        blocked: 'محظور',
-    };
-    const en = {
-        approved: 'Approved',
-        pending: 'Pending',
-        rejected: 'Rejected',
-        blocked: 'Blocked',
-    };
-    return (locale.value === 'ar' ? ar[status] : en[status]) || status;
-};
-
-const statusVariant = (status) => {
-    if (status === 'approved') return 'success';
-    if (status === 'pending') return 'accent';
-    return 'danger';
 };
 
 const formatDate = (value) => {
@@ -224,19 +203,20 @@ const formatDate = (value) => {
                                     <AppBadge :variant="statusVariant(dev.status)">
                                         {{ statusLabel(dev.status) }}
                                     </AppBadge>
+                                    <AppBadge v-if="dev.id === currentDeviceId" variant="primary">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</AppBadge>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
                                     <span class="font-mono" dir="ltr">IP: {{ dev.ip_address || '—' }}</span>
-                                    <span class="inline-flex items-center gap-1">
+                                    <span class="inline-flex items-center gap-1" :title="formatDate(dev.last_used_at)">
                                         <Clock class="w-3.5 h-3.5 shrink-0 text-ink-muted" :stroke-width="1.75" />
-                                        {{ formatDate(dev.last_used_at) }}
+                                        {{ lastSeen(dev.last_used_at) }}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Mobile Actions Trigger + Structured Action Menu -->
-                        <div class="lg:hidden space-y-2">
+                        <div v-if="dev.id !== currentDeviceId" class="lg:hidden space-y-2">
                             <div class="flex items-center gap-2">
                                 <AppButton
                                     v-if="dev.status !== 'approved'"
@@ -309,7 +289,7 @@ const formatDate = (value) => {
                         </div>
 
                         <!-- Desktop Inline Actions -->
-                        <div class="hidden lg:flex flex-wrap items-center gap-1.5 shrink-0">
+                        <div v-if="dev.id !== currentDeviceId" class="hidden lg:flex flex-wrap items-center gap-1.5 shrink-0">
                             <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="act(dev, 'approve')">
                                 {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                             </AppButton>

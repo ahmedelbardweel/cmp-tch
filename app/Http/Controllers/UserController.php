@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\DeviceManager;
 use App\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,7 @@ class UserController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم إنشاء المستخدم بنجاح.' : 'User created successfully.');
     }
 
-    public function show(User $user): Response
+    public function show(Request $request, User $user): Response
     {
         $user->load([
             'role.permissions:id,slug',
@@ -116,6 +117,7 @@ class UserController extends Controller
             'roles' => Role::all(['id', 'slug', 'name_ar', 'name_en']),
             'permissions' => Permission::orderBy('group')->orderBy('id')->get(),
             'logs' => $logs,
+            'currentDeviceId' => $request->attributes->get('current_device')?->id,
         ]);
     }
 
@@ -139,6 +141,10 @@ class UserController extends Controller
         }
 
         $user->update($update);
+
+        if (isset($update['password'])) {
+            app(DeviceManager::class)->signOutEverywhere($user, $user->is($request->user()) ? $request : null);
+        }
 
         ActivityLogger::log(
             category: 'users',

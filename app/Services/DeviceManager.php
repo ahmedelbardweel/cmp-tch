@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ActivityLog;
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Models\UserDevice;
 use Illuminate\Http\Request;
@@ -13,6 +15,14 @@ class DeviceManager
 {
     public const COOKIE_NAME = 'cmptch_device_id';
 
+    /** How many times a user may swap an old device for a new one without an administrator. */
+    public const REPLACEMENT_LIMIT = 2;
+
+    public const REPLACEMENT_WINDOW_DAYS = 30;
+
+    /** A web device used this recently counts as still in use by someone. */
+    private const IN_USE_MINUTES = 15;
+
     public function resolveDeviceUuid(Request $request): string
     {
         $fromHeader = $request->header('X-Device-ID');
@@ -20,15 +30,44 @@ class DeviceManager
             return substr($fromHeader, 0, 100);
         }
 
-        $fromCookie = $request->cookie(self::COOKIE_NAME);
-        if (is_string($fromCookie) && strlen($fromCookie) >= 8) {
-            return substr($fromCookie, 0, 100);
+        if ($known = $this->browserDeviceUuid($request)) {
+            return $known;
         }
 
         $uuid = (string) Str::uuid();
-        Cookie::queue(cookie(self::COOKIE_NAME, $uuid, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'lax'));
+        $this->rememberBrowser($request, $uuid);
 
         return $uuid;
+    }
+
+    /** The identity this browser already carries: its cookie, or the copy kept in the session. */
+    private function browserDeviceUuid(Request $request): ?string
+    {
+        $candidates = [
+            $request->attributes->get(self::COOKIE_NAME),
+            $request->cookie(self::COOKIE_NAME),
+            $request->hasSession() ? $request->session()->get(self::COOKIE_NAME) : null,
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && strlen($candidate) >= 8) {
+                return substr($candidate, 0, 100);
+            }
+        }
+
+        return null;
+    }
+
+    private function rememberBrowser(Request $request, string $uuid): void
+    {
+        // Kept on the request too: signing in looks the device up more than once before the cookie comes back.
+        $request->attributes->set(self::COOKIE_NAME, $uuid);
+
+        if ($request->hasSession()) {
+            $request->session()->put(self::COOKIE_NAME, $uuid);
+        }
+
+        Cookie::queue(cookie(self::COOKIE_NAME, $uuid, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'lax'));
     }
 
     /**
@@ -54,6 +93,8 @@ class DeviceManager
         };
 
         $browser = match (true) {
+            str_contains($ua, 'SamsungBrowser/') => 'Samsung Internet',
+            str_contains($ua, 'OPR/') => 'Opera',
             str_contains($ua, 'Edg/') || str_contains($ua, 'EdgiOS/') || str_contains($ua, 'EdgA/') => 'Edge',
             str_contains($ua, 'CriOS/') || str_contains($ua, 'Chrome/') => 'Chrome',
             str_contains($ua, 'FxiOS/') || str_contains($ua, 'Firefox/') => 'Firefox',
@@ -68,7 +109,7 @@ class DeviceManager
         return [
             'platform' => $platform,
             'browser' => $browser,
-            'device_name' => substr($deviceName, 0, 150),
+            'device_name' => mb_substr($deviceName, 0, 150),
         ];
     }
 
@@ -84,22 +125,13 @@ class DeviceManager
             ->where('device_uuid', $uuid)
             ->first();
 
-        // Fallback match: if cookie was cleared or not yet persisted, avoid duplicating the exact same browser + IP
         if (! $device && ! $request->header('X-Device-ID') && $request->userAgent()) {
-            $device = UserDevice::where('user_id', $user->id)
-                ->where('user_agent', $request->userAgent())
-                ->where('ip_address', $request->ip())
-                ->latest('last_used_at')
-                ->first();
-
-            if ($device) {
-                Cookie::queue(cookie(self::COOKIE_NAME, $device->device_uuid, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'lax'));
-            }
+            $device = $this->reclaimLostDevice($user, $request, $uuid, $sessionId);
         }
 
         if ($device) {
             $updateData = [
-                'device_name' => $explicitName ?: $meta['device_name'],
+                'device_name' => $this->nameAfterVisit($device, $explicitName, $meta['device_name']),
                 'platform' => $meta['platform'],
                 'browser' => $meta['browser'],
                 'ip_address' => $request->ip(),
@@ -108,14 +140,21 @@ class DeviceManager
                 'last_used_at' => now(),
             ];
 
-            // Auto-approve pending devices that were never explicitly revoked when user is within max_devices
-            if (
-                $device->status === UserDevice::STATUS_PENDING
-                && $device->revoked_at === null
-                && $user->approvedDevicesCount() < max(1, (int) $user->max_devices)
-            ) {
-                $updateData['status'] = UserDevice::STATUS_APPROVED;
-                $updateData['approved_at'] = now();
+            // Approve a waiting device once a place is free, unless an administrator has to decide.
+            if ($device->status === UserDevice::STATUS_PENDING && $device->revoked_at === null && ! $this->requiresAdminApproval($user)) {
+                $approved = DB::transaction(function () use ($user, $device) {
+                    $maxDevices = $this->lockedDeviceLimit($user);
+
+                    return $user->approvedDevicesCount() < $maxDevices
+                        && UserDevice::whereKey($device->id)
+                            ->where('status', UserDevice::STATUS_PENDING)
+                            ->whereNull('revoked_at')
+                            ->update(['status' => UserDevice::STATUS_APPROVED, 'approved_at' => now()]) === 1;
+                });
+
+                if ($approved) {
+                    $device->refresh();
+                }
             }
 
             // Skip the write on every page view: save only real changes, or "last used" every five minutes.
@@ -128,38 +167,46 @@ class DeviceManager
             return $device;
         }
 
-        $approvedCount = $user->approvedDevicesCount();
-        $underLimit = $approvedCount < max(1, (int) $user->max_devices);
+        // The user row is locked so that two sign-ins at the same moment cannot both take the last place.
+        [$device, $approvedCount] = DB::transaction(function () use ($user, $request, $uuid, $meta, $sessionId) {
+            $maxDevices = $this->lockedDeviceLimit($user);
 
-        // Auto-approve devices while user is within their max_devices limit (default 2).
-        // Devices exceeding max_devices remain pending until approved or an old device is revoked.
-        $initialStatus = $underLimit
-            ? UserDevice::STATUS_APPROVED
-            : UserDevice::STATUS_PENDING;
+            $existing = UserDevice::where('user_id', $user->id)->where('device_uuid', $uuid)->first();
+            if ($existing) {
+                return [$existing, null];
+            }
 
-        $device = UserDevice::create([
-            'user_id' => $user->id,
-            'device_uuid' => $uuid,
-            'device_name' => $meta['device_name'],
-            'platform' => $meta['platform'],
-            'browser' => $meta['browser'],
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'status' => $initialStatus,
-            'session_id' => $sessionId,
-            'approved_at' => $initialStatus === UserDevice::STATUS_APPROVED ? now() : null,
-            'last_used_at' => now(),
-        ]);
+            $approvedCount = $user->approvedDevicesCount();
+            $approve = $approvedCount < $maxDevices && ! $this->requiresAdminApproval($user);
+
+            return [UserDevice::create([
+                'user_id' => $user->id,
+                'device_uuid' => $uuid,
+                'device_name' => $meta['device_name'],
+                'platform' => $meta['platform'],
+                'browser' => $meta['browser'],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'status' => $approve ? UserDevice::STATUS_APPROVED : UserDevice::STATUS_PENDING,
+                'session_id' => $sessionId,
+                'approved_at' => $approve ? now() : null,
+                'last_used_at' => now(),
+            ]), $approvedCount];
+        });
+
+        if ($approvedCount === null) {
+            return $device;
+        }
 
         ActivityLogger::log(
             category: 'devices',
             action: 'device.registered',
-            description: "Registered device {$device->device_name} ({$initialStatus})",
+            description: "Registered device {$device->device_name} ({$device->status})",
             actor: $user,
             target: $device,
             metadata: [
                 'device_uuid' => $device->device_uuid,
-                'status' => $initialStatus,
+                'status' => $device->status,
                 'approved_count' => $approvedCount,
                 'max_devices' => $user->max_devices,
             ],
@@ -170,40 +217,222 @@ class DeviceManager
     }
 
     /**
+     * A browser that lost its cookie at the same place takes its own record back instead of using another place.
+     */
+    private function reclaimLostDevice(User $user, Request $request, string $uuid, ?string $sessionId): ?UserDevice
+    {
+        $device = UserDevice::where('user_id', $user->id)
+            ->where('user_agent', $request->userAgent())
+            ->where('ip_address', $request->ip())
+            ->whereIn('status', [UserDevice::STATUS_APPROVED, UserDevice::STATUS_PENDING])
+            ->latest('last_used_at')
+            ->first();
+
+        if (! $device || $sessionId === null) {
+            return $device;
+        }
+
+        // Identical computers on one network look the same. While the other one is in use, this is a second device.
+        if (
+            $device->last_used_at?->gt(now()->subMinutes(self::IN_USE_MINUTES))
+            && $user->approvedDevicesCount() < max(1, (int) $user->max_devices)
+        ) {
+            return null;
+        }
+
+        // One record belongs to one browser only, so the previous holder is signed out.
+        if ($device->session_id !== $sessionId) {
+            $this->deleteSessions([$device->session_id]);
+        }
+        $device->update(['device_uuid' => $uuid, 'session_id' => $sessionId]);
+
+        return $device;
+    }
+
+    /** Keep a name the user chose; refresh only names generated from the browser. */
+    private function nameAfterVisit(UserDevice $device, ?string $explicitName, string $generated): string
+    {
+        if ($explicitName) {
+            return mb_substr($explicitName, 0, 150);
+        }
+
+        $previous = $this->parseUserAgent($device->user_agent)['device_name'];
+
+        return $device->device_name === $previous ? $generated : $device->device_name;
+    }
+
+    /** Must run inside a transaction. */
+    private function lockedDeviceLimit(User $user): int
+    {
+        return max(1, (int) User::whereKey($user->id)->lockForUpdate()->value('max_devices'));
+    }
+
+    /**
+     * After an administrator blocks, rejects or revokes a device, new devices on the account wait for a decision.
+     * Otherwise clearing the cookies would be enough to get back in.
+     */
+    public function requiresAdminApproval(User $user): bool
+    {
+        return UserDevice::where('user_id', $user->id)
+            ->where(fn ($q) => $q
+                ->whereIn('status', [UserDevice::STATUS_BLOCKED, UserDevice::STATUS_REJECTED])
+                ->orWhere(fn ($p) => $p->where('status', UserDevice::STATUS_PENDING)->whereNotNull('revoked_at')))
+            ->exists();
+    }
+
+    /** Replacements left in the current window. Null means no limit (people who approve devices themselves). */
+    public function replacementsLeft(User $user): ?int
+    {
+        if ($user->hasPermission('devices.approve')) {
+            return null;
+        }
+
+        $used = ActivityLog::where('actor_id', $user->id)
+            ->where('action', 'device.replaced')
+            ->where('created_at', '>=', now()->subDays(self::REPLACEMENT_WINDOW_DAYS))
+            ->count();
+
+        return max(0, self::REPLACEMENT_LIMIT - $used);
+    }
+
+    /**
+     * The user gives up one of their approved devices. With $newDevice, that waiting device takes its place.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function replaceOwn(User $user, UserDevice $oldDevice, ?UserDevice $newDevice, Request $request): array
+    {
+        $isAr = app()->getLocale() === 'ar';
+
+        $error = DB::transaction(function () use ($user, $oldDevice, $newDevice, $request, $isAr) {
+            $maxDevices = $this->lockedDeviceLimit($user);
+
+            if ($newDevice && ($newDevice->fresh()?->status !== UserDevice::STATUS_PENDING || $this->requiresAdminApproval($user))) {
+                return $isAr ? 'هذا الجهاز يحتاج موافقة مدير النظام.' : 'This device needs administrator approval.';
+            }
+
+            if ($this->replacementsLeft($user) === 0) {
+                return $isAr
+                    ? 'استخدمت كل مرات الاستبدال المتاحة خلال '.self::REPLACEMENT_WINDOW_DAYS.' يومًا. تواصل مع مدير النظام.'
+                    : 'You have used all device replacements for the last '.self::REPLACEMENT_WINDOW_DAYS.' days. Please contact an administrator.';
+            }
+
+            $oldDevice = UserDevice::whereKey($oldDevice->id)
+                ->where('user_id', $user->id)
+                ->where('status', UserDevice::STATUS_APPROVED)
+                ->first();
+            if (! $oldDevice) {
+                return $isAr ? 'الجهاز المختار لم يعد معتمدًا. حدّث الصفحة.' : 'The selected device is no longer approved. Refresh the page.';
+            }
+
+            if ($newDevice && $user->approvedDevicesCount() > $maxDevices) {
+                return $isAr
+                    ? "أجهزتك المعتمدة أكثر من الحد الحالي ({$maxDevices}). تواصل مع مدير النظام."
+                    : "You have more approved devices than the current limit ({$maxDevices}). Please contact an administrator.";
+            }
+
+            $this->terminateSessions($oldDevice);
+            $oldDevice->delete();
+            $newDevice?->update(['status' => UserDevice::STATUS_APPROVED, 'approved_at' => now()]);
+
+            ActivityLogger::log(
+                category: 'devices',
+                action: 'device.replaced',
+                description: $newDevice
+                    ? "Replaced device {$oldDevice->device_name} with {$newDevice->device_name}"
+                    : "Removed own device {$oldDevice->device_name}",
+                actor: $user,
+                target: $user,
+                metadata: ['old_device' => $oldDevice->device_name, 'new_device' => $newDevice?->device_name],
+                request: $request,
+            );
+
+            return null;
+        });
+
+        return ['ok' => $error === null, 'message' => $error ?? ''];
+    }
+
+    /** Whether a "remember me" sign-in may continue: the device must be known and not signed out remotely. */
+    public function mayResume(User $user, Request $request): bool
+    {
+        $uuid = $this->browserDeviceUuid($request);
+
+        return $uuid !== null && UserDevice::where('user_id', $user->id)
+            ->where('device_uuid', $uuid)
+            ->whereNotNull('session_id')
+            ->exists();
+    }
+
+    /**
+     * Sign the user out of every device, optionally keeping the one making this request.
+     */
+    public function signOutEverywhere(User $user, ?Request $keep = null): void
+    {
+        $sessionId = $keep?->hasSession() ? $keep->session()->getId() : null;
+        $token = $keep?->attributes->get('api_token');
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->when($sessionId, fn ($q) => $q->where('id', '!=', $sessionId))
+                ->delete();
+        }
+
+        ApiToken::where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->when($token, fn ($q) => $q->whereKeyNot($token->getKey()))
+            ->update(['revoked_at' => now()]);
+
+        UserDevice::where('user_id', $user->id)
+            ->when($sessionId, fn ($q) => $q->where(fn ($d) => $d->whereNull('session_id')->orWhere('session_id', '!=', $sessionId)))
+            ->update(['session_id' => null]);
+    }
+
+    /**
      * @return array{ok: bool, message: string}
      */
     public function approve(UserDevice $device, User $actor, Request $request): array
     {
         $owner = $device->user;
 
-        if ($device->status !== UserDevice::STATUS_APPROVED) {
+        $approvedCount = DB::transaction(function () use ($device, $owner, $actor) {
+            $maxDevices = $this->lockedDeviceLimit($owner);
             $approvedCount = $owner->approvedDevicesCount();
-            if ($approvedCount >= max(1, (int) $owner->max_devices)) {
-                ActivityLogger::log(
-                    category: 'devices',
-                    action: 'device.limit_exceeded',
-                    description: "Cannot approve device {$device->device_name}: max devices ({$owner->max_devices}) reached",
-                    actor: $actor,
-                    target: $device,
-                    metadata: ['max_devices' => $owner->max_devices, 'approved_count' => $approvedCount],
-                    request: $request,
-                );
 
-                return [
-                    'ok' => false,
-                    'message' => app()->getLocale() === 'ar'
-                        ? "تم الوصول للحد الأقصى للأجهزة المسموح بها ({$owner->max_devices}). قم بإلغاء جهاز أو زيادة الحد أولاً."
-                        : "Maximum allowed devices ({$owner->max_devices}) reached. Revoke a device or increase the limit first.",
-                ];
+            if ($device->status !== UserDevice::STATUS_APPROVED && $approvedCount >= $maxDevices) {
+                return $approvedCount;
             }
-        }
 
-        $device->update([
-            'status' => UserDevice::STATUS_APPROVED,
-            'approved_by' => $actor->id,
-            'approved_at' => now(),
-            'revoked_at' => null,
-        ]);
+            $device->update([
+                'status' => UserDevice::STATUS_APPROVED,
+                'approved_by' => $actor->id,
+                'approved_at' => now(),
+                'revoked_at' => null,
+            ]);
+
+            return null;
+        });
+
+        if ($approvedCount !== null) {
+            ActivityLogger::log(
+                category: 'devices',
+                action: 'device.limit_exceeded',
+                description: "Cannot approve device {$device->device_name}: max devices ({$owner->max_devices}) reached",
+                actor: $actor,
+                target: $device,
+                metadata: ['max_devices' => $owner->max_devices, 'approved_count' => $approvedCount],
+                request: $request,
+            );
+
+            return [
+                'ok' => false,
+                'message' => app()->getLocale() === 'ar'
+                    ? "تم الوصول للحد الأقصى للأجهزة المسموح بها ({$owner->max_devices}). قم بإلغاء جهاز أو زيادة الحد أولاً."
+                    : "Maximum allowed devices ({$owner->max_devices}) reached. Revoke a device or increase the limit first.",
+            ];
+        }
 
         ActivityLogger::log(
             category: 'devices',
@@ -309,21 +538,31 @@ class DeviceManager
         $device->delete();
     }
 
+    /**
+     * End the sessions and API tokens of this device only. Without a session id, its "remember me"
+     * cookie is refused as well (see mayResume), so the user's other devices stay signed in.
+     */
     public function terminateSessions(UserDevice $device): void
     {
-        if ($device->session_id && config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))
-                ->where('id', $device->session_id)
-                ->delete();
-        }
-
-        // Otherwise the "remember me" cookie would sign the device straight back in.
-        $device->user?->forceFill(['remember_token' => Str::random(60)])->save();
+        $this->deleteSessions([$device->session_id]);
 
         $device->apiTokens()
             ->whereNull('revoked_at')
             ->update(['revoked_at' => now()]);
 
         $device->update(['session_id' => null]);
+    }
+
+    /** @param  array<int, string|null>  $ids */
+    private function deleteSessions(array $ids): void
+    {
+        $ids = array_filter($ids);
+
+        if ($ids !== [] && config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
+                ->whereIn('id', $ids)
+                ->delete();
+        }
     }
 }

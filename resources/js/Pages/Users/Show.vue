@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
+import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -20,9 +21,11 @@ const props = defineProps({
     roles: Array,
     permissions: Array,
     logs: Array,
+    currentDeviceId: Number,
 });
 
 const { locale } = useLocale();
+const { statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 
 const subForm = useForm({
     plan_id: props.plans?.[0]?.id || '',
@@ -84,6 +87,15 @@ const savePermissions = () => {
 };
 
 const deviceAction = (deviceId, action) => {
+    const questions = {
+        block: locale.value === 'ar'
+            ? 'تأكيد حظر الجهاز؟ تُنهى جلسته فوراً، وأي جهاز جديد على هذا الحساب سينتظر موافقتك.'
+            : 'Block this device? Its session ends now, and any new device on this account will wait for your approval.',
+        revoke: locale.value === 'ar' ? 'تأكيد إلغاء اعتماد الجهاز وإنهاء جلسته؟' : 'Revoke approval and end its session?',
+        reject: locale.value === 'ar' ? 'تأكيد رفض الجهاز؟' : 'Reject this device?',
+    };
+    if (questions[action] && !window.confirm(questions[action])) return;
+
     router.post(`/devices/${deviceId}/${action}`, {}, { preserveScroll: true });
 };
 </script>
@@ -238,14 +250,18 @@ const deviceAction = (deviceId, action) => {
                     </thead>
                     <tbody class="divide-y divide-border-subtle">
                         <tr v-for="dev in managedUser.devices" :key="dev.id">
-                            <td class="px-4 py-3 font-medium text-ink">{{ dev.device_name }}</td>
+                            <td class="px-4 py-3 font-medium text-ink">
+                                {{ dev.device_name }}
+                                <span class="block text-xs font-normal text-ink-muted">{{ lastSeen(dev.last_used_at) }}</span>
+                            </td>
                             <td class="px-4 py-3 font-mono text-xs text-ink-muted">{{ dev.ip_address }}</td>
                             <td class="px-4 py-3">
-                                <AppBadge :variant="dev.status === 'approved' ? 'success' : dev.status === 'pending' ? 'accent' : 'danger'">
-                                    {{ dev.status }}
+                                <AppBadge :variant="statusVariant(dev.status)">
+                                    {{ statusLabel(dev.status) }}
                                 </AppBadge>
                             </td>
-                            <td class="px-4 py-3 flex flex-wrap gap-1.5">
+                            <td v-if="dev.id === currentDeviceId" class="px-4 py-3 text-xs text-ink-muted">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</td>
+                            <td v-else class="px-4 py-3 flex flex-wrap gap-1.5">
                                 <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="deviceAction(dev.id, 'approve')">
                                     {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                                 </AppButton>

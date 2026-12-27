@@ -27,6 +27,12 @@ class DeviceApiController extends Controller
         return response()->json($query->latest('last_used_at')->paginate((int) $request->input('per_page', 15)));
     }
 
+    /** Locking out the device in use would shut the administrator out of this very page. */
+    private function isCurrentDevice(Request $request, UserDevice $device): bool
+    {
+        return $request->attributes->get('current_device')?->is($device) ?? false;
+    }
+
     public function approve(Request $request, UserDevice $device): JsonResponse
     {
         $result = $this->devices->approve($device, $request->user(), $request);
@@ -39,6 +45,10 @@ class DeviceApiController extends Controller
 
     public function reject(Request $request, UserDevice $device): JsonResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return response()->json(['message' => 'You cannot disable the device you are using.'], 422);
+        }
+
         $this->devices->reject($device, $request->user(), $request);
 
         return response()->json(['message' => 'Device rejected.', 'device' => $device->fresh()]);
@@ -46,6 +56,10 @@ class DeviceApiController extends Controller
 
     public function block(Request $request, UserDevice $device): JsonResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return response()->json(['message' => 'You cannot disable the device you are using.'], 422);
+        }
+
         $this->devices->block($device, $request->user(), $request);
 
         return response()->json(['message' => 'Device blocked.', 'device' => $device->fresh()]);
@@ -53,6 +67,10 @@ class DeviceApiController extends Controller
 
     public function revoke(Request $request, UserDevice $device): JsonResponse
     {
+        if ($this->isCurrentDevice($request, $device)) {
+            return response()->json(['message' => 'You cannot disable the device you are using.'], 422);
+        }
+
         $this->devices->revokeApproval($device, $request->user(), $request);
 
         return response()->json(['message' => 'Device approval revoked.', 'device' => $device->fresh()]);
