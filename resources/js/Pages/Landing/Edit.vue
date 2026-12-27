@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ChevronDown, ExternalLink, Plus, Save, Trash2 } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
@@ -10,6 +10,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
+import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     landing: Object,
@@ -165,12 +166,44 @@ const removeFaq = (idx) => {
     }
 };
 
-const submit = () =>
-    form.transform((data) => ({ ...data, _method: 'put' }))
+const uploading = ref(false);
+const uploadProgress = ref(null);
+const uploadError = ref('');
+
+const submit = async () => {
+    if (uploading.value || form.processing) return;
+
+    let videoFile = form.hero_video_file;
+    let videoKey = '';
+    uploadError.value = '';
+    if (videoFile) {
+        uploading.value = true;
+        try {
+            const res = await uploadDirectToR2(videoFile, 'public-media', (p) => {
+                uploadProgress.value = p;
+            });
+            if (res.usedR2) {
+                videoKey = res.key;
+                videoFile = null;
+            }
+        } catch {
+            uploadError.value = r2ErrorMessage(locale.value);
+            return;
+        } finally {
+            uploading.value = false;
+            uploadProgress.value = null;
+        }
+    }
+
+    form.transform((data) => ({ ...data, hero_video_file: videoFile, r2_hero_video_key: videoKey, _method: 'put' }))
         .post('/landing-management', {
             forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => {
+                form.hero_video_file = null;
+            },
         });
+};
 </script>
 
 <template>
@@ -185,7 +218,7 @@ const submit = () =>
                         <span>{{ locale === 'ar' ? 'معاينة الصفحة' : 'Preview Page' }}</span>
                     </AppButton>
                 </a>
-                <AppButton variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" :disabled="form.processing" @click="submit">
+                <AppButton variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" :disabled="uploading || form.processing" @click="submit">
                     <Save class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                     <span>{{ form.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ التغييرات' : 'Save Changes') }}</span>
                 </AppButton>
@@ -284,7 +317,7 @@ const submit = () =>
                                 @change="form.hero_video_file = $event.target.files?.[0] || null"
                                 class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-primary-dark"
                             />
-                            <p v-if="form.errors.hero_video_file" class="text-xs text-danger">{{ form.errors.hero_video_file }}</p>
+                            <p v-if="uploadError || form.errors.hero_video_file" class="text-xs text-danger">{{ uploadError || form.errors.hero_video_file }}</p>
                         </div>
                     </div>
                 </div>
@@ -597,7 +630,7 @@ const submit = () =>
                 </div>
             </section>
 
-            <UploadProgressBar :processing="form.processing" :progress="form.progress" />
+            <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
 
             <!-- Bottom Actions Bar -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
@@ -607,7 +640,7 @@ const submit = () =>
                         <span>{{ locale === 'ar' ? 'معاينة الصفحة' : 'Preview Page' }}</span>
                     </AppButton>
                 </a>
-                <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full sm:w-auto min-h-[44px]">
+                <AppButton type="submit" variant="primary" :disabled="uploading || form.processing" class="w-full sm:w-auto min-h-[44px]">
                     <Save class="w-4 h-4 shrink-0" :stroke-width="1.75" />
                     <span>{{ form.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ جميع التغييرات' : 'Save All Changes') }}</span>
                 </AppButton>

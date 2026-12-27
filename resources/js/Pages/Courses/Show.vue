@@ -132,7 +132,7 @@ const directVideoSrc = computed(() => {
                             <span class="text-xs text-ink-secondary truncate">
                                 <strong class="text-ink">{{ currentLesson.attachment_name }}</strong>
                             </span>
-                            <a :href="currentLesson.attachment_path" target="_blank" download class="shrink-0">
+                            <a :href="`/courses/lessons/${currentLesson.id}/attachment`" class="shrink-0">
                                 <AppButton size="sm" variant="primary">
                                     {{ locale === 'ar' ? 'تحميل المرفق' : 'Download File' }}
                                 </AppButton>

@@ -197,8 +197,10 @@ onMounted(() => {
         newsTimer = setInterval(nextNews, 6000);
     }
 
-    // Load background video on desktop after paint, without blocking mobile Speed Index
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
+    // Load background video on desktop after paint; phones, data-saver and reduced-motion visitors keep the still image
+    const saveData = navigator.connection?.saveData;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (window.innerWidth >= 768 && !saveData && !reducedMotion) {
         setTimeout(() => {
             videoReady.value = true;
         }, 1200);
@@ -400,6 +402,19 @@ onUnmounted(() => {
         <main class="flex-1">
             <!-- 1. Hero Section (Full 100dvh for Mobile Chrome/Safari + Bottom Stats Cards) -->
             <section :class="['relative min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-primary-dark', activeNews ? 'pt-26' : 'pt-16']">
+                <!-- Still image shown immediately, and instead of the video on phones -->
+                <img
+                    v-if="landing.hero_video_url"
+                    src="/images/hero-poster.webp"
+                    srcset="/images/hero-poster-768.webp 768w, /images/hero-poster.webp 1600w"
+                    sizes="100vw"
+                    width="1600"
+                    height="900"
+                    alt=""
+                    fetchpriority="high"
+                    class="absolute inset-0 w-full h-full object-cover"
+                />
+
                 <!-- Background Video (Deferred after initial paint for fast LCP) -->
                 <video
                     v-if="landing.hero_video_url && videoReady"

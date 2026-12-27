@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // Public Authentication API
-    Route::prefix('auth')->group(function () {
+    Route::prefix('auth')->middleware('throttle:30,1')->group(function () {
         Route::post('/register', [AuthApiController::class, 'register']);
         Route::post('/login', [AuthApiController::class, 'login']);
         Route::post('/forgot-password', [AuthApiController::class, 'forgotPassword']);
@@ -77,7 +77,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/plans', [SubscriptionApiController::class, 'storePlan'])->middleware('permission:subscriptions.manage');
         Route::get('/subscriptions/me', [SubscriptionApiController::class, 'mySubscriptions']);
         Route::get('/subscriptions', [SubscriptionApiController::class, 'index'])->middleware('permission:subscriptions.view');
-        Route::post('/subscriptions/subscribe', [SubscriptionApiController::class, 'subscribe']);
+        // Activates a plan without payment, so staff only.
+        Route::post('/subscriptions/subscribe', [SubscriptionApiController::class, 'subscribe'])->middleware('permission:subscriptions.manage');
         Route::post('/subscriptions/{subscription}/cancel', [SubscriptionApiController::class, 'cancel']);
 
         Route::post('/coupons/validate', [CouponApiController::class, 'validateCode']);

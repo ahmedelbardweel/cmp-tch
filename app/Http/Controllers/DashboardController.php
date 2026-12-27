@@ -28,9 +28,17 @@ class DashboardController extends Controller
         $canViewFinance = $user->hasPermission('finance.view');
         $financeSummary = $canViewFinance ? $this->finance->summary() : null;
 
+        $canViewUsers = $user->hasPermission('users.view');
+        $canViewSubscriptions = $user->hasPermission('subscriptions.view');
+        $canViewContent = $user->hasPermission('content.view');
+        $contentByStatus = ContentItem::query()->toBase()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
         $stats = [
-            'total_users' => $user->hasPermission('users.view') ? User::count() : null,
-            'active_users' => $user->hasPermission('users.view') ? User::where('is_active', true)->count() : null,
+            'total_users' => $canViewUsers ? User::count() : null,
+            'active_users' => $canViewUsers ? User::where('is_active', true)->count() : null,
             'pending_devices' => $user->hasPermission('devices.view')
                 ? UserDevice::where('status', UserDevice::STATUS_PENDING)->count()
                 : null,
@@ -39,10 +47,10 @@ class DashboardController extends Controller
             'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
 
             // Subscriptions & Finance Row
-            'active_subscriptions' => $user->hasPermission('subscriptions.view')
+            'active_subscriptions' => $canViewSubscriptions
                 ? Subscription::where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->count()
                 : null,
-            'pending_subscriptions' => $user->hasPermission('subscriptions.view')
+            'pending_subscriptions' => $canViewSubscriptions
                 ? Subscription::where('status', Subscription::STATUS_PENDING)->count()
                 : null,
             'net_revenue' => $financeSummary ? $financeSummary['net_revenue'] : null,
@@ -57,18 +65,14 @@ class DashboardController extends Controller
                 : null,
 
             // Educational Content Row
-            'total_content' => $user->hasPermission('content.view') ? ContentItem::count() : null,
-            'published_content' => ContentItem::where('status', ContentItem::STATUS_PUBLISHED)->count(),
-            'in_review_content' => $user->hasPermission('content.view')
-                ? ContentItem::where('status', ContentItem::STATUS_IN_REVIEW)->count()
-                : null,
-            'draft_content' => $user->hasPermission('content.view')
-                ? ContentItem::where('status', ContentItem::STATUS_DRAFT)->count()
-                : null,
-            'total_curricula' => $user->hasPermission('content.view') ? Curriculum::count() : null,
-            'total_units' => $user->hasPermission('content.view') ? CurriculumUnit::count() : null,
-            'total_lessons' => $user->hasPermission('content.view') ? CurriculumLesson::count() : null,
-            'total_attachments' => $user->hasPermission('content.view') ? ContentAttachment::count() : null,
+            'total_content' => $canViewContent ? (int) $contentByStatus->sum() : null,
+            'published_content' => (int) $contentByStatus->get(ContentItem::STATUS_PUBLISHED, 0),
+            'in_review_content' => $canViewContent ? (int) $contentByStatus->get(ContentItem::STATUS_IN_REVIEW, 0) : null,
+            'draft_content' => $canViewContent ? (int) $contentByStatus->get(ContentItem::STATUS_DRAFT, 0) : null,
+            'total_curricula' => $canViewContent ? Curriculum::count() : null,
+            'total_units' => $canViewContent ? CurriculumUnit::count() : null,
+            'total_lessons' => $canViewContent ? CurriculumLesson::count() : null,
+            'total_attachments' => $canViewContent ? ContentAttachment::count() : null,
             'my_bookmarks' => $user->bookmarkedContents()->count(),
         ];
 

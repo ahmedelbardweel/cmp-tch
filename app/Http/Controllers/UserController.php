@@ -247,6 +247,7 @@ class UserController extends Controller
         }
 
         $user->directPermissions()->sync($syncData);
+        $user->forgetPermissions();
 
         ActivityLogger::log(
             category: 'permissions',

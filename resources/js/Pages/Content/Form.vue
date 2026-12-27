@@ -8,6 +8,8 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
+import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     item: Object,
@@ -128,12 +130,42 @@ const onFilesSelected = (event) => {
     form.attachments = Array.from(event.target.files || []);
 };
 
-const submit = (targetStatus = null) => {
+const uploading = ref(false);
+const uploadProgress = ref(null);
+const uploadError = ref('');
+
+const submit = async (targetStatus = null) => {
+    if (uploading.value || form.processing) return;
     if (targetStatus) {
         form.status = targetStatus;
     }
+
+    // Send files straight to R2 when it is connected; otherwise they go through the server
+    const viaServer = [];
+    const viaR2 = [];
+    uploadError.value = '';
+    uploading.value = form.attachments.length > 0;
+    try {
+        for (const file of form.attachments) {
+            const res = await uploadDirectToR2(file, 'content-attachments', (p) => {
+                uploadProgress.value = p;
+            });
+            if (res.usedR2) {
+                viaR2.push({ key: res.key, name: res.filename, size: file.size });
+            } else {
+                viaServer.push(file);
+            }
+        }
+    } catch {
+        uploadError.value = r2ErrorMessage(locale.value);
+        return;
+    } finally {
+        uploading.value = false;
+        uploadProgress.value = null;
+    }
+
     const url = props.item ? `/content/${props.item.id}` : '/content';
-    form.post(url, {
+    form.transform((data) => ({ ...data, attachments: viaServer, r2_attachments: viaR2 })).post(url, {
         forceFormData: true,
     });
 };
@@ -495,7 +527,8 @@ onMounted(() => {
                         <p v-if="form.attachments.length" class="text-xs text-ink-secondary">
                             {{ form.attachments.length }} {{ locale === 'ar' ? 'ملف جاهز للرفع' : 'file(s) selected' }}
                         </p>
-                        <p v-if="form.errors.attachments" class="text-xs text-danger">{{ form.errors.attachments }}</p>
+                        <p v-if="uploadError || form.errors.attachments" class="text-xs text-danger">{{ uploadError || form.errors.attachments }}</p>
+                        <UploadProgressBar :processing="uploading || (form.processing && form.attachments.length > 0)" :progress="uploadProgress || form.progress" />
                     </div>
 
                     <!-- Existing Attachments on Edit -->
@@ -507,7 +540,7 @@ onMounted(() => {
                             <a
                                 v-for="att in item.attachments"
                                 :key="att.id"
-                                :href="att.file_path"
+                                :href="`/content/attachments/${att.id}/file`"
                                 target="_blank"
                                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[5px] border border-border bg-surface-subtle text-xs text-primary hover:underline"
                             >
@@ -520,17 +553,17 @@ onMounted(() => {
                     <!-- Action Buttons -->
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle">
                         <template v-if="!item">
-                            <AppButton type="button" variant="secondary" :loading="form.processing" @click="submit('draft')">
+                            <AppButton type="button" variant="secondary" :loading="uploading || form.processing" @click="submit('draft')">
                                 {{ locale === 'ar' ? 'حفظ كمسودة' : 'Save as Draft' }}
                             </AppButton>
-                            <AppButton type="button" variant="accent" :loading="form.processing" @click="submit('in_review')">
+                            <AppButton type="button" variant="accent" :loading="uploading || form.processing" @click="submit('in_review')">
                                 {{ locale === 'ar' ? 'إرسال للمراجعة' : 'Submit for Review' }}
                             </AppButton>
-                            <AppButton v-if="canReview" type="button" variant="primary" :loading="form.processing" @click="submit('published')">
+                            <AppButton v-if="canReview" type="button" variant="primary" :loading="uploading || form.processing" @click="submit('published')">
                                 {{ locale === 'ar' ? 'حفظ ونشر مباشرة' : 'Save & Publish' }}
                             </AppButton>
                         </template>
-                        <AppButton v-else type="submit" variant="primary" :loading="form.processing">
+                        <AppButton v-else type="submit" variant="primary" :loading="uploading || form.processing">
                             {{ locale === 'ar' ? 'حفظ التعديلات' : 'Update Content' }}
                         </AppButton>
                     </div>

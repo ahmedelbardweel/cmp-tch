@@ -61,6 +61,7 @@ class CheckoutController extends Controller
 
         return Inertia::render('Finance/Checkout', [
             'transaction' => $transaction,
+            'canSimulate' => $this->payments->canSimulate($transaction),
             'gateway' => $gateway ? [
                 'code' => $gateway->code,
                 'name_ar' => $gateway->name_ar,
@@ -77,54 +78,42 @@ class CheckoutController extends Controller
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
-        $paylinkTxnNo = $request->input('transactionNo');
-        $verified = $transaction->gateway_code === 'paylink' && ($paylinkTxnNo || $transaction->gateway_reference)
-            ? $this->payments->verifyPaylinkPayment($transaction, $paylinkTxnNo)
-            : null;
+        $isAr = app()->getLocale() === 'ar';
 
-        if ($verified === true) {
-            $this->payments->completePayment($transaction, $request->user(), $request, $paylinkTxnNo ?: $transaction->gateway_reference);
-
-            return redirect()->route('subscriptions.index')->with(
-                'success',
-                app()->getLocale() === 'ar'
-                    ? 'تم الدفع عبر Paylink وتفعيل اشتراكك بنجاح!'
-                    : 'Payment via Paylink successful! Your subscription is now active.'
-            );
+        if ($transaction->status === Transaction::STATUS_COMPLETED) {
+            return redirect()->route('subscriptions.index');
         }
 
-        if ($verified === false) {
-            $this->payments->failPayment($transaction, $request->user(), $request);
-
-            return redirect()->route('subscriptions.index')->with(
-                'error',
-                app()->getLocale() === 'ar'
-                    ? 'لم تكتمل عملية الدفع عبر Paylink.'
-                    : 'Paylink payment was not completed.'
-            );
+        if ($this->payments->canSimulate($transaction)) {
+            $paid = in_array(strtolower((string) $request->input('status', '')), ['paid', 'captured', 'succeeded', 'success'], true);
+        } elseif ($transaction->gateway_code === 'paylink') {
+            $paid = $this->payments->verifyPaylinkPayment($transaction);
+        } else {
+            // Bank transfers and other manual methods are confirmed by an administrator only.
+            return redirect()->route('subscriptions.index')->with('error', $isAr
+                ? 'سيتم تفعيل اشتراكك بعد تأكيد الإدارة لاستلام الدفع.'
+                : 'Your subscription will be activated once an administrator confirms the payment.');
         }
 
-        $status = strtolower((string) $request->input('status', 'paid'));
+        if ($paid === null) {
+            return redirect()->route('subscriptions.index')->with('error', $isAr
+                ? 'تعذر التحقق من الدفع الآن. إذا تم الخصم فأعد المحاولة بعد قليل أو تواصل معنا.'
+                : 'We could not verify the payment right now. If you were charged, try again shortly or contact us.');
+        }
 
-        if (in_array($status, ['paid', 'captured', 'succeeded', 'success'], true)) {
-            $this->payments->completePayment($transaction, $request->user(), $request, $request->input('id'));
+        if ($paid) {
+            $this->payments->completePayment($transaction, $request->user(), $request, $transaction->gateway_reference);
 
-            return redirect()->route('subscriptions.index')->with(
-                'success',
-                app()->getLocale() === 'ar'
-                    ? 'تم الدفع وتفعيل اشتراكك بنجاح!'
-                    : 'Payment successful! Your subscription is now active.'
-            );
+            return redirect()->route('subscriptions.index')->with('success', $isAr
+                ? 'تم الدفع وتفعيل اشتراكك بنجاح!'
+                : 'Payment successful! Your subscription is now active.');
         }
 
         $this->payments->failPayment($transaction, $request->user(), $request);
 
-        return redirect()->route('subscriptions.index')->with(
-            'error',
-            app()->getLocale() === 'ar'
-                ? 'لم تكتمل عملية الدفع.'
-                : 'Payment was not completed.'
-        );
+        return redirect()->route('subscriptions.index')->with('error', $isAr
+            ? 'لم تكتمل عملية الدفع.'
+            : 'Payment was not completed.');
     }
 
     public function applyCoupon(Request $request, string $reference): RedirectResponse

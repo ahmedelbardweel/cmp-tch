@@ -53,7 +53,7 @@ class EmailNotificationService
                     continue;
                 }
 
-                $recipient->notify(new SystemEventNotification(
+                self::sendLater($log->action, fn () => $recipient->notify(new SystemEventNotification(
                     actionKey: $log->action,
                     subjectLine: ($isAr ? '[معلم الحاسب] ' : '[Computer Teacher] ').$subjectMap['subject'],
                     titleLine: $subjectMap['title'],
@@ -62,12 +62,12 @@ class EmailNotificationService
                     actionUrl: self::resolveActionUrl($log->category),
                     actionText: $isAr ? 'فتح المنصة' : 'Open Platform',
                     localeCode: $locale,
-                ));
+                )));
             }
 
             // If user was deleted and target is no longer present, still notify the deleted email address if provided.
             if ($log->action === 'user.deleted' && ! empty($metadata['deleted_email'])) {
-                Notification::route('mail', $metadata['deleted_email'])->notify(new SystemEventNotification(
+                self::sendLater($log->action, fn () => Notification::route('mail', $metadata['deleted_email'])->notify(new SystemEventNotification(
                     actionKey: $log->action,
                     subjectLine: ($isAr ? '[معلم الحاسب] ' : '[Computer Teacher] ').$subjectMap['subject'],
                     titleLine: $subjectMap['title'],
@@ -76,7 +76,7 @@ class EmailNotificationService
                     actionUrl: url('/'),
                     actionText: $isAr ? 'زيارة الموقع' : 'Visit Site',
                     localeCode: $locale,
-                ));
+                )));
             }
         } catch (\Throwable $e) {
             Log::warning('Email notification dispatch failed', [
@@ -84,6 +84,18 @@ class EmailNotificationService
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /** Send once the response is on its way, so slow mail servers do not hold up the page. */
+    private static function sendLater(string $action, callable $send): void
+    {
+        defer(function () use ($action, $send) {
+            try {
+                $send();
+            } catch (\Throwable $e) {
+                Log::warning('Email notification delivery failed', ['action' => $action, 'error' => $e->getMessage()]);
+            }
+        })->always();
     }
 
     /**

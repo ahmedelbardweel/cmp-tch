@@ -19,6 +19,7 @@ use Database\Seeders\EducationalSystemSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class EducationalContentTest extends TestCase
@@ -131,6 +132,7 @@ class EducationalContentTest extends TestCase
         $worksheet = ContentType::where('slug', 'worksheet')->firstOrFail();
 
         $headers = ['X-Device-ID' => 'test-device-cm-content'];
+        Storage::fake('local');
         $file = UploadedFile::fake()->create('fractions-worksheet.pdf', 120, 'application/pdf');
 
         $this->actingAs($cm)->withHeaders($headers)->post('/content', [
@@ -162,10 +164,9 @@ class EducationalContentTest extends TestCase
         $this->assertEquals(ContentItem::STATUS_PUBLISHED, $item->status);
         $this->assertNotNull($item->published_at);
 
-        // Clean up uploaded test file
-        $att = $item->attachments()->first();
-        if ($att && is_file(public_path(ltrim($att->file_path, '/')))) {
-            @unlink(public_path(ltrim($att->file_path, '/')));
-        }
+        // Stored privately, never inside the public folder
+        $path = $item->attachments()->firstOrFail()->file_path;
+        $this->assertStringStartsWith('local:content-attachments/', $path);
+        Storage::disk('local')->assertExists(substr($path, 6));
     }
 }

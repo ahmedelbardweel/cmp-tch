@@ -6,16 +6,22 @@ use App\Models\CourseLesson;
 use App\Models\CourseLessonProgress;
 use App\Models\ProfessionalCourse;
 use App\Services\ActivityLogger;
+use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfessionalCourseController extends Controller
 {
+    public function __construct(
+        private readonly R2StorageService $r2,
+        private readonly PrivateFileStorage $files,
+    ) {}
+
     /**
      * Teacher: List all published professional courses with user progress.
      */
@@ -116,7 +122,15 @@ class ProfessionalCourseController extends Controller
         ]);
     }
 
-    public function __construct(private readonly R2StorageService $r2) {}
+    public function downloadAttachment(Request $request, CourseLesson $lesson): SymfonyResponse
+    {
+        $lesson->loadMissing('course');
+        if (! $lesson->attachment_path || (! $lesson->course?->is_published && ! $request->user()->hasPermission('content.view'))) {
+            abort(404);
+        }
+
+        return $this->files->response($lesson->attachment_path, $lesson->attachment_name ?: basename($lesson->attachment_path));
+    }
 
     /**
      * Stream uploaded lesson video with proper HTTP 206 Range support (enables seeking & playback speed).
@@ -134,10 +148,8 @@ class ProfessionalCourseController extends Controller
             return redirect()->away($this->r2->presignedStreamUrl($key, 3600));
         }
 
-        $fullPath = public_path(ltrim($lesson->video_path, '/'));
-        if (! is_file($fullPath)) {
-            abort(404);
-        }
+        $fullPath = $this->files->localPath($lesson->video_path);
+        abort_if($fullPath === null, 404);
 
         $fileSize = filesize($fullPath);
         $mime = mime_content_type($fullPath) ?: 'video/mp4';
@@ -149,7 +161,7 @@ class ProfessionalCourseController extends Controller
         $headers = [
             'Content-Type' => $mime,
             'Accept-Ranges' => 'bytes',
-            'Cache-Control' => 'public, max-age=3600',
+            'Cache-Control' => 'private, max-age=3600',
         ];
 
         if ($rangeHeader = $request->header('Range')) {
@@ -295,35 +307,19 @@ class ProfessionalCourseController extends Controller
 
         $videoPath = null;
         if (! empty($data['r2_video_key'])) {
-            $videoPath = 'r2:'.$data['r2_video_key'];
+            $videoPath = $this->files->fromDirectUpload($data['r2_video_key'], 'course-videos', 'video_file');
         } elseif ($request->hasFile('video_file')) {
-            $dir = public_path('uploads/courses/videos');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $file = $request->file('video_file');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'mp4');
-            $stored = 'course-'.$course->id.'-'.time().'-'.Str::lower(Str::random(5)).'.'.$ext;
-            $file->move($dir, $stored);
-            $videoPath = '/uploads/courses/videos/'.$stored;
+            $videoPath = $this->files->store($request->file('video_file'), 'course-videos', 'video_file');
         }
 
         $attachmentPath = null;
         $attachmentName = null;
         if (! empty($data['r2_attachment_key'])) {
-            $attachmentPath = 'r2:'.$data['r2_attachment_key'];
+            $attachmentPath = $this->files->fromDirectUpload($data['r2_attachment_key'], 'course-attachments', 'attachment_file');
             $attachmentName = ($data['r2_attachment_name'] ?? null) ?: basename($data['r2_attachment_key']);
         } elseif ($request->hasFile('attachment_file')) {
-            $dir = public_path('uploads/courses/files');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $file = $request->file('attachment_file');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
-            $attachmentName = $file->getClientOriginalName();
-            $stored = 'lesson-'.$course->id.'-'.time().'-'.Str::lower(Str::random(5)).'.'.$ext;
-            $file->move($dir, $stored);
-            $attachmentPath = '/uploads/courses/files/'.$stored;
+            $attachmentPath = $this->files->store($request->file('attachment_file'), 'course-attachments', 'attachment_file');
+            $attachmentName = $request->file('attachment_file')->getClientOriginalName();
         }
 
         $nextOrder = $data['sort_order'] ?? (($course->lessons()->max('sort_order') ?? 0) + 1);
@@ -349,26 +345,8 @@ class ProfessionalCourseController extends Controller
 
     public function destroyLesson(CourseLesson $lesson): RedirectResponse
     {
-        if ($lesson->video_path) {
-            if (str_starts_with($lesson->video_path, 'r2:')) {
-                try {
-                    $this->r2->deleteObject(substr($lesson->video_path, 3));
-                } catch (\Throwable) {
-                }
-            } elseif (is_file(public_path(ltrim($lesson->video_path, '/')))) {
-                @unlink(public_path(ltrim($lesson->video_path, '/')));
-            }
-        }
-        if ($lesson->attachment_path) {
-            if (str_starts_with($lesson->attachment_path, 'r2:')) {
-                try {
-                    $this->r2->deleteObject(substr($lesson->attachment_path, 3));
-                } catch (\Throwable) {
-                }
-            } elseif (is_file(public_path(ltrim($lesson->attachment_path, '/')))) {
-                @unlink(public_path(ltrim($lesson->attachment_path, '/')));
-            }
-        }
+        $this->files->delete($lesson->video_path);
+        $this->files->delete($lesson->attachment_path);
 
         $lesson->delete();
 

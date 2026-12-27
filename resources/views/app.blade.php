@@ -46,6 +46,9 @@
         <noscript>
             <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
         </noscript>
+        @if ($page['component'] === 'Welcome')
+            <link rel="preload" as="image" type="image/webp" href="/images/hero-poster-768.webp" imagesrcset="/images/hero-poster-768.webp 768w, /images/hero-poster.webp 1600w" imagesizes="100vw" fetchpriority="high">
+        @endif
         <script>
             (function () {
                 try {
@@ -57,7 +60,7 @@
                 } catch (e) {}
             })();
         </script>
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite(['resources/css/app.css', 'resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
         @inertiaHead
     </head>
     <body class="font-sans antialiased bg-canvas text-ink selection:bg-accent-soft selection:text-primary-dark">

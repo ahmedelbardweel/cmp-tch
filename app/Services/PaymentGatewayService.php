@@ -11,13 +11,13 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 class PaymentGatewayService
 {
     public function __construct(
         private readonly SubscriptionService $subscriptions,
         private readonly FinanceService $finance,
+        private readonly PaylinkClient $paylink,
     ) {}
 
     /**
@@ -56,6 +56,18 @@ class PaymentGatewayService
             $coupon = $check['coupon'];
             $discountAmount = $check['discount_amount'];
             $finalPrice = $check['final_price'];
+        }
+
+        // Refuse before creating an invoice when there is no real way to pay it.
+        // Bank transfers stay pending until an administrator confirms them.
+        $paylinkReady = $gateway->code === 'paylink' && $this->paylink->isConfigured($gateway);
+        if ($finalPrice > 0 && ! $paylinkReady && $gateway->code !== 'bank_transfer' && ! $this->paylink->simulatorAllowed()) {
+            return [
+                'ok' => false,
+                'message' => $isAr
+                    ? 'الدفع الإلكتروني غير متاح حالياً. يرجى التواصل مع الإدارة لتفعيل اشتراكك.'
+                    : 'Online payment is currently unavailable. Please contact us to activate your subscription.',
+            ];
         }
 
         $taxRate = FinanceService::DEFAULT_TAX_RATE;
@@ -135,7 +147,7 @@ class PaymentGatewayService
         }
 
         // Direct Paylink.sa hosted checkout when API ID & Secret Key are configured
-        if ($gateway->code === 'paylink' && ! empty($gateway->config['api_id']) && ! empty($gateway->config['secret_key'])) {
+        if ($paylinkReady) {
             $externalUrl = $this->createPaylinkSession($gateway, $transaction, $invoice, $plan, $user);
             if ($externalUrl) {
                 return [
@@ -148,17 +160,15 @@ class PaymentGatewayService
                 ];
             }
 
-            if ($gateway->mode === 'live') {
-                return [
-                    'ok' => false,
-                    'message' => $isAr
-                        ? 'تعذر الاتصال ببوابة الدفع Paylink حالياً. يرجى التحقق من بيانات الربط أو المحاولة لاحقاً.'
-                        : 'Could not connect to Paylink payment gateway. Please check API credentials or try again later.',
-                ];
-            }
+            return [
+                'ok' => false,
+                'message' => $isAr
+                    ? 'تعذر الاتصال ببوابة الدفع Paylink حالياً. يرجى التحقق من بيانات الربط أو المحاولة لاحقاً.'
+                    : 'Could not connect to Paylink payment gateway. Please check API credentials or try again later.',
+            ];
         }
 
-        // Local sandbox checkout page when Paylink keys are not yet configured
+        // Bank transfer details, or the local development simulator
         return [
             'ok' => true,
             'message' => $isAr ? 'تم تجهيز صفحة الدفع.' : 'Checkout session ready.',
@@ -279,68 +289,36 @@ class PaymentGatewayService
         );
     }
 
-    public function verifyPaylinkPayment(Transaction $transaction, ?string $transactionNo = null): ?bool
+    /**
+     * @return bool|null true = paid, false = not paid, null = Paylink could not be reached
+     */
+    public function verifyPaylinkPayment(Transaction $transaction): ?bool
     {
-        $gateway = PaymentGateway::where('code', 'paylink')->first();
-        if (! $gateway || empty($gateway->config['api_id']) || empty($gateway->config['secret_key'])) {
-            return null;
-        }
+        $gateway = $this->paylink->gateway();
 
-        $txnNo = $transactionNo ?: $transaction->gateway_reference;
-        if (! $txnNo) {
+        // Only the invoice we created for this transaction counts; the request cannot choose another one.
+        if (! $transaction->gateway_reference || ! $this->paylink->isConfigured($gateway)) {
             return false;
         }
 
-        $baseUrl = $this->paylinkBaseUrl($gateway);
-        $token = $this->paylinkAuthToken($gateway, $baseUrl);
-        if (! $token) {
-            return false;
-        }
-
-        try {
-            $res = Http::withToken($token)
-                ->acceptJson()
-                ->timeout(15)
-                ->get("{$baseUrl}/api/getInvoice/{$txnNo}");
-
-            if (! $res->successful()) {
-                return false;
-            }
-
-            $orderStatus = strtolower((string) $res->json('orderStatus'));
-
-            return $orderStatus === 'paid';
-        } catch (\Throwable) {
-            return false;
-        }
+        return $this->paylink->verify(
+            $gateway,
+            $transaction->gateway_reference,
+            $transaction->reference,
+            (float) $transaction->amount,
+        );
     }
 
-    private function paylinkBaseUrl(PaymentGateway $gateway): string
+    /**
+     * Whether the built-in payment simulator may settle this transaction.
+     */
+    public function canSimulate(Transaction $transaction): bool
     {
-        return $gateway->mode === 'live'
-            ? 'https://restapi.paylink.sa'
-            : 'https://restpilot.paylink.sa';
-    }
-
-    private function paylinkAuthToken(PaymentGateway $gateway, string $baseUrl): ?string
-    {
-        try {
-            $res = Http::acceptJson()
-                ->timeout(15)
-                ->post("{$baseUrl}/api/auth", [
-                    'apiId' => (string) ($gateway->config['api_id'] ?? ''),
-                    'secretKey' => (string) ($gateway->config['secret_key'] ?? ''),
-                    'persistToken' => false,
-                ]);
-
-            if ($res->successful() && $res->json('id_token')) {
-                return (string) $res->json('id_token');
-            }
-        } catch (\Throwable) {
-            return null;
+        if (! $this->paylink->simulatorAllowed() || $transaction->gateway_code === 'bank_transfer') {
+            return false;
         }
 
-        return null;
+        return $transaction->gateway_code !== 'paylink' || ! $this->paylink->isConfigured($this->paylink->gateway());
     }
 
     private function createPaylinkSession(
@@ -350,48 +328,24 @@ class PaymentGatewayService
         SubscriptionPlan $plan,
         User $user,
     ): ?string {
-        $baseUrl = $this->paylinkBaseUrl($gateway);
-        $token = $this->paylinkAuthToken($gateway, $baseUrl);
-        if (! $token) {
+        $created = $this->paylink->createInvoice($gateway, [
+            'amount' => round((float) $transaction->amount, 2),
+            'callback_url' => route('checkout.callback', ['reference' => $transaction->reference]),
+            'cancel_url' => route('subscriptions.index'),
+            'email' => $user->email,
+            'phone' => $user->phone ?: '0500000000',
+            'name' => $user->name,
+            'note' => "Invoice {$invoice->invoice_number} - {$plan->name_ar}",
+            'order_number' => $transaction->reference,
+            'title' => $plan->name_ar ?: $plan->name_en,
+        ]);
+
+        if (! $created) {
             return null;
         }
 
-        $callbackUrl = route('checkout.callback', ['reference' => $transaction->reference]);
-        $amount = round((float) $transaction->amount, 2);
+        $transaction->update(['gateway_reference' => $created['transaction_no']]);
 
-        try {
-            $res = Http::withToken($token)
-                ->acceptJson()
-                ->timeout(15)
-                ->post("{$baseUrl}/api/addInvoice", [
-                    'amount' => $amount,
-                    'callBackUrl' => $callbackUrl,
-                    'cancelUrl' => route('subscriptions.index'),
-                    'clientEmail' => $user->email,
-                    'clientMobile' => $user->phone ?: '0500000000',
-                    'clientName' => $user->name,
-                    'note' => "Invoice {$invoice->invoice_number} - {$plan->name_ar}",
-                    'orderNumber' => $transaction->reference,
-                    'products' => [
-                        [
-                            'title' => $plan->name_ar ?: $plan->name_en,
-                            'price' => $amount,
-                            'qty' => 1,
-                        ],
-                    ],
-                ]);
-
-            if ($res->successful() && $res->json('url')) {
-                $transaction->update([
-                    'gateway_reference' => $res->json('transactionNo'),
-                ]);
-
-                return (string) $res->json('url');
-            }
-        } catch (\Throwable) {
-            return null;
-        }
-
-        return null;
+        return $created['url'];
     }
 }

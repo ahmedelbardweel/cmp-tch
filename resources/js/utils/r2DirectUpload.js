@@ -1,3 +1,8 @@
+export const r2ErrorMessage = (locale) =>
+    locale === 'ar'
+        ? 'تعذر الرفع المباشر إلى Cloudflare R2. تأكد من إضافة سياسة CORS في إعدادات الباكت ثم أعد المحاولة.'
+        : 'Direct upload to Cloudflare R2 failed. Please verify the bucket CORS policy and try again.';
+
 /**
  * Direct Browser-to-Cloudflare-R2 Pre-Signed PUT upload.
  * Bypasses Vercel's 4.5MB serverless payload limit and provides real XHR upload progress.

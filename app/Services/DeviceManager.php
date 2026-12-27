@@ -118,9 +118,14 @@ class DeviceManager
                 $updateData['approved_at'] = now();
             }
 
-            $device->update($updateData);
+            // Skip the write on every page view: save only real changes, or "last used" every five minutes.
+            $device->fill($updateData);
+            $changed = array_diff(array_keys($device->getDirty()), ['last_used_at']) !== [];
+            if ($changed || ! $device->getOriginal('last_used_at') || $device->getOriginal('last_used_at')->lt(now()->subMinutes(5))) {
+                $device->save();
+            }
 
-            return $device->fresh();
+            return $device;
         }
 
         $approvedCount = $user->approvedDevicesCount();
@@ -311,6 +316,9 @@ class DeviceManager
                 ->where('id', $device->session_id)
                 ->delete();
         }
+
+        // Otherwise the "remember me" cookie would sign the device straight back in.
+        $device->user?->forceFill(['remember_token' => Str::random(60)])->save();
 
         $device->apiTokens()
             ->whereNull('revoked_at')

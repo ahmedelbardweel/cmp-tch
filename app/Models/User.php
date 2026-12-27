@@ -50,6 +50,9 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /** @var list<string>|null Permissions already loaded for this instance */
+    private ?array $permissionSlugs = null;
+
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
@@ -117,6 +120,29 @@ class User extends Authenticatable implements MustVerifyEmail
      * @return list<string>
      */
     public function effectivePermissions(): array
+    {
+        return $this->permissionSlugs ??= $this->loadEffectivePermissions();
+    }
+
+    /** Call after changing this user's role or permissions within the same request. */
+    public function forgetPermissions(): static
+    {
+        $this->permissionSlugs = null;
+
+        return $this;
+    }
+
+    public function refresh(): static
+    {
+        $this->forgetPermissions();
+
+        return parent::refresh();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function loadEffectivePermissions(): array
     {
         if ($this->isAdmin()) {
             return Permission::query()->pluck('slug')->all();

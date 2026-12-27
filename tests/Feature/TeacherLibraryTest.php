@@ -19,6 +19,7 @@ use Database\Seeders\EducationalSystemSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SubscriptionPlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TeacherLibraryTest extends TestCase
@@ -115,52 +116,45 @@ class TeacherLibraryTest extends TestCase
         $ctx = $this->seedBase();
         $headers = ['X-Device-ID' => 'teacher-lib-002'];
 
-        $dir = public_path('uploads/content');
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
+        Storage::fake('local');
         $testFile = 'test-teacher-download.pdf';
-        file_put_contents($dir . DIRECTORY_SEPARATOR . $testFile, '%PDF-1.4 sample');
+        Storage::disk('local')->put('content-attachments/' . $testFile, '%PDF-1.4 sample');
 
         $attachment = ContentAttachment::create([
             'content_item_id' => $ctx['published']->id,
             'original_name' => 'worksheet.pdf',
-            'file_path' => '/uploads/content/' . $testFile,
+            'file_path' => 'local:content-attachments/' . $testFile,
             'extension' => 'pdf',
             'mime_type' => 'application/pdf',
             'file_size' => 15,
             'uploaded_by' => $ctx['teacher']->id,
         ]);
 
-        try {
-            // Without subscription -> redirects to /subscriptions
-            $this->actingAs($ctx['teacher'])
-                ->withHeaders($headers)
-                ->get('/library/attachments/' . $attachment->id . '/download')
-                ->assertRedirect('/subscriptions');
+        // Without subscription -> redirects to /subscriptions
+        $this->actingAs($ctx['teacher'])
+            ->withHeaders($headers)
+            ->get('/library/attachments/' . $attachment->id . '/download')
+            ->assertRedirect('/subscriptions');
 
-            // Activate subscription -> download succeeds (200 OK)
-            $plan = SubscriptionPlan::firstOrFail();
-            Subscription::create([
-                'user_id' => $ctx['teacher']->id,
-                'plan_id' => $plan->id,
-                'status' => Subscription::STATUS_ACTIVE,
-                'original_price' => $plan->price,
-                'discount_amount' => 0,
-                'final_price' => $plan->price,
-                'currency' => 'SAR',
-                'starts_at' => now()->subDay(),
-                'ends_at' => now()->addMonth(),
-            ]);
+        // Activate subscription -> download succeeds (200 OK)
+        $plan = SubscriptionPlan::firstOrFail();
+        Subscription::create([
+            'user_id' => $ctx['teacher']->id,
+            'plan_id' => $plan->id,
+            'status' => Subscription::STATUS_ACTIVE,
+            'original_price' => $plan->price,
+            'discount_amount' => 0,
+            'final_price' => $plan->price,
+            'currency' => 'SAR',
+            'starts_at' => now()->subDay(),
+            'ends_at' => now()->addMonth(),
+        ]);
 
-            $this->actingAs($ctx['teacher'])
-                ->withHeaders($headers)
-                ->get('/library/attachments/' . $attachment->id . '/download')
-                ->assertOk()
-                ->assertDownload('worksheet.pdf');
-        } finally {
-            @unlink($dir . DIRECTORY_SEPARATOR . $testFile);
-        }
+        $this->actingAs($ctx['teacher'])
+            ->withHeaders($headers)
+            ->get('/library/attachments/' . $attachment->id . '/download')
+            ->assertOk()
+            ->assertDownload('worksheet.pdf');
     }
 
     public function test_plan_content_scope_and_daily_download_quota_with_free_redownload(): void
@@ -168,19 +162,16 @@ class TeacherLibraryTest extends TestCase
         $ctx = $this->seedBase();
         $headers = ['X-Device-ID' => 'teacher-lib-003'];
 
-        $dir = public_path('uploads/content');
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
+        Storage::fake('local');
         $file1 = 'quota-file-1.pdf';
         $file2 = 'quota-file-2.pdf';
-        file_put_contents($dir . DIRECTORY_SEPARATOR . $file1, '%PDF-1.4 one');
-        file_put_contents($dir . DIRECTORY_SEPARATOR . $file2, '%PDF-1.4 two');
+        Storage::disk('local')->put('content-attachments/' . $file1, '%PDF-1.4 one');
+        Storage::disk('local')->put('content-attachments/' . $file2, '%PDF-1.4 two');
 
         $att1 = ContentAttachment::create([
             'content_item_id' => $ctx['published']->id,
             'original_name' => 'file1.pdf',
-            'file_path' => '/uploads/content/' . $file1,
+            'file_path' => 'local:content-attachments/' . $file1,
             'extension' => 'pdf',
             'mime_type' => 'application/pdf',
             'file_size' => 12,
@@ -190,70 +181,65 @@ class TeacherLibraryTest extends TestCase
         $att2 = ContentAttachment::create([
             'content_item_id' => $ctx['published']->id,
             'original_name' => 'file2.pdf',
-            'file_path' => '/uploads/content/' . $file2,
+            'file_path' => 'local:content-attachments/' . $file2,
             'extension' => 'pdf',
             'mime_type' => 'application/pdf',
             'file_size' => 12,
             'uploaded_by' => $ctx['teacher']->id,
         ]);
 
-        try {
-            $middleStage = EducationalStage::where('name_ar', 'المتوسطة')->firstOrFail();
+        $middleStage = EducationalStage::where('name_ar', 'المتوسطة')->firstOrFail();
 
-            // Plan restricted to Middle School only -> blocked for Elementary item
-            $restrictedPlan = SubscriptionPlan::create([
-                'slug' => 'middle-only-plan',
-                'name_ar' => 'باقة المتوسطة',
-                'name_en' => 'Middle Only',
-                'price' => 39,
-                'currency' => 'SAR',
-                'duration_days' => 30,
-                'max_devices' => 2,
-                'allowed_stage_ids' => [$middleStage->id],
-                'daily_download_limit' => 1,
-                'is_active' => true,
-            ]);
+        // Plan restricted to Middle School only -> blocked for Elementary item
+        $restrictedPlan = SubscriptionPlan::create([
+            'slug' => 'middle-only-plan',
+            'name_ar' => 'باقة المتوسطة',
+            'name_en' => 'Middle Only',
+            'price' => 39,
+            'currency' => 'SAR',
+            'duration_days' => 30,
+            'max_devices' => 2,
+            'allowed_stage_ids' => [$middleStage->id],
+            'daily_download_limit' => 1,
+            'is_active' => true,
+        ]);
 
-            $sub = Subscription::create([
-                'user_id' => $ctx['teacher']->id,
-                'plan_id' => $restrictedPlan->id,
-                'status' => Subscription::STATUS_ACTIVE,
-                'original_price' => 39,
-                'discount_amount' => 0,
-                'final_price' => 39,
-                'currency' => 'SAR',
-                'starts_at' => now()->subDay(),
-                'ends_at' => now()->addMonth(),
-            ]);
+        $sub = Subscription::create([
+            'user_id' => $ctx['teacher']->id,
+            'plan_id' => $restrictedPlan->id,
+            'status' => Subscription::STATUS_ACTIVE,
+            'original_price' => 39,
+            'discount_amount' => 0,
+            'final_price' => 39,
+            'currency' => 'SAR',
+            'starts_at' => now()->subDay(),
+            'ends_at' => now()->addMonth(),
+        ]);
 
-            $this->actingAs($ctx['teacher'])
-                ->withHeaders($headers)
-                ->get('/library/attachments/' . $att1->id . '/download')
-                ->assertRedirect('/subscriptions');
+        $this->actingAs($ctx['teacher'])
+            ->withHeaders($headers)
+            ->get('/library/attachments/' . $att1->id . '/download')
+            ->assertRedirect('/subscriptions');
 
-            // Update plan to allow Elementary stage with daily_download_limit = 1
-            $restrictedPlan->update(['allowed_stage_ids' => [$ctx['stage']->id]]);
+        // Update plan to allow Elementary stage with daily_download_limit = 1
+        $restrictedPlan->update(['allowed_stage_ids' => [$ctx['stage']->id]]);
 
-            // 1st file download succeeds
-            $this->actingAs($ctx['teacher'])
-                ->withHeaders($headers)
-                ->get('/library/attachments/' . $att1->id . '/download')
-                ->assertOk();
+        // 1st file download succeeds
+        $this->actingAs($ctx['teacher'])
+            ->withHeaders($headers)
+            ->get('/library/attachments/' . $att1->id . '/download')
+            ->assertOk();
 
-            // Re-downloading same file is free and succeeds
-            $this->actingAs($ctx['teacher'])
-                ->withHeaders($headers)
-                ->get('/library/attachments/' . $att1->id . '/download')
-                ->assertOk();
+        // Re-downloading same file is free and succeeds
+        $this->actingAs($ctx['teacher'])
+            ->withHeaders($headers)
+            ->get('/library/attachments/' . $att1->id . '/download')
+            ->assertOk();
 
-            // 2nd distinct file exceeds daily_download_limit = 1 -> redirects to /subscriptions
-            $this->actingAs($ctx['teacher'])
-                ->withHeaders($headers)
-                ->get('/library/attachments/' . $att2->id . '/download')
-                ->assertRedirect('/subscriptions');
-        } finally {
-            @unlink($dir . DIRECTORY_SEPARATOR . $file1);
-            @unlink($dir . DIRECTORY_SEPARATOR . $file2);
-        }
+        // 2nd distinct file exceeds daily_download_limit = 1 -> redirects to /subscriptions
+        $this->actingAs($ctx['teacher'])
+            ->withHeaders($headers)
+            ->get('/library/attachments/' . $att2->id . '/download')
+            ->assertRedirect('/subscriptions');
     }
 }

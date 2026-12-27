@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NewsPost;
 use App\Services\ActivityLogger;
+use App\Services\PrivateFileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,6 +14,8 @@ use Inertia\Response;
 
 class NewsController extends Controller
 {
+    public function __construct(private readonly PrivateFileStorage $files) {}
+
     public function publicIndex(Request $request): Response
     {
         $query = NewsPost::query()
@@ -84,14 +87,7 @@ class NewsController extends Controller
 
         $imageUrl = $data['image_url'] ?? null;
         if ($request->hasFile('image_file')) {
-            $dir = public_path('images/news');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $ext = $request->file('image_file')->getClientOriginalExtension() ?: 'jpg';
-            $filename = 'news-'.time().'-'.Str::lower(Str::random(5)).'.'.$ext;
-            $request->file('image_file')->move($dir, $filename);
-            $imageUrl = '/images/news/'.$filename;
+            $imageUrl = $this->files->publicUrl($this->files->store($request->file('image_file'), 'public-media', 'image_file'));
         }
 
         $baseSlug = Str::slug($data['title_en'] ?: $data['title_ar']) ?: 'news';
@@ -136,14 +132,7 @@ class NewsController extends Controller
 
         $imageUrl = $data['image_url'] ?? $newsPost->image_url;
         if ($request->hasFile('image_file')) {
-            $dir = public_path('images/news');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $ext = $request->file('image_file')->getClientOriginalExtension() ?: 'jpg';
-            $filename = 'news-'.time().'-'.Str::lower(Str::random(5)).'.'.$ext;
-            $request->file('image_file')->move($dir, $filename);
-            $imageUrl = '/images/news/'.$filename;
+            $imageUrl = $this->files->publicUrl($this->files->store($request->file('image_file'), 'public-media', 'image_file'));
         }
 
         $isPublished = (bool) ($data['is_published'] ?? $newsPost->is_published);

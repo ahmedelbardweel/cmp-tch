@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Invoice;
+use App\Models\PaymentGateway;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Transaction;
@@ -34,7 +35,7 @@ class PaymentCheckoutTest extends TestCase
             ->withCookie(DeviceManager::COOKIE_NAME, 'checkout-device-001')
             ->post('/subscriptions/checkout', [
                 'plan_id' => $plan->id,
-                'gateway_code' => 'moyasar',
+                'gateway_code' => 'paylink',
                 'coupon_code' => 'WELCOME20',
             ]);
 
@@ -59,6 +60,8 @@ class PaymentCheckoutTest extends TestCase
     {
         Notification::fake();
 
+        PaymentGateway::create(['code' => 'bank_transfer', 'name_ar' => 'تحويل بنكي', 'name_en' => 'Bank Transfer', 'mode' => 'live', 'is_active' => true, 'config' => [], 'sort_order' => 2]);
+
         $admin = User::where('email', 'admin@cmptch.sa')->firstOrFail();
         $plan = SubscriptionPlan::where('slug', 'basic-monthly')->firstOrFail();
 
@@ -75,6 +78,14 @@ class PaymentCheckoutTest extends TestCase
 
         $this->assertEquals(Invoice::STATUS_PENDING, $invoice->status);
         $this->assertEquals(Subscription::STATUS_PENDING, $sub->status);
+
+        // The buyer cannot confirm their own bank transfer
+        $reference = Transaction::firstOrFail()->reference;
+        $this->actingAs($admin)
+            ->withCookie(DeviceManager::COOKIE_NAME, 'checkout-device-002')
+            ->get("/checkout/{$reference}/callback?status=paid")
+            ->assertRedirect(route('subscriptions.index'));
+        $this->assertEquals(Subscription::STATUS_PENDING, $sub->fresh()->status);
 
         // Admin marks invoice paid -> automatically activates subscription
         $this->actingAs($admin)

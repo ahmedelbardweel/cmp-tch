@@ -2,6 +2,11 @@
 
 return [
 
+    // Passwords for the accounts created by RolesAndPermissionsSeeder
+    'seed' => [
+        'admin_password' => env('SEED_ADMIN_PASSWORD'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

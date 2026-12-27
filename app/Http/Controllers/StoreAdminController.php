@@ -7,6 +7,7 @@ use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
+use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -353,6 +354,7 @@ class StoreAdminController extends Controller
         if ($data['file_source'] === StoreProduct::SOURCE_EXTERNAL) {
             $payload['file_url'] = $data['file_url'] ?? $existing?->file_url;
         } elseif (! empty($data['r2_file_key'])) {
+            app(PrivateFileStorage::class)->assertDirectKey($data['r2_file_key'], 'store-products', 'file_upload');
             if ($existing && $existing->file_path && $existing->file_disk === 'r2') {
                 try {
                     $this->r2->deleteObject($existing->file_path);

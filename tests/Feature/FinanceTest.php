@@ -67,12 +67,12 @@ class FinanceTest extends TestCase
         $this->assertEquals(Invoice::STATUS_REFUNDED, $invoice->fresh()->status);
 
         // Update payment gateway settings
-        $gateway = PaymentGateway::where('code', 'moyasar')->firstOrFail();
+        $gateway = PaymentGateway::where('code', 'paylink')->firstOrFail();
         $this->withToken($token)
             ->putJson("/api/v1/payment-gateways/{$gateway->id}", [
                 'mode' => 'live',
                 'is_active' => true,
-                'config' => ['publishable_key' => 'pk_live_test'],
+                'config' => ['api_id' => 'APP_ID_test'],
             ])
             ->assertOk()
             ->assertJsonPath('gateway.mode', 'live');

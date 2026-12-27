@@ -12,6 +12,7 @@ import AppAlert from '../../Components/UI/AppAlert.vue';
 const props = defineProps({
     transaction: Object,
     gateway: Object,
+    canSimulate: { type: Boolean, default: false },
 });
 
 const { locale } = useLocale();
@@ -102,8 +103,17 @@ const simulateCallback = (status) => {
                 </div>
             </AppCard>
 
-            <!-- Sandbox Paylink Gateway Checkout -->
+            <AppAlert v-if="transaction.status === 'pending' && !canSimulate" variant="info">
+                {{
+                    locale === 'ar'
+                        ? 'طلبك محفوظ، وسيتم تفعيل اشتراكك بعد تأكيد الإدارة لاستلام الدفع.'
+                        : 'Your order is saved. Your subscription will be activated once an administrator confirms the payment.'
+                }}
+            </AppAlert>
+
+            <!-- Payment simulator (local development only) -->
             <AppCard
+                v-if="canSimulate"
                 :title="locale === 'ar' ? 'بوابة الدفع التجريبية (Paylink Sandbox)' : 'Paylink Sandbox Checkout'"
                 :subtitle="locale === 'ar' ? 'محاكاة بوابة الدفع لاختبار عملية السداد قبل إدخال مفاتيح Paylink المباشرة' : 'Simulated checkout to test payment completion before entering Paylink keys'"
             >

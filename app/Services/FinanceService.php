@@ -202,31 +202,40 @@ class FinanceService
      */
     public function summary(): array
     {
-        $grossRevenue = (float) Transaction::whereIn('type', [Transaction::TYPE_PAYMENT, Transaction::TYPE_MANUAL])
-            ->where('status', Transaction::STATUS_COMPLETED)
-            ->sum('amount');
+        $payments = [Transaction::TYPE_PAYMENT, Transaction::TYPE_MANUAL];
 
-        $totalRefunds = (float) Transaction::where('type', Transaction::TYPE_REFUND)
+        $money = Transaction::query()->toBase()
             ->where('status', Transaction::STATUS_COMPLETED)
-            ->sum('amount');
+            ->selectRaw(
+                'sum(case when type in (?, ?) then amount else 0 end) as gross, '
+                .'sum(case when type = ? then amount else 0 end) as refunds, '
+                .'sum(case when type in (?, ?) and created_at >= ? then amount else 0 end) as monthly',
+                [...$payments, Transaction::TYPE_REFUND, ...$payments, now()->startOfMonth()->toDateTimeString()]
+            )
+            ->first();
 
-        $monthlyRevenue = (float) Transaction::whereIn('type', [Transaction::TYPE_PAYMENT, Transaction::TYPE_MANUAL])
-            ->where('status', Transaction::STATUS_COMPLETED)
-            ->where('created_at', '>=', now()->startOfMonth())
-            ->sum('amount');
+        $invoices = Invoice::query()->toBase()
+            ->selectRaw(
+                'sum(case when status = ? then discount_amount else 0 end) as discounts, '
+                .'sum(case when status = ? then tax_amount else 0 end) as vat, '
+                .'sum(case when status = ? then 1 else 0 end) as paid, '
+                .'sum(case when status = ? then 1 else 0 end) as pending',
+                [Invoice::STATUS_PAID, Invoice::STATUS_PAID, Invoice::STATUS_PAID, Invoice::STATUS_PENDING]
+            )
+            ->first();
 
-        $totalDiscounts = (float) Invoice::where('status', Invoice::STATUS_PAID)->sum('discount_amount');
-        $totalVat = (float) Invoice::where('status', Invoice::STATUS_PAID)->sum('tax_amount');
+        $gross = (float) $money->gross;
+        $refunds = (float) $money->refunds;
 
         return [
-            'net_revenue' => round(max(0, $grossRevenue - $totalRefunds), 2),
-            'gross_revenue' => round($grossRevenue, 2),
-            'monthly_revenue' => round($monthlyRevenue, 2),
-            'total_refunds' => round($totalRefunds, 2),
-            'total_discounts' => round($totalDiscounts, 2),
-            'total_vat' => round($totalVat, 2),
-            'paid_invoices' => Invoice::where('status', Invoice::STATUS_PAID)->count(),
-            'pending_invoices' => Invoice::where('status', Invoice::STATUS_PENDING)->count(),
+            'net_revenue' => round(max(0, $gross - $refunds), 2),
+            'gross_revenue' => round($gross, 2),
+            'monthly_revenue' => round((float) $money->monthly, 2),
+            'total_refunds' => round($refunds, 2),
+            'total_discounts' => round((float) $invoices->discounts, 2),
+            'total_vat' => round((float) $invoices->vat, 2),
+            'paid_invoices' => (int) $invoices->paid,
+            'pending_invoices' => (int) $invoices->pending,
         ];
     }
 }

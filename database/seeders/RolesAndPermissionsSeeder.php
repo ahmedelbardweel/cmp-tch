@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -105,30 +106,40 @@ class RolesAndPermissionsSeeder extends Seeder
         ])->pluck('id')->all();
         $contentManagerRole->permissions()->syncWithoutDetaching($cmPermIds);
 
-        // Seed default Admin account
-        User::updateOrCreate(
-            ['email' => 'admin@cmptch.sa'],
-            [
-                'role_id' => $adminRole->id,
-                'name' => 'مدير النظام',
-                'password' => Hash::make('password'),
-                'is_active' => true,
-                'max_devices' => 5,
-                'email_verified_at' => now(),
-            ]
-        );
+        $isLocal = app()->environment(['local', 'testing']);
 
-        // Seed sample Teacher account
-        User::firstOrCreate(
-            ['email' => 'teacher@cmptch.sa'],
-            [
+        // Seed the first Admin account. An existing account keeps its password.
+        $admin = User::firstOrNew(['email' => 'admin@cmptch.sa']);
+        if (! $admin->exists) {
+            $password = config('services.seed.admin_password') ?: ($isLocal ? 'password' : Str::password(20));
+            $admin->password = Hash::make($password);
+
+            if (! $isLocal && ! config('services.seed.admin_password')) {
+                $this->command?->warn("Admin password for {$admin->email} (shown once): {$password}");
+            }
+        }
+        $admin->fill([
+            'role_id' => $adminRole->id,
+            'name' => 'مدير النظام',
+            'is_active' => true,
+            'max_devices' => 5,
+        ]);
+        $admin->forceFill(['email_verified_at' => $admin->email_verified_at ?? now()])->save();
+
+        if (! $isLocal) {
+            return;
+        }
+
+        // Sample Teacher account, for local development only
+        $teacher = User::firstOrNew(['email' => 'teacher@cmptch.sa']);
+        if (! $teacher->exists) {
+            $teacher->fill([
                 'role_id' => $teacherRole->id,
                 'name' => 'معلم الحاسب',
                 'password' => Hash::make('password'),
                 'is_active' => true,
                 'max_devices' => 2,
-                'email_verified_at' => now(),
-            ]
-        );
+            ])->forceFill(['email_verified_at' => now()])->save();
+        }
     }
 }

@@ -9,7 +9,6 @@ use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
-use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
@@ -146,17 +145,6 @@ class FortifyServiceProvider extends ServiceProvider
                 description: "User logged out: {$user->email}",
                 actor: $user,
                 target: $user,
-            );
-        });
-
-        Event::listen(Failed::class, function (Failed $event) {
-            $email = $event->credentials['email'] ?? 'unknown';
-            ActivityLogger::log(
-                category: 'auth',
-                action: 'auth.login_failed',
-                description: "Failed login attempt for {$email}",
-                actor: $event->user instanceof User ? $event->user : null,
-                metadata: ['email' => $email],
             );
         });
 

@@ -37,6 +37,8 @@ class LandingPageTest extends TestCase
                 'hero_title_en' => 'Updated Hero Title',
                 'hero_subtitle_ar' => 'وصف محدث',
                 'hero_subtitle_en' => 'Updated subtitle',
+                'show_about' => true,
+                'show_contact' => true,
                 'show_features' => true,
                 'features' => [
                     ['title_ar' => 'ميزة 1', 'title_en' => 'Feature 1', 'desc_ar' => 'وصف 1', 'desc_en' => 'Desc 1'],
@@ -49,6 +51,7 @@ class LandingPageTest extends TestCase
                 'show_cta' => true,
                 'contact_email' => 'brdweelahmed@gmail.com',
             ])
+            ->assertSessionHasNoErrors()
             ->assertRedirect();
 
         $settings = LandingSetting::current()->fresh();

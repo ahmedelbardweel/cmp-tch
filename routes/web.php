@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactMessageController;
+use App\Http\Controllers\ContentAttachmentController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CurriculumController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EducationalSettingsController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfessionalCourseController;
@@ -40,6 +42,7 @@ Route::post('/locale', function (Request $request) {
 })->name('locale.update');
 
 Route::get('/', [LandingController::class, 'show'])->name('home');
+Route::get('/media/{path}', MediaController::class)->where('path', '.*')->name('media');
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
 Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1')->name('coupons.preview');
 
@@ -113,7 +116,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // Subscriptions & Plans
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::get('/subscriptions/history', [SubscriptionController::class, 'history'])->name('subscriptions.history');
-    Route::post('/subscriptions/subscribe', [SubscriptionController::class, 'subscribe'])->name('subscriptions.subscribe');
+    // Activates a plan without payment, so staff only. Everyone else goes through checkout.
+    Route::post('/subscriptions/subscribe', [SubscriptionController::class, 'subscribe'])->middleware('permission:subscriptions.manage')->name('subscriptions.subscribe');
     Route::post('/subscriptions/checkout', [CheckoutController::class, 'start'])->name('checkout.start');
     Route::get('/checkout/{reference}', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('/checkout/{reference}/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
@@ -229,8 +233,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/', [ContentItemController::class, 'index'])->middleware('permission:content.view')->name('content.index');
         Route::get('/create', [ContentItemController::class, 'create'])->middleware('permission:content.create')->name('content.create');
         Route::post('/', [ContentItemController::class, 'store'])->middleware('permission:content.create')->name('content.store');
-        Route::get('/attachments', [ContentItemController::class, 'attachments'])->middleware('permission:content.view')->name('content.attachments');
-        Route::delete('/attachments/{attachment}', [ContentItemController::class, 'destroyAttachment'])->middleware('permission:content.delete')->name('content.attachments.destroy');
+        Route::get('/attachments', [ContentAttachmentController::class, 'index'])->middleware('permission:content.view')->name('content.attachments');
+        Route::get('/attachments/{attachment}/file', [ContentAttachmentController::class, 'show'])->middleware('permission:content.view')->name('content.attachments.file');
+        Route::delete('/attachments/{attachment}', [ContentAttachmentController::class, 'destroy'])->middleware('permission:content.delete')->name('content.attachments.destroy');
         Route::get('/{contentItem}/edit', [ContentItemController::class, 'edit'])->middleware('permission:content.update')->name('content.edit');
         Route::put('/{contentItem}', [ContentItemController::class, 'update'])->middleware('permission:content.update')->name('content.update');
         Route::patch('/{contentItem}/status', [ContentItemController::class, 'updateStatus'])->middleware('permission:content.review')->name('content.status');
@@ -263,6 +268,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/', [ProfessionalCourseController::class, 'index'])->name('courses.index');
         Route::get('/{course}', [ProfessionalCourseController::class, 'show'])->name('courses.show');
         Route::get('/lessons/{lesson}/stream', [ProfessionalCourseController::class, 'streamVideo'])->name('courses.lessons.stream');
+        Route::get('/lessons/{lesson}/attachment', [ProfessionalCourseController::class, 'downloadAttachment'])->name('courses.lessons.attachment');
         Route::post('/lessons/{lesson}/toggle-complete', [ProfessionalCourseController::class, 'toggleComplete'])->name('courses.lessons.toggle');
     });
 

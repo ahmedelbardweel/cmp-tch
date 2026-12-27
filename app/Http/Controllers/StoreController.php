@@ -9,11 +9,11 @@ use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
+use App\Services\PaylinkClient;
 use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -23,7 +23,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StoreController extends Controller
 {
-    public function __construct(private readonly R2StorageService $r2) {}
+    public function __construct(
+        private readonly R2StorageService $r2,
+        private readonly PaylinkClient $paylink,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -111,6 +114,9 @@ class StoreController extends Controller
             'coupon_code' => ['nullable', 'string', 'max:50'],
         ]);
 
+        $gateway = $this->paylink->gateway();
+        $paylinkReady = $gateway?->is_active && $this->paylink->isConfigured($gateway);
+
         $subtotal = (float) $product->price;
         $discountAmount = 0.0;
         $appliedCouponCode = null;
@@ -143,6 +149,14 @@ class StoreController extends Controller
         }
 
         $total = max(0.0, round($subtotal - $discountAmount, 2));
+
+        // Refuse before creating an order nobody could ever pay for.
+        if ($total > 0 && ! $paylinkReady && ! $this->paylink->simulatorAllowed()) {
+            return back()->with('error', $isAr
+                ? 'الدفع الإلكتروني غير متاح حالياً. يرجى التواصل معنا لإتمام الشراء.'
+                : 'Online payment is currently unavailable. Please contact us to complete your purchase.');
+        }
+
         $orderNumber = 'STR-'.now()->format('Ymd').'-'.strtoupper(Str::random(5));
         $token = Str::random(64);
 
@@ -173,22 +187,18 @@ class StoreController extends Controller
             return redirect()->route('store.orders.show', ['token' => $order->download_token]);
         }
 
-        $gateway = PaymentGateway::where('code', 'paylink')->where('is_active', true)->first();
-
-        if ($gateway && ! empty($gateway->config['api_id']) && ! empty($gateway->config['secret_key'])) {
+        if ($paylinkReady) {
             $paylinkUrl = $this->createPaylinkInvoice($gateway, $order, $product);
             if ($paylinkUrl) {
                 return Inertia::location($paylinkUrl);
             }
 
-            if ($gateway->mode === 'live') {
-                return back()->with('error', $isAr
-                    ? 'تعذر الاتصال ببوابة الدفع Paylink حالياً. يرجى المحاولة لاحقاً.'
-                    : 'Could not connect to Paylink right now. Please try again shortly.');
-            }
+            return back()->with('error', $isAr
+                ? 'تعذر الاتصال ببوابة الدفع Paylink حالياً. يرجى المحاولة لاحقاً.'
+                : 'Could not connect to Paylink right now. Please try again shortly.');
         }
 
-        // Sandbox checkout fallback when Paylink credentials aren't set yet
+        // Local development only: simulated checkout until Paylink credentials are set
         return redirect()->route('store.orders.show', ['token' => $order->download_token]);
     }
 
@@ -199,9 +209,9 @@ class StoreController extends Controller
             ->where('download_token', $token)
             ->firstOrFail();
 
-        $gateway = PaymentGateway::where('code', 'paylink')->first();
         $isSandboxSimulator = $order->status === StoreOrder::STATUS_PENDING
-            && (! $gateway || empty($gateway->config['api_id']) || empty($gateway->config['secret_key']));
+            && $this->paylink->simulatorAllowed()
+            && ! $this->paylink->isConfigured($this->paylink->gateway());
 
         return Inertia::render('Store/Order', [
             'order' => $order,
@@ -223,17 +233,27 @@ class StoreController extends Controller
             return redirect()->route('store.orders.show', ['token' => $order->download_token]);
         }
 
-        $gateway = PaymentGateway::where('code', 'paylink')->first();
-        $txnNo = (string) ($request->input('transactionNo') ?: $order->gateway_reference ?: '');
+        $gateway = $this->paylink->gateway();
 
-        if ($gateway && ! empty($gateway->config['api_id']) && ! empty($gateway->config['secret_key']) && $txnNo !== '') {
-            $verified = $this->verifyPaylinkInvoice($gateway, $txnNo);
+        if ($this->paylink->isConfigured($gateway)) {
+            // Only the invoice we created for this order counts; the request cannot choose another one.
+            $reference = (string) $order->gateway_reference;
+            $verified = $reference !== ''
+                ? $this->paylink->verify($gateway, $reference, $order->order_number, (float) $order->total)
+                : false;
 
-            if ($verified) {
-                $this->completeOrder($order, $txnNo, $request);
+            if ($verified === true) {
+                $this->completeOrder($order, $reference, $request);
 
                 return redirect()->route('store.orders.show', ['token' => $order->download_token])
                     ->with('success', $isAr ? 'تم تأكيد الدفع بنجاح! يمكنك تحميل ملفك الآن.' : 'Payment confirmed! Your file is ready to download.');
+            }
+
+            if ($verified === null) {
+                return redirect()->route('store.orders.show', ['token' => $order->download_token])
+                    ->with('error', $isAr
+                        ? 'تعذر التحقق من الدفع الآن. إذا تم الخصم فحدّث الصفحة بعد قليل أو تواصل معنا.'
+                        : 'We could not verify the payment right now. If you were charged, try again shortly or contact us.');
             }
 
             $order->update(['status' => StoreOrder::STATUS_FAILED]);
@@ -242,8 +262,10 @@ class StoreController extends Controller
                 ->with('error', $isAr ? 'لم تكتمل عملية الدفع عبر Paylink.' : 'Paylink payment was not completed.');
         }
 
-        // Sandbox simulator callback (only when Paylink keys aren't configured)
-        $status = strtolower((string) $request->input('status', 'paid'));
+        abort_unless($this->paylink->simulatorAllowed(), 404);
+
+        // Local development simulator
+        $status = strtolower((string) $request->input('status', ''));
         if (in_array($status, ['paid', 'success', 'succeeded'], true)) {
             $this->completeOrder($order, 'SBX-'.time(), $request);
 
@@ -327,23 +349,31 @@ class StoreController extends Controller
 
     private function completeOrder(StoreOrder $order, ?string $gatewayRef, Request $request): void
     {
-        DB::transaction(function () use ($order, $gatewayRef) {
-            if ($order->status === StoreOrder::STATUS_PAID) {
-                return;
+        $completed = DB::transaction(function () use ($order, $gatewayRef) {
+            // Lock the row so two simultaneous callbacks cannot complete the same order twice.
+            $locked = StoreOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === StoreOrder::STATUS_PAID) {
+                return false;
             }
 
-            $order->update([
+            $locked->update([
                 'status' => StoreOrder::STATUS_PAID,
-                'gateway_reference' => $gatewayRef ?: $order->gateway_reference,
+                'gateway_reference' => $gatewayRef ?: $locked->gateway_reference,
                 'paid_at' => now(),
             ]);
 
-            $order->product?->increment('sales_count');
+            $locked->product?->increment('sales_count');
 
-            if ($order->coupon_code) {
-                Coupon::where('code', $order->coupon_code)->increment('used_count');
+            if ($locked->coupon_code) {
+                Coupon::where('code', $locked->coupon_code)->increment('used_count');
             }
+
+            return true;
         });
+
+        if (! $completed) {
+            return;
+        }
 
         $order->refresh()->load('product');
 
@@ -363,96 +393,26 @@ class StoreController extends Controller
         );
     }
 
-    private function paylinkBaseUrl(PaymentGateway $gateway): string
-    {
-        return $gateway->mode === 'live'
-            ? 'https://restapi.paylink.sa'
-            : 'https://restpilot.paylink.sa';
-    }
-
-    private function paylinkAuthToken(PaymentGateway $gateway, string $baseUrl): ?string
-    {
-        try {
-            $res = Http::acceptJson()
-                ->timeout(15)
-                ->post("{$baseUrl}/api/auth", [
-                    'apiId' => (string) ($gateway->config['api_id'] ?? ''),
-                    'secretKey' => (string) ($gateway->config['secret_key'] ?? ''),
-                    'persistToken' => false,
-                ]);
-
-            if ($res->successful() && $res->json('id_token')) {
-                return (string) $res->json('id_token');
-            }
-        } catch (\Throwable) {
-            return null;
-        }
-
-        return null;
-    }
-
     private function createPaylinkInvoice(PaymentGateway $gateway, StoreOrder $order, StoreProduct $product): ?string
     {
-        $baseUrl = $this->paylinkBaseUrl($gateway);
-        $token = $this->paylinkAuthToken($gateway, $baseUrl);
-        if (! $token) {
+        $invoice = $this->paylink->createInvoice($gateway, [
+            'amount' => round((float) $order->total, 2),
+            'callback_url' => route('store.orders.callback', ['token' => $order->download_token]),
+            'cancel_url' => route('store.show', ['slug' => $product->slug]),
+            'email' => $order->buyer_email,
+            'phone' => $order->buyer_phone,
+            'name' => $order->buyer_name,
+            'note' => "Store Order {$order->order_number} - {$product->title_ar}",
+            'order_number' => $order->order_number,
+            'title' => $product->title_ar ?: $product->title_en,
+        ]);
+
+        if (! $invoice) {
             return null;
         }
 
-        $amount = round((float) $order->total, 2);
+        $order->update(['gateway_reference' => $invoice['transaction_no']]);
 
-        try {
-            $res = Http::withToken($token)
-                ->acceptJson()
-                ->timeout(15)
-                ->post("{$baseUrl}/api/addInvoice", [
-                    'amount' => $amount,
-                    'callBackUrl' => route('store.orders.callback', ['token' => $order->download_token]),
-                    'cancelUrl' => route('store.show', ['slug' => $product->slug]),
-                    'clientEmail' => $order->buyer_email,
-                    'clientMobile' => $order->buyer_phone,
-                    'clientName' => $order->buyer_name,
-                    'note' => "Store Order {$order->order_number} - {$product->title_ar}",
-                    'orderNumber' => $order->order_number,
-                    'products' => [
-                        [
-                            'title' => $product->title_ar ?: $product->title_en,
-                            'price' => $amount,
-                            'qty' => 1,
-                        ],
-                    ],
-                ]);
-
-            if ($res->successful() && $res->json('url')) {
-                $order->update(['gateway_reference' => $res->json('transactionNo')]);
-
-                return (string) $res->json('url');
-            }
-        } catch (\Throwable) {
-            return null;
-        }
-
-        return null;
-    }
-
-    private function verifyPaylinkInvoice(PaymentGateway $gateway, string $transactionNo): bool
-    {
-        $baseUrl = $this->paylinkBaseUrl($gateway);
-        $token = $this->paylinkAuthToken($gateway, $baseUrl);
-        if (! $token) {
-            return false;
-        }
-
-        try {
-            $res = Http::withToken($token)
-                ->acceptJson()
-                ->timeout(15)
-                ->get("{$baseUrl}/api/getInvoice/{$transactionNo}");
-
-            return $res->successful()
-                && strtolower((string) $res->json('orderStatus')) === 'paid';
-        } catch (\Throwable) {
-            return false;
-        }
+        return $invoice['url'];
     }
 }

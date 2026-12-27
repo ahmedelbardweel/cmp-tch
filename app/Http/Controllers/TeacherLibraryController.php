@@ -13,16 +13,22 @@ use App\Models\Grade;
 use App\Models\Role;
 use App\Models\Semester;
 use App\Models\User;
+use App\Services\ContentCounter;
+use App\Services\PrivateFileStorage;
 use App\Services\SubscriptionAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class TeacherLibraryController extends Controller
 {
-    public function __construct(private readonly SubscriptionAccessService $access) {}
+    public function __construct(
+        private readonly SubscriptionAccessService $access,
+        private readonly PrivateFileStorage $files,
+        private readonly ContentCounter $counter,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -31,17 +37,9 @@ class TeacherLibraryController extends Controller
             ->withCount('semesters')
             ->orderByDesc('is_current')
             ->latest('id')
-            ->get(['id', 'name_ar', 'name_en', 'is_current'])
-            ->map(function (AcademicYear $year) {
-                $year->setAttribute(
-                    'published_items_count',
-                    ContentItem::where('academic_year_id', $year->id)
-                        ->where('status', ContentItem::STATUS_PUBLISHED)
-                        ->count()
-                );
-
-                return $year;
-            });
+            ->get(['id', 'name_ar', 'name_en', 'is_current']);
+        $counts = ['published_items_count' => 'published'];
+        $this->counter->annotate($years, 'academic_year_id', [], $counts);
 
         $search = trim((string) $request->input('search', ''));
         $yearId = $request->integer('year_id') ?: null;
@@ -136,58 +134,28 @@ class TeacherLibraryController extends Controller
             if ($selectedYear) {
                 $semesters = Semester::where('academic_year_id', $selectedYear->id)
                     ->orderBy('sort_order')
-                    ->get(['id', 'academic_year_id', 'name_ar', 'name_en'])
-                    ->map(function (Semester $sem) use ($selectedYear) {
-                        $sem->setAttribute(
-                            'published_items_count',
-                            ContentItem::where('academic_year_id', $selectedYear->id)
-                                ->where('semester_id', $sem->id)
-                                ->where('status', ContentItem::STATUS_PUBLISHED)
-                                ->count()
-                        );
-
-                        return $sem;
-                    });
+                    ->get(['id', 'academic_year_id', 'name_ar', 'name_en']);
+                $this->counter->annotate($semesters, 'semester_id', ['academic_year_id' => $selectedYear->id], $counts);
             }
 
             if ($semesterId && $selectedYear) {
                 $selectedSemester = $semesters->firstWhere('id', $semesterId);
             }
 
+            $period = ['academic_year_id' => $selectedYear?->id, 'semester_id' => $selectedSemester?->id];
+
             if ($selectedYear && $selectedSemester) {
                 $stages = EducationalStage::where('is_active', true)
                     ->withCount('grades')
                     ->orderBy('sort_order')
-                    ->get()
-                    ->map(function (EducationalStage $stage) use ($selectedYear, $selectedSemester) {
-                        $stage->setAttribute(
-                            'published_items_count',
-                            ContentItem::where('educational_stage_id', $stage->id)
-                                ->where('academic_year_id', $selectedYear->id)
-                                ->where('semester_id', $selectedSemester->id)
-                                ->where('status', ContentItem::STATUS_PUBLISHED)
-                                ->count()
-                        );
-
-                        return $stage;
-                    });
+                    ->get();
+                $this->counter->annotate($stages, 'educational_stage_id', $period, $counts);
             }
 
             if ($stageId && $selectedYear && $selectedSemester) {
                 $selectedStage = EducationalStage::with(['grades', 'tracks'])->find($stageId);
                 if ($selectedStage) {
-                    $grades = $selectedStage->grades->map(function (Grade $grade) use ($selectedYear, $selectedSemester) {
-                        $grade->setAttribute(
-                            'published_items_count',
-                            ContentItem::where('grade_id', $grade->id)
-                                ->where('academic_year_id', $selectedYear->id)
-                                ->where('semester_id', $selectedSemester->id)
-                                ->where('status', ContentItem::STATUS_PUBLISHED)
-                                ->count()
-                        );
-
-                        return $grade;
-                    });
+                    $grades = $this->counter->annotate($selectedStage->grades, 'grade_id', $period, $counts);
                     $tracks = $selectedStage->tracks;
                 }
             }
@@ -215,19 +183,7 @@ class TeacherLibraryController extends Controller
                     });
                 }
 
-                $curricula = $curQuery->get()->map(function (Curriculum $cur) {
-                    $cur->setAttribute(
-                        'published_items_count',
-                        ContentItem::where('status', ContentItem::STATUS_PUBLISHED)
-                            ->where('academic_year_id', $cur->academic_year_id)
-                            ->where('grade_id', $cur->grade_id)
-                            ->where('semester_id', $cur->semester_id)
-                            ->where('subject_id', $cur->subject_id)
-                            ->count()
-                    );
-
-                    return $cur;
-                });
+                $curricula = $this->counter->annotate($curQuery->get(), 'subject_id', [...$period, 'grade_id' => $gradeId], $counts, 'subject_id');
             }
         }
 
@@ -332,7 +288,7 @@ class TeacherLibraryController extends Controller
         return back()->with('success', $msg);
     }
 
-    public function downloadAttachment(Request $request, ContentAttachment $attachment): BinaryFileResponse|RedirectResponse
+    public function downloadAttachment(Request $request, ContentAttachment $attachment): SymfonyResponse
     {
         $user = $request->user();
         $attachment->load('contentItem');
@@ -346,14 +302,11 @@ class TeacherLibraryController extends Controller
             return redirect('/subscriptions')->with('error', $check['message']);
         }
 
-        $fullPath = public_path(ltrim($attachment->file_path, '/'));
-        if (! is_file($fullPath)) {
-            abort(404);
-        }
+        abort_unless($this->files->exists($attachment->file_path), 404);
 
         $this->access->recordDownload($user, $attachment);
 
-        return response()->download($fullPath, $attachment->original_name);
+        return $this->files->response($attachment->file_path, $attachment->original_name);
     }
 
     private function isStaff(User $user): bool

@@ -169,6 +169,7 @@ class UserApiController extends Controller
         }
 
         $user->directPermissions()->sync($syncData);
+        $user->forgetPermissions();
 
         ActivityLogger::log('permissions', 'permissions.updated', "API updated permissions for {$user->email}", $request->user(), $user, ['grants' => $grants, 'revokes' => array_values($revokes)], $request);
 

@@ -10,22 +10,25 @@ use App\Models\TeacherReview;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ActivityLogger;
+use App\Services\PrivateFileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class LandingController extends Controller
 {
-    public function show(Request $request): Response|HttpResponse
+    public function __construct(private readonly PrivateFileStorage $files) {}
+
+    public function show(): Response
     {
+        // Plain arrays only: the cache store refuses to restore model objects.
         $payload = Cache::remember('landing_page_data', 60, function () {
             $settings = LandingSetting::current();
 
             $plans = $settings->show_pricing
-                ? SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()
+                ? SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()->toArray()
                 : [];
 
             $showReviews = (bool) ($settings->show_reviews ?? true);
@@ -34,7 +37,8 @@ class LandingController extends Controller
                     ->latest('approved_at')
                     ->limit(9)
                     ->get(['id', 'author_name', 'author_title', 'rating', 'content', 'approved_at'])
-                : collect();
+                    ->toArray()
+                : [];
 
             $approvedCount = TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->count();
             $averageRating = $approvedCount > 0
@@ -48,10 +52,11 @@ class LandingController extends Controller
                 ->latest('published_at')
                 ->latest('id')
                 ->limit(3)
-                ->get(['id', 'author_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at']);
+                ->get(['id', 'author_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at'])
+                ->toArray();
 
             return [
-                'landing' => $settings,
+                'landing' => $settings->toArray(),
                 'plans' => $plans,
                 'reviews' => $reviews,
                 'news' => $news,
@@ -68,15 +73,8 @@ class LandingController extends Controller
             ];
         });
 
-        $inertiaResponse = Inertia::render('Welcome', $payload);
-
-        if (! $request->user() && ! $request->header('X-Inertia')) {
-            return $inertiaResponse
-                ->toResponse($request)
-                ->header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
-        }
-
-        return $inertiaResponse;
+        // The page itself carries the visitor's language, session and CSRF token, so only its data is cached.
+        return Inertia::render('Welcome', $payload);
     }
 
     public function edit(): Response
@@ -101,6 +99,7 @@ class LandingController extends Controller
             'hero_cta_secondary_en' => ['nullable', 'string', 'max:80'],
             'hero_video_url' => ['nullable', 'string', 'max:500'],
             'hero_video_file' => ['nullable', 'file', 'mimes:mp4,webm', 'max:25600'],
+            'r2_hero_video_key' => ['nullable', 'string', 'max:500'],
 
             'show_about' => ['required', 'boolean'],
             'about_badge_ar' => ['nullable', 'string', 'max:120'],
@@ -175,18 +174,17 @@ class LandingController extends Controller
 
         $settings = LandingSetting::current();
 
-        if ($request->hasFile('hero_video_file')) {
-            $dir = public_path('videos');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $ext = $request->file('hero_video_file')->getClientOriginalExtension() ?: 'mp4';
-            $filename = 'hero-'.time().'.'.$ext;
-            $request->file('hero_video_file')->move($dir, $filename);
-            $data['hero_video_url'] = '/videos/'.$filename;
+        if (! empty($data['r2_hero_video_key'])) {
+            $data['hero_video_url'] = $this->files->publicUrl(
+                $this->files->fromDirectUpload($data['r2_hero_video_key'], 'public-media', 'hero_video_file')
+            );
+        } elseif ($request->hasFile('hero_video_file')) {
+            $data['hero_video_url'] = $this->files->publicUrl(
+                $this->files->store($request->file('hero_video_file'), 'public-media', 'hero_video_file')
+            );
         }
 
-        unset($data['hero_video_file']);
+        unset($data['hero_video_file'], $data['r2_hero_video_key']);
         $settings->update($data);
         Cache::forget('landing_page_data');
 

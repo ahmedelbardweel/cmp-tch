@@ -133,13 +133,13 @@ const formatSize = (bytes) => {
                         </div>
 
                         <div class="grid grid-cols-2 gap-2 pt-1">
-                            <a :href="att.file_path" target="_blank" rel="noopener noreferrer" class="w-full">
+                            <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer" class="w-full">
                                 <AppButton size="sm" variant="secondary" class="w-full min-h-[42px]">
                                     <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                                     <span>{{ locale === 'ar' ? 'فتح' : 'Open' }}</span>
                                 </AppButton>
                             </a>
-                            <a :href="att.file_path" target="_blank" download class="w-full">
+                            <a :href="`/content/attachments/${att.id}/file?download=1`" class="w-full">
                                 <AppButton size="sm" variant="primary" class="w-full min-h-[42px]">
                                     <Download class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                                     <span>{{ locale === 'ar' ? 'تنزيل' : 'Download' }}</span>
@@ -183,12 +183,12 @@ const formatSize = (bytes) => {
                                 </td>
                                 <td class="py-2.5 px-3 text-end">
                                     <div class="inline-flex items-center gap-1.5">
-                                        <a :href="att.file_path" target="_blank" rel="noopener noreferrer">
+                                        <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer">
                                             <AppButton size="sm" variant="secondary">
                                                 {{ locale === 'ar' ? 'فتح' : 'Open' }}
                                             </AppButton>
                                         </a>
-                                        <a :href="att.file_path" target="_blank" download>
+                                        <a :href="`/content/attachments/${att.id}/file?download=1`">
                                             <AppButton size="sm" variant="primary">
                                                 {{ locale === 'ar' ? 'تنزيل' : 'Download' }}
                                             </AppButton>
