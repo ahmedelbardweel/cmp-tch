@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -321,21 +322,21 @@ class StoreAdminController extends Controller
     private function buildProductPayload(Request $request, array $data, string $slug, ?StoreProduct $existing = null): array
     {
         $payload = [
-            'category_id' => $data['category_id'] ?: null,
+            'category_id' => ($data['category_id'] ?? null) ?: null,
             'slug' => $slug,
             'title_ar' => $data['title_ar'],
-            'title_en' => $data['title_en'] ?: $data['title_ar'],
+            'title_en' => ($data['title_en'] ?? null) ?: $data['title_ar'],
             'summary_ar' => $data['summary_ar'] ?? null,
             'summary_en' => $data['summary_en'] ?? null,
             'description_ar' => $data['description_ar'] ?? null,
             'description_en' => $data['description_en'] ?? null,
             'price' => $data['price'],
-            'compare_at_price' => $data['compare_at_price'] ?: null,
+            'compare_at_price' => ($data['compare_at_price'] ?? null) ?: null,
             'currency' => 'SAR',
             'cover_image_url' => $data['cover_image_url'] ?? null,
             'preview_url' => $data['preview_url'] ?? null,
             'file_source' => $data['file_source'],
-            'file_format' => $data['file_format'] ?? ($existing?->file_format ?: 'PPTX'),
+            'file_format' => ($data['file_format'] ?? null) ?: ($existing?->file_format ?: 'PPTX'),
             'max_downloads' => (int) $data['max_downloads'],
             'is_active' => (bool) $data['is_active'],
             'is_featured' => (bool) $data['is_featured'],
@@ -343,12 +344,32 @@ class StoreAdminController extends Controller
         ];
 
         if ($data['file_source'] === StoreProduct::SOURCE_EXTERNAL) {
-            $payload['file_url'] = $data['file_url'];
+            $payload['file_url'] = $data['file_url'] ?? $existing?->file_url;
         } elseif ($request->hasFile('file_upload')) {
             $file = $request->file('file_upload');
             $useS3 = ! empty(config('filesystems.disks.s3.bucket')) && ! empty(config('filesystems.disks.s3.key'));
             $disk = $useS3 ? 's3' : 'local';
-            $storedPath = $file->store('store-products', $disk);
+
+            if (! $useS3 && ! is_writable(storage_path('app'))) {
+                throw ValidationException::withMessages([
+                    'file_upload' => app()->getLocale() === 'ar'
+                        ? 'استضافة Vercel لا تسمح بحفظ الملفات المرفوعة محلياً. استخدم خيار «رابط ملف خارجي آمن» (مثل Google Drive) الآن، أو اربط تخزين Cloudflare R2 في إعدادات Vercel.'
+                        : 'Vercel does not allow local file storage. Use "External File URL" (e.g. Google Drive) now, or connect Cloudflare R2 / S3 in Vercel settings.',
+                ]);
+            }
+
+            try {
+                $storedPath = $file->store('store-products', $disk);
+                if (! $storedPath) {
+                    throw new \RuntimeException('Failed to store uploaded file.');
+                }
+            } catch (\Throwable) {
+                throw ValidationException::withMessages([
+                    'file_upload' => app()->getLocale() === 'ar'
+                        ? 'تعذر رفع الملف إلى وحدة التخزين. يرجى استخدام خيار «رابط ملف خارجي آمن» أو التحقق من إعدادات Cloudflare R2.'
+                        : 'Could not upload file to storage. Please use External File URL or verify R2/S3 settings.',
+                ]);
+            }
 
             if ($existing && $existing->file_path && $existing->file_disk) {
                 try {
