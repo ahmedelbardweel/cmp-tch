@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserDevice;
 use App\Notifications\SystemEventNotification;
 use App\Services\DeviceManager;
+use App\Services\MailOutbox;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -133,6 +134,7 @@ class LoginAndDevicesTest extends TestCase
 
         $this->travel(DeviceManager::REPLACEMENT_WINDOW_DAYS + 1)->days();
         $this->assertSame(DeviceManager::REPLACEMENT_LIMIT, app(DeviceManager::class)->replacementsLeft($teacher));
+        app(MailOutbox::class)->run();
         Notification::assertSentTo($teacher, SystemEventNotification::class, fn ($n) => $n->actionKey === 'device.replaced');
     }
 
@@ -256,6 +258,7 @@ class LoginAndDevicesTest extends TestCase
         // Too many attempts comes back as a form error, not as a bare error page.
         $response = $attempt()->assertRedirect()->assertSessionHasErrors('email');
         $this->assertStringContainsString('محاولات كثيرة', session('errors')->first('email'));
+        app(MailOutbox::class)->run();
         Notification::assertSentToTimes($teacher, SystemEventNotification::class, 1);
     }
 

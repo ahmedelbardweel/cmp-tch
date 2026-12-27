@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
+/** Decides who hears about an activity by email, and what it says. */
 class EmailNotificationService
 {
     /**
@@ -30,60 +31,184 @@ class EmailNotificationService
         'device.replaced',
     ];
 
+    /** Administrators hear about these as well, with their own wording (see "action:admin" in COPY). */
+    private const ADMIN_ACTIONS = ['device.registered', 'device.limit_exceeded', 'role.permissions_updated', 'auth.registered'];
+
+    /** Shown with the time and the address it came from, so that the owner can tell whether it was them. */
+    private const SIGN_IN_ACTIONS = [
+        'auth.login', 'auth.login_failed', 'auth.logout', 'auth.password_changed', 'auth.2fa_enabled', 'auth.2fa_disabled', 'device.registered', 'device.replaced',
+    ];
+
+    /**
+     * An action that is not listed here sends no email.
+     * action => [Arabic title, Arabic text, English title, English text]
+     */
+    private const COPY = [
+        'auth.registered' => [
+            'أهلًا بك في معلم الحاسب', 'حسابك جاهز. اختر صفوفك وموادك مرة واحدة، وستجد ملفاتها مرتبة حسب الدروس.',
+            'Welcome to Computer Teacher', 'Your account is ready. Pick your grades and subjects once, and their files will be arranged by lesson.',
+        ],
+        'auth.registered:admin' => [
+            'معلم جديد سجّل في المنصة', 'أكمل مستخدم جديد إنشاء حسابه.',
+            'A new teacher signed up', 'A new user has finished creating an account.',
+        ],
+        'auth.login' => [
+            'دخول جديد إلى حسابك', 'تم الدخول إلى حسابك الآن. إن لم تكن أنت، فغيّر كلمة المرور فورًا.',
+            'New sign-in to your account', 'Someone just signed in to your account. If it was not you, change your password now.',
+        ],
+        'auth.login_failed' => [
+            'محاولة دخول غير ناجحة', 'حاول شخص الدخول إلى حسابك ولم ينجح. إن كنت أنت فتجاهل الرسالة، وإلا فغيّر كلمة المرور.',
+            'Failed sign-in attempt', 'Someone tried to sign in to your account and failed. If it was you, ignore this message. Otherwise change your password.',
+        ],
+        'auth.logout' => [
+            'تم تسجيل الخروج', 'سجّلت خروجك من حسابك في معلم الحاسب.',
+            'You signed out', 'You signed out of your Computer Teacher account.',
+        ],
+        'auth.password_changed' => [
+            'تغيّرت كلمة المرور', 'تم تغيير كلمة مرور حسابك. إن لم تكن أنت، فاستعد حسابك فورًا من «نسيت كلمة المرور» في صفحة الدخول.',
+            'Your password was changed', 'The password of your account was changed. If it was not you, recover your account now with "Forgot password" on the sign-in page.',
+        ],
+        'auth.2fa_enabled' => [
+            'تم تفعيل التحقق بخطوتين', 'سيُطلب منك رمز إضافي عند كل دخول. احتفظ برموز الاسترداد في مكان آمن.',
+            'Two-step verification is on', 'You will be asked for an extra code at every sign-in. Keep your recovery codes somewhere safe.',
+        ],
+        'auth.2fa_disabled' => [
+            'تم إيقاف التحقق بخطوتين', 'أصبح الدخول إلى حسابك بكلمة المرور فقط. إن لم تكن أنت، فغيّر كلمة المرور وأعد تفعيله.',
+            'Two-step verification is off', 'Your account now opens with the password alone. If it was not you, change your password and turn it on again.',
+        ],
+        'user.created' => [
+            'حسابك في معلم الحاسب جاهز', 'أنشأت إدارة المنصة حسابًا لك. ادخل ببريدك هذا وكلمة المرور التي أعطتك إياها الإدارة، أو اختر «نسيت كلمة المرور» لتعيين كلمة جديدة.',
+            'Your account is ready', 'The site administration created an account for you. Sign in with this email and the password you were given, or choose "Forgot password" to set a new one.',
+        ],
+        'user.updated' => [
+            'تحدّثت بيانات حسابك', 'عدّلت إدارة المنصة بيانات حسابك. راجعها من ملفك الشخصي.',
+            'Your account details changed', 'The site administration updated your account details. You can review them in your profile.',
+        ],
+        'user.activated' => [
+            'حسابك مفعّل الآن', 'يمكنك الدخول واستخدام المنصة.',
+            'Your account is active', 'You can now sign in and use the platform.',
+        ],
+        'user.deactivated' => [
+            'تم إيقاف حسابك', 'أوقفت إدارة المنصة حسابك، ولن تتمكن من الدخول. للاستفسار تواصل معنا من صفحة الموقع الرئيسية.',
+            'Your account was deactivated', 'The site administration deactivated your account, so you cannot sign in. For questions, contact us from the home page.',
+        ],
+        'user.deleted' => [
+            'تم حذف حسابك', 'حُذف حسابك من منصة معلم الحاسب. إن كان ذلك خطأ فتواصل معنا من صفحة الموقع الرئيسية.',
+            'Your account was deleted', 'Your account was removed from Computer Teacher. If this is a mistake, contact us from the home page.',
+        ],
+        'user.role_assigned' => [
+            'تغيّر دورك في المنصة', 'عدّلت إدارة المنصة دور حسابك، وقد تتغير الصفحات التي تظهر لك.',
+            'Your role changed', 'The site administration changed the role of your account. The pages you see may change.',
+        ],
+        'permissions.updated' => [
+            'تغيّرت صلاحيات حسابك', 'عدّلت إدارة المنصة صلاحياتك، وقد تتغير الصفحات التي تظهر لك.',
+            'Your permissions changed', 'The site administration changed your permissions. The pages you see may change.',
+        ],
+        'role.permissions_updated' => [
+            'تغيّرت صلاحيات أحد الأدوار', 'عُدّلت صلاحيات دور في المنصة، وتسري على كل من يحمله.',
+            'The permissions of a role changed', 'The permissions of a role were changed. This affects everyone who has it.',
+        ],
+        'device.registered' => [
+            'دخول من جهاز جديد', 'تم الدخول إلى حسابك من جهاز لم يُستخدم من قبل. إن لم تكن أنت، فأزل الجهاز وغيّر كلمة المرور.',
+            'Sign-in from a new device', 'Your account was opened on a device it had not been used on before. If it was not you, remove the device and change your password.',
+        ],
+        'device.registered:pending' => [
+            'جهازك الجديد بانتظار الموافقة', 'سجّلت الدخول من جهاز جديد ولم يُعتمد بعد. افتح المنصة منه لاستبداله بأحد أجهزتك، أو انتظر موافقة إدارة المنصة. إن لم تكن أنت، فغيّر كلمة المرور.',
+            'Your new device is waiting for approval', 'You signed in from a new device that is not approved yet. Open the platform on it to swap it for one of your devices, or wait for the site administration to approve it. If it was not you, change your password.',
+        ],
+        'device.registered:admin' => [
+            'جهاز جديد على حساب معلم', 'دخل مستخدم من جهاز جديد. راجع صفحة الأجهزة إن كان يحتاج موافقة.',
+            'New device on a user account', 'A user signed in from a new device. Check the devices page if it needs approval.',
+        ],
+        'device.approved' => [
+            'تم اعتماد جهازك', 'يمكنك الآن استخدام المنصة من هذا الجهاز.',
+            'Your device was approved', 'You can now use the platform on this device.',
+        ],
+        'device.rejected' => [
+            'لم يُعتمد جهازك', 'لم توافق إدارة المنصة على هذا الجهاز. استخدم أحد أجهزتك المعتمدة أو تواصل معنا.',
+            'Your device was not approved', 'The site administration did not approve this device. Use one of your approved devices or contact us.',
+        ],
+        'device.blocked' => [
+            'تم حظر جهاز على حسابك', 'حظرت إدارة المنصة أحد أجهزتك وأنهت جلسته.',
+            'A device was blocked', 'The site administration blocked one of your devices and signed it out.',
+        ],
+        'device.revoked' => [
+            'أُلغي اعتماد أحد أجهزتك', 'لم يعد بإمكان هذا الجهاز فتح حسابك حتى تعتمده إدارة المنصة من جديد.',
+            'A device lost its approval', 'This device cannot open your account until the site administration approves it again.',
+        ],
+        'device.deleted' => [
+            'أُزيل أحد أجهزتك', 'أزالت إدارة المنصة هذا الجهاز من حسابك. يمكنك تسجيل الدخول منه من جديد.',
+            'A device was removed', 'The site administration removed this device from your account. You can sign in from it again.',
+        ],
+        'device.remote_logout' => [
+            'تم تسجيل خروج جهاز من حسابك', 'أُنهيت جلسة حسابك على جهاز آخر. إن لم تطلب ذلك، فغيّر كلمة المرور.',
+            'A device was signed out', 'Your account was signed out on another device. If you did not ask for this, change your password.',
+        ],
+        'device.replaced' => [
+            'تغيّرت أجهزة حسابك', 'أُزيل أحد أجهزتك أو استُبدل بجهاز جديد. إن لم تكن أنت، فغيّر كلمة المرور فورًا.',
+            'Your devices changed', 'One of your devices was removed or replaced with a new one. If it was not you, change your password now.',
+        ],
+        'device.limit_updated' => [
+            'تغيّر عدد أجهزتك المسموح بها', 'عدّلت إدارة المنصة عدد الأجهزة التي يمكنك استخدام حسابك عليها.',
+            'Your device limit changed', 'The site administration changed how many devices you can use your account on.',
+        ],
+        'device.limit_exceeded' => [
+            'وصلت إلى حد الأجهزة', 'لا يمكن إضافة جهاز جديد قبل إزالة أحد أجهزتك الحالية.',
+            'You reached your device limit', 'A new device cannot be added until you remove one of your current ones.',
+        ],
+        'device.limit_exceeded:admin' => [
+            'مستخدم وصل إلى حد الأجهزة', 'تعذر اعتماد جهاز جديد لأن صاحب الحساب بلغ العدد المسموح به.',
+            'A user reached the device limit', 'A new device could not be approved because its owner has no free place left.',
+        ],
+        'subscription.created' => [
+            'اشتراكك مفعّل', 'شكرًا لاشتراكك. كل ملفات باقتك متاحة لك الآن.',
+            'Your subscription is active', 'Thank you for subscribing. All the files in your plan are available now.',
+        ],
+        'subscription.cancelled' => [
+            'أُلغي اشتراكك', 'توقف اشتراكك في معلم الحاسب. يمكنك الاشتراك من جديد في أي وقت.',
+            'Your subscription was cancelled', 'Your Computer Teacher subscription has ended. You can subscribe again at any time.',
+        ],
+        'finance.refunded' => [
+            'تم استرداد المبلغ', 'أعدنا مبلغ عمليتك. قد يحتاج ظهوره في حسابك البنكي عدة أيام عمل.',
+            'Your payment was refunded', 'We returned the amount of your payment. It may take a few working days to appear in your bank account.',
+        ],
+        'finance.invoice_paid' => [
+            'تم سداد فاتورتك', 'استلمنا المبلغ، وفاتورتك مسددة.',
+            'Your invoice is paid', 'We received the payment and your invoice is settled.',
+        ],
+        'finance.payment_failed' => [
+            'لم تكتمل عملية الدفع', 'لم يُفعّل اشتراكك لأن الدفع لم يكتمل. يمكنك المحاولة من جديد.',
+            'The payment did not go through', 'Your subscription was not activated because the payment was not completed. You can try again.',
+        ],
+        'payment_gateway.updated' => [
+            'تغيّرت إعدادات الدفع', 'عُدّلت بيانات بوابة الدفع من حسابك. إن لم تكن أنت، فراجعها وغيّر كلمة المرور فورًا.',
+            'Payment settings changed', 'The payment gateway settings were changed from your account. If it was not you, review them and change your password now.',
+        ],
+    ];
+
     public static function notifyForActivity(
         ActivityLog $log,
         ?User $actor = null,
         ?Model $target = null,
         array $metadata = [],
     ): void {
+        if (! isset(self::COPY[$log->action])) {
+            return;
+        }
+
         try {
-            $locale = app()->getLocale() === 'en' ? 'en' : 'ar';
-            $isAr = $locale === 'ar';
-
-            $subjectMap = self::eventCopy($log->action, $log->description, $isAr);
-            $details = self::buildDetails($log, $actor, $metadata, $isAr);
-
-            $recipients = self::resolveRecipients($log->action, $actor, $target, $metadata);
-
-            foreach ($recipients as $recipient) {
-                if (! $recipient instanceof User || empty($recipient->email)) {
-                    continue;
+            foreach (self::recipients($log->action, $actor, $target) as $recipient) {
+                if (self::wants($recipient, $log->action, $actor)) {
+                    app(MailOutbox::class)->queue([$recipient], self::message($log, $recipient, $actor, $target, $metadata));
                 }
-
-                $isCritical = in_array($log->action, self::CRITICAL_ACTIONS, true);
-                if (! $isCritical && ! ($recipient->email_notifications_enabled ?? true)) {
-                    continue;
-                }
-
-                // One warning per quarter hour, so that guessing a password cannot flood the owner's inbox.
-                if ($log->action === 'auth.login_failed' && ! Cache::add("login-failed-mail:{$recipient->id}", true, now()->addMinutes(15))) {
-                    continue;
-                }
-
-                self::sendLater($log->action, fn () => $recipient->notify(new SystemEventNotification(
-                    actionKey: $log->action,
-                    subjectLine: ($isAr ? '[معلم الحاسب] ' : '[Computer Teacher] ').$subjectMap['subject'],
-                    titleLine: $subjectMap['title'],
-                    bodyLine: $subjectMap['body'],
-                    details: $details,
-                    actionUrl: self::resolveActionUrl($log->category),
-                    actionText: $isAr ? 'فتح المنصة' : 'Open Platform',
-                    localeCode: $locale,
-                )));
             }
 
-            // If user was deleted and target is no longer present, still notify the deleted email address if provided.
+            // The account is gone by now, so only its address is left to write to
             if ($log->action === 'user.deleted' && ! empty($metadata['deleted_email'])) {
-                self::sendLater($log->action, fn () => Notification::route('mail', $metadata['deleted_email'])->notify(new SystemEventNotification(
-                    actionKey: $log->action,
-                    subjectLine: ($isAr ? '[معلم الحاسب] ' : '[Computer Teacher] ').$subjectMap['subject'],
-                    titleLine: $subjectMap['title'],
-                    bodyLine: $subjectMap['body'],
-                    details: $details,
-                    actionUrl: url('/'),
-                    actionText: $isAr ? 'زيارة الموقع' : 'Visit Site',
-                    localeCode: $locale,
-                )));
+                app(MailOutbox::class)->queue(
+                    [Notification::route('mail', $metadata['deleted_email'])],
+                    self::message($log, null, $actor, $target, $metadata),
+                );
             }
         } catch (\Throwable $e) {
             Log::warning('Email notification dispatch failed', [
@@ -93,192 +218,123 @@ class EmailNotificationService
         }
     }
 
-    /** Send once the response is on its way, so slow mail servers do not hold up the page. */
-    private static function sendLater(string $action, callable $send): void
+    private static function wants(User $recipient, string $action, ?User $actor): bool
     {
-        defer(function () use ($action, $send) {
-            try {
-                $send();
-            } catch (\Throwable $e) {
-                Log::warning('Email notification delivery failed', ['action' => $action, 'error' => $e->getMessage()]);
-            }
-        })->always();
+        if (! $recipient->email || (! in_array($action, self::CRITICAL_ACTIONS, true) && ! ($recipient->email_notifications_enabled ?? true))) {
+            return false;
+        }
+
+        // Someone who has just signed up gets one welcome, not also a sign-in and a new device
+        if ($actor?->wasRecentlyCreated && in_array($action, ['auth.login', 'device.registered'], true)) {
+            return false;
+        }
+
+        // Signing in on a new device is one event to its owner, so it is one message
+        if ($action === 'device.registered' && $recipient->is($actor)) {
+            request()->attributes->set('new_device_told', $recipient->id);
+        }
+        if ($action === 'auth.login' && request()->attributes->get('new_device_told') === $recipient->id) {
+            return false;
+        }
+
+        // One warning per quarter hour, so that guessing a password cannot flood the owner's inbox.
+        return $action !== 'auth.login_failed' || Cache::add("login-failed-mail:{$recipient->id}", true, now()->addMinutes(15));
     }
 
     /**
-     * @return list<User>
+     * @return array<int, User>
      */
-    private static function resolveRecipients(string $action, ?User $actor, ?Model $target, array $metadata): array
+    private static function recipients(string $action, ?User $actor, ?Model $target): array
     {
-        $users = [];
+        if ($action === 'user.deleted') {
+            return [];
+        }
 
-        $add = static function (?User $user) use (&$users): void {
-            if ($user && ! isset($users[$user->id])) {
-                $users[$user->id] = $user;
-            }
+        $affected = match (true) {
+            $target instanceof User => $target,
+            $target instanceof UserDevice => $target->user,
+            default => $actor,
         };
+        $users = $affected ? [$affected->id => $affected] : [];
 
-        // Resolve primary affected user
-        if ($target instanceof User) {
-            $add($target);
-        } elseif ($target instanceof UserDevice) {
-            $add($target->user);
-        } elseif ($actor instanceof User) {
-            $add($actor);
-        }
-
-        // Notify admins for administrative/security events & pending device approvals
-        $notifyAdmins = in_array($action, [
-            'device.registered',
-            'device.limit_exceeded',
-            'role.permissions_updated',
-            'auth.registered',
-        ], true);
-
-        if ($notifyAdmins) {
-            $admins = User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))
+        if (in_array($action, self::ADMIN_ACTIONS, true)) {
+            $users += User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))
                 ->where('is_active', true)
-                ->get();
-
-            foreach ($admins as $admin) {
-                $add($admin);
-            }
+                ->get()
+                ->keyBy('id')
+                ->all();
         }
 
-        return array_values($users);
+        return $users;
     }
 
-    /**
-     * @return array{subject: string, title: string, body: string}
-     */
-    private static function eventCopy(string $action, string $fallbackDescription, bool $isAr): array
+    private static function message(ActivityLog $log, ?User $recipient, ?User $actor, ?Model $target, array $metadata): SystemEventNotification
     {
-        $map = [
-            'auth.registered' => $isAr
-                ? ['subject' => 'إنشاء حساب جديد', 'title' => 'مرحباً بك في معلم الحاسب', 'body' => 'تم إنشاء حساب جديد على المنصة بنجاح.']
-                : ['subject' => 'New Account Registered', 'title' => 'Welcome to Computer Teacher', 'body' => 'A new account has been registered on the platform.'],
-            'auth.login' => $isAr
-                ? ['subject' => 'تسجيل دخول جديد إلى حسابك', 'title' => 'تم تسجيل الدخول بنجاح', 'body' => 'نود إعلامك بأنه تم تسجيل الدخول إلى حسابك. إذا لم تكن أنت، يرجى تغيير كلمة المرور فوراً.']
-                : ['subject' => 'New Sign-In to Your Account', 'title' => 'Successful Sign-In', 'body' => 'A new sign-in to your account was detected. If this was not you, please change your password immediately.'],
-            'auth.login_failed' => $isAr
-                ? ['subject' => 'تنبيه أمني: محاولة دخول فاشلة', 'title' => 'محاولة تسجيل دخول فاشلة', 'body' => 'تم رصد محاولة دخول فاشلة على حسابك. يرجى التأكد من أمان كلمة المرور.']
-                : ['subject' => 'Security Alert: Failed Login Attempt', 'title' => 'Failed Login Attempt', 'body' => 'A failed login attempt was detected on your account.'],
-            'auth.logout' => $isAr
-                ? ['subject' => 'تسجيل الخروج من الحساب', 'title' => 'تم تسجيل الخروج', 'body' => 'تم تسجيل الخروج من جلستك على منصة معلم الحاسب.']
-                : ['subject' => 'Signed Out of Account', 'title' => 'Session Signed Out', 'body' => 'You have signed out of your session on Computer Teacher.'],
-            'auth.password_changed' => $isAr
-                ? ['subject' => 'تم تغيير كلمة المرور', 'title' => 'تحديث كلمة المرور', 'body' => 'تم تغيير كلمة المرور الخاصة بحسابك بنجاح.']
-                : ['subject' => 'Password Changed', 'title' => 'Password Updated', 'body' => 'Your account password has been changed successfully.'],
-            'auth.2fa_enabled' => $isAr
-                ? ['subject' => 'تم تفعيل المصادقة الثنائية (2FA)', 'title' => 'تفعيل المصادقة الثنائية', 'body' => 'تم تفعيل المصادقة الثنائية لحماية حسابك.']
-                : ['subject' => 'Two-Factor Authentication Enabled', 'title' => '2FA Enabled', 'body' => 'Two-factor authentication has been enabled on your account.'],
-            'auth.2fa_disabled' => $isAr
-                ? ['subject' => 'تم تعطيل المصادقة الثنائية (2FA)', 'title' => 'تعطيل المصادقة الثنائية', 'body' => 'تم تعطيل المصادقة الثنائية على حسابك.']
-                : ['subject' => 'Two-Factor Authentication Disabled', 'title' => '2FA Disabled', 'body' => 'Two-factor authentication has been disabled on your account.'],
-            'user.created' => $isAr
-                ? ['subject' => 'تم إنشاء حسابك في معلم الحاسب', 'title' => 'حساب جديد جاهز', 'body' => 'قام مدير النظام بإنشاء حساب لك على منصة معلم الحاسب.']
-                : ['subject' => 'Your Account Has Been Created', 'title' => 'Account Ready', 'body' => 'An administrator has created your account on Computer Teacher.'],
-            'user.updated' => $isAr
-                ? ['subject' => 'تحديث بيانات الحساب', 'title' => 'تم تعديل بيانات حسابك', 'body' => 'تم تحديث بيانات حسابك على منصة معلم الحاسب.']
-                : ['subject' => 'Account Information Updated', 'title' => 'Profile Updated', 'body' => 'Your account information has been updated.'],
-            'user.activated' => $isAr
-                ? ['subject' => 'تم تفعيل حسابك', 'title' => 'الحساب نشط الآن', 'body' => 'تم تفعيل حسابك ويمكنك الآن تسجيل الدخول واستخدام المنصة.']
-                : ['subject' => 'Account Activated', 'title' => 'Your Account Is Active', 'body' => 'Your account has been activated and you can now sign in.'],
-            'user.deactivated' => $isAr
-                ? ['subject' => 'تم تعطيل حسابك', 'title' => 'إشعار تعطيل الحساب', 'body' => 'تم تعطيل حسابك من قبل مدير النظام. يرجى التواصل مع الإدارة للمزيد من التفاصيل.']
-                : ['subject' => 'Account Deactivated', 'title' => 'Account Deactivation Notice', 'body' => 'Your account has been deactivated by an administrator.'],
-            'user.deleted' => $isAr
-                ? ['subject' => 'تم حذف الحساب', 'title' => 'إشعار حذف الحساب', 'body' => 'تم حذف حسابك من منصة معلم الحاسب.']
-                : ['subject' => 'Account Deleted', 'title' => 'Account Deletion Notice', 'body' => 'Your account has been removed from Computer Teacher.'],
-            'user.role_assigned' => $isAr
-                ? ['subject' => 'تحديث دور الحساب', 'title' => 'تم تعيين دور جديد لحسابك', 'body' => 'قام مدير النظام بتحديث الدور المرتبط بحسابك.']
-                : ['subject' => 'Account Role Updated', 'title' => 'New Role Assigned', 'body' => 'An administrator has updated the role assigned to your account.'],
-            'permissions.updated' => $isAr
-                ? ['subject' => 'تحديث صلاحيات الحساب', 'title' => 'تغيير في الصلاحيات', 'body' => 'تم منح أو سحب صلاحيات على حسابك من قبل الإدارة.']
-                : ['subject' => 'Account Permissions Updated', 'title' => 'Permissions Changed', 'body' => 'Your dynamic account permissions have been updated.'],
-            'role.permissions_updated' => $isAr
-                ? ['subject' => 'تحديث صلاحيات دور', 'title' => 'تعديل صلاحيات الأدوار', 'body' => 'تم تحديث صلاحيات أحد الأدوار في النظام.']
-                : ['subject' => 'Role Permissions Updated', 'title' => 'Role Permissions Modified', 'body' => 'Permissions for a system role have been updated.'],
-            'device.registered' => $isAr
-                ? ['subject' => 'تسجيل جهاز جديد', 'title' => 'تم رصد جهاز جديد', 'body' => 'تم تسجيل جهاز جديد على الحساب وقد يتطلب موافقة الإدارة.']
-                : ['subject' => 'New Device Registered', 'title' => 'New Device Detected', 'body' => 'A new device has been registered and may require administrator approval.'],
-            'device.approved' => $isAr
-                ? ['subject' => 'تم اعتماد جهازك', 'title' => 'الموافقة على الجهاز', 'body' => 'تمت الموافقة على جهازك ويمكنك الآن الوصول للمنصة.']
-                : ['subject' => 'Device Approved', 'title' => 'Your Device Was Approved', 'body' => 'Your device has been approved for accessing the platform.'],
-            'device.rejected' => $isAr
-                ? ['subject' => 'تم رفض الجهاز', 'title' => 'رفض طلب الجهاز', 'body' => 'تم رفض اعتماد الجهاز من قبل مدير النظام.']
-                : ['subject' => 'Device Rejected', 'title' => 'Device Request Rejected', 'body' => 'Your device approval request was rejected.'],
-            'device.blocked' => $isAr
-                ? ['subject' => 'تم حظر جهاز على حسابك', 'title' => 'حظر جهاز', 'body' => 'تم حظر أحد الأجهزة المسجلة وإنهاء جلساته.']
-                : ['subject' => 'Device Blocked', 'title' => 'Device Has Been Blocked', 'body' => 'A registered device has been blocked and its sessions terminated.'],
-            'device.revoked' => $isAr
-                ? ['subject' => 'تم إلغاء اعتماد جهاز', 'title' => 'إلغاء اعتماد الجهاز', 'body' => 'تم إلغاء اعتماد أحد أجهزتك المسجلة.']
-                : ['subject' => 'Device Approval Revoked', 'title' => 'Approval Revoked', 'body' => 'Approval for one of your devices has been revoked.'],
-            'device.remote_logout' => $isAr
-                ? ['subject' => 'تسجيل خروج عن بُعد', 'title' => 'إنهاء جلسة جهاز', 'body' => 'تم تنفيذ تسجيل خروج عن بُعد لأحد الأجهزة المرتبطة بحسابك.']
-                : ['subject' => 'Remote Logout Executed', 'title' => 'Device Signed Out', 'body' => 'A remote logout was executed on one of your devices.'],
-            'device.replaced' => $isAr
-                ? ['subject' => 'تغيير في أجهزة حسابك', 'title' => 'تمت إزالة جهاز أو استبداله', 'body' => 'تمت إزالة أحد أجهزة حسابك أو استبداله بجهاز جديد. إذا لم تكن أنت، غيّر كلمة المرور فوراً.']
-                : ['subject' => 'Your Devices Changed', 'title' => 'A Device Was Removed or Replaced', 'body' => 'One of your devices was removed or replaced with a new one. If this was not you, change your password immediately.'],
-            'device.limit_updated' => $isAr
-                ? ['subject' => 'تحديث عدد الأجهزة المسموح بها', 'title' => 'تعديل حد الأجهزة', 'body' => 'تم تحديث الحد الأقصى لعدد الأجهزة المسموح بها لحسابك.']
-                : ['subject' => 'Allowed Device Limit Updated', 'title' => 'Device Limit Changed', 'body' => 'Your maximum allowed devices limit has been updated.'],
-            'device.limit_exceeded' => $isAr
-                ? ['subject' => 'تنبيه: تجاوز الحد الأقصى للأجهزة', 'title' => 'الحد الأقصى للأجهزة', 'body' => 'تعذر اعتماد جهاز جديد لبلوغ الحد الأقصى المسموح به.']
-                : ['subject' => 'Notice: Device Limit Reached', 'title' => 'Maximum Devices Reached', 'body' => 'A new device could not be approved because the maximum device limit was reached.'],
-            'subscription.created' => $isAr
-                ? ['subject' => 'تم تفعيل اشتراكك بنجاح', 'title' => 'تأكيد الاشتراك الجديد', 'body' => 'تم تفعيل اشتراكك في منصة معلم الحاسب بنجاح.']
-                : ['subject' => 'Subscription Activated', 'title' => 'Subscription Confirmation', 'body' => 'Your subscription on Computer Teacher is now active.'],
-            'subscription.cancelled' => $isAr
-                ? ['subject' => 'تم إلغاء الاشتراك', 'title' => 'إشعار إلغاء الاشتراك', 'body' => 'تم إلغاء اشتراكك النشط على منصة معلم الحاسب.']
-                : ['subject' => 'Subscription Cancelled', 'title' => 'Subscription Cancellation', 'body' => 'Your active subscription on Computer Teacher has been cancelled.'],
-            'finance.refunded' => $isAr
-                ? ['subject' => 'تم تنفيذ استرداد مالي', 'title' => 'إشعار استرداد مبلغ', 'body' => 'تمت معالجة طلب الاسترداد المالي وإصدار إشعار دائن لفاتورتك.']
-                : ['subject' => 'Refund Processed', 'title' => 'Payment Refunded', 'body' => 'A refund has been processed for your payment.'],
-            'finance.invoice_paid' => $isAr
-                ? ['subject' => 'تأكيد سداد الفاتورة', 'title' => 'تم تأكيد الدفع', 'body' => 'تم تأكيد سداد فاتورتك على منصة معلم الحاسب بنجاح.']
-                : ['subject' => 'Invoice Paid', 'title' => 'Payment Confirmed', 'body' => 'Your invoice has been marked as paid.'],
-        ];
+        $action = $log->action;
+        $owner = $target instanceof UserDevice ? $target->user : ($target instanceof User ? $target : $actor);
+        $aboutSomeoneElse = $recipient && $owner && ! $recipient->is($owner) && isset(self::COPY["{$action}:admin"]);
+        $isPending = $action === 'device.registered' && ($metadata['status'] ?? null) === UserDevice::STATUS_PENDING;
 
-        return $map[$action] ?? [
-            'subject' => $isAr ? 'إشعار من النظام' : 'System Notification',
-            'title' => $isAr ? 'تحديث جديد في النظام' : 'System Activity Update',
-            'body' => $fallbackDescription,
-        ];
+        $copy = self::COPY[match (true) {
+            $aboutSomeoneElse => "{$action}:admin",
+            $isPending => "{$action}:pending",
+            default => $action,
+        }];
+
+        $locale = $recipient ? $recipient->mailLocale() : app()->getLocale();
+        $isAr = $locale !== 'en';
+        [$path, $buttonAr, $buttonEn] = self::link($action, (bool) $aboutSomeoneElse);
+
+        return new SystemEventNotification(
+            actionKey: $action,
+            subjectLine: $copy[$isAr ? 0 : 2],
+            titleLine: $copy[$isAr ? 0 : 2],
+            bodyLine: $copy[$isAr ? 1 : 3],
+            details: self::details($log, $aboutSomeoneElse ? $owner : null, $target, $metadata, $isAr),
+            actionUrl: url($path),
+            actionText: $isAr ? $buttonAr : $buttonEn,
+            localeCode: $isAr ? 'ar' : 'en',
+            optional: ! in_array($action, self::CRITICAL_ACTIONS, true),
+        );
     }
 
     /**
+     * Facts that help the reader. Staff names, addresses and internal action names stay out of it.
+     *
      * @return array<string, string>
      */
-    private static function buildDetails(ActivityLog $log, ?User $actor, array $metadata, bool $isAr): array
+    private static function details(ActivityLog $log, ?User $person, ?Model $target, array $metadata, bool $isAr): array
     {
-        $details = [
-            $isAr ? 'العملية' : 'Action' => $log->action,
-            $isAr ? 'التفاصيل' : 'Details' => $log->description,
-            $isAr ? 'عنوان IP' : 'IP Address' => $log->ip_address ?: '-',
-            $isAr ? 'الوقت' : 'Timestamp' => now()->format('Y-m-d H:i:s'),
-        ];
+        $amount = $metadata['amount'] ?? $metadata['final_price'] ?? null;
+        $isLimit = $log->action === 'device.limit_updated';
 
-        if ($actor) {
-            $details[$isAr ? 'المنفذ' : 'Triggered By'] = "{$actor->name} ({$actor->email})";
-        }
-
-        if (isset($metadata['to']) && isset($metadata['from'])) {
-            $details[$isAr ? 'التغيير' : 'Change'] = "{$metadata['from']} → {$metadata['to']}";
-        }
-
-        return $details;
+        return array_filter([
+            $isAr ? 'المستخدم' : 'User' => $person ? "{$person->name} ({$person->email})" : null,
+            $isAr ? 'الجهاز' : 'Device' => $target instanceof UserDevice ? $target->device_name : ($metadata['new_device'] ?? $metadata['old_device'] ?? null),
+            $isAr ? 'العدد الجديد' : 'New limit' => $isLimit ? (string) ($metadata['to'] ?? '') : null,
+            $isAr ? 'رقم الفاتورة' : 'Invoice' => $metadata['invoice_number'] ?? null,
+            $isAr ? 'رقم العملية' : 'Reference' => $metadata['reference'] ?? null,
+            $isAr ? 'المبلغ' : 'Amount' => $amount ? number_format((float) $amount, 2).($isAr ? ' ريال' : ' SAR') : null,
+            $isAr ? 'الوقت' : 'Time' => now('Asia/Riyadh')->format('Y-m-d H:i'),
+            $isAr ? 'عنوان الإنترنت (IP)' : 'IP address' => in_array($log->action, self::SIGN_IN_ACTIONS, true) ? $log->ip_address : null,
+        ]);
     }
 
-    private static function resolveActionUrl(string $category): string
+    /** @return array{string, string, string} a page the reader is allowed to open, and its button */
+    private static function link(string $action, bool $forAdmin): array
     {
-        return match ($category) {
-            'devices' => url('/devices'),
-            'users' => url('/users'),
-            'permissions' => url('/roles'),
-            'subscriptions' => url('/subscriptions'),
-            'finance' => url('/finance'),
-            default => url('/dashboard'),
+        return match (true) {
+            $action === 'auth.registered' => $forAdmin ? ['/users', 'فتح المستخدمين', 'Open users'] : ['/dashboard', 'ابدأ الآن', 'Get started'],
+            $action === 'auth.password_changed' => ['/login', 'فتح صفحة الدخول', 'Open the sign-in page'],
+            in_array($action, ['user.created', 'user.activated'], true) => ['/login', 'تسجيل الدخول', 'Sign in'],
+            in_array($action, ['user.deactivated', 'user.deleted'], true) => ['/', 'فتح الموقع', 'Open the site'],
+            in_array($action, ['user.role_assigned', 'permissions.updated', 'auth.logout', 'device.approved'], true) => ['/dashboard', 'فتح المنصة', 'Open the platform'],
+            $action === 'role.permissions_updated' => ['/roles', 'فتح الأدوار', 'Open roles'],
+            $action === 'payment_gateway.updated' => ['/payment-gateways', 'مراجعة إعدادات الدفع', 'Review payment settings'],
+            $action === 'finance.payment_failed' => ['/subscriptions', 'المحاولة من جديد', 'Try again'],
+            in_array($action, ['subscription.created', 'subscription.cancelled', 'finance.refunded', 'finance.invoice_paid'], true) => ['/subscriptions/history', 'عرض اشتراكاتي', 'View my subscriptions'],
+            str_starts_with($action, 'device.') && $forAdmin => ['/devices', 'فتح الأجهزة', 'Open devices'],
+            default => ['/profile', 'مراجعة حسابي', 'Review my account'],
         };
     }
 }

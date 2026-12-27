@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\SystemEventNotification;
+use App\Services\MailOutbox;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -48,6 +51,66 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /** The language to write to this person in */
+    public function mailLocale(): string
+    {
+        return $this->locale ?? app()->getLocale();
+    }
+
+    /** Remember the language this person reads the site in, for messages sent when they are not here. */
+    public function rememberLocale(string $locale): void
+    {
+        if ($this->locale !== $locale) {
+            // The column is missing until an admin updates the database, and signing in must work before that
+            rescue(fn () => static::whereKey($this->id)->toBase()->update(['locale' => $locale]), report: false);
+        }
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $isAr = $this->mailLocale() === 'ar';
+        $minutes = config('auth.passwords.users.expire');
+
+        $message = new SystemEventNotification(
+            actionKey: 'auth.password_reset',
+            subjectLine: $isAr ? 'تعيين كلمة مرور جديدة' : 'Set a new password',
+            titleLine: $isAr ? 'تعيين كلمة مرور جديدة' : 'Set a new password',
+            bodyLine: $isAr ? 'وصلنا طلب لتغيير كلمة مرور حسابك. اضغط الزر لاختيار كلمة جديدة.' : 'We were asked to change the password of your account. Use the button to choose a new one.',
+            actionUrl: route('password.reset', ['token' => $token, 'email' => $this->email]),
+            actionText: $isAr ? 'اختيار كلمة مرور جديدة' : 'Choose a new password',
+            localeCode: $isAr ? 'ar' : 'en',
+            note: $isAr
+                ? "يعمل الرابط لمدة {$minutes} دقيقة. إن لم تطلب ذلك فتجاهل الرسالة، ولن يتغير شيء."
+                : "The link works for {$minutes} minutes. If you did not ask for this, ignore this message and nothing will change.",
+        );
+
+        // The person is waiting for it, so it goes out now; if the mail server is busy it is tried again shortly
+        $outbox = app(MailOutbox::class);
+        if (! $outbox->sendNow($this, $message)) {
+            $outbox->queue([$this], $message);
+        }
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $isAr = $this->mailLocale() === 'ar';
+        $minutes = (int) config('auth.verification.expire', 60);
+
+        app(MailOutbox::class)->queue([$this], new SystemEventNotification(
+            actionKey: 'auth.verify_email',
+            subjectLine: $isAr ? 'تأكيد بريدك الإلكتروني' : 'Confirm your email',
+            titleLine: $isAr ? 'تأكيد بريدك الإلكتروني' : 'Confirm your email',
+            bodyLine: $isAr ? 'اضغط الزر لتأكيد أن هذا البريد لك وإكمال تفعيل حسابك.' : 'Use the button to confirm that this address is yours and finish setting up your account.',
+            actionUrl: URL::temporarySignedRoute('verification.verify', now()->addMinutes($minutes), [
+                'id' => $this->getKey(),
+                'hash' => sha1($this->getEmailForVerification()),
+            ]),
+            actionText: $isAr ? 'تأكيد البريد' : 'Confirm email',
+            localeCode: $isAr ? 'ar' : 'en',
+            note: $isAr ? "يعمل الرابط لمدة {$minutes} دقيقة. إن لم تنشئ حسابًا فتجاهل الرسالة." : "The link works for {$minutes} minutes. If you did not create an account, ignore this message.",
+        ));
     }
 
     /** @var list<string>|null Permissions already loaded for this instance */

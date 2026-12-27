@@ -1,6 +1,7 @@
 import './bootstrap';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import { startMailRunner } from './utils/mailRunner';
 
 createInertiaApp({
     resolve: (name) => {
@@ -11,6 +12,7 @@ createInertiaApp({
         createApp({ render: () => h(App, props) })
             .use(plugin)
             .mount(el);
+        startMailRunner(props.initialPage);
     },
     progress: {
         color: '#D98A3A',

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\ContentItem;
+use App\Services\MailOutbox;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -28,12 +29,10 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $request->session()->get('status'),
                 'contact_success' => fn () => $request->session()->get('contact_success'),
             ],
-            'notifications' => $user ? [
-                'unread_count' => $user->inAppNotifications()->whereNull('read_at')->count(),
-                'latest' => $user->inAppNotifications()->latest()->limit(8)->get([
-                    'id', 'title', 'body', 'type', 'action_url', 'read_at', 'created_at',
-                ]),
-            ] : ['unread_count' => 0, 'latest' => []],
+            // Only the number; the bell loads its list when it is opened
+            'unreadNotifications' => fn () => $user ? $user->inAppNotifications()->whereNull('read_at')->count() : 0,
+            // Tells the browser to start a mail run (see MailOutbox)
+            'mailWaiting' => fn () => app(MailOutbox::class)->waiting()->exists(),
             // Number shown beside "waiting for approval" in the menu
             'pendingReview' => fn () => $user?->hasPermission('content.review')
                 ? ContentItem::where('status', ContentItem::STATUS_IN_REVIEW)->count()

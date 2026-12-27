@@ -8,11 +8,14 @@ import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import AppAlert from '../../Components/UI/AppAlert.vue';
+import AppPagination from '../../Components/UI/AppPagination.vue';
 
 const props = defineProps({
     roles: Array,
     users: Array,
     broadcasts: Object,
+    mail: Object,
 });
 
 const { locale } = useLocale();
@@ -57,6 +60,13 @@ const targetLabel = (b) => {
     <Head :title="locale === 'ar' ? 'إدارة الإشعارات' : 'Notifications Management'" />
 
     <AppLayout :title="locale === 'ar' ? 'إدارة الإشعارات' : 'Notifications Management'">
+        <AppAlert v-if="mail.waiting" variant="info">
+            {{ locale === 'ar' ? `رسائل بريد في الطريق: ${mail.waiting}. تُرسل تلقائيًا، ولا حاجة لإبقاء الصفحة مفتوحة.` : `Emails on their way: ${mail.waiting}. They are sent automatically and you can leave this page.` }}
+        </AppAlert>
+        <AppAlert v-if="mail.failed" variant="danger">
+            {{ locale === 'ar' ? `رسائل بريد لم تصل خلال آخر 7 أيام رغم تكرار المحاولة: ${mail.failed}. تأكد من بيانات خادم البريد وحد الإرسال اليومي.` : `Emails that could not be delivered in the last 7 days after several attempts: ${mail.failed}. Check the mail server settings and its daily limit.` }}
+        </AppAlert>
+
         <!-- Manual Notification Composer -->
         <AppCard
             :title="locale === 'ar' ? 'إرسال إشعار يدوي' : 'Send Manual Notification'"
@@ -114,7 +124,10 @@ const targetLabel = (b) => {
                     <AppInput
                         v-model="form.action_url"
                         :label="locale === 'ar' ? 'رابط توجيه (اختياري)' : 'Action URL (optional)'"
-                        placeholder="/subscriptions"
+                        :hint="locale === 'ar' ? 'صفحة من الموقع مثل /library أو /store، أو رابط كامل' : 'A page such as /library or /store, or a full address'"
+                        :error="form.errors.action_url"
+                        placeholder="/library"
+                        dir="ltr"
                     />
                 </div>
 
@@ -202,6 +215,7 @@ const targetLabel = (b) => {
                     </tbody>
                 </table>
             </div>
+            <AppPagination :paginator="broadcasts" />
         </AppCard>
     </AppLayout>
 </template>

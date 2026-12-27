@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\SystemEventNotification;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
+use App\Services\MailOutbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,21 +93,28 @@ class RegistrationOtpController extends Controller
             'created_at' => now(),
         ]);
 
-        Notification::route('mail', $email)->notify(new SystemEventNotification(
+        // Sent while the person waits: they cannot continue without it, and must know if it failed
+        $sent = app(MailOutbox::class)->sendNow(Notification::route('mail', $email), new SystemEventNotification(
             actionKey: 'auth.registration_otp',
-            subjectLine: $isAr ? "[معلم الحاسب] رمز التحقق لإكمال التسجيل: {$code}" : "[Computer Teacher] Your Registration OTP: {$code}",
-            titleLine: $isAr ? 'رمز التحقق من البريد الإلكتروني' : 'Email Verification Code (OTP)',
-            bodyLine: $isAr
-                ? "استخدم الرمز التالي لإكمال إنشاء حسابك في منصة معلم الحاسب (صالح لمدة 10 دقائق): {$code}"
-                : "Use the following code to complete your registration on Computer Teacher (valid for 10 minutes): {$code}",
-            details: [
-                $isAr ? 'رمز التحقق (OTP)' : 'OTP Code' => $code,
-                $isAr ? 'الصلاحية' : 'Expires In' => $isAr ? '10 دقائق' : '10 minutes',
-            ],
-            actionUrl: null,
-            actionText: null,
+            subjectLine: $isAr ? "رمز التحقق: {$code}" : "Your verification code: {$code}",
+            titleLine: $isAr ? 'رمز التحقق لإنشاء حسابك' : 'Your sign-up code',
+            bodyLine: $isAr ? 'اكتب هذا الرمز في صفحة التسجيل لإكمال إنشاء حسابك.' : 'Enter this code on the sign-up page to finish creating your account.',
             localeCode: $isAr ? 'ar' : 'en',
+            code: $code,
+            note: $isAr
+                ? 'الرمز صالح لمدة 10 دقائق. لا تعطه لأي شخص. إن لم تطلبه فتجاهل الرسالة.'
+                : 'The code works for 10 minutes. Do not share it with anyone. If you did not ask for it, ignore this message.',
         ));
+
+        if (! $sent) {
+            DB::table('email_registration_otps')->where('email', $email)->delete();
+
+            return response()->json([
+                'message' => $isAr
+                    ? 'تعذر إرسال الرمز الآن. تأكد من بريدك ثم حاول بعد دقيقة.'
+                    : 'We could not send the code right now. Check your email address and try again in a minute.',
+            ], 503);
+        }
 
         return response()->json([
             'ok' => true,

@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\StoreOrderDeliveryMail;
 use App\Models\Coupon;
 use App\Models\PaymentGateway;
 use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
+use App\Services\MailOutbox;
 use App\Services\PaylinkClient;
 use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -377,11 +376,8 @@ class StoreController extends Controller
 
         $order->refresh()->load('product');
 
-        try {
-            Mail::to($order->buyer_email)->send(new StoreOrderDeliveryMail($order));
-        } catch (\Throwable) {
-            // Do not block buyer redirect if mail provider is unavailable
-        }
+        // The buyer is taken straight to the download page, so the email does not hold them up
+        rescue(fn () => app(MailOutbox::class)->queue([$order->mailRecipient()], $order->deliveryMessage(app()->getLocale())));
 
         ActivityLogger::log(
             category: 'store',

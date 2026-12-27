@@ -263,7 +263,7 @@ class ContentItemController extends Controller
             return;
         }
 
-        $isAr = app()->getLocale() === 'ar';
+        $isAr = (User::find($item->created_by)?->mailLocale() ?? 'ar') === 'ar';
         InAppNotification::create([
             'user_id' => $item->created_by,
             'sent_by' => $reviewer->id,

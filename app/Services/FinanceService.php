@@ -117,7 +117,7 @@ class FinanceService
             description: "Refunded {$transaction->amount} {$transaction->currency} ({$transaction->reference})",
             actor: $actor,
             target: $transaction->user,
-            metadata: ['reference' => $transaction->reference, 'refund_reference' => $refund->reference],
+            metadata: ['reference' => $transaction->reference, 'amount' => (float) $transaction->amount, 'refund_reference' => $refund->reference],
             request: $request,
         );
 

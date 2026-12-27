@@ -6,6 +6,7 @@ use App\Models\UserDevice;
 use App\Notifications\SystemEventNotification;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
+use App\Services\MailOutbox;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -121,21 +122,21 @@ class ProfileController extends Controller
     {
         $isAr = app()->getLocale() === 'ar';
 
-        $request->user()->notify(new SystemEventNotification(
+        $sent = app(MailOutbox::class)->sendNow($request->user(), new SystemEventNotification(
             actionKey: 'system.test_email',
-            subjectLine: $isAr ? '[معلم الحاسب] رسالة تجريبية لنظام الإشعارات' : '[Computer Teacher] Test Email Notification',
-            titleLine: $isAr ? 'نظام إشعارات البريد يعمل بنجاح' : 'Email Notification System Is Active',
+            subjectLine: $isAr ? 'رسالة تجريبية' : 'Test message',
+            titleLine: $isAr ? 'البريد يعمل' : 'Email is working',
             bodyLine: $isAr
-                ? 'تم إرسال هذه الرسالة التجريبية للتأكد من عمل إشعارات البريد الإلكتروني لحسابك.'
-                : 'This test email confirms that email notifications are properly configured for your account.',
-            details: [
-                $isAr ? 'المستخدم' : 'User' => $request->user()->email,
-                $isAr ? 'الوقت' : 'Timestamp' => now()->format('Y-m-d H:i:s'),
-            ],
+                ? 'هذه رسالة تجريبية طلبتها من ملفك الشخصي. ستصلك إشعارات حسابك على هذا البريد.'
+                : 'This is the test message you asked for in your profile. Your account notifications will arrive at this address.',
             actionUrl: url('/profile'),
-            actionText: $isAr ? 'العودة للملف الشخصي' : 'Back to Profile',
+            actionText: $isAr ? 'فتح ملفي الشخصي' : 'Open my profile',
             localeCode: $isAr ? 'ar' : 'en',
         ));
+
+        if (! $sent) {
+            return back()->with('error', $isAr ? 'تعذر إرسال البريد الآن. حاول بعد قليل.' : 'The email could not be sent right now. Try again shortly.');
+        }
 
         return back()->with('success', $isAr
             ? 'تم إرسال إشعار تجريبي إلى بريدك الإلكتروني.'

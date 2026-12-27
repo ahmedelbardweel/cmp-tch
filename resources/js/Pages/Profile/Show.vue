@@ -233,7 +233,7 @@ const removeDevice = (dev) => {
         <!-- Email Notifications -->
         <AppCard
             :title="locale === 'ar' ? 'إشعارات البريد الإلكتروني' : 'Email Notifications'"
-            :subtitle="locale === 'ar' ? 'استلام تنبيهات فورية على البريد لكل عملية تحدث في الحساب والنظام' : 'Receive instant email alerts for account and system activities'"
+            :subtitle="locale === 'ar' ? 'اختر ما يصلك على بريدك من معلم الحاسب' : 'Choose what Computer Teacher sends to your email'"
         >
             <div class="space-y-3.5">
                 <label class="flex items-start gap-3 min-h-[54px] p-3.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
@@ -246,10 +246,10 @@ const removeDevice = (dev) => {
                     />
                     <div class="space-y-0.5">
                         <span class="block text-sm font-medium text-ink leading-snug">
-                            {{ locale === 'ar' ? 'تفعيل إشعارات البريد الإلكتروني لجميع العمليات' : 'Enable email notifications for all activities' }}
+                            {{ locale === 'ar' ? 'أرسل لي إشعارات حسابي وإعلانات المنصة' : 'Send me account notifications and announcements' }}
                         </span>
                         <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                            {{ locale === 'ar' ? 'تبقى التنبيهات الأمنية الحرجة مفعلة دائماً لحماية حسابك.' : 'Critical security alerts always remain active to protect your account.' }}
+                            {{ locale === 'ar' ? 'تنبيهات الأمان، مثل تغيير كلمة المرور، تصلك دائمًا لحماية حسابك.' : 'Security alerts, such as a password change, always reach you.' }}
                         </span>
                     </div>
                 </label>

@@ -149,6 +149,11 @@ class FortifyServiceProvider extends ServiceProvider
                 'last_login_ip' => $request->ip(),
             ])->save();
 
+            // Only a language they chose themselves, not the default of a new visit
+            if ($request->hasSession() && $request->session()->has('locale')) {
+                $user->rememberLocale($request->session()->get('locale'));
+            }
+
             $sessionId = $request->hasSession() ? $request->session()->getId() : null;
             app(DeviceManager::class)->registerOrTouch($user, $request, null, $sessionId);
 

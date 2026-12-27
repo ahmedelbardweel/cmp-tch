@@ -19,7 +19,7 @@ class NotificationApiController extends Controller
 
         return response()->json([
             'unread_count' => $user->inAppNotifications()->whereNull('read_at')->count(),
-            'notifications' => $user->inAppNotifications()->latest()->paginate(20),
+            'notifications' => $user->inAppNotifications()->latest('id')->paginate(20),
         ]);
     }
 
@@ -29,7 +29,7 @@ class NotificationApiController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $notification->update(['read_at' => now()]);
+        $notification->markAsRead();
 
         return response()->json(['message' => 'Marked as read.']);
     }
@@ -52,16 +52,7 @@ class NotificationApiController extends Controller
 
     public function send(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:180'],
-            'body' => ['required', 'string', 'max:2000'],
-            'type' => ['required', 'in:info,success,warning,danger'],
-            'channel' => ['required', 'in:site,email,both'],
-            'target_type' => ['required', 'in:all,role,user'],
-            'target_role_id' => ['nullable', 'required_if:target_type,role', 'exists:roles,id'],
-            'target_user_id' => ['nullable', 'required_if:target_type,user', 'exists:users,id'],
-            'action_url' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $request->validate(ManualNotificationService::rules());
 
         $broadcast = $this->notifications->send($data, $request->user(), $request);
 

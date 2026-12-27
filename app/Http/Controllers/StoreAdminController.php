@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\StoreOrderDeliveryMail;
 use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
+use App\Services\MailOutbox;
 use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -240,13 +239,9 @@ class StoreAdminController extends Controller
             return back()->with('error', $isAr ? 'لا يمكن إرسال رابط التحميل لطلب غير مدفوع.' : 'Cannot send download link for unpaid order.');
         }
 
-        try {
-            Mail::to($order->buyer_email)->send(new StoreOrderDeliveryMail($order->load('product')));
-
-            return back()->with('success', $isAr ? 'تمت إعادة إرسال رابط التحميل إلى بريد المشتري.' : 'Download link resent to buyer email.');
-        } catch (\Throwable) {
-            return back()->with('error', $isAr ? 'تعذر إرسال البريد الإلكتروني حالياً.' : 'Failed to send email right now.');
-        }
+        return app(MailOutbox::class)->sendNow($order->mailRecipient(), $order->deliveryMessage())
+            ? back()->with('success', $isAr ? 'تمت إعادة إرسال رابط التحميل إلى بريد المشتري.' : 'Download link resent to buyer email.')
+            : back()->with('error', $isAr ? 'تعذر إرسال البريد الإلكتروني حالياً.' : 'Failed to send email right now.');
     }
 
     public function resetDownloads(StoreOrder $order): RedirectResponse
@@ -268,10 +263,7 @@ class StoreAdminController extends Controller
             ]);
             $order->product?->increment('sales_count');
 
-            try {
-                Mail::to($order->buyer_email)->send(new StoreOrderDeliveryMail($order->load('product')));
-            } catch (\Throwable) {
-            }
+            rescue(fn () => app(MailOutbox::class)->queue([$order->mailRecipient()], $order->deliveryMessage()));
 
             ActivityLogger::log(
                 category: 'store',

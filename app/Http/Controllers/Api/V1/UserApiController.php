@@ -115,7 +115,7 @@ class UserApiController extends Controller
         $email = $user->email;
         $user->delete();
 
-        ActivityLogger::log('users', 'user.deleted', "API deleted user {$email}", $request->user(), null, ['email' => $email], $request);
+        ActivityLogger::log('users', 'user.deleted', "API deleted user {$email}", $request->user(), null, ['deleted_email' => $email], $request);
 
         return response()->json(['message' => 'User deleted.']);
     }

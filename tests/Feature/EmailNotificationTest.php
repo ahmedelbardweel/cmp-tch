@@ -27,7 +27,7 @@ class EmailNotificationTest extends TestCase
         $admin = User::where('email', 'admin@cmptch.sa')->firstOrFail();
         $teacher = User::where('email', 'teacher@cmptch.sa')->firstOrFail();
 
-        // 1. Admin login sends login notification
+        // 1. Admin login from a new device sends one message about it, not two
         $loginResponse = $this->withHeaders(['X-Device-ID' => 'notif-admin-dev'])
             ->postJson('/api/v1/auth/login', [
                 'email' => 'admin@cmptch.sa',
@@ -37,7 +37,8 @@ class EmailNotificationTest extends TestCase
         $loginResponse->assertOk();
         $token = $loginResponse->json('token');
 
-        Notification::assertSentTo($admin, SystemEventNotification::class, fn ($n) => $n->actionKey === 'auth.login');
+        Notification::assertSentToTimes($admin, SystemEventNotification::class, 1);
+        Notification::assertSentTo($admin, SystemEventNotification::class, fn ($n) => $n->actionKey === 'device.registered');
 
         // 2. Failed login sends security alert to teacher
         $this->withHeaders(['X-Device-ID' => 'notif-teacher-dev'])

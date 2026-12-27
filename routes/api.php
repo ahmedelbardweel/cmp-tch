@@ -11,7 +11,11 @@ use App\Http\Controllers\Api\V1\ProfileApiController;
 use App\Http\Controllers\Api\V1\RoleApiController;
 use App\Http\Controllers\Api\V1\SubscriptionApiController;
 use App\Http\Controllers\Api\V1\UserApiController;
+use App\Http\Controllers\MailRunController;
 use Illuminate\Support\Facades\Route;
+
+// Sends waiting mail: called by the browser after a page is shown, and once a day by Vercel's cron (GET)
+Route::match(['get', 'post'], '/mail/run', MailRunController::class)->middleware('throttle:120,1')->name('mail.run');
 
 Route::prefix('v1')->group(function () {
     // Public Authentication API

@@ -39,6 +39,7 @@ Route::post('/locale', function (Request $request) {
     ]);
 
     session(['locale' => $validated['locale']]);
+    $request->user()?->rememberLocale($validated['locale']);
 
     return back();
 })->name('locale.update');
@@ -155,6 +156,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::put('/payment-gateways/{gateway}', [FinanceController::class, 'updateGateway'])->middleware('permission:payments.manage')->name('payment-gateways.update');
 
     // In-App & Manual Notifications Management
+    Route::get('/my-notifications', [NotificationController::class, 'mine'])->name('my-notifications.index');
+    Route::get('/my-notifications/latest', [NotificationController::class, 'latest'])->name('my-notifications.latest');
+    Route::get('/my-notifications/{notification}/open', [NotificationController::class, 'open'])->name('my-notifications.open');
     Route::post('/my-notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('my-notifications.read');
     Route::post('/my-notifications/read-all', [NotificationController::class, 'markAllRead'])->name('my-notifications.read-all');
     Route::get('/notifications-management', [NotificationController::class, 'index'])->middleware('permission:notifications.manage')->name('notifications.index');
