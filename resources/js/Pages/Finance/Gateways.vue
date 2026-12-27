@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { ExternalLink } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
@@ -23,7 +24,10 @@ const forms = reactive(
             {
                 mode: g.mode,
                 is_active: g.is_active,
-                config: { ...(g.config || {}) },
+                config: {
+                    api_id: g.config?.api_id || '',
+                    secret_key: g.config?.secret_key || '',
+                },
             },
         ]),
     ),
@@ -60,20 +64,29 @@ const saveGateway = (id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'بوابات الدفع' : 'Payment Gateways'" />
+    <Head :title="locale === 'ar' ? 'إدارة بوابة الدفع (Paylink)' : 'Payment Gateway (Paylink)'" />
 
-    <AppLayout :title="locale === 'ar' ? 'بوابات الدفع' : 'Payment Gateways'">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+    <AppLayout :title="locale === 'ar' ? 'إدارة بوابة الدفع (Paylink.sa)' : 'Payment Gateway (Paylink.sa)'">
+        <template #actions>
+            <a href="https://paylink.sa/" target="_blank" rel="noopener noreferrer">
+                <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
+                    <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                    <span>Paylink.sa</span>
+                </AppButton>
+            </a>
+        </template>
+
+        <div class="max-w-2xl space-y-5">
             <AppCard
                 v-for="gateway in gateways"
                 :key="gateway.id"
                 :title="locale === 'ar' ? gateway.name_ar : gateway.name_en"
-                :subtitle="gateway.code"
+                :subtitle="forms[gateway.id].mode === 'live' ? 'https://restapi.paylink.sa' : 'https://restpilot.paylink.sa'"
             >
                 <template #header>
                     <div class="flex flex-wrap items-center gap-1.5">
                         <AppBadge :variant="forms[gateway.id].mode === 'live' ? 'primary' : 'accent'">
-                            {{ forms[gateway.id].mode === 'live' ? (locale === 'ar' ? 'مباشر' : 'Live') : (locale === 'ar' ? 'تجريبي' : 'Sandbox') }}
+                            {{ forms[gateway.id].mode === 'live' ? (locale === 'ar' ? 'مباشر (Live)' : 'Live') : (locale === 'ar' ? 'تجريبي (Sandbox)' : 'Sandbox') }}
                         </AppBadge>
                         <AppBadge :variant="forms[gateway.id].is_active ? 'success' : 'neutral'">
                             {{ forms[gateway.id].is_active ? (locale === 'ar' ? 'مفعلة' : 'Active') : (locale === 'ar' ? 'معطلة' : 'Inactive') }}
@@ -86,7 +99,15 @@ const saveGateway = (id) => {
                         {{ gatewayErrors[gateway.id] }}
                     </AppAlert>
 
-                    <!-- Status Toggle & Environment stacked cleanly on mobile -->
+                    <AppAlert variant="info">
+                        {{
+                            locale === 'ar'
+                                ? 'احصل على بيانات API ID و Secret Key من لوحة تاجر Paylink.sa. في الوضع التجريبي يتم الربط مع restpilot.paylink.sa، وفي الوضع المباشر مع restapi.paylink.sa.'
+                                : 'Get your API ID and Secret Key from your Paylink.sa merchant dashboard. Sandbox connects to restpilot.paylink.sa and Live connects to restapi.paylink.sa.'
+                        }}
+                    </AppAlert>
+
+                    <!-- Status Toggle & Environment -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                         <label class="flex items-center gap-3 min-h-[48px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm font-medium text-ink cursor-pointer">
                             <input
@@ -94,50 +115,33 @@ const saveGateway = (id) => {
                                 type="checkbox"
                                 class="w-5 h-5 rounded-[5px] border-border text-primary shrink-0"
                             />
-                            <span class="leading-snug">{{ locale === 'ar' ? 'تفعيل بوابة الدفع' : 'Enable Gateway' }}</span>
+                            <span class="leading-snug">{{ locale === 'ar' ? 'تفعيل بوابة Paylink' : 'Enable Paylink Gateway' }}</span>
                         </label>
 
                         <AppSelect
                             v-model="forms[gateway.id].mode"
                             :label="locale === 'ar' ? 'بيئة التشغيل' : 'Environment'"
                             :options="[
-                                { value: 'sandbox', label: locale === 'ar' ? 'تجريبي (Sandbox)' : 'Sandbox (Test)' },
-                                { value: 'live', label: locale === 'ar' ? 'مباشر (Live)' : 'Live (Production)' },
+                                { value: 'sandbox', label: locale === 'ar' ? 'تجريبي (Sandbox — restpilot)' : 'Sandbox (restpilot)' },
+                                { value: 'live', label: locale === 'ar' ? 'مباشر (Live — restapi)' : 'Live (restapi)' },
                             ]"
                         />
                     </div>
 
-                    <!-- Gateway Credentials / Bank Details -->
-                    <div v-if="gateway.code === 'bank_transfer'" class="space-y-3 pt-2 border-t border-border-subtle">
+                    <!-- Paylink Credentials -->
+                    <div class="space-y-3 pt-2 border-t border-border-subtle">
                         <AppInput
-                            v-model="forms[gateway.id].config.bank_name"
-                            :label="locale === 'ar' ? 'اسم البنك' : 'Bank Name'"
-                        />
-                        <AppInput
-                            v-model="forms[gateway.id].config.account_name"
-                            :label="locale === 'ar' ? 'اسم صاحب الحساب' : 'Account Holder Name'"
-                        />
-                        <AppInput
-                            v-model="forms[gateway.id].config.iban"
+                            v-model="forms[gateway.id].config.api_id"
                             dir="ltr"
-                            :label="locale === 'ar' ? 'رقم الآيبان (IBAN)' : 'IBAN'"
-                            placeholder="SA00 0000 0000 0000 0000 0000"
-                        />
-                    </div>
-
-                    <div v-else class="space-y-3 pt-2 border-t border-border-subtle">
-                        <AppInput
-                            v-model="forms[gateway.id].config.publishable_key"
-                            dir="ltr"
-                            :label="locale === 'ar' ? 'المفتاح العام (Publishable Key)' : 'Publishable Key'"
-                            placeholder="pk_..."
+                            :label="locale === 'ar' ? 'معرّف التطبيق (API ID)' : 'API ID'"
+                            placeholder="APP_ID_..."
                         />
                         <AppInput
                             v-model="forms[gateway.id].config.secret_key"
                             type="password"
                             dir="ltr"
                             :label="locale === 'ar' ? 'المفتاح السري (Secret Key)' : 'Secret Key'"
-                            :hint="locale === 'ar' ? 'يُخفى المفتاح السري تلقائياً لحماية بيانات الدفع.' : 'Secret key is masked automatically for security.'"
+                            :hint="locale === 'ar' ? 'يُخفى المفتاح السري تلقائياً لحماية بيانات الربط مع Paylink.' : 'Secret key is masked automatically for security.'"
                         />
                     </div>
 
@@ -148,10 +152,10 @@ const saveGateway = (id) => {
                             :disabled="savingId === gateway.id"
                             class="w-full sm:w-auto min-h-[44px]"
                         >
-                            {{ savingId === gateway.id ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ الإعدادات' : 'Save Settings') }}
+                            {{ savingId === gateway.id ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ إعدادات Paylink' : 'Save Paylink Settings') }}
                         </AppButton>
                         <span v-if="savedId === gateway.id" class="text-xs font-medium text-success">
-                            {{ locale === 'ar' ? 'تم حفظ إعدادات البوابة بنجاح.' : 'Gateway settings saved.' }}
+                            {{ locale === 'ar' ? 'تم حفظ إعدادات بوابة Paylink بنجاح.' : 'Paylink settings saved.' }}
                         </span>
                     </div>
                 </form>

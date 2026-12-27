@@ -102,59 +102,17 @@ const simulateCallback = (status) => {
                 </div>
             </AppCard>
 
-            <!-- Bank Transfer Instructions -->
+            <!-- Sandbox Paylink Gateway Checkout -->
             <AppCard
-                v-if="gateway?.code === 'bank_transfer'"
-                :title="locale === 'ar' ? 'بيانات التحويل البنكي' : 'Bank Transfer Instructions'"
-            >
-                <div class="space-y-4 text-sm">
-                    <AppAlert variant="info">
-                        {{
-                            locale === 'ar'
-                                ? 'تم إنشاء فاتورتك واشتراكك بحالة انتظار. بعد إتمام التحويل البنكي، سيقوم مدير النظام بتأكيد السداد وتفعيل اشتراكك فوراً.'
-                                : 'Your invoice and subscription are pending. Once you complete the transfer, an administrator will confirm payment and activate your subscription.'
-                        }}
-                    </AppAlert>
-
-                    <div class="p-4 rounded-[5px] bg-canvas border border-border space-y-2">
-                        <div class="flex justify-between">
-                            <span class="text-ink-muted">{{ locale === 'ar' ? 'البنك' : 'Bank' }}</span>
-                            <span class="font-medium text-ink">{{ gateway.bank_info?.bank_name || '-' }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-ink-muted">{{ locale === 'ar' ? 'اسم الحساب' : 'Account Name' }}</span>
-                            <span class="font-medium text-ink">{{ gateway.bank_info?.account_name || '-' }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-ink-muted">IBAN</span>
-                            <span class="font-mono font-medium text-ink">{{ gateway.bank_info?.iban || '-' }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-ink-muted">{{ locale === 'ar' ? 'رقم المرجع' : 'Reference' }}</span>
-                            <span class="font-mono font-semibold text-accent">{{ transaction.reference }}</span>
-                        </div>
-                    </div>
-
-                    <Link href="/subscriptions">
-                        <AppButton variant="primary">
-                            {{ locale === 'ar' ? 'العودة لصفحة الاشتراكات' : 'Back to Subscriptions' }}
-                        </AppButton>
-                    </Link>
-                </div>
-            </AppCard>
-
-            <!-- Sandbox Electronic Gateway Checkout -->
-            <AppCard
-                v-else
-                :title="locale === 'ar' ? 'بوابة الدفع التجريبية (Sandbox)' : 'Sandbox Payment Gateway'"
-                :subtitle="locale === 'ar' ? 'محاكاة بوابة الدفع لاختبار عملية السداد والـ Callback قبل التفعيل المباشر' : 'Simulated checkout to test payment completion & callback before going Live'"
+                :title="locale === 'ar' ? 'بوابة الدفع التجريبية (Paylink Sandbox)' : 'Paylink Sandbox Checkout'"
+                :subtitle="locale === 'ar' ? 'محاكاة بوابة الدفع لاختبار عملية السداد قبل إدخال مفاتيح Paylink المباشرة' : 'Simulated checkout to test payment completion before entering Paylink keys'"
             >
                 <div class="space-y-4">
                     <AppAlert variant="warning">
                         {{
                             locale === 'ar'
-                                ? 'البوابة حالياً في الوضع التجريبي (Sandbox). للتحويل للدفع الحقيقي، أضف مفاتيح البوابة واختر الوضع المباشر (Live) من صفحة بوابات الدفع.'
-                                : 'This gateway is in Sandbox mode. To accept real payments, add API keys and switch to Live mode in Payment Gateways.'
+                                ? 'لم يتم إدخال مفاتيح Paylink.sa بعد. للتحويل للدفع الفعلي عبر Paylink، أدخل API ID و Secret Key من صفحة إدارة بوابة الدفع.'
+                                : 'Paylink.sa credentials are not configured yet. Enter API ID and Secret Key in Payment Gateway settings to enable live Paylink checkout.'
                         }}
                     </AppAlert>
 

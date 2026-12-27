@@ -66,7 +66,6 @@ class CheckoutController extends Controller
                 'name_ar' => $gateway->name_ar,
                 'name_en' => $gateway->name_en,
                 'mode' => $gateway->mode,
-                'bank_info' => $gateway->code === 'bank_transfer' ? $gateway->config : null,
             ] : null,
         ]);
     }
@@ -77,6 +76,33 @@ class CheckoutController extends Controller
             ->where('reference', $reference)
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
+
+        $paylinkTxnNo = $request->input('transactionNo');
+        $verified = $transaction->gateway_code === 'paylink' && ($paylinkTxnNo || $transaction->gateway_reference)
+            ? $this->payments->verifyPaylinkPayment($transaction, $paylinkTxnNo)
+            : null;
+
+        if ($verified === true) {
+            $this->payments->completePayment($transaction, $request->user(), $request, $paylinkTxnNo ?: $transaction->gateway_reference);
+
+            return redirect()->route('subscriptions.index')->with(
+                'success',
+                app()->getLocale() === 'ar'
+                    ? 'تم الدفع عبر Paylink وتفعيل اشتراكك بنجاح!'
+                    : 'Payment via Paylink successful! Your subscription is now active.'
+            );
+        }
+
+        if ($verified === false) {
+            $this->payments->failPayment($transaction, $request->user(), $request);
+
+            return redirect()->route('subscriptions.index')->with(
+                'error',
+                app()->getLocale() === 'ar'
+                    ? 'لم تكتمل عملية الدفع عبر Paylink.'
+                    : 'Paylink payment was not completed.'
+            );
+        }
 
         $status = strtolower((string) $request->input('status', 'paid'));
 
