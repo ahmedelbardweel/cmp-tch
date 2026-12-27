@@ -4,14 +4,42 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="description" content="منصة مُعَلِّمُ الحَاسِب — منصة تعليمية متكاملة لمعلمي الحاسب والمهارات الرقمية: مكتبة مناهج وأوراق عمل وتحضير، دورات مهنية، اشتراكات مرنة، وإدارة آمنة للأجهزة.">
-        <meta name="theme-color" content="#485858">
-        <meta property="og:title" content="{{ config('app.name', 'مُعَلِّمُ الحَاسِب') }}">
-        <meta property="og:description" content="منصة تعليمية متكاملة لمعلمي الحاسب والمهارات الرقمية: مناهج، تحاضير، أوراق عمل، ودورات مهنية.">
+        @php
+            $ogTitle = app()->getLocale() === 'ar'
+                ? 'مُعَلِّمُ الحَاسِب — منصة تعليمية متكاملة لمعلمي الحاسب'
+                : 'cmp-tch — Computer Teacher Platform';
+            $ogDescription = app()->getLocale() === 'ar'
+                ? 'منصة تعليمية آمنة ومنظمة لمعلمي الحاسب والمهارات الرقمية: مناهج مرتبة، تحاضير، أوراق عمل، ودورات مهنية متخصصة.'
+                : 'Calm, secure platform for computer science teachers: organized curricula, worksheets, resources, and professional courses.';
+            $ogImage = url('/images/og-cover.png');
+        @endphp
+        <meta name="description" content="{{ $ogDescription }}">
+        <meta name="theme-color" content="#1B2222">
+
+        <!-- Open Graph / WhatsApp / Telegram / Facebook -->
+        <meta property="og:site_name" content="{{ app()->getLocale() === 'ar' ? 'مُعَلِّمُ الحَاسِب' : 'cmp-tch' }}">
+        <meta property="og:title" content="{{ $ogTitle }}">
+        <meta property="og:description" content="{{ $ogDescription }}">
         <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:locale" content="{{ app()->getLocale() === 'ar' ? 'ar_SA' : 'en_US' }}">
+        <meta property="og:image" content="{{ $ogImage }}">
+        <meta property="og:image:secure_url" content="{{ $ogImage }}">
+        <meta property="og:image:type" content="image/png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="{{ $ogTitle }}">
+
+        <!-- Twitter / X Card -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $ogTitle }}">
+        <meta name="twitter:description" content="{{ $ogDescription }}">
+        <meta name="twitter:image" content="{{ $ogImage }}">
+
         <link rel="canonical" href="{{ url()->current() }}">
         <title inertia>{{ config('app.name', 'مُعَلِّمُ الحَاسِب') }}</title>
         <link rel="icon" type="image/png" href="/images/logo.png">
+        <link rel="apple-touch-icon" href="/images/logo.png">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
