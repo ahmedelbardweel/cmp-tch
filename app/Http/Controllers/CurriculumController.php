@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicTrack;
 use App\Models\AcademicYear;
+use App\Models\ContentItem;
 use App\Models\Curriculum;
 use App\Models\CurriculumLesson;
 use App\Models\CurriculumUnit;
@@ -143,7 +144,7 @@ class CurriculumController extends Controller
         });
 
         return back()->with('success', app()->getLocale() === 'ar'
-            ? 'تم نسخ العام الدراسي بكامل فصوله ومناهجه ووحداته ودروسه وتوزيعه بنجاح.'
+            ? 'تم تجهيز العام الدراسي الجديد بفصوله ومواده ووحداته ودروسه وتوزيع المنهج. الملفات لا تُنسخ.'
             : 'Academic year cloned with all semesters, curricula, units, lessons, and weekly plans.');
     }
 
@@ -166,8 +167,31 @@ class CurriculumController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الفصل الدراسي.' : 'Semester added.');
     }
 
+    /** Pages open on this semester until another one is chosen. */
+    public function setCurrentSemester(Semester $semester): RedirectResponse
+    {
+        DB::transaction(function () use ($semester) {
+            AcademicYear::query()->update(['is_current' => false]);
+            AcademicYear::whereKey($semester->academic_year_id)->update(['is_current' => true]);
+            Semester::query()->update(['is_current' => false]);
+            $semester->update(['is_current' => true]);
+        });
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم تعيين الفصل الدراسي الحالي.' : 'Current semester updated.');
+    }
+
     public function destroySemester(Semester $semester): RedirectResponse
     {
+        // Deleting a semester takes its subjects, units and lessons with it
+        $inUse = Curriculum::where('semester_id', $semester->id)->exists()
+            || ContentItem::where('semester_id', $semester->id)->exists();
+
+        if ($inUse) {
+            return back()->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف هذا الفصل لأن فيه مواد أو ملفات.'
+                : 'This semester has subjects or files, so it cannot be deleted.');
+        }
+
         $semester->delete();
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الفصل الدراسي.' : 'Semester deleted.');
@@ -213,7 +237,7 @@ class CurriculumController extends Controller
             'subject_id' => $data['subject_id'],
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم ربط المادة بالمنهج بنجاح.' : 'Subject assigned to curriculum.');
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المادة للصف.' : 'Subject added to the grade.');
     }
 
     public function storeUnit(Request $request): RedirectResponse
@@ -229,10 +253,34 @@ class CurriculumController extends Controller
             'curriculum_id' => $data['curriculum_id'],
             'title_ar' => $data['title_ar'],
             'title_en' => ($data['title_en'] ?? null) ?: null,
-            'sort_order' => $data['sort_order'] ?? 1,
+            'sort_order' => $data['sort_order'] ?? CurriculumUnit::where('curriculum_id', $data['curriculum_id'])->max('sort_order') + 1,
         ]);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الوحدة الدراسية.' : 'Unit added.');
+    }
+
+    public function updateUnit(Request $request, CurriculumUnit $unit): RedirectResponse
+    {
+        $unit->update($this->validatedTitles($request));
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم تعديل الوحدة.' : 'Unit updated.');
+    }
+
+    public function destroyUnit(CurriculumUnit $unit): RedirectResponse
+    {
+        $hasFiles = ContentItem::where('curriculum_unit_id', $unit->id)
+            ->orWhereIn('curriculum_lesson_id', $unit->lessons()->pluck('id'))
+            ->exists();
+
+        if ($hasFiles) {
+            return back()->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف الوحدة وفيها ملفات. احذف ملفاتها أو انقلها إلى درس آخر أولاً.'
+                : 'This unit has files. Delete them or move them to another lesson first.');
+        }
+
+        $unit->delete();
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الوحدة.' : 'Unit deleted.');
     }
 
     public function storeLesson(Request $request): RedirectResponse
@@ -248,10 +296,30 @@ class CurriculumController extends Controller
             'curriculum_unit_id' => $data['curriculum_unit_id'],
             'title_ar' => $data['title_ar'],
             'title_en' => ($data['title_en'] ?? null) ?: null,
-            'sort_order' => $data['sort_order'] ?? 1,
+            'sort_order' => $data['sort_order'] ?? CurriculumLesson::where('curriculum_unit_id', $data['curriculum_unit_id'])->max('sort_order') + 1,
         ]);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الدرس.' : 'Lesson added.');
+    }
+
+    public function updateLesson(Request $request, CurriculumLesson $lesson): RedirectResponse
+    {
+        $lesson->update($this->validatedTitles($request));
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم تعديل الدرس.' : 'Lesson updated.');
+    }
+
+    public function destroyLesson(CurriculumLesson $lesson): RedirectResponse
+    {
+        if (ContentItem::where('curriculum_lesson_id', $lesson->id)->exists()) {
+            return back()->with('error', app()->getLocale() === 'ar'
+                ? 'لا يمكن حذف الدرس وفيه ملفات. احذف ملفاته أو انقلها إلى درس آخر أولاً.'
+                : 'This lesson has files. Delete them or move them to another lesson first.');
+        }
+
+        $lesson->delete();
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الدرس.' : 'Lesson deleted.');
     }
 
     public function storeObjective(Request $request): RedirectResponse
@@ -315,6 +383,19 @@ class CurriculumController extends Controller
     }
 
     /**
+     * English is only touched when it is sent, so renaming in Arabic keeps it.
+     *
+     * @return array<string, ?string>
+     */
+    private function validatedTitles(Request $request): array
+    {
+        return $request->validate([
+            'title_ar' => ['required', 'string', 'max:200'],
+            'title_en' => ['sometimes', 'nullable', 'string', 'max:200'],
+        ]);
+    }
+
+    /**
      * Smart Cascading Linking API:
      * Stage -> Grades & Tracks; Year -> Semesters; Combination -> Subjects -> Units -> Lessons.
      */
@@ -351,10 +432,13 @@ class CurriculumController extends Controller
                 ->where('semester_id', $semesterId);
 
             if ($trackId) {
-                $curQuery->where('academic_track_id', $trackId);
+                $curQuery->where(fn ($q) => $q->where('academic_track_id', $trackId)->orWhereNull('academic_track_id'));
             }
 
-            $matchedCurricula = $curQuery->get();
+            // A track's own copy of a subject comes first when a track is chosen, the shared copy otherwise
+            $matchedCurricula = $curQuery->get()
+                ->sortBy(fn ($c) => $trackId ? (int) ($c->academic_track_id === null) : (int) ($c->academic_track_id !== null))
+                ->values();
             $subjects = $matchedCurricula->pluck('subject')->filter()->unique('id')->values();
 
             if ($subjectId) {

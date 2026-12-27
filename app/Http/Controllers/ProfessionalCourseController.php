@@ -286,7 +286,7 @@ class ProfessionalCourseController extends Controller
 
         ActivityLogger::log('content', 'course.created', "Created professional course: {$course->title_ar}", $request->user(), $course, [], $request);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الدورة المهنية بنجاح.' : 'Professional course created.');
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الدورة.' : 'Professional course created.');
     }
 
     public function togglePublish(Request $request, ProfessionalCourse $course): RedirectResponse
@@ -300,7 +300,7 @@ class ProfessionalCourseController extends Controller
     {
         $course->delete();
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الدورة المهنية.' : 'Course deleted.');
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الدورة.' : 'Course deleted.');
     }
 
     public function storeLesson(Request $request, ProfessionalCourse $course): RedirectResponse

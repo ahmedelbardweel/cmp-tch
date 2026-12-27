@@ -17,6 +17,6 @@ class CurriculumUnit extends Model
 
     public function lessons(): HasMany
     {
-        return $this->hasMany(CurriculumLesson::class)->orderBy('sort_order');
+        return $this->hasMany(CurriculumLesson::class)->orderBy('sort_order')->orderBy('id');
     }
 }

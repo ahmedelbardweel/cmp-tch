@@ -8,6 +8,7 @@ import AppBadge from '../../Components/UI/AppBadge.vue';
 
 const props = defineProps({
     item: Object,
+    backUrl: { type: String, default: '/library' },
     isBookmarked: Boolean,
     hasActiveSubscription: Boolean,
     itemAccess: { type: Object, default: () => ({ allowed: true, code: null, message: null }) },
@@ -36,11 +37,11 @@ const formatSize = (bytes) => {
         <template #actions>
             <div class="flex items-center gap-2">
                 <AppButton size="sm" :variant="isBookmarked ? 'accent' : 'secondary'" @click="toggleBookmark">
-                    {{ isBookmarked ? (locale === 'ar' ? 'إزالة من المحفوظات' : 'Remove Bookmark') : (locale === 'ar' ? 'حفظ في محفوظاتي' : 'Bookmark') }}
+                    {{ isBookmarked ? (locale === 'ar' ? 'إزالة من المفضلة' : 'Remove from favorites') : (locale === 'ar' ? 'إضافة إلى المفضلة' : 'Add to favorites') }}
                 </AppButton>
-                <Link href="/library">
+                <Link :href="backUrl">
                     <AppButton size="sm" variant="secondary">
-                        {{ locale === 'ar' ? 'العودة للمكتبة' : 'Back to Library' }}
+                        {{ locale === 'ar' ? 'العودة إلى المادة' : 'Back to subject' }}
                     </AppButton>
                 </Link>
             </div>
@@ -71,7 +72,7 @@ const formatSize = (bytes) => {
         </AppCard>
 
         <!-- Description -->
-        <AppCard v-if="item.description" :title="locale === 'ar' ? 'وصف المحتوى' : 'Content Description'">
+        <AppCard v-if="item.description" :title="locale === 'ar' ? 'وصف الملف' : 'Description'">
             <p class="text-sm text-ink leading-relaxed whitespace-pre-line">
                 {{ item.description }}
             </p>
@@ -90,7 +91,7 @@ const formatSize = (bytes) => {
         </AppCard>
 
         <!-- Attachments & Subscription-Gated Download -->
-        <AppCard :title="locale === 'ar' ? 'المرفقات والملفات القابلة للتحميل' : 'Downloadable Attachments'">
+        <AppCard :title="locale === 'ar' ? 'تحميل الملفات' : 'Download files'">
             <div
                 v-if="!itemAccess?.allowed"
                 class="mb-4 rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -131,7 +132,7 @@ const formatSize = (bytes) => {
                 </div>
             </div>
             <p v-else class="text-sm text-ink-muted">
-                {{ locale === 'ar' ? 'لا توجد مرفقات لهذا المحتوى.' : 'No attachments for this content item.' }}
+                {{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}
             </p>
         </AppCard>
     </AppLayout>

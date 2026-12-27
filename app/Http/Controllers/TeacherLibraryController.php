@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcademicTrack;
-use App\Models\AcademicYear;
 use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\Curriculum;
-use App\Models\EducationalStage;
-use App\Models\Grade;
 use App\Models\Role;
-use App\Models\Semester;
+use App\Models\TeacherSubject;
 use App\Models\User;
-use App\Services\ContentCounter;
 use App\Services\PrivateFileStorage;
+use App\Services\SubjectBrowser;
 use App\Services\SubscriptionAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -27,186 +25,60 @@ class TeacherLibraryController extends Controller
     public function __construct(
         private readonly SubscriptionAccessService $access,
         private readonly PrivateFileStorage $files,
-        private readonly ContentCounter $counter,
+        private readonly SubjectBrowser $browser,
     ) {}
 
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $years = AcademicYear::where('is_active', true)
-            ->withCount('semesters')
-            ->orderByDesc('is_current')
-            ->latest('id')
-            ->get(['id', 'name_ar', 'name_en', 'is_current']);
-        $counts = ['published_items_count' => 'published'];
-        $this->counter->annotate($years, 'academic_year_id', [], $counts);
-
         $search = trim((string) $request->input('search', ''));
-        $yearId = $request->integer('year_id') ?: null;
-        $semesterId = $request->integer('semester_id') ?: null;
-        $stageId = $request->integer('stage_id') ?: null;
-        $gradeId = $request->integer('grade_id') ?: null;
-        $trackId = $request->integer('track_id') ?: null;
-        $curriculumId = $request->integer('curriculum_id') ?: null;
+        $browse = $this->browser->browse($request, publishedOnly: true);
+        $results = $search !== '' ? $this->browser->search($search, publishedOnly: true) : collect();
 
-        $selectedYear = null;
-        $semesters = collect();
-        $selectedSemester = null;
-        $stages = collect();
-        $selectedStage = null;
-        $grades = collect();
-        $tracks = collect();
-        $selectedGrade = null;
-        $selectedTrack = null;
-        $curricula = collect();
-        $selectedCurriculum = null;
-        $contentItems = collect();
-
-        if ($search !== '') {
-            $contentItems = ContentItem::query()
-                ->where('status', ContentItem::STATUS_PUBLISHED)
-                ->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"))
-                ->with([
-                    'stage:id,name_ar,name_en',
-                    'grade:id,name_ar,name_en',
-                    'semester:id,name_ar,name_en',
-                    'subject:id,name_ar,name_en',
-                    'unit:id,title_ar,title_en',
-                    'lesson:id,title_ar,title_en',
-                    'contentType:id,name_ar,name_en',
-                    'attachments:id,content_item_id,original_name,extension,file_size',
-                ])
-                ->latest('published_at')
-                ->limit(40)
-                ->get();
-        } else {
-            if ($curriculumId) {
-                $selectedCurriculum = Curriculum::with([
-                    'academicYear:id,name_ar,name_en',
-                    'stage:id,name_ar,name_en,has_tracks',
-                    'grade:id,name_ar,name_en',
-                    'track:id,name_ar,name_en',
-                    'semester:id,name_ar,name_en',
-                    'subject:id,name_ar,name_en,code',
-                    'units.lessons.objectives',
-                    'weeklyDistributions.lesson',
-                ])->find($curriculumId);
-
-                if ($selectedCurriculum) {
-                    $yearId = $selectedCurriculum->academic_year_id;
-                    $semesterId = $selectedCurriculum->semester_id;
-                    $stageId = $selectedCurriculum->educational_stage_id;
-                    $gradeId = $selectedCurriculum->grade_id;
-                    $trackId = $selectedCurriculum->academic_track_id;
-
-                    $contentQuery = ContentItem::query()
-                        ->where('status', ContentItem::STATUS_PUBLISHED)
-                        ->where('academic_year_id', $selectedCurriculum->academic_year_id)
-                        ->where('educational_stage_id', $selectedCurriculum->educational_stage_id)
-                        ->where('grade_id', $selectedCurriculum->grade_id)
-                        ->where('semester_id', $selectedCurriculum->semester_id)
-                        ->where('subject_id', $selectedCurriculum->subject_id)
-                        ->with([
-                            'unit:id,title_ar,title_en',
-                            'lesson:id,title_ar,title_en',
-                            'contentType:id,name_ar,name_en',
-                            'questionType:id,name_ar,name_en',
-                            'difficultyLevel:id,name_ar,name_en',
-                            'attachments:id,content_item_id,original_name,extension,file_size',
-                        ])
-                        ->latest('published_at');
-
-                    if ($selectedCurriculum->academic_track_id) {
-                        $contentQuery->where(function ($q) use ($selectedCurriculum) {
-                            $q->where('academic_track_id', $selectedCurriculum->academic_track_id)
-                                ->orWhereNull('academic_track_id');
-                        });
-                    }
-
-                    $contentItems = $contentQuery->get();
-                }
-            }
-
-            if ($yearId) {
-                $selectedYear = $years->firstWhere('id', $yearId) ?? AcademicYear::find($yearId);
-            }
-
-            if ($selectedYear) {
-                $semesters = Semester::where('academic_year_id', $selectedYear->id)
-                    ->orderBy('sort_order')
-                    ->get(['id', 'academic_year_id', 'name_ar', 'name_en']);
-                $this->counter->annotate($semesters, 'semester_id', ['academic_year_id' => $selectedYear->id], $counts);
-            }
-
-            if ($semesterId && $selectedYear) {
-                $selectedSemester = $semesters->firstWhere('id', $semesterId);
-            }
-
-            $period = ['academic_year_id' => $selectedYear?->id, 'semester_id' => $selectedSemester?->id];
-
-            if ($selectedYear && $selectedSemester) {
-                $stages = EducationalStage::where('is_active', true)
-                    ->withCount('grades')
-                    ->orderBy('sort_order')
-                    ->get();
-                $this->counter->annotate($stages, 'educational_stage_id', $period, $counts);
-            }
-
-            if ($stageId && $selectedYear && $selectedSemester) {
-                $selectedStage = EducationalStage::with(['grades', 'tracks'])->find($stageId);
-                if ($selectedStage) {
-                    $grades = $this->counter->annotate($selectedStage->grades, 'grade_id', $period, $counts);
-                    $tracks = $selectedStage->tracks;
-                }
-            }
-
-            if ($gradeId) {
-                $selectedGrade = Grade::find($gradeId);
-            }
-
-            if ($trackId) {
-                $selectedTrack = AcademicTrack::find($trackId);
-            }
-
-            if ($selectedYear && $selectedSemester && $stageId && $gradeId && ! $selectedCurriculum) {
-                $curQuery = Curriculum::query()
-                    ->where('academic_year_id', $selectedYear->id)
-                    ->where('semester_id', $selectedSemester->id)
-                    ->where('educational_stage_id', $stageId)
-                    ->where('grade_id', $gradeId)
-                    ->with(['subject:id,name_ar,name_en,code', 'semester:id,name_ar,name_en', 'track:id,name_ar,name_en'])
-                    ->withCount(['units', 'weeklyDistributions']);
-
-                if ($trackId) {
-                    $curQuery->where(function ($q) use ($trackId) {
-                        $q->where('academic_track_id', $trackId)->orWhereNull('academic_track_id');
-                    });
-                }
-
-                $curricula = $this->counter->annotate($curQuery->get(), 'subject_id', [...$period, 'grade_id' => $gradeId], $counts, 'subject_id');
-            }
-        }
+        $mine = $user->teacherSubjects()
+            ->with(['grade:id,educational_stage_id,name_ar,name_en', 'subject:id,name_ar,name_en', 'track:id,name_ar,name_en'])
+            ->get();
+        $choosing = $request->boolean('choose') || ($mine->isEmpty() && ! $browse['curriculum'] && $search === '' && ! $browse['place']['grade_id']);
 
         return Inertia::render('Library/Index', [
-            'years' => $years,
-            'selectedYear' => $selectedYear,
-            'semesters' => $semesters,
-            'selectedSemester' => $selectedSemester,
-            'stages' => $stages,
-            'selectedStage' => $selectedStage,
-            'grades' => $grades,
-            'tracks' => $tracks,
-            'selectedGrade' => $selectedGrade,
-            'selectedTrack' => $selectedTrack,
-            'curricula' => $curricula,
-            'selectedCurriculum' => $selectedCurriculum,
-            'contentItems' => $contentItems,
+            ...$browse,
+            'files' => $this->markDownloadable($user, collect($browse['files'])),
+            'search' => $search,
+            'results' => $this->markDownloadable($user, $results),
+            'mySubjects' => $this->mySubjects($mine, $browse['place']),
+            'choosing' => $choosing,
+            'available' => $choosing ? $this->availableSubjects() : [],
             'contentTypes' => ContentType::where('is_active', true)->get(['id', 'name_ar', 'name_en']),
             'bookmarkedIds' => $user->bookmarkedContents()->pluck('content_items.id')->all(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
-            'accessSummary' => $this->access->summaryForUser($user),
-            'search' => $search,
         ]);
+    }
+
+    /** Replace the teacher's own list of subjects. */
+    public function saveSubjects(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'subjects' => ['present', 'array', 'max:60'],
+            'subjects.*.grade_id' => ['required', 'integer', 'exists:grades,id'],
+            'subjects.*.subject_id' => ['required', 'integer', 'exists:subjects,id'],
+            'subjects.*.academic_track_id' => ['nullable', 'integer', 'exists:academic_tracks,id'],
+        ]);
+
+        $rows = collect($data['subjects'])
+            ->map(fn ($row) => [
+                'grade_id' => (int) $row['grade_id'],
+                'subject_id' => (int) $row['subject_id'],
+                'academic_track_id' => ($row['academic_track_id'] ?? null) ?: null,
+            ])
+            ->unique(fn ($row) => implode('-', $row));
+
+        DB::transaction(function () use ($request, $rows) {
+            $request->user()->teacherSubjects()->delete();
+            $request->user()->teacherSubjects()->createMany($rows->all());
+        });
+
+        return redirect()->route('library.index')
+            ->with('success', app()->getLocale() === 'ar' ? 'تم حفظ موادك.' : 'Your subjects were saved.');
     }
 
     public function show(Request $request, ContentItem $contentItem): Response
@@ -224,7 +96,7 @@ class TeacherLibraryController extends Controller
             'track:id,name_ar,name_en',
             'semester:id,name_ar,name_en',
             'subject:id,name_ar,name_en,code',
-            'unit:id,title_ar,title_en',
+            'unit:id,curriculum_id,title_ar,title_en',
             'lesson.objectives',
             'contentType:id,name_ar,name_en',
             'questionType:id,name_ar,name_en',
@@ -234,6 +106,9 @@ class TeacherLibraryController extends Controller
 
         return Inertia::render('Library/Show', [
             'item' => $contentItem,
+            'backUrl' => ($id = $this->browser->curriculumIdFor($contentItem))
+                ? route('library.index', ['curriculum_id' => $id])
+                : route('library.index'),
             'isBookmarked' => $user->bookmarkedContents()->where('content_items.id', $contentItem->id)->exists(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
             'itemAccess' => $this->access->checkContentScope($user, $contentItem),
@@ -279,10 +154,10 @@ class TeacherLibraryController extends Controller
 
         if ($exists) {
             $user->bookmarkedContents()->detach($contentItem->id);
-            $msg = app()->getLocale() === 'ar' ? 'تمت الإزالة من المحفوظات.' : 'Removed from bookmarks.';
+            $msg = app()->getLocale() === 'ar' ? 'تمت الإزالة من المفضلة.' : 'Removed from favorites.';
         } else {
             $user->bookmarkedContents()->syncWithoutDetaching([$contentItem->id]);
-            $msg = app()->getLocale() === 'ar' ? 'تم الحفظ في محفوظاتك.' : 'Saved to your bookmarks.';
+            $msg = app()->getLocale() === 'ar' ? 'تمت الإضافة إلى المفضلة.' : 'Added to favorites.';
         }
 
         return back()->with('success', $msg);
@@ -307,6 +182,63 @@ class TeacherLibraryController extends Controller
         $this->access->recordDownload($user, $attachment);
 
         return $this->files->response($attachment->file_path, $attachment->original_name);
+    }
+
+    /**
+     * The teacher's list with the page and number of files of each subject in the chosen semester.
+     *
+     * @param  Collection<int, TeacherSubject>  $mine
+     * @param  array<string, ?int>  $place
+     */
+    private function mySubjects(Collection $mine, array $place): Collection
+    {
+        $curricula = $mine->isEmpty() || ! $place['semester_id'] ? collect() : Curriculum::query()
+            ->where('academic_year_id', $place['year_id'])
+            ->where('semester_id', $place['semester_id'])
+            ->whereIn('grade_id', $mine->pluck('grade_id')->unique()->all())
+            ->whereIn('subject_id', $mine->pluck('subject_id')->unique()->all())
+            ->get();
+        $this->browser->countFiles($curricula, publishedOnly: true);
+
+        return $mine
+            ->map(function (TeacherSubject $row) use ($curricula) {
+                $curriculum = $curricula->first(fn ($c) => $c->grade_id === $row->grade_id
+                    && $c->subject_id === $row->subject_id
+                    && $c->academic_track_id === $row->academic_track_id);
+
+                return [
+                    ...$row->only(['id', 'grade_id', 'subject_id', 'academic_track_id', 'grade', 'subject', 'track']),
+                    'curriculum_id' => $curriculum?->id,
+                    'files_count' => $curriculum?->files_count ?? 0,
+                ];
+            })
+            ->values();
+    }
+
+    /** Every grade, subject and track taught in the current year, once each. */
+    private function availableSubjects(): Collection
+    {
+        $year = $this->browser->currentYear();
+
+        return $year ? Curriculum::query()
+            ->where('academic_year_id', $year->id)
+            ->with(['subject:id,name_ar,name_en', 'track:id,name_ar,name_en'])
+            ->get(['id', 'grade_id', 'subject_id', 'academic_track_id'])
+            ->unique(fn ($c) => "{$c->grade_id}-{$c->subject_id}-{$c->academic_track_id}")
+            ->sortBy(fn ($c) => $c->subject?->name_ar)
+            ->values() : collect();
+    }
+
+    /** Lets the page show a download button or a subscribe button without asking about each file. */
+    private function markDownloadable(User $user, Collection $items): Collection
+    {
+        $isStaff = $this->isStaff($user);
+        $plan = $isStaff || $items->isEmpty() ? null : $user->activeSubscription()?->plan;
+
+        return $items->each(fn (ContentItem $item) => $item->setAttribute(
+            'can_download',
+            $isStaff || ($plan !== null && $plan->allowsContentItem($item)),
+        ));
     }
 
     private function isStaff(User $user): bool

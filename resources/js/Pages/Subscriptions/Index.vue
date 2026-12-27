@@ -152,7 +152,7 @@ const stageLabelsFor = (ids) => {
 };
 
 const contentTypeLabelsFor = (ids) => {
-    if (!ids?.length) return locale.value === 'ar' ? 'جميع أنواع المحتوى' : 'All content types';
+    if (!ids?.length) return locale.value === 'ar' ? 'جميع أنواع الملفات' : 'All content types';
     return props.contentTypes
         .filter((c) => ids.map(Number).includes(Number(c.id)))
         .map((c) => nameOf(c))
@@ -183,7 +183,7 @@ const contentTypeLabelsFor = (ids) => {
             :title="editingPlanId
                 ? (locale === 'ar' ? 'تعديل خصائص وصلاحيات الباقة' : 'Edit Plan & Content Access')
                 : (locale === 'ar' ? 'إضافة باقة اشتراك مخصصة' : 'Add Custom Subscription Plan')"
-            :subtitle="locale === 'ar' ? 'حدّد السعر والمدة ثم خصّص حدود التحميل والمراحل وأنواع المحتوى المشمولة.' : 'Set pricing and duration, then customize download quotas and allowed content scope.'"
+            :subtitle="locale === 'ar' ? 'حدّد السعر والمدة ثم خصّص حدود التحميل والمراحل وأنواع الملفات المشمولة.' : 'Set pricing and duration, then customize download quotas and allowed content scope.'"
         >
             <form @submit.prevent="savePlan" class="space-y-5">
                 <!-- Group 1: Basic Info & Pricing -->
@@ -224,14 +224,14 @@ const contentTypeLabelsFor = (ids) => {
                     </div>
                     <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
                         <input type="checkbox" v-model="planForm.allow_weekly_distribution" class="w-4 h-4 rounded-[5px] border-border shrink-0" />
-                        <span>{{ locale === 'ar' ? 'تضمين التوزيع الأسبوعي للمناهج ضمن الباقة' : 'Include weekly curriculum distribution in this plan' }}</span>
+                        <span>{{ locale === 'ar' ? 'تضمين توزيع المنهج ضمن الباقة' : 'Include weekly curriculum distribution in this plan' }}</span>
                     </label>
                 </div>
 
                 <!-- Group 3: Content Access Scope -->
                 <div class="space-y-4 pt-4 border-t border-border-subtle">
                     <h3 class="text-sm font-semibold text-primary-dark">
-                        {{ locale === 'ar' ? '3. نطاق الصلاحيات والمحتوى المشمول' : '3. Content Access Scope' }}
+                        {{ locale === 'ar' ? '3. الملفات المشمولة في الباقة' : '3. Content Access Scope' }}
                     </h3>
 
                     <!-- Scope: Stages -->
@@ -270,7 +270,7 @@ const contentTypeLabelsFor = (ids) => {
                     <div class="space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-xs sm:text-sm font-medium text-ink">
-                                {{ locale === 'ar' ? 'أنواع المحتوى المسموح بتحميلها' : 'Allowed Content Types' }}
+                                {{ locale === 'ar' ? 'أنواع الملفات المسموح بتحميلها' : 'Allowed Content Types' }}
                             </p>
                             <span class="text-xs text-ink-secondary">
                                 {{ planForm.allowed_content_type_ids.length
@@ -421,7 +421,7 @@ const contentTypeLabelsFor = (ids) => {
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-accent font-bold shrink-0">✓</span>
-                                <span><strong class="text-ink">{{ locale === 'ar' ? 'المحتوى:' : 'Content:' }}</strong> {{ contentTypeLabelsFor(plan.allowed_content_type_ids) }}</span>
+                                <span><strong class="text-ink">{{ locale === 'ar' ? 'الملفات:' : 'Files:' }}</strong> {{ contentTypeLabelsFor(plan.allowed_content_type_ids) }}</span>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-accent font-bold shrink-0">✓</span>

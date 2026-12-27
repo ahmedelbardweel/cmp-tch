@@ -51,6 +51,10 @@ const setCurrent = (id) => {
     router.patch(`/curriculum/years/${id}/current`, {}, { preserveScroll: true });
 };
 
+const setCurrentSemester = (id) => {
+    router.patch(`/curriculum/semesters/${id}/current`, {}, { preserveScroll: true });
+};
+
 const openClone = (year) => {
     cloneSourceId.value = year.id;
     cloneForm.name_ar = '';
@@ -76,9 +80,9 @@ const deleteSemester = (id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الأعوام والفصول الدراسية' : 'Academic Years & Semesters'" />
+    <Head :title="locale === 'ar' ? 'الأعوام والفصول' : 'Years & Semesters'" />
 
-    <AppLayout :title="locale === 'ar' ? 'الأعوام والفصول الدراسية' : 'Academic Years & Semesters'">
+    <AppLayout :title="locale === 'ar' ? 'الأعوام والفصول' : 'Years & Semesters'">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <!-- Create Academic Year -->
             <AppCard :title="locale === 'ar' ? 'إنشاء عام دراسي جديد' : 'Create Academic Year'">
@@ -153,11 +157,11 @@ const deleteSemester = (id) => {
         <!-- Clone Year Panel -->
         <AppCard
             v-if="cloneSourceId"
-            :title="locale === 'ar' ? 'نسخ إعدادات العام الدراسي السابق' : 'Clone Previous Academic Year'"
+            :title="locale === 'ar' ? 'تجهيز عام دراسي جديد' : 'Prepare a new year'"
         >
             <p class="text-sm text-ink-secondary mb-3">
                 {{ locale === 'ar'
-                    ? 'سيتم نسخ جميع الفصول الدراسية والمناهج والوحدات والدروس والأهداف التعليمية وتوزيع الأسابيع إلى العام الجديد تلقائياً.'
+                    ? 'سيتم نسخ جميع الفصول الدراسية والمواد والوحدات والدروس والأهداف التعليمية وتوزيع المنهج إلى العام الجديد. الملفات لا تُنسخ.'
                     : 'All semesters, curricula, units, lessons, learning objectives, and weekly distributions will be cloned to the new year.' }}
             </p>
             <form @submit.prevent="submitClone" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
@@ -175,7 +179,7 @@ const deleteSemester = (id) => {
                 />
                 <div class="flex items-center gap-2">
                     <AppButton type="submit" variant="accent" :loading="cloneForm.processing">
-                        {{ locale === 'ar' ? 'تنفيذ النسخ' : 'Clone Now' }}
+                        {{ locale === 'ar' ? 'تجهيز العام' : 'Prepare year' }}
                     </AppButton>
                     <AppButton type="button" variant="secondary" @click="cloneSourceId = null">
                         {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
@@ -191,19 +195,19 @@ const deleteSemester = (id) => {
                 :key="year.id"
                 :title="locale === 'ar' ? year.name_ar : (year.name_en || year.name_ar)"
             >
-                <template #headerActions>
+                <template #header>
                     <div class="flex flex-wrap items-center gap-2">
                         <AppBadge v-if="year.is_current" variant="success">
                             {{ locale === 'ar' ? 'العام الحالي' : 'Current' }}
                         </AppBadge>
                         <AppBadge variant="primary">
-                            {{ year.curricula_count || 0 }} {{ locale === 'ar' ? 'منهج' : 'curricula' }}
+                            {{ year.curricula_count || 0 }} {{ locale === 'ar' ? 'مادة' : 'subjects' }}
                         </AppBadge>
                         <AppButton v-if="!year.is_current" size="sm" variant="secondary" @click="setCurrent(year.id)">
-                            {{ locale === 'ar' ? 'تعيين كحالي' : 'Set Current' }}
+                            {{ locale === 'ar' ? 'تعيين كعام حالي' : 'Set current' }}
                         </AppButton>
                         <AppButton size="sm" variant="accent" @click="openClone(year)">
-                            {{ locale === 'ar' ? 'نسخ لعام جديد' : 'Clone to New Year' }}
+                            {{ locale === 'ar' ? 'تجهيز عام دراسي جديد' : 'Prepare a new year' }}
                         </AppButton>
                     </div>
                 </template>
@@ -215,12 +219,16 @@ const deleteSemester = (id) => {
                         class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] border border-border bg-surface-subtle text-sm text-ink"
                     >
                         <span>{{ locale === 'ar' ? sem.name_ar : (sem.name_en || sem.name_ar) }}</span>
+                        <AppBadge v-if="sem.is_current" variant="success">{{ locale === 'ar' ? 'الفصل الحالي' : 'Current' }}</AppBadge>
+                        <button v-else type="button" class="min-h-[32px] text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="setCurrentSemester(sem.id)">
+                            {{ locale === 'ar' ? 'تعيين كفصل حالي' : 'Set current' }}
+                        </button>
                         <button
                             type="button"
                             @click="deleteSemester(sem.id)"
                             class="text-xs text-danger hover:underline cursor-pointer"
                         >
-                            ×
+                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button>
                     </div>
                 </div>

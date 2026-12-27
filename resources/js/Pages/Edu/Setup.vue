@@ -102,7 +102,7 @@ const sectionTitle = computed(() => {
         stages: isAr ? 'المراحل والصفوف' : 'Stages & Grades',
         tracks: isAr ? 'المسارات والتخصصات' : 'Tracks & Specialties',
         subjects: isAr ? 'المواد الدراسية' : 'Subjects',
-        taxonomies: isAr ? 'أنواع المحتوى والأسئلة' : 'Content & Question Types',
+        taxonomies: isAr ? 'أنواع الملفات والأسئلة' : 'Content & Question Types',
     };
     return map[activeSection.value] || '';
 });
@@ -111,14 +111,14 @@ const taxonomyMeta = computed(() => {
     const isAr = locale.value === 'ar';
     const map = {
         content_type: {
-            label: isAr ? 'أنواع المحتوى' : 'Content Types',
+            label: isAr ? 'أنواع الملفات' : 'Content Types',
             items: props.contentTypes || [],
             placeholder: isAr ? 'مثال: ورقة عمل، تحضير، عرض تقديمي...' : 'e.g. Worksheet, Presentation...',
         },
         question_type: {
             label: isAr ? 'أنواع الأسئلة' : 'Question Types',
             items: props.questionTypes || [],
-            placeholder: isAr ? 'مثال: اختيار متعدد، صح وخطأ...' : 'e.g. Multiple Choice...',
+            placeholder: isAr ? 'مثال: اختيار متعدد، صواب وخطأ...' : 'e.g. Multiple Choice...',
         },
         difficulty_level: {
             label: isAr ? 'مستويات الصعوبة' : 'Difficulty Levels',
@@ -202,9 +202,9 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings'" />
+    <Head :title="locale === 'ar' ? 'إعدادات الصفوف والمواد' : 'Grades & Subjects Setup'" />
 
-    <AppLayout :title="locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings'">
+    <AppLayout :title="locale === 'ar' ? 'إعدادات الصفوف والمواد' : 'Grades & Subjects Setup'">
         <!-- Breadcrumb + Back Bar -->
         <AppCard>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -219,7 +219,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                                 : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                         ]"
                     >
-                        {{ locale === 'ar' ? 'الإعدادات التعليمية' : 'Educational Settings' }}
+                        {{ locale === 'ar' ? 'إعدادات الصفوف والمواد' : 'Grades & Subjects Setup' }}
                     </button>
 
                     <template v-if="activeSection">
@@ -324,7 +324,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                             <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
                         <p class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                            {{ locale === 'ar' ? 'قائمة المواد الرئيسية المستخدمة في توزيع المناهج' : 'Master list of subjects assigned to curricula' }}
+                            {{ locale === 'ar' ? 'قائمة المواد الرئيسية التي تُضاف إلى الصفوف' : 'Master list of subjects assigned to curricula' }}
                         </p>
                     </div>
                     <div>
@@ -340,7 +340,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">
-                                {{ locale === 'ar' ? 'أنواع المحتوى والأسئلة ومستويات الصعوبة' : 'Content Types, Questions & Difficulty' }}
+                                {{ locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types, Questions & Difficulty' }}
                             </span>
                             <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
@@ -349,7 +349,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                         </p>
                     </div>
                     <div>
-                        <AppBadge variant="primary">{{ totalTaxonomiesCount }} {{ locale === 'ar' ? 'تصنيفات' : 'items' }}</AppBadge>
+                        <AppBadge variant="primary">{{ totalTaxonomiesCount }} {{ locale === 'ar' ? 'عناصر' : 'items' }}</AppBadge>
                     </div>
                 </button>
             </div>
@@ -406,7 +406,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                             </div>
                             <button
                                 type="button"
-                                @click="confirmDelete(`/edu/stages/${stage.id}`, nameOf(stage), locale === 'ar' ? 'قد يؤثر حذف المرحلة على الصفوف والمناهج المرتبطة بها.' : 'Deleting this stage may affect linked grades and curricula.')"
+                                @click="confirmDelete(`/edu/stages/${stage.id}`, nameOf(stage), locale === 'ar' ? 'قد يؤثر حذف المرحلة على الصفوف والمواد المرتبطة بها.' : 'Deleting this stage may affect linked grades and curricula.')"
                                 class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
                             >
                                 <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
@@ -456,7 +456,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                             <span class="text-xs text-ink-muted">{{ locale === 'ar' ? `الترتيب: ${grade.sort_order ?? 0}` : `Order: ${grade.sort_order ?? 0}` }}</span>
                             <button
                                 type="button"
-                                @click="confirmDelete(`/edu/grades/${grade.id}`, nameOf(grade), locale === 'ar' ? 'قد يؤثر حذف الصف على المناهج والمحتوى المرتبط به.' : 'Deleting this grade may affect linked curricula and content.')"
+                                @click="confirmDelete(`/edu/grades/${grade.id}`, nameOf(grade), locale === 'ar' ? 'قد يؤثر حذف الصف على المواد والملفات المرتبطة به.' : 'Deleting this grade may affect linked curricula and content.')"
                                 class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
                             >
                                 <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
@@ -521,7 +521,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                         <span v-else class="text-xs text-ink-secondary">{{ locale === 'ar' ? 'عام' : 'General' }}</span>
                         <button
                             type="button"
-                            @click="confirmDelete(`/edu/tracks/${track.id}`, nameOf(track), locale === 'ar' ? 'قد يؤثر حذف المسار على المناهج المرتبطة به.' : 'Deleting this track may affect linked curricula.')"
+                            @click="confirmDelete(`/edu/tracks/${track.id}`, nameOf(track), locale === 'ar' ? 'قد يؤثر حذف المسار على المواد المرتبطة به.' : 'Deleting this track may affect linked curricula.')"
                             class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
                         >
                             <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
@@ -575,7 +575,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                         <span v-else class="text-xs text-ink-muted">—</span>
                         <button
                             type="button"
-                            @click="confirmDelete(`/edu/subjects/${sub.id}`, nameOf(sub), locale === 'ar' ? 'قد يؤثر حذف المادة على المناهج والدروس المرتبطة بها.' : 'Deleting this subject may affect linked curricula.')"
+                            @click="confirmDelete(`/edu/subjects/${sub.id}`, nameOf(sub), locale === 'ar' ? 'قد يؤثر حذف المادة على الوحدات والدروس المرتبطة بها.' : 'Deleting this subject may affect linked curricula.')"
                             class="min-h-[38px] px-3 rounded-[5px] border border-danger/30 bg-danger-soft/40 text-xs font-medium text-danger hover:bg-danger-soft transition inline-flex items-center gap-1.5 cursor-pointer"
                         >
                             <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
@@ -593,7 +593,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
         <template v-else-if="activeSection === 'taxonomies'">
             <template v-if="!selectedTaxonomy">
                 <h2 class="text-base font-bold text-primary-dark">
-                    {{ locale === 'ar' ? 'اختر نوع التصنيف' : 'Select Taxonomy Type' }}
+                    {{ locale === 'ar' ? 'اختر القائمة' : 'Select Taxonomy Type' }}
                 </h2>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
                     <button
@@ -602,7 +602,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                         class="group text-start rounded-[5px] border border-border bg-surface p-4 sm:p-5 hover:border-primary hover:bg-surface-subtle transition cursor-pointer flex flex-col justify-between gap-3.5"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'أنواع المحتوى' : 'Content Types' }}</span>
+                            <span class="text-base sm:text-lg font-bold text-primary-dark group-hover:text-primary transition">{{ locale === 'ar' ? 'أنواع الملفات' : 'Content Types' }}</span>
                             <span class="text-ink-secondary group-hover:text-primary transition shrink-0">{{ locale === 'ar' ? '←' : '→' }}</span>
                         </div>
                         <div><AppBadge variant="primary">{{ contentTypes.length }} {{ locale === 'ar' ? 'أنواع' : 'items' }}</AppBadge></div>

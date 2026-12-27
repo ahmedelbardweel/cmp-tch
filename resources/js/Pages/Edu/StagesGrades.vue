@@ -151,7 +151,7 @@ const deleteGrade = (id) => {
                 :key="stage.id"
                 :title="locale === 'ar' ? stage.name_ar : (stage.name_en || stage.name_ar)"
             >
-                <template #headerActions>
+                <template #header>
                     <div class="flex items-center gap-2">
                         <AppBadge v-if="stage.has_tracks" variant="accent">
                             {{ locale === 'ar' ? 'يدعم المسارات' : 'Has Tracks' }}

@@ -34,7 +34,7 @@ class SubscriptionAccessService
                 'allowed' => false,
                 'code' => 'no_subscription',
                 'message' => $isAr
-                    ? 'تحميل المرفقات يتطلب اشتراكاً نشطاً. يرجى اختيار باقة للمتابعة.'
+                    ? 'تحميل الملفات يتطلب اشتراكاً نشطاً. يرجى اختيار باقة للمتابعة.'
                     : 'Downloading attachments requires an active subscription. Please choose a plan.',
             ];
         }
@@ -66,7 +66,7 @@ class SubscriptionAccessService
                 'allowed' => false,
                 'code' => 'content_type_restricted',
                 'message' => $isAr
-                    ? 'باقتك الحالية لا تشمل هذا النوع من المحتوى. يمكنك ترقية باقتك للوصول إليه.'
+                    ? 'باقتك الحالية لا تشمل هذا النوع من الملفات. يمكنك ترقية باقتك للوصول إليه.'
                     : 'Your current plan does not include this content type. Upgrade your plan to unlock it.',
             ];
         }

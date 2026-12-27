@@ -96,6 +96,12 @@ class User extends Authenticatable implements MustVerifyEmail
             ->withTimestamps();
     }
 
+    /** Subjects the teacher picked for the "my subjects" page */
+    public function teacherSubjects(): HasMany
+    {
+        return $this->hasMany(TeacherSubject::class);
+    }
+
     public function activeSubscription(): ?Subscription
     {
         return $this->subscriptions()

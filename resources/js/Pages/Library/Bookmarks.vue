@@ -22,13 +22,13 @@ const removeBookmark = (id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks'" />
+    <Head :title="locale === 'ar' ? 'المفضلة' : 'Favorites'" />
 
-    <AppLayout :title="locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks'">
+    <AppLayout :title="locale === 'ar' ? 'المفضلة' : 'Favorites'">
         <template #actions>
             <Link href="/library">
                 <AppButton variant="primary" size="sm">
-                    {{ locale === 'ar' ? 'تصفح المكتبة التعليمية' : 'Browse Library' }}
+                    {{ locale === 'ar' ? 'موادي' : 'My Subjects' }}
                 </AppButton>
             </Link>
         </template>
@@ -76,11 +76,11 @@ const removeBookmark = (id) => {
         <AppCard v-else>
             <div class="py-8 text-center space-y-3">
                 <p class="text-sm text-ink-muted">
-                    {{ locale === 'ar' ? 'لم تحفظ أي محتوى تعليمي بعد.' : 'You have not bookmarked any educational content yet.' }}
+                    {{ locale === 'ar' ? 'لا توجد ملفات في المفضلة بعد. اضغط «إضافة إلى المفضلة» بجانب أي ملف.' : 'No favorites yet. Use "Add to favorites" beside any file.' }}
                 </p>
                 <Link href="/library">
                     <AppButton variant="primary" size="sm">
-                        {{ locale === 'ar' ? 'استكشاف المكتبة التعليمية' : 'Explore Educational Library' }}
+                        {{ locale === 'ar' ? 'فتح موادي' : 'Open my subjects' }}
                     </AppButton>
                 </Link>
             </div>

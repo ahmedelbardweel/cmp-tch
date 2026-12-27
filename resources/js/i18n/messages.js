@@ -127,7 +127,7 @@ export const messages = {
                 badges: {
                     neutral: 'افتراضي',
                     primary: 'أساسي',
-                    accent: 'قيد المراجعة',
+                    accent: 'بانتظار الاعتماد',
                     success: 'مكتمل',
                     danger: 'تنبيه',
                 },
@@ -170,7 +170,7 @@ export const messages = {
                     status: 'الحالة',
                     rows: [
                         { title: 'مبادئ البرمجة بلغة بايثون', stage: 'الثانوية', status: 'منشور', variant: 'success' },
-                        { title: 'مهارات رقمية متقدمة', stage: 'المتوسطة', status: 'قيد المراجعة', variant: 'accent' },
+                        { title: 'مهارات رقمية متقدمة', stage: 'المتوسطة', status: 'بانتظار الاعتماد', variant: 'accent' },
                         { title: 'أساسيات الشبكات والأمن السيبراني', stage: 'الثانوية', status: 'مسودة', variant: 'neutral' },
                     ],
                 },

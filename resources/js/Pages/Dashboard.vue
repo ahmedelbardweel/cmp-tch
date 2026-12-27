@@ -29,16 +29,16 @@ const staffDailyActions = computed(() => {
             href: '/content',
             icon: 'content',
             tone: 'primary',
-            title: isAr ? 'المناهج والمحتوى' : 'Curricula & Content',
-            desc: isAr ? 'إضافة ومراجعة المحتوى التعليمي' : 'Add & review educational content',
+            title: isAr ? 'المواد والدروس' : 'Subjects & Lessons',
+            desc: isAr ? 'إضافة ملفات الدروس' : 'Add lesson files',
             show: can('content.view'),
         },
         {
             href: '/courses-management',
             icon: 'course',
             tone: 'accent',
-            title: isAr ? 'الدورة المهنية' : 'Professional Course',
-            desc: isAr ? 'رفع وإدارة دروس الدورة' : 'Upload & manage course lessons',
+            title: isAr ? 'التطوير المهني' : 'Professional Development',
+            desc: isAr ? 'رفع الدورات وإدارة دروسها' : 'Upload & manage course lessons',
             show: can('content.view'),
         },
         {
@@ -96,7 +96,7 @@ const filterTabs = computed(() => [
     { key: 'all', label: locale.value === 'ar' ? 'الكل' : 'All' },
     { key: 'auth', label: locale.value === 'ar' ? 'الدخول' : 'Auth' },
     { key: 'subscriptions', label: locale.value === 'ar' ? 'الاشتراكات' : 'Subscriptions' },
-    { key: 'content', label: locale.value === 'ar' ? 'المحتوى' : 'Content' },
+    { key: 'content', label: locale.value === 'ar' ? 'الملفات' : 'Files' },
     { key: 'reviews', label: locale.value === 'ar' ? 'الآراء' : 'Reviews' },
 ]);
 
@@ -116,7 +116,7 @@ const filteredLogs = computed(() => {
             <AppCard v-if="stats.total_content === null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المكتبة التعليمية' : 'Educational Library' }}</p>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'موادي' : 'My Subjects' }}</p>
                         <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.published_content }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
@@ -124,17 +124,17 @@ const filteredLogs = computed(() => {
                     </span>
                 </div>
                 <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? 'محتوى تعليمي جاهز للتصفح' : 'Published items ready to browse' }}
+                    {{ locale === 'ar' ? 'ملفات جاهزة للتحميل' : 'Published items ready to browse' }}
                 </p>
                 <Link href="/library" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'تصفح المكتبة' : 'Browse library' }}
+                    {{ locale === 'ar' ? 'فتح موادي' : 'Open my subjects' }}
                 </Link>
             </AppCard>
 
             <AppCard v-if="stats.total_content === null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks' }}</p>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المفضلة' : 'Favorites' }}</p>
                         <p class="text-2xl font-bold text-accent mt-1">{{ stats.my_bookmarks }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
@@ -142,10 +142,10 @@ const filteredLogs = computed(() => {
                     </span>
                 </div>
                 <p class="text-xs text-ink-muted mt-1">
-                    {{ locale === 'ar' ? 'المحتويات المحفوظة للرجوع السريع' : 'Saved items for quick access' }}
+                    {{ locale === 'ar' ? 'ملفات أضفتها للرجوع السريع' : 'Saved items for quick access' }}
                 </p>
                 <Link href="/library/bookmarks" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'عرض محفوظاتي' : 'View bookmarks' }}
+                    {{ locale === 'ar' ? 'فتح المفضلة' : 'Open favorites' }}
                 </Link>
             </AppCard>
 
@@ -306,7 +306,7 @@ const filteredLogs = computed(() => {
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي المحتوى التعليمي' : 'Total Content' }}</p>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي الملفات' : 'Total Files' }}</p>
                         <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_content }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
@@ -317,15 +317,15 @@ const filteredLogs = computed(() => {
                     {{ locale === 'ar' ? `المنشور: ${stats.published_content}` : `Published: ${stats.published_content}` }}
                 </p>
                 <Link href="/content" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'إدارة المحتوى' : 'Manage content' }}
+                    {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects' }}
                 </Link>
             </AppCard>
 
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'بانتظار المراجعة والنشر' : 'Pending Review' }}</p>
-                        <p class="text-2xl font-bold text-accent mt-1">{{ (stats.in_review_content || 0) + (stats.draft_content || 0) }}</p>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Waiting for Approval' }}</p>
+                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.in_review_content || 0 }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="clock" />
@@ -333,18 +333,18 @@ const filteredLogs = computed(() => {
                 </div>
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar'
-                        ? `للمراجعة: ${stats.in_review_content} · مسودات: ${stats.draft_content}`
-                        : `In review: ${stats.in_review_content} · Drafts: ${stats.draft_content}` }}
+                        ? `المسودات: ${stats.draft_content}`
+                        : `Drafts: ${stats.draft_content}` }}
                 </p>
-                <Link href="/content?view=queue" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'مراجعة المحتوى' : 'Review queue' }}
+                <Link href="/content/review" class="text-xs text-primary hover:underline mt-1 inline-block">
+                    {{ locale === 'ar' ? 'اعتماد الملفات' : 'Approve files' }}
                 </Link>
             </AppCard>
 
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المناهج الدراسية' : 'Curricula' }}</p>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المواد الدراسية' : 'Subjects' }}</p>
                         <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_curricula }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
@@ -357,14 +357,14 @@ const filteredLogs = computed(() => {
                         : `Units: ${stats.total_units} · Lessons: ${stats.total_lessons}` }}
                 </p>
                 <Link href="/content" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'إدارة المناهج' : 'Manage curricula' }}
+                    {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects' }}
                 </Link>
             </AppCard>
 
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'مكتبة المرفقات' : 'Attachments Library' }}</p>
+                        <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'جميع الملفات' : 'All Files' }}</p>
                         <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_attachments }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
@@ -375,7 +375,7 @@ const filteredLogs = computed(() => {
                     {{ locale === 'ar' ? 'ملفات PDF / Word / PowerPoint' : 'PDF / Word / PowerPoint files' }}
                 </p>
                 <Link href="/content/attachments" class="text-xs text-primary hover:underline mt-1 inline-block">
-                    {{ locale === 'ar' ? 'عرض المرفقات' : 'View attachments' }}
+                    {{ locale === 'ar' ? 'عرض الملفات' : 'View files' }}
                 </Link>
             </AppCard>
         </div>
@@ -437,7 +437,7 @@ const filteredLogs = computed(() => {
                     </span>
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-ink group-hover:text-primary transition">
-                            {{ locale === 'ar' ? 'المكتبة التعليمية' : 'Browse Library' }}
+                            {{ locale === 'ar' ? 'موادي' : 'My Subjects' }}
                         </p>
                         <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
                             {{ locale === 'ar' ? 'تحاضير، أوراق عمل وعروض' : 'Lessons, worksheets & slides' }}
@@ -454,7 +454,7 @@ const filteredLogs = computed(() => {
                     </span>
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-ink group-hover:text-accent transition">
-                            {{ locale === 'ar' ? 'الدورة المهنية' : 'Professional Course' }}
+                            {{ locale === 'ar' ? 'التطوير المهني' : 'Professional Development' }}
                         </p>
                         <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
                             {{ locale === 'ar' ? 'متابعة الدروس وتتبع إنجازك' : 'Watch lessons & track progress' }}
@@ -471,10 +471,10 @@ const filteredLogs = computed(() => {
                     </span>
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-ink group-hover:text-accent transition">
-                            {{ locale === 'ar' ? 'محفوظاتي' : 'My Bookmarks' }}
+                            {{ locale === 'ar' ? 'المفضلة' : 'Favorites' }}
                         </p>
                         <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
-                            {{ locale === 'ar' ? 'الوصول السريع لما حفظته' : 'Quick access to saved items' }}
+                            {{ locale === 'ar' ? 'ملفاتك المختارة' : 'Quick access to saved items' }}
                         </p>
                     </div>
                 </Link>

@@ -33,12 +33,12 @@ const destroy = (kind, id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'أنواع المحتوى والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'" />
+    <Head :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'" />
 
-    <AppLayout :title="locale === 'ar' ? 'أنواع المحتوى والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'">
+    <AppLayout :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <!-- Content Types -->
-            <AppCard :title="locale === 'ar' ? 'أنواع المحتوى' : 'Content Types'">
+            <AppCard :title="locale === 'ar' ? 'أنواع الملفات' : 'Content Types'">
                 <form @submit.prevent="submit(contentForm)" class="space-y-2.5 mb-4">
                     <AppInput
                         v-model="contentForm.name_ar"
@@ -50,7 +50,7 @@ const destroy = (kind, id) => {
                         :placeholder="locale === 'ar' ? 'الاسم بالإنجليزية (اختياري)' : 'Name (EN)'"
                     />
                     <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="contentForm.processing">
-                        {{ locale === 'ar' ? 'إضافة نوع محتوى' : 'Add Content Type' }}
+                        {{ locale === 'ar' ? 'إضافة نوع ملف' : 'Add Content Type' }}
                     </AppButton>
                 </form>
 
@@ -73,7 +73,7 @@ const destroy = (kind, id) => {
                 <form @submit.prevent="submit(questionForm)" class="space-y-2.5 mb-4">
                     <AppInput
                         v-model="questionForm.name_ar"
-                        :placeholder="locale === 'ar' ? 'مثال: اختيار متعدد، صح وخطأ...' : 'Name (AR)'"
+                        :placeholder="locale === 'ar' ? 'مثال: اختيار متعدد، صواب وخطأ...' : 'Name (AR)'"
                         required
                     />
                     <AppInput

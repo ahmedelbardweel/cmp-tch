@@ -229,21 +229,21 @@ const deleteLesson = (lessonId) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة الدورة المهنية' : 'Manage Professional Courses'" />
+    <Head :title="locale === 'ar' ? 'إدارة دورات التطوير المهني' : 'Manage Professional Courses'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة الدورة المهنية' : 'Manage Professional Courses'">
+    <AppLayout :title="locale === 'ar' ? 'إدارة دورات التطوير المهني' : 'Manage Professional Courses'">
         <template #actions>
             <AppButton variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddCourse = !showAddCourse">
                 {{ showAddCourse
                     ? (locale === 'ar' ? 'إغلاق نموذج الإضافة' : 'Close Form')
-                    : (locale === 'ar' ? '+ إضافة دورة مهنية' : '+ Add Course') }}
+                    : (locale === 'ar' ? '+ إضافة دورة' : '+ Add Course') }}
             </AppButton>
         </template>
 
         <!-- Add Course Form -->
         <AppCard
             v-if="showAddCourse"
-            :title="locale === 'ar' ? 'إنشاء دورة مهنية جديدة' : 'Create Professional Course'"
+            :title="locale === 'ar' ? 'إضافة دورة جديدة' : 'Create Professional Course'"
             :subtitle="locale === 'ar' ? 'أدخل بيانات الدورة الأساسية ثم يمكنك رفع دروس الفيديو والمرفقات بداخلها.' : 'Enter the course details, then upload video lessons and handouts inside it.'"
         >
             <form @submit.prevent="submitCourse" class="space-y-4">
@@ -460,18 +460,18 @@ const deleteLesson = (lessonId) => {
         <AppCard v-else>
             <div class="py-8 px-4 text-center space-y-3">
                 <p class="text-base font-semibold text-ink">
-                    {{ locale === 'ar' ? 'لا توجد دورات مهنية مضافة بعد' : 'No professional courses created yet' }}
+                    {{ locale === 'ar' ? 'لا توجد دورات بعد' : 'No professional courses created yet' }}
                 </p>
                 <p class="text-xs sm:text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
                     {{
                         locale === 'ar'
-                            ? 'ابدأ بإنشاء أول دورة مهنية للمعلمين، وبعد الحفظ ستتمكن من رفع دروس الفيديو والمرفقات ومتابعة نشرها.'
+                            ? 'ابدأ بإنشاء أول دورة للمعلمين، وبعد الحفظ ستتمكن من رفع دروس الفيديو والمرفقات ومتابعة نشرها.'
                             : 'Start by creating your first professional course for teachers, then upload video lessons and attachments inside it.'
                     }}
                 </p>
                 <div class="pt-1">
                     <AppButton v-if="!showAddCourse" variant="primary" class="w-full sm:w-auto min-h-[44px]" @click="showAddCourse = true">
-                        {{ locale === 'ar' ? '+ إضافة أول دورة مهنية' : '+ Create First Course' }}
+                        {{ locale === 'ar' ? '+ إضافة أول دورة' : '+ Create First Course' }}
                     </AppButton>
                 </div>
             </div>

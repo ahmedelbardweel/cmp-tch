@@ -39,7 +39,7 @@ const destroy = (att) => {
     const name = typeof att === 'object' ? att.original_name : `#${id}`;
     const msg =
         locale.value === 'ar'
-            ? `تحذير: هل تريد حذف المرفق «${name}» نهائياً؟`
+            ? `تحذير: هل تريد حذف الملف «${name}» نهائياً؟`
             : `Warning: Permanently delete attachment "${name}"?`;
     if (confirm(msg)) {
         router.delete(`/content/attachments/${id}`, { preserveScroll: true });
@@ -54,9 +54,9 @@ const formatSize = (bytes) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'مكتبة المرفقات' : 'Attachments Library'" />
+    <Head :title="locale === 'ar' ? 'جميع الملفات' : 'All Files'" />
 
-    <AppLayout :title="locale === 'ar' ? 'مكتبة المرفقات' : 'Attachments Library'">
+    <AppLayout :title="locale === 'ar' ? 'جميع الملفات' : 'All Files'">
         <AppCard>
             <form @submit.prevent="applyFilters" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
                 <div class="space-y-1.5">
@@ -128,7 +128,7 @@ const formatSize = (bytes) => {
                         </div>
 
                         <div class="text-xs text-ink-secondary bg-surface border border-border-subtle rounded-[5px] px-3 py-2">
-                            <span class="text-ink-muted">{{ locale === 'ar' ? 'المحتوى المرتبط:' : 'Linked Content:' }}</span>
+                            <span class="text-ink-muted">{{ locale === 'ar' ? 'العنوان:' : 'Title:' }}</span>
                             <span class="font-medium text-ink ms-1 break-words">{{ att.content_item?.title || '—' }}</span>
                         </div>
 
@@ -150,7 +150,7 @@ const formatSize = (bytes) => {
                         <div v-if="canDelete" class="pt-2 border-t border-border-subtle">
                             <AppButton size="sm" variant="danger" class="w-full min-h-[42px]" @click="destroy(att)">
                                 <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                                <span>{{ locale === 'ar' ? 'حذف المرفق نهائياً' : 'Delete Attachment' }}</span>
+                                <span>{{ locale === 'ar' ? 'حذف الملف نهائيًا' : 'Delete file' }}</span>
                             </AppButton>
                         </div>
                     </div>
@@ -163,7 +163,7 @@ const formatSize = (bytes) => {
                             <tr class="border-b border-border text-ink-muted">
                                 <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'اسم الملف' : 'File Name' }}</th>
                                 <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'الصيغة والحجم' : 'Type & Size' }}</th>
-                                <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'المحتوى المرتبط' : 'Linked Content' }}</th>
+                                <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'العنوان الظاهر للمعلم' : 'Title teachers see' }}</th>
                                 <th class="py-2.5 px-3 text-end">{{ locale === 'ar' ? 'إجراءات' : 'Actions' }}</th>
                             </tr>
                         </thead>
@@ -212,15 +212,15 @@ const formatSize = (bytes) => {
                 <p class="text-base font-semibold text-ink">
                     {{
                         hasActiveFilters
-                            ? (locale === 'ar' ? 'لا توجد مرفقات مطابقة للبحث' : 'No attachments match your search')
-                            : (locale === 'ar' ? 'لا توجد مرفقات مرفوعة بعد' : 'No attachments uploaded yet')
+                            ? (locale === 'ar' ? 'لا توجد ملفات مطابقة للبحث' : 'No attachments match your search')
+                            : (locale === 'ar' ? 'لا توجد ملفات مرفوعة بعد' : 'No attachments uploaded yet')
                     }}
                 </p>
                 <p class="text-xs sm:text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
                     {{
                         hasActiveFilters
                             ? (locale === 'ar' ? 'جرّب تعديل كلمة البحث أو اختيار «كل الصيغ» لعرض كافة الملفات المتاحة.' : 'Try adjusting your search term or selecting "All Formats" to view available files.')
-                            : (locale === 'ar' ? 'عند إضافة ملفات PDF أو Word أو PowerPoint داخل المحتوى التعليمي ستظهر تلقائياً هنا لسهولة إدارتها.' : 'PDF, Word, PowerPoint, and Excel files uploaded inside educational content will appear here automatically.')
+                            : (locale === 'ar' ? 'أي ملف تضيفه داخل درس يظهر هنا تلقائيًا.' : 'PDF, Word, PowerPoint, and Excel files uploaded inside educational content will appear here automatically.')
                     }}
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -229,7 +229,7 @@ const formatSize = (bytes) => {
                     </AppButton>
                     <Link href="/content">
                         <AppButton variant="primary" class="min-h-[42px]">
-                            {{ locale === 'ar' ? 'الانتقال لإدارة المحتوى' : 'Go to Content Management' }}
+                            {{ locale === 'ar' ? 'فتح المواد والدروس' : 'Open subjects & lessons' }}
                         </AppButton>
                     </Link>
                 </div>

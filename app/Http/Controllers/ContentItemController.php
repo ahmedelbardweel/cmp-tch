@@ -5,98 +5,121 @@ namespace App\Http\Controllers;
 use App\Models\AcademicYear;
 use App\Models\ContentItem;
 use App\Models\ContentType;
+use App\Models\Curriculum;
+use App\Models\CurriculumLesson;
+use App\Models\CurriculumUnit;
 use App\Models\DifficultyLevel;
 use App\Models\EducationalStage;
+use App\Models\InAppNotification;
 use App\Models\QuestionType;
 use App\Models\Subject;
+use App\Models\User;
 use App\Services\ActivityLogger;
-use App\Services\ContentCardBrowser;
 use App\Services\PrivateFileStorage;
+use App\Services\SubjectBrowser;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ContentItemController extends Controller
 {
-    public function __construct(private readonly PrivateFileStorage $files) {}
+    public function __construct(
+        private readonly PrivateFileStorage $files,
+        private readonly SubjectBrowser $browser,
+    ) {}
 
-    public function index(Request $request, ContentCardBrowser $browser): Response
+    public function index(Request $request): Response|RedirectResponse
     {
-        $view = $request->input('view', 'cards');
-        if (! in_array($view, ['cards', 'queue'], true)) {
-            $view = 'cards';
+        // Address used by older links and bookmarks
+        if ($request->input('view') === 'queue') {
+            return redirect()->route('content.review');
         }
 
-        $pendingCount = ContentItem::whereIn('status', [
-            ContentItem::STATUS_DRAFT,
-            ContentItem::STATUS_IN_REVIEW,
-        ])->count();
-
-        // Queue / Table view data (always ready when view === 'queue')
-        $tableItems = null;
-        if ($view === 'queue') {
-            $query = ContentItem::query()->with([
-                'academicYear:id,name_ar,name_en',
-                'stage:id,name_ar,name_en',
-                'grade:id,name_ar,name_en',
-                'semester:id,name_ar,name_en',
-                'subject:id,name_ar,name_en',
-                'unit:id,title_ar,title_en',
-                'lesson:id,title_ar,title_en',
-                'contentType:id,name_ar,name_en',
-                'creator:id,name',
-            ])->withCount('attachments');
-
-            if ($status = $request->input('status')) {
-                $query->where('status', $status);
-            }
-
-            if ($stageId = $request->integer('stage_id')) {
-                $query->where('educational_stage_id', $stageId);
-            }
-
-            if ($typeId = $request->integer('content_type_id')) {
-                $query->where('content_type_id', $typeId);
-            }
-
-            if ($search = trim((string) $request->input('search'))) {
-                $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"));
-            }
-
-            $tableItems = $query->latest()->paginate(12)->withQueryString();
-        }
-
-        // Card-based Drill-Down data
-        $cards = $browser->browse($request, $view === 'cards');
+        $search = trim((string) $request->input('search'));
 
         return Inertia::render('Content/Index', [
-            'view' => $view,
-            'pendingCount' => $pendingCount,
-            'items' => $tableItems,
+            ...$this->browser->browse($request, publishedOnly: false),
+            'search' => $search,
+            'results' => $search !== '' ? $this->browser->search($search, publishedOnly: false) : [],
+            'lessonId' => $request->integer('lesson_id') ?: null,
+            'justAdded' => $request->boolean('added'),
+            'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
+        ]);
+    }
+
+    /** Files by status, opening on the ones waiting for approval. */
+    public function review(Request $request): Response
+    {
+        $tab = $request->input('tab', 'waiting');
+        $tabs = ['waiting', 'returned', 'draft', 'published', 'hidden'];
+        if (! in_array($tab, $tabs, true)) {
+            $tab = 'waiting';
+        }
+
+        $query = $this->inTab(ContentItem::query(), $tab)->with([
+            'grade:id,name_ar,name_en',
+            'semester:id,name_ar,name_en',
+            'subject:id,name_ar,name_en',
+            'unit:id,title_ar,title_en',
+            'lesson:id,title_ar,title_en',
+            'contentType:id,name_ar,name_en',
+            'creator:id,name',
+            'attachments:id,content_item_id,original_name,extension,file_size',
+        ]);
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"));
+        }
+
+        if ($stageId = $request->integer('stage_id')) {
+            $query->where('educational_stage_id', $stageId);
+        }
+
+        return Inertia::render('Content/Review', [
+            'tab' => $tab,
+            'counts' => collect($tabs)->mapWithKeys(fn ($name) => [$name => $this->inTab(ContentItem::query(), $name)->count()]),
+            'items' => $query->latest()->paginate(12)->withQueryString(),
             'stages' => EducationalStage::orderBy('sort_order')->get(['id', 'name_ar', 'name_en']),
-            'contentTypes' => ContentType::orderBy('id')->get(['id', 'name_ar', 'name_en']),
-            'filters' => $request->only(['search', 'status', 'stage_id', 'content_type_id']),
-            ...$cards,
-            'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'code', 'name_ar', 'name_en']),
+            'filters' => $request->only(['search', 'stage_id']),
         ]);
     }
 
     public function create(Request $request): Response
     {
-        return Inertia::render('Content/Form', [
-            'item' => null,
-            'prefill' => $request->only([
+        $prefill = $request->only([
+            'academic_year_id',
+            'semester_id',
+            'educational_stage_id',
+            'grade_id',
+            'academic_track_id',
+            'subject_id',
+            'curriculum_unit_id',
+            'curriculum_lesson_id',
+            'content_type_id',
+        ]);
+
+        // Opened from a subject page: the place of the file is already known
+        if ($curriculum = Curriculum::find($request->integer('curriculum_id'))) {
+            $prefill = [...$prefill, ...$curriculum->only([
                 'academic_year_id',
                 'semester_id',
                 'educational_stage_id',
                 'grade_id',
                 'academic_track_id',
                 'subject_id',
-                'curriculum_unit_id',
-                'curriculum_lesson_id',
-                'content_type_id',
-            ]),
+            ])];
+        }
+
+        return Inertia::render('Content/Form', [
+            'item' => null,
+            'prefill' => $prefill,
+            'backUrl' => $curriculum
+                ? $this->subjectUrl($curriculum->id, $request->integer('curriculum_lesson_id') ?: null)
+                : route('content.index'),
+            'from' => null,
             ...$this->formOptions(),
         ]);
     }
@@ -127,16 +150,25 @@ class ContentItemController extends Controller
 
         ActivityLogger::log('content', 'content.created', "Created content item: {$item->title}", $request->user(), $item, [], $request);
 
-        return redirect()->route('content.index')->with('success', app()->getLocale() === 'ar' ? 'تم حفظ المحتوى بنجاح.' : 'Content saved successfully.');
+        $isAr = app()->getLocale() === 'ar';
+        $message = match ($status) {
+            ContentItem::STATUS_PUBLISHED => $isAr ? 'تم نشر الملف، وهو ظاهر للمعلمين الآن.' : 'The file is published and teachers can see it.',
+            ContentItem::STATUS_IN_REVIEW => $isAr ? 'تم إرسال الملف للاعتماد.' : 'The file was sent for approval.',
+            default => $isAr ? 'تم حفظ الملف كمسودة.' : 'The file was saved as a draft.',
+        };
+
+        return redirect($this->itemUrl($item, added: true))->with('success', $message);
     }
 
-    public function edit(ContentItem $contentItem): Response
+    public function edit(Request $request, ContentItem $contentItem): Response
     {
         $contentItem->load('attachments');
 
         return Inertia::render('Content/Form', [
             'item' => $contentItem,
             'prefill' => [],
+            'backUrl' => $request->input('from') === 'review' ? route('content.review') : $this->itemUrl($contentItem),
+            'from' => $request->input('from') === 'review' ? 'review' : null,
             ...$this->formOptions(),
         ]);
     }
@@ -145,41 +177,120 @@ class ContentItemController extends Controller
     {
         $data = $request->validate([
             ...$this->rules(),
+            'status' => ['nullable', 'in:in_review,published'],
         ]);
 
         $attachments = $this->collectAttachments($request, $data);
 
-        $contentItem->update([
-            ...$this->attributes($data),
-        ]);
+        $contentItem->fill($this->attributes($data));
+
+        // Sent back to approval, or approved in the same step, after the changes
+        $status = $data['status'] ?? null;
+        if ($status === ContentItem::STATUS_PUBLISHED && ! $request->user()->hasPermission('content.review')) {
+            $status = ContentItem::STATUS_IN_REVIEW;
+        }
+        if ($status) {
+            $contentItem->fill($this->statusChange($status, $request->user()->id));
+        }
+
+        $contentItem->save();
 
         $contentItem->attachments()->createMany($attachments);
 
-        return redirect()->route('content.index')->with('success', app()->getLocale() === 'ar' ? 'تم تحديث المحتوى.' : 'Content updated.');
+        $url = $request->input('from') === 'review' ? route('content.review') : $this->itemUrl($contentItem->refresh());
+
+        return redirect($url)->with('success', app()->getLocale() === 'ar' ? 'تم حفظ التعديلات.' : 'Changes saved.');
     }
 
     public function updateStatus(Request $request, ContentItem $contentItem): RedirectResponse
     {
         $data = $request->validate([
             'status' => ['required', 'in:draft,in_review,published,archived'],
+            'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $contentItem->update([
-            'status' => $data['status'],
-            'reviewed_by' => $data['status'] === ContentItem::STATUS_PUBLISHED ? $request->user()->id : $contentItem->reviewed_by,
-            'published_at' => $data['status'] === ContentItem::STATUS_PUBLISHED ? now() : $contentItem->published_at,
-        ]);
+        $contentItem->update($this->statusChange($data['status'], $request->user()->id, $data['note'] ?? null));
+
+        if ($contentItem->status === ContentItem::STATUS_DRAFT && $contentItem->review_note) {
+            $this->tellCreator($contentItem, $request->user());
+        }
 
         ActivityLogger::log('content', 'content.status_changed', "Changed content '{$contentItem->title}' status to {$data['status']}", $request->user(), $contentItem, [], $request);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث حالة المحتوى.' : 'Content status updated.');
+        return back()->with('success', app()->getLocale() === 'ar' ? match ($data['status']) {
+            ContentItem::STATUS_PUBLISHED => 'تم اعتماد الملف ونشره.',
+            ContentItem::STATUS_ARCHIVED => 'تم إخفاء الملف عن المعلمين.',
+            ContentItem::STATUS_DRAFT => 'تمت إعادة الملف للتعديل.',
+            default => 'تم إرسال الملف للاعتماد.',
+        } : 'File status updated.');
     }
 
     public function destroy(Request $request, ContentItem $contentItem): RedirectResponse
     {
         $contentItem->delete();
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف المحتوى.' : 'Content deleted.');
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الملف.' : 'File deleted.');
+    }
+
+    private function inTab(Builder $query, string $tab): Builder
+    {
+        return match ($tab) {
+            'returned' => $query->where('status', ContentItem::STATUS_DRAFT)->whereNotNull('review_note'),
+            'draft' => $query->where('status', ContentItem::STATUS_DRAFT)->whereNull('review_note'),
+            'published' => $query->where('status', ContentItem::STATUS_PUBLISHED),
+            'hidden' => $query->where('status', ContentItem::STATUS_ARCHIVED),
+            default => $query->where('status', ContentItem::STATUS_IN_REVIEW),
+        };
+    }
+
+    /**
+     * Values that go with a new status. The reviewer's note only stays while the file is sent back.
+     *
+     * @return array<string, mixed>
+     */
+    private function statusChange(string $status, int $userId, ?string $note = null): array
+    {
+        return [
+            'status' => $status,
+            'review_note' => $status === ContentItem::STATUS_DRAFT ? (trim((string) $note) ?: null) : null,
+            ...($status === ContentItem::STATUS_PUBLISHED ? ['reviewed_by' => $userId, 'published_at' => now()] : []),
+        ];
+    }
+
+    private function tellCreator(ContentItem $item, User $reviewer): void
+    {
+        if (! $item->created_by || $item->created_by === $reviewer->id) {
+            return;
+        }
+
+        $isAr = app()->getLocale() === 'ar';
+        InAppNotification::create([
+            'user_id' => $item->created_by,
+            'sent_by' => $reviewer->id,
+            'title' => $isAr ? 'ملف أُعيد إليك للتعديل' : 'A file was sent back for changes',
+            'body' => "{$item->title}: {$item->review_note}",
+            'type' => 'warning',
+            'action_url' => "/content/{$item->id}/edit",
+        ]);
+    }
+
+    /** Subject page opened on the lesson of this file. */
+    private function itemUrl(ContentItem $item, bool $added = false): string
+    {
+        $curriculumId = $this->browser->curriculumIdFor($item);
+
+        return $curriculumId
+            ? $this->subjectUrl($curriculumId, $item->curriculum_lesson_id, $added)
+            : route('content.index');
+    }
+
+    private function subjectUrl(int $curriculumId, ?int $lessonId, bool $added = false): string
+    {
+        return route('content.index', array_filter([
+            'curriculum_id' => $curriculumId,
+            'lesson_id' => $lessonId,
+            'added' => $added ? 1 : null,
+        ]));
     }
 
     /** @return array<string, mixed> */
@@ -227,6 +338,25 @@ class ContentItemController extends Controller
      */
     private function attributes(array $data): array
     {
+        $unitId = ($data['curriculum_unit_id'] ?? null) ?: null;
+        $lessonId = ($data['curriculum_lesson_id'] ?? null) ?: null;
+
+        if ($lessonId) {
+            $unitId = CurriculumLesson::whereKey($lessonId)->value('curriculum_unit_id');
+        }
+
+        // A file saved in a unit of another subject would not show anywhere
+        $curriculum = $unitId ? CurriculumUnit::with('curriculum')->find($unitId)?->curriculum : null;
+        foreach ($curriculum ? ['academic_year_id', 'semester_id', 'grade_id', 'subject_id'] : [] as $field) {
+            if ((int) $curriculum->{$field} !== (int) $data[$field]) {
+                throw ValidationException::withMessages([
+                    'curriculum_unit_id' => app()->getLocale() === 'ar'
+                        ? 'الوحدة أو الدرس لا يتبع المادة المختارة.'
+                        : 'The unit or lesson does not belong to the chosen subject.',
+                ]);
+            }
+        }
+
         return [
             'academic_year_id' => $data['academic_year_id'],
             'educational_stage_id' => $data['educational_stage_id'],
@@ -234,8 +364,8 @@ class ContentItemController extends Controller
             'academic_track_id' => ($data['academic_track_id'] ?? null) ?: null,
             'semester_id' => $data['semester_id'],
             'subject_id' => $data['subject_id'],
-            'curriculum_unit_id' => ($data['curriculum_unit_id'] ?? null) ?: null,
-            'curriculum_lesson_id' => ($data['curriculum_lesson_id'] ?? null) ?: null,
+            'curriculum_unit_id' => $unitId,
+            'curriculum_lesson_id' => $lessonId,
             'content_type_id' => $data['content_type_id'],
             'question_type_id' => ($data['question_type_id'] ?? null) ?: null,
             'difficulty_level_id' => ($data['difficulty_level_id'] ?? null) ?: null,

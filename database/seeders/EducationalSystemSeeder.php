@@ -71,6 +71,7 @@ class EducationalSystemSeeder extends Seeder
             ['المسار الشرعي', 'Sharia Track', 2],
             ['مسار إدارة الأعمال', 'Business Administration', 3],
             ['مسار علوم الحاسب والهندسة', 'Computer Science & Engineering', 4],
+            ['مسار الصحة والحياة', 'Health & Life', 5],
         ] as [$ar, $en, $order]) {
             AcademicTrack::firstOrCreate(
                 ['educational_stage_id' => $high->id, 'name_ar' => $ar],
@@ -92,7 +93,7 @@ class EducationalSystemSeeder extends Seeder
 
         // 4. Content Types
         foreach ([
-            ['preparation', 'تحضير', 'Lesson Preparation'],
+            ['preparation', 'تحضير الدروس', 'Lesson Preparation'],
             ['exam', 'اختبار', 'Exam / Quiz'],
             ['worksheet', 'ورقة عمل', 'Worksheet'],
             ['presentation', 'عرض تقديمي', 'Presentation'],
@@ -103,7 +104,7 @@ class EducationalSystemSeeder extends Seeder
         // 5. Question Types
         foreach ([
             ['mcq', 'اختيار متعدد', 'Multiple Choice'],
-            ['true_false', 'صح وخطأ', 'True / False'],
+            ['true_false', 'صواب وخطأ', 'True / False'],
             ['essay', 'مقالي', 'Essay'],
         ] as [$slug, $ar, $en]) {
             QuestionType::firstOrCreate(['slug' => $slug], ['name_ar' => $ar, 'name_en' => $en]);
@@ -126,15 +127,11 @@ class EducationalSystemSeeder extends Seeder
 
         $sem1 = Semester::firstOrCreate(
             ['academic_year_id' => $year->id, 'name_ar' => 'الفصل الدراسي الأول'],
-            ['name_en' => 'First Semester', 'sort_order' => 1]
+            ['name_en' => 'First Semester', 'sort_order' => 1, 'is_current' => true]
         );
         Semester::firstOrCreate(
             ['academic_year_id' => $year->id, 'name_ar' => 'الفصل الدراسي الثاني'],
             ['name_en' => 'Second Semester', 'sort_order' => 2]
-        );
-        Semester::firstOrCreate(
-            ['academic_year_id' => $year->id, 'name_ar' => 'الفصل الدراسي الثالث'],
-            ['name_en' => 'Third Semester', 'sort_order' => 3]
         );
 
         $grade6 = Grade::where('educational_stage_id', $elementary->id)->where('name_ar', 'السادس الابتدائي')->first();

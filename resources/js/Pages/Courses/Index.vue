@@ -16,9 +16,9 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الدورة المهنية' : 'Professional Courses'" />
+    <Head :title="locale === 'ar' ? 'التطوير المهني' : 'Professional Development'" />
 
-    <AppLayout :title="locale === 'ar' ? 'الدورة المهنية' : 'Professional Courses'">
+    <AppLayout :title="locale === 'ar' ? 'التطوير المهني' : 'Professional Development'">
         <div v-if="courses.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <AppCard v-for="course in courses" :key="course.id">
                 <div class="flex flex-col justify-between h-full gap-4">

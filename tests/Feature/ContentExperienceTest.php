@@ -1,0 +1,185 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicTrack;
+use App\Models\ContentItem;
+use App\Models\ContentType;
+use App\Models\Curriculum;
+use App\Models\CurriculumLesson;
+use App\Models\CurriculumUnit;
+use App\Models\Role;
+use App\Models\Semester;
+use App\Models\User;
+use Database\Seeders\EducationalSystemSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Page;
+use Tests\TestCase;
+
+class ContentExperienceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Curriculum $curriculum;
+
+    private CurriculumLesson $lesson;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([RolesAndPermissionsSeeder::class, EducationalSystemSeeder::class]);
+        $this->curriculum = Curriculum::firstOrFail();
+        $this->lesson = CurriculumLesson::firstOrFail();
+    }
+
+    private function user(string $role): User
+    {
+        return User::factory()->create([
+            'role_id' => Role::where('slug', $role)->value('id'),
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+    }
+
+    private function signIn(string $role): User
+    {
+        $user = $this->user($role);
+        $this->actingAs($user)->withHeaders(['X-Device-ID' => "device-{$user->id}"]);
+
+        return $user;
+    }
+
+    /** @param array<string, mixed> $with */
+    private function file(string $title, array $with = []): ContentItem
+    {
+        return ContentItem::create([
+            ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id']),
+            'curriculum_unit_id' => $this->lesson->curriculum_unit_id,
+            'curriculum_lesson_id' => $this->lesson->id,
+            'content_type_id' => ContentType::value('id'),
+            'title' => $title,
+            'status' => ContentItem::STATUS_PUBLISHED,
+            'published_at' => now(),
+            ...$with,
+        ]);
+    }
+
+    public function test_content_page_opens_on_the_current_semester_and_follows_the_subject(): void
+    {
+        $this->signIn(Role::CONTENT_MANAGER);
+        $second = Semester::where('sort_order', 2)->firstOrFail();
+
+        $this->patch("/curriculum/semesters/{$second->id}/current")->assertSessionHas('success');
+        $this->get('/content')->assertInertia(fn (Page $page) => $page->where('place.semester_id', $second->id)->where('place.grade_id', null));
+
+        // Same subject in the other semester opens directly; a missing one falls back to the grade
+        $place = ['grade_id' => $this->curriculum->grade_id, 'subject_id' => $this->curriculum->subject_id];
+        $this->get('/content?'.http_build_query([...$place, 'semester_id' => $this->curriculum->semester_id]))
+            ->assertInertia(fn (Page $page) => $page->where('curriculum.id', $this->curriculum->id));
+        $this->get('/content?'.http_build_query([...$place, 'semester_id' => $second->id]))
+            ->assertInertia(fn (Page $page) => $page->where('curriculum', null)->where('place.grade_id', $this->curriculum->grade_id));
+    }
+
+    public function test_files_and_counts_stay_with_their_own_track(): void
+    {
+        $this->signIn(Role::CONTENT_MANAGER);
+        $other = Curriculum::create([
+            ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
+            'academic_track_id' => AcademicTrack::value('id'),
+        ]);
+        $unit = CurriculumUnit::create(['curriculum_id' => $other->id, 'title_ar' => 'وحدة المسار']);
+        $this->file('ملف المادة');
+        $this->file('ملف المسار', ['curriculum_unit_id' => $unit->id, 'curriculum_lesson_id' => null, 'academic_track_id' => $other->academic_track_id]);
+
+        foreach ([[$this->curriculum, 'ملف المادة'], [$other, 'ملف المسار']] as [$curriculum, $title]) {
+            $this->get("/content?curriculum_id={$curriculum->id}")->assertInertia(fn (Page $page) => $page
+                ->has('files', 1)->where('files.0.title', $title)
+                ->where('subjects.0.files_count', 1)->where('subjects.1.files_count', 1));
+        }
+    }
+
+    public function test_file_cannot_be_saved_in_a_lesson_of_another_subject(): void
+    {
+        $this->signIn(Role::CONTENT_MANAGER);
+        $payload = [
+            ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
+            'curriculum_lesson_id' => $this->lesson->id,
+            'content_type_id' => ContentType::value('id'),
+            'title' => 'ملف',
+        ];
+
+        $this->post('/content', [...$payload, 'subject_id' => $this->curriculum->subject_id + 1])->assertSessionHasErrors('curriculum_unit_id');
+        $this->post('/content', $payload)->assertSessionHasNoErrors();
+        $this->assertSame($this->lesson->curriculum_unit_id, ContentItem::firstOrFail()->curriculum_unit_id);
+    }
+
+    public function test_reviewer_sends_a_file_back_with_a_note_and_the_creator_is_told(): void
+    {
+        $creator = $this->user(Role::CONTENT_MANAGER);
+        $item = $this->file('ورقة عمل', ['status' => ContentItem::STATUS_IN_REVIEW, 'created_by' => $creator->id, 'published_at' => null]);
+
+        $this->signIn(Role::ADMIN);
+        $this->get('/content?view=queue')->assertRedirect(route('content.review'));
+        $this->get('/content/review')->assertInertia(fn (Page $page) => $page->has('items.data', 1)->where('counts.waiting', 1)->where('pendingReview', 1));
+        $this->patch("/content/{$item->id}/status", ['status' => 'draft', 'note' => 'أضف الإجابات'])->assertSessionHas('success');
+
+        $this->assertSame('أضف الإجابات', $item->refresh()->review_note);
+        $this->assertStringContainsString('أضف الإجابات', $creator->inAppNotifications()->firstOrFail()->body);
+        $this->get('/content/review?tab=returned')->assertInertia(fn (Page $page) => $page->has('items.data', 1)->where('counts.draft', 0));
+
+        // Fixing it and sending it again clears the note
+        $this->put("/content/{$item->id}", [
+            ...$item->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id', 'curriculum_unit_id', 'curriculum_lesson_id', 'content_type_id', 'title']),
+            'status' => 'in_review',
+            'from' => 'review',
+        ])->assertRedirect(route('content.review'));
+        $this->assertSame([ContentItem::STATUS_IN_REVIEW, null], [$item->refresh()->status, $item->review_note]);
+    }
+
+    public function test_units_and_lessons_can_be_renamed_and_only_empty_ones_deleted(): void
+    {
+        $this->signIn(Role::CONTENT_MANAGER);
+        $unitId = $this->lesson->curriculum_unit_id;
+        $item = $this->file('ملف');
+
+        $this->patch("/curriculum/lessons/{$this->lesson->id}", ['title_ar' => 'طرح الكسور'])->assertSessionHas('success');
+        $this->patch("/curriculum/units/{$unitId}", ['title_ar' => 'الأعداد الكسرية'])->assertSessionHas('success');
+        $this->assertSame(['طرح الكسور', 'Adding Fractions'], [$this->lesson->refresh()->title_ar, $this->lesson->title_en]);
+
+        $this->delete("/curriculum/lessons/{$this->lesson->id}")->assertSessionHas('error');
+        $this->delete("/curriculum/units/{$unitId}")->assertSessionHas('error');
+        $this->delete("/curriculum/semesters/{$this->curriculum->semester_id}")->assertSessionHas('error');
+        $this->assertModelExists($this->lesson);
+
+        $item->delete();
+        $this->delete("/curriculum/lessons/{$this->lesson->id}")->assertSessionHas('success');
+        $this->delete("/curriculum/units/{$unitId}")->assertSessionHas('success');
+        $this->assertDatabaseMissing('curriculum_units', ['id' => $unitId]);
+
+        $this->signIn(Role::TEACHER);
+        $this->post('/curriculum/units', ['curriculum_id' => $this->curriculum->id, 'title_ar' => 'x'])->assertForbidden();
+    }
+
+    public function test_teacher_picks_subjects_once_and_then_opens_them_directly(): void
+    {
+        $teacher = $this->signIn(Role::TEACHER);
+        $this->file('منشور');
+        $this->file('مسودة', ['status' => ContentItem::STATUS_DRAFT]);
+
+        $this->get('/library')->assertInertia(fn (Page $page) => $page->where('choosing', true)->has('available', 1));
+
+        $choice = $this->curriculum->only(['grade_id', 'subject_id', 'academic_track_id']);
+        $this->put('/library/subjects', ['subjects' => [$choice, $choice]])->assertRedirect(route('library.index'));
+        $this->assertSame(1, $teacher->teacherSubjects()->count());
+
+        $this->get('/library')->assertInertia(fn (Page $page) => $page
+            ->where('choosing', false)
+            ->where('mySubjects.0.curriculum_id', $this->curriculum->id)
+            ->where('mySubjects.0.files_count', 1));
+
+        // Only published files, and downloading still needs a plan
+        $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page
+            ->has('files', 1)->where('files.0.title', 'منشور')->where('files.0.can_download', false));
+    }
+}

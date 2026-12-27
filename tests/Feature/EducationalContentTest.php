@@ -111,7 +111,7 @@ class EducationalContentTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertJsonCount(3, 'semesters')
+            ->assertJsonCount(2, 'semesters')
             ->assertJsonCount(6, 'grades')
             ->assertJsonPath('subjects.0.name_ar', 'الرياضيات')
             ->assertJsonPath('units.0.title_ar', 'الكسور')
@@ -148,7 +148,11 @@ class EducationalContentTest extends TestCase
             'description' => 'تمارين تطبيقية للصف السادس',
             'status' => 'in_review',
             'attachments' => [$file],
-        ])->assertRedirect(route('content.index'));
+        ])->assertRedirect(route('content.index', [
+            'curriculum_id' => $unit->curriculum_id,
+            'lesson_id' => $lesson->id,
+            'added' => 1,
+        ]));
 
         $item = ContentItem::where('title', 'ورقة عمل جمع الكسور')->firstOrFail();
         $this->assertEquals(ContentItem::STATUS_IN_REVIEW, $item->status);

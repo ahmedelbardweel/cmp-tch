@@ -203,7 +203,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                 :key="cur.id"
                 :title="`${nameOf(cur.subject)} — ${nameOf(cur.stage)} / ${nameOf(cur.grade)}`"
             >
-                <template #headerActions>
+                <template #header>
                     <div class="flex flex-wrap items-center gap-2">
                         <AppBadge variant="primary">{{ nameOf(cur.academic_year) }}</AppBadge>
                         <AppBadge variant="accent">{{ nameOf(cur.semester) }}</AppBadge>

@@ -1,19 +1,20 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import AppBadge from '../../Components/UI/AppBadge.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     item: Object,
     prefill: { type: Object, default: () => ({}) },
+    backUrl: { type: String, default: '/content' },
+    from: String,
     years: Array,
     stages: Array,
     contentTypes: Array,
@@ -22,550 +23,339 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { locale } = useLocale();
-const canReview = computed(() => (page.props.auth?.user?.permissions || []).includes('content.review'));
+const { locale, t, nameOf, titleOf } = useNames();
+const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
+const canReview = computed(() => can('content.review'));
+const selectClass =
+    'w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:bg-surface-subtle disabled:text-ink-muted';
 
-const defaultYearId =
-    props.item?.academic_year_id ||
-    props.prefill?.academic_year_id ||
-    props.years?.find((y) => y.is_current)?.id ||
-    props.years?.[0]?.id ||
-    '';
+const start = (key) => props.item?.[key] || props.prefill?.[key] || '';
 
 const form = useForm({
     _method: props.item ? 'PUT' : 'POST',
-    academic_year_id: defaultYearId,
-    educational_stage_id: props.item?.educational_stage_id || props.prefill?.educational_stage_id || '',
-    grade_id: props.item?.grade_id || props.prefill?.grade_id || '',
-    academic_track_id: props.item?.academic_track_id || props.prefill?.academic_track_id || '',
-    semester_id: props.item?.semester_id || props.prefill?.semester_id || '',
-    subject_id: props.item?.subject_id || props.prefill?.subject_id || '',
-    curriculum_unit_id: props.item?.curriculum_unit_id || props.prefill?.curriculum_unit_id || '',
-    curriculum_lesson_id: props.item?.curriculum_lesson_id || props.prefill?.curriculum_lesson_id || '',
-    content_type_id: props.item?.content_type_id || props.prefill?.content_type_id || '',
-    question_type_id: props.item?.question_type_id || '',
-    difficulty_level_id: props.item?.difficulty_level_id || '',
+    from: props.from || '',
+    academic_year_id: start('academic_year_id') || props.years?.find((y) => y.is_current)?.id || props.years?.[0]?.id || '',
+    educational_stage_id: start('educational_stage_id'),
+    grade_id: start('grade_id'),
+    academic_track_id: start('academic_track_id'),
+    semester_id: start('semester_id'),
+    subject_id: start('subject_id'),
+    curriculum_unit_id: start('curriculum_unit_id'),
+    curriculum_lesson_id: start('curriculum_lesson_id'),
+    content_type_id: start('content_type_id'),
+    question_type_id: start('question_type_id'),
+    difficulty_level_id: start('difficulty_level_id'),
     title: props.item?.title || '',
     description: props.item?.description || '',
-    status: props.item?.status || 'draft',
+    status: '',
     attachments: [],
 });
 
-const cascade = reactive({
-    semesters: [],
-    grades: [],
-    tracks: [],
-    subjects: [],
-    units: [],
-    lessons: [],
-});
-
-const loadingCascade = ref(false);
+// ---- Where the file goes
+const cascade = reactive({ semesters: [], grades: [], tracks: [], subjects: [], units: [], lessons: [] });
+const cascadeKeys = ['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id', 'curriculum_unit_id'];
+const loadedPlace = ref(false);
+let request = 0;
 
 const fetchCascade = async () => {
-    loadingCascade.value = true;
-    try {
-        const params = new URLSearchParams();
-        if (form.academic_year_id) params.set('academic_year_id', form.academic_year_id);
-        if (form.educational_stage_id) params.set('educational_stage_id', form.educational_stage_id);
-        if (form.grade_id) params.set('grade_id', form.grade_id);
-        if (form.academic_track_id) params.set('academic_track_id', form.academic_track_id);
-        if (form.semester_id) params.set('semester_id', form.semester_id);
-        if (form.subject_id) params.set('subject_id', form.subject_id);
-        if (form.curriculum_unit_id) params.set('curriculum_unit_id', form.curriculum_unit_id);
+    const mine = ++request;
+    const params = new URLSearchParams(cascadeKeys.filter((k) => form[k]).map((k) => [k, form[k]]));
+    const res = await fetch(`/edu/cascade/options?${params}`, { headers: { Accept: 'application/json' } }).catch(() => null);
+    // A slower answer to an earlier choice must not replace the latest one
+    if (!res?.ok || mine !== request) return;
+    Object.assign(cascade, await res.json());
+    loadedPlace.value = true;
+};
 
-        const res = await fetch(`/edu/cascade/options?${params.toString()}`, {
-            headers: { Accept: 'application/json' },
-        });
-        if (res.ok) {
-            const data = await res.json();
-            cascade.semesters = data.semesters || [];
-            cascade.grades = data.grades || [];
-            cascade.tracks = data.tracks || [];
-            cascade.subjects = data.subjects || [];
-            cascade.units = data.units || [];
-            cascade.lessons = data.lessons || [];
-        }
-    } finally {
-        loadingCascade.value = false;
+// Everything that depends on a choice is cleared when it changes
+const dependents = {
+    academic_year_id: ['semester_id', 'subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
+    educational_stage_id: ['grade_id', 'academic_track_id', 'subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
+    grade_id: ['subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
+    academic_track_id: ['subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
+    semester_id: ['subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
+    subject_id: ['curriculum_unit_id', 'curriculum_lesson_id'],
+    curriculum_unit_id: ['curriculum_lesson_id'],
+};
+const changed = (key) => {
+    dependents[key].forEach((k) => { form[k] = ''; });
+    fetchCascade();
+};
+
+const placeKnown = computed(() => Boolean(form.semester_id && form.grade_id && form.subject_id));
+const editingPlace = ref(!placeKnown.value);
+const byId = (list, id) => (list || []).find((x) => String(x.id) === String(id));
+const placeText = computed(() =>
+    [
+        nameOf(byId(cascade.grades, form.grade_id)),
+        nameOf(byId(cascade.subjects, form.subject_id)),
+        nameOf(byId(cascade.semesters, form.semester_id)),
+        titleOf(byId(cascade.units, form.curriculum_unit_id)),
+        titleOf(byId(cascade.lessons, form.curriculum_lesson_id)),
+    ].filter(Boolean),
+);
+onMounted(fetchCascade);
+
+// ---- The file itself
+const suggestedTitle = ref('');
+const picker = ref(null);
+const dragging = ref(false);
+
+const useFiles = (list) => {
+    form.attachments = Array.from(list || []);
+    problem.value = '';
+    const name = form.attachments[0]?.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    // Never replace a title the person typed
+    if (name && (!form.title || form.title === suggestedTitle.value)) {
+        form.title = suggestedTitle.value = name.slice(0, 220);
+    }
+};
+const sizeOf = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
+
+const removeAttachment = (att) => {
+    if (confirm(t(`حذف «${att.original_name}» نهائيًا؟`, `Permanently delete "${att.original_name}"?`))) {
+        router.delete(`/content/attachments/${att.id}`, { preserveScroll: true, preserveState: true });
     }
 };
 
-const onYearChange = () => {
-    form.semester_id = '';
-    form.subject_id = '';
-    form.curriculum_unit_id = '';
-    form.curriculum_lesson_id = '';
-    fetchCascade();
-};
-
-const onStageChange = () => {
-    form.grade_id = '';
-    form.academic_track_id = '';
-    form.subject_id = '';
-    form.curriculum_unit_id = '';
-    form.curriculum_lesson_id = '';
-    fetchCascade();
-};
-
-const onGradeOrTrackOrSemesterChange = () => {
-    form.subject_id = '';
-    form.curriculum_unit_id = '';
-    form.curriculum_lesson_id = '';
-    fetchCascade();
-};
-
-const onSubjectChange = () => {
-    form.curriculum_unit_id = '';
-    form.curriculum_lesson_id = '';
-    fetchCascade();
-};
-
-const onUnitChange = () => {
-    form.curriculum_lesson_id = '';
-    fetchCascade();
-};
-
-const onFilesSelected = (event) => {
-    form.attachments = Array.from(event.target.files || []);
-};
-
+// ---- Saving
 const uploading = ref(false);
 const uploadProgress = ref(null);
-const uploadError = ref('');
+const problem = ref('');
+const busy = computed(() => uploading.value || form.processing);
 
-const submit = async (targetStatus = null) => {
-    if (uploading.value || form.processing) return;
-    if (targetStatus) {
-        form.status = targetStatus;
+const submit = async (status = '') => {
+    if (busy.value) return;
+    problem.value = '';
+    if (!placeKnown.value) {
+        editingPlace.value = true;
+        problem.value = t('حدّد مكان الملف: الصف والفصل والمادة.', 'Choose where the file goes: grade, semester and subject.');
+    } else if (status !== 'draft' && !form.attachments.length && !props.item?.attachments?.length) {
+        problem.value = t('اختر الملف أولاً.', 'Choose a file first.');
+    } else if (!form.content_type_id) {
+        problem.value = t('اختر نوع الملف.', 'Choose the file type.');
+    } else if (!form.title.trim()) {
+        problem.value = t('اكتب عنوان الملف.', 'Enter a title.');
     }
+    if (problem.value) return;
 
-    // Send files straight to R2 when it is connected; otherwise they go through the server
+    // Straight to storage when it is connected; otherwise through the server
     const viaServer = [];
     const viaR2 = [];
-    uploadError.value = '';
     uploading.value = form.attachments.length > 0;
     try {
         for (const file of form.attachments) {
-            const res = await uploadDirectToR2(file, 'content-attachments', (p) => {
-                uploadProgress.value = p;
-            });
-            if (res.usedR2) {
-                viaR2.push({ key: res.key, name: res.filename, size: file.size });
-            } else {
-                viaServer.push(file);
-            }
+            const res = await uploadDirectToR2(file, 'content-attachments', (p) => { uploadProgress.value = p; });
+            if (res.usedR2) viaR2.push({ key: res.key, name: res.filename, size: file.size });
+            else viaServer.push(file);
         }
     } catch {
-        uploadError.value = r2ErrorMessage(locale.value);
+        problem.value = r2ErrorMessage(locale.value);
         return;
     } finally {
         uploading.value = false;
         uploadProgress.value = null;
     }
 
-    const url = props.item ? `/content/${props.item.id}` : '/content';
-    form.transform((data) => ({ ...data, attachments: viaServer, r2_attachments: viaR2 })).post(url, {
+    form.transform((data) => {
+        const { status: _none, ...rest } = data;
+        return { ...rest, ...(status ? { status } : {}), attachments: viaServer, r2_attachments: viaR2 };
+    }).post(props.item ? `/content/${props.item.id}` : '/content', {
         forceFormData: true,
+        onError: (errors) => {
+            if (cascadeKeys.some((k) => errors[k])) editingPlace.value = true;
+        },
     });
 };
 
-const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
-    if (!obj) return '';
-    return locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey]);
-};
-
-const hasFilledClassification = computed(() =>
-    Boolean(
-        form.academic_year_id &&
-            form.semester_id &&
-            form.educational_stage_id &&
-            form.grade_id &&
-            form.subject_id &&
-            form.content_type_id,
-    ),
-);
-
-const showClassificationFields = ref(!hasFilledClassification.value);
-
-const selectedSummary = computed(() => {
-    const parts = [];
-    const y = (props.years || []).find((i) => String(i.id) === String(form.academic_year_id));
-    if (y) parts.push(nameOf(y));
-    const sem = (cascade.semesters || []).find((i) => String(i.id) === String(form.semester_id));
-    if (sem) parts.push(nameOf(sem));
-    const st = (props.stages || []).find((i) => String(i.id) === String(form.educational_stage_id));
-    if (st) parts.push(nameOf(st));
-    const g = (cascade.grades || []).find((i) => String(i.id) === String(form.grade_id));
-    if (g) parts.push(nameOf(g));
-    const sub = (cascade.subjects || []).find((i) => String(i.id) === String(form.subject_id));
-    if (sub) parts.push(nameOf(sub));
-    const u = (cascade.units || []).find((i) => String(i.id) === String(form.curriculum_unit_id));
-    if (u) parts.push(nameOf(u, 'title_ar', 'title_en'));
-    const l = (cascade.lessons || []).find((i) => String(i.id) === String(form.curriculum_lesson_id));
-    if (l) parts.push(nameOf(l, 'title_ar', 'title_en'));
-    const ct = (props.contentTypes || []).find((i) => String(i.id) === String(form.content_type_id));
-    if (ct) parts.push(nameOf(ct));
-    return parts;
-});
-
-onMounted(() => {
-    fetchCascade();
-});
+const heading = computed(() => (props.item ? t('تعديل الملف', 'Edit file') : t('إضافة ملف', 'Add file')));
+const fileError = computed(() => Object.entries(form.errors).find(([k]) => k.startsWith('attachments') || k.startsWith('r2_attachments'))?.[1]);
+const waiting = computed(() => props.item && ['draft', 'in_review'].includes(props.item.status));
 </script>
 
 <template>
-    <Head :title="item ? (locale === 'ar' ? 'تعديل المحتوى' : 'Edit Content') : (locale === 'ar' ? 'إضافة محتوى جديد' : 'Add New Content')" />
+    <Head :title="heading" />
 
-    <AppLayout :title="item ? (locale === 'ar' ? 'تعديل المحتوى' : 'Edit Content') : (locale === 'ar' ? 'إضافة محتوى جديد' : 'Add New Content')">
+    <AppLayout :title="heading">
         <template #actions>
-            <Link href="/content">
-                <AppButton variant="secondary" size="sm">
-                    {{ locale === 'ar' ? 'العودة لقائمة المحتوى' : 'Back to Content List' }}
-                </AppButton>
-            </Link>
+            <Link :href="backUrl"><AppButton variant="secondary" size="sm">{{ t('رجوع', 'Back') }}</AppButton></Link>
         </template>
 
-        <form @submit.prevent="submit()" class="space-y-5">
-            <!-- Collapsible Smart Cascading Classification -->
-            <section class="bg-surface border border-border rounded-[5px]">
-                <button
-                    type="button"
-                    @click="showClassificationFields = !showClassificationFields"
-                    :aria-expanded="showClassificationFields"
-                    class="w-full px-5 py-4 flex items-center justify-between gap-4 text-start cursor-pointer hover:bg-surface-subtle/60 transition rounded-[5px]"
-                >
-                    <div class="space-y-1.5 min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h2 class="text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? 'التصنيف الذكي للمنهج' : 'Smart Curriculum Classification' }}
-                            </h2>
-                            <AppBadge v-if="loadingCascade" variant="accent">
-                                {{ locale === 'ar' ? 'جاري التحديث...' : 'Updating...' }}
-                            </AppBadge>
-                        </div>
-                        <div v-if="!showClassificationFields && selectedSummary.length" class="flex flex-wrap items-center gap-1.5">
-                            <AppBadge
-                                v-for="(label, idx) in selectedSummary"
-                                :key="idx"
-                                :variant="idx === selectedSummary.length - 1 ? 'accent' : 'primary'"
-                            >
-                                {{ label }}
-                            </AppBadge>
-                        </div>
+        <div v-if="item?.review_note" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink whitespace-pre-line">
+            <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ item.review_note }}
+        </div>
+
+        <form class="space-y-4 sm:space-y-5" novalidate @submit.prevent>
+            <!-- Place -->
+            <AppCard>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-semibold text-ink">{{ t('مكان الملف', 'Where the file goes') }}</h2>
+                        <p v-if="!editingPlace" class="text-sm text-ink-secondary mt-1">
+                            {{ loadedPlace ? placeText.join(t(' ← ', ' → ')) : t('جارٍ التحميل…', 'Loading…') }}
+                        </p>
                     </div>
+                    <AppButton v-if="placeKnown" size="sm" variant="secondary" @click="editingPlace = !editingPlace">
+                        {{ editingPlace ? t('تم', 'Done') : t('تغيير المكان', 'Change') }}
+                    </AppButton>
+                </div>
 
-                    <div class="flex items-center gap-2 shrink-0 text-xs font-medium text-ink-secondary">
-                        <span>
-                            {{ showClassificationFields
-                                ? (locale === 'ar' ? 'إغلاق' : 'Collapse')
-                                : (locale === 'ar' ? 'تغيير التصنيف' : 'Edit') }}
-                        </span>
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            :class="['w-4 h-4 transition-transform duration-200', showClassificationFields ? 'rotate-180' : '']"
-                        >
-                            <path
-                                fill-rule="evenodd"
-                                d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
-                                clip-rule="evenodd"
-                            />
-                        </svg>
-                    </div>
-                </button>
-
-                <div v-show="showClassificationFields" class="px-5 pb-5 pt-4 border-t border-border-subtle">
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <!-- Academic Year -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'العام الدراسي' : 'Academic Year' }} <span class="text-danger">*</span>
-                        </label>
-                        <select
-                            v-model="form.academic_year_id"
-                            @change="onYearChange"
-                            required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'اختر العام الدراسي...' : 'Select year...' }}</option>
+                <div v-if="editingPlace" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                    <label v-if="years.length > 1" class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('العام الدراسي', 'Academic year') }}</span>
+                        <select v-model="form.academic_year_id" :class="selectClass" @change="changed('academic_year_id')">
                             <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
                         </select>
-                        <p v-if="form.errors.academic_year_id" class="text-xs text-danger">{{ form.errors.academic_year_id }}</p>
-                    </div>
-
-                    <!-- Stage -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'المرحلة التعليمية' : 'Educational Stage' }} <span class="text-danger">*</span>
-                        </label>
-                        <select
-                            v-model="form.educational_stage_id"
-                            @change="onStageChange"
-                            required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'اختر المرحلة...' : 'Select stage...' }}</option>
+                    </label>
+                    <label class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('الفصل الدراسي', 'Semester') }}</span>
+                        <select v-model="form.semester_id" :class="selectClass" @change="changed('semester_id')">
+                            <option value="" disabled>{{ t('اختر الفصل', 'Choose') }}</option>
+                            <option v-for="s in cascade.semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                        </select>
+                    </label>
+                    <label class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</span>
+                        <select v-model="form.educational_stage_id" :class="selectClass" @change="changed('educational_stage_id')">
+                            <option value="" disabled>{{ t('اختر المرحلة', 'Choose') }}</option>
                             <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                         </select>
-                        <p v-if="form.errors.educational_stage_id" class="text-xs text-danger">{{ form.errors.educational_stage_id }}</p>
-                    </div>
-
-                    <!-- Grade (filtered by Stage) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'الصف الدراسي' : 'Grade' }} <span class="text-danger">*</span>
-                        </label>
-                        <select
-                            v-model="form.grade_id"
-                            @change="onGradeOrTrackOrSemesterChange"
-                            :disabled="!cascade.grades.length"
-                            required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:opacity-60"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'اختر الصف...' : 'Select grade...' }}</option>
+                    </label>
+                    <label class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
+                        <select v-model="form.grade_id" :class="selectClass" :disabled="!cascade.grades.length" @change="changed('grade_id')">
+                            <option value="" disabled>{{ t('اختر الصف', 'Choose') }}</option>
                             <option v-for="g in cascade.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
                         </select>
-                        <p v-if="form.errors.grade_id" class="text-xs text-danger">{{ form.errors.grade_id }}</p>
-                    </div>
-
-                    <!-- Track (only when stage has tracks) -->
-                    <div v-if="cascade.tracks.length" class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'المسار الثانوي' : 'Secondary Track' }}
-                        </label>
-                        <select
-                            v-model="form.academic_track_id"
-                            @change="onGradeOrTrackOrSemesterChange"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'الكل / عام' : 'All / General' }}</option>
-                            <option v-for="t in cascade.tracks" :key="t.id" :value="t.id">{{ nameOf(t) }}</option>
+                    </label>
+                    <label v-if="cascade.tracks.length" class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
+                        <select v-model="form.academic_track_id" :class="selectClass" @change="changed('academic_track_id')">
+                            <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
+                            <option v-for="tr in cascade.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
                         </select>
-                    </div>
-
-                    <!-- Semester (filtered by Year) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'الفصل الدراسي' : 'Semester' }} <span class="text-danger">*</span>
-                        </label>
-                        <select
-                            v-model="form.semester_id"
-                            @change="onGradeOrTrackOrSemesterChange"
-                            :disabled="!cascade.semesters.length"
-                            required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:opacity-60"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'اختر الفصل الدراسي...' : 'Select semester...' }}</option>
-                            <option v-for="sem in cascade.semesters" :key="sem.id" :value="sem.id">{{ nameOf(sem) }}</option>
-                        </select>
-                        <p v-if="form.errors.semester_id" class="text-xs text-danger">{{ form.errors.semester_id }}</p>
-                    </div>
-
-                    <!-- Subject (filtered by Curriculum assignment) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'المادة الدراسية' : 'Subject' }} <span class="text-danger">*</span>
-                        </label>
-                        <select
-                            v-model="form.subject_id"
-                            @change="onSubjectChange"
-                            :disabled="!cascade.subjects.length"
-                            required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:opacity-60"
-                        >
-                            <option value="">
-                                {{ cascade.subjects.length
-                                    ? (locale === 'ar' ? 'اختر المادة...' : 'Select subject...')
-                                    : (locale === 'ar' ? 'لا توجد مواد مربوطة بهذا الصف' : 'No subjects linked to this selection') }}
+                    </label>
+                    <label class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('المادة', 'Subject') }}</span>
+                        <select v-model="form.subject_id" :class="selectClass" :disabled="!cascade.subjects.length" @change="changed('subject_id')">
+                            <option value="" disabled>
+                                {{ form.grade_id && form.semester_id && !cascade.subjects.length ? t('لا توجد مواد لهذا الصف', 'No subjects for this grade') : t('اختر المادة', 'Choose') }}
                             </option>
-                            <option v-for="sub in cascade.subjects" :key="sub.id" :value="sub.id">{{ nameOf(sub) }}</option>
+                            <option v-for="s in cascade.subjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                         </select>
-                        <p v-if="form.errors.subject_id" class="text-xs text-danger">{{ form.errors.subject_id }}</p>
-                    </div>
-
-                    <!-- Unit (filtered by Curriculum) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'الوحدة الدراسية' : 'Unit' }}
-                        </label>
-                        <select
-                            v-model="form.curriculum_unit_id"
-                            @change="onUnitChange"
-                            :disabled="!cascade.units.length"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:opacity-60"
-                        >
-                            <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
-                            <option v-for="u in cascade.units" :key="u.id" :value="u.id">{{ nameOf(u, 'title_ar', 'title_en') }}</option>
+                    </label>
+                    <label class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('الوحدة', 'Unit') }}</span>
+                        <select v-model="form.curriculum_unit_id" :class="selectClass" :disabled="!cascade.units.length" @change="changed('curriculum_unit_id')">
+                            <option value="">{{ t('المادة كاملة', 'Whole subject') }}</option>
+                            <option v-for="u in cascade.units" :key="u.id" :value="u.id">{{ titleOf(u) }}</option>
                         </select>
-                    </div>
-
-                    <!-- Lesson (filtered by Unit) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'الدرس' : 'Lesson' }}
-                        </label>
-                        <select
-                            v-model="form.curriculum_lesson_id"
-                            :disabled="!cascade.lessons.length"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:opacity-60"
-                        >
-                            <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
-                            <option v-for="l in cascade.lessons" :key="l.id" :value="l.id">{{ nameOf(l, 'title_ar', 'title_en') }}</option>
+                    </label>
+                    <label v-if="form.curriculum_unit_id" class="space-y-1.5 block">
+                        <span class="block text-sm font-medium text-ink">{{ t('الدرس', 'Lesson') }}</span>
+                        <select v-model="form.curriculum_lesson_id" :class="selectClass" :disabled="!cascade.lessons.length">
+                            <option value="">{{ t('الوحدة كاملة', 'Whole unit') }}</option>
+                            <option v-for="l in cascade.lessons" :key="l.id" :value="l.id">{{ titleOf(l) }}</option>
                         </select>
-                    </div>
-
-                    <!-- Content Type -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'نوع المحتوى' : 'Content Type' }} <span class="text-danger">*</span>
-                        </label>
-                        <select
-                            v-model="form.content_type_id"
-                            required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? 'اختر نوع المحتوى...' : 'Select content type...' }}</option>
-                            <option v-for="ct in contentTypes" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                        </select>
-                        <p v-if="form.errors.content_type_id" class="text-xs text-danger">{{ form.errors.content_type_id }}</p>
-                    </div>
-
-                    <!-- Question Type (Optional) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'نوع الأسئلة (اختياري)' : 'Question Type (Optional)' }}
-                        </label>
-                        <select
-                            v-model="form.question_type_id"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
-                            <option v-for="qt in questionTypes" :key="qt.id" :value="qt.id">{{ nameOf(qt) }}</option>
-                        </select>
-                    </div>
-
-                    <!-- Difficulty Level (Optional) -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'مستوى الصعوبة (اختياري)' : 'Difficulty Level (Optional)' }}
-                        </label>
-                        <select
-                            v-model="form.difficulty_level_id"
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
-                            <option v-for="dl in difficultyLevels" :key="dl.id" :value="dl.id">{{ nameOf(dl) }}</option>
-                        </select>
-                    </div>
+                    </label>
                 </div>
-                </div>
-            </section>
+                <p v-if="form.errors.curriculum_unit_id" class="text-xs text-danger mt-2">{{ form.errors.curriculum_unit_id }}</p>
+            </AppCard>
 
-            <!-- Content Details & Attachments -->
-            <AppCard :title="locale === 'ar' ? 'تفاصيل المحتوى والمرفقات' : 'Content Details & Attachments'">
-                <div class="space-y-4">
-                    <AppInput
-                        v-model="form.title"
-                        :label="locale === 'ar' ? 'عنوان المحتوى' : 'Content Title'"
-                        :placeholder="locale === 'ar' ? 'مثال: ورقة عمل جمع الكسور المتشابهة' : 'e.g. Adding Fractions Worksheet'"
-                        :error="form.errors.title"
-                        required
-                    />
-
-                    <AppTextarea
-                        v-model="form.description"
-                        :label="locale === 'ar' ? 'وصف المحتوى' : 'Description'"
-                        :placeholder="locale === 'ar' ? 'نبذة مختصرة عن المحتوى أو تعليمات المعلم...' : 'Brief description or teacher notes...'"
-                        :rows="3"
-                        :error="form.errors.description"
-                    />
-
-                    <!-- Optional Question Type & Difficulty when in lightweight mode -->
-                    <div v-if="!showClassificationFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-ink">
-                                {{ locale === 'ar' ? 'نوع الأسئلة (اختياري)' : 'Question Type (Optional)' }}
-                            </label>
-                            <select
-                                v-model="form.question_type_id"
-                                class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                            >
-                                <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
-                                <option v-for="qt in questionTypes" :key="qt.id" :value="qt.id">{{ nameOf(qt) }}</option>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-ink">
-                                {{ locale === 'ar' ? 'مستوى الصعوبة (اختياري)' : 'Difficulty Level (Optional)' }}
-                            </label>
-                            <select
-                                v-model="form.difficulty_level_id"
-                                class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                            >
-                                <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
-                                <option v-for="dl in difficultyLevels" :key="dl.id" :value="dl.id">{{ nameOf(dl) }}</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- File Upload -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-medium text-ink">
-                            {{ locale === 'ar' ? 'المرفقات المطلوبة (PDF / Word / PowerPoint)' : 'Attachments (PDF / Word / PowerPoint)' }}
-                        </label>
-                        <input
-                            type="file"
-                            multiple
-                            accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.png,.jpg,.jpeg"
-                            @change="onFilesSelected"
-                            class="w-full rounded-[5px] border border-border bg-surface-subtle px-3.5 py-2.5 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:font-medium file:text-white cursor-pointer"
-                        />
-                        <p v-if="form.attachments.length" class="text-xs text-ink-secondary">
-                            {{ form.attachments.length }} {{ locale === 'ar' ? 'ملف جاهز للرفع' : 'file(s) selected' }}
-                        </p>
-                        <p v-if="uploadError || form.errors.attachments" class="text-xs text-danger">{{ uploadError || form.errors.attachments }}</p>
+            <AppCard>
+                <div class="space-y-5">
+                    <!-- 1. File -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-semibold text-ink">{{ t('الملف', 'File') }}</p>
+                        <ul v-if="item?.attachments?.length" class="space-y-2">
+                            <li v-for="att in item.attachments" :key="att.id" class="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
+                                <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="min-w-0 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
+                                <AppButton v-if="can('content.delete')" size="sm" variant="ghost" @click="removeAttachment(att)"><span class="text-danger">{{ t('حذف', 'Delete') }}</span></AppButton>
+                            </li>
+                        </ul>
+                        <button
+                            type="button"
+                            :class="[
+                                'w-full rounded-[5px] border border-dashed px-4 py-6 text-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                                dragging ? 'border-primary bg-primary-soft' : 'border-border-strong bg-surface-subtle hover:border-primary',
+                            ]"
+                            @click="picker.click()"
+                            @dragover.prevent="dragging = true"
+                            @dragleave="dragging = false"
+                            @drop.prevent="dragging = false; useFiles($event.dataTransfer.files)"
+                        >
+                            <template v-if="form.attachments.length">
+                                <span v-for="f in form.attachments" :key="f.name" class="block text-sm font-medium text-ink break-all">{{ f.name }} <span class="text-ink-muted font-normal" dir="ltr">({{ sizeOf(f.size) }})</span></span>
+                                <span class="block text-xs text-ink-secondary mt-1">{{ t('اضغط لاختيار ملف آخر', 'Click to choose another file') }}</span>
+                            </template>
+                            <template v-else>
+                                <span class="block text-sm font-semibold text-ink">{{ item?.attachments?.length ? t('إضافة ملف آخر', 'Add another file') : t('اضغط لاختيار الملف أو اسحبه هنا', 'Click to choose a file, or drop it here') }}</span>
+                                <span class="block text-xs text-ink-secondary mt-1">{{ t('PDF أو Word أو PowerPoint أو Excel أو صورة أو ZIP، حتى 25 ميجابايت', 'PDF, Word, PowerPoint, Excel, image or ZIP, up to 25 MB') }}</span>
+                            </template>
+                        </button>
+                        <input ref="picker" type="file" multiple class="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.png,.jpg,.jpeg" @change="useFiles($event.target.files)" />
+                        <p v-if="fileError" class="text-xs text-danger">{{ fileError }}</p>
                         <UploadProgressBar :processing="uploading || (form.processing && form.attachments.length > 0)" :progress="uploadProgress || form.progress" />
                     </div>
 
-                    <!-- Existing Attachments on Edit -->
-                    <div v-if="item?.attachments?.length" class="space-y-1.5">
-                        <p class="text-xs font-semibold text-ink-muted">
-                            {{ locale === 'ar' ? 'المرفقات الحالية:' : 'Existing Attachments:' }}
-                        </p>
+                    <!-- 2. Type -->
+                    <fieldset class="space-y-2">
+                        <legend class="text-sm font-semibold text-ink">{{ t('نوع الملف', 'File type') }}</legend>
                         <div class="flex flex-wrap gap-2">
-                            <a
-                                v-for="att in item.attachments"
-                                :key="att.id"
-                                :href="`/content/attachments/${att.id}/file`"
-                                target="_blank"
-                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[5px] border border-border bg-surface-subtle text-xs text-primary hover:underline"
+                            <label
+                                v-for="ct in contentTypes"
+                                :key="ct.id"
+                                :class="[
+                                    'min-h-[42px] px-4 inline-flex items-center rounded-[5px] border text-sm font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary/40',
+                                    String(form.content_type_id) === String(ct.id) ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink hover:border-primary',
+                                ]"
                             >
-                                <span class="uppercase font-semibold">{{ att.extension }}</span>
-                                <span>{{ att.original_name }}</span>
-                            </a>
+                                <input v-model="form.content_type_id" type="radio" name="content_type" :value="ct.id" class="sr-only" />
+                                {{ nameOf(ct) }}
+                            </label>
                         </div>
-                    </div>
+                        <p v-if="form.errors.content_type_id" class="text-xs text-danger">{{ form.errors.content_type_id }}</p>
+                    </fieldset>
 
-                    <!-- Action Buttons -->
-                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle">
+                    <!-- 3. Title -->
+                    <AppInput id="file-title" v-model="form.title" :label="t('عنوان الملف', 'Title')" :placeholder="t('مثال: ورقة عمل جمع الكسور', 'e.g. Adding fractions worksheet')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
+
+                    <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id)">
+                        <summary class="min-h-[44px] px-4 py-3 text-sm font-medium text-ink-secondary cursor-pointer">{{ t('خيارات إضافية', 'More options') }}</summary>
+                        <div class="px-4 pb-4 space-y-3">
+                            <AppTextarea v-model="form.description" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="space-y-1.5 block">
+                                    <span class="block text-sm font-medium text-ink">{{ t('نوع الأسئلة', 'Question type') }}</span>
+                                    <select v-model="form.question_type_id" :class="selectClass">
+                                        <option value="">{{ t('بدون تحديد', 'Not set') }}</option>
+                                        <option v-for="q in questionTypes" :key="q.id" :value="q.id">{{ nameOf(q) }}</option>
+                                    </select>
+                                </label>
+                                <label class="space-y-1.5 block">
+                                    <span class="block text-sm font-medium text-ink">{{ t('مستوى الصعوبة', 'Difficulty') }}</span>
+                                    <select v-model="form.difficulty_level_id" :class="selectClass">
+                                        <option value="">{{ t('بدون تحديد', 'Not set') }}</option>
+                                        <option v-for="d in difficultyLevels" :key="d.id" :value="d.id">{{ nameOf(d) }}</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+                    </details>
+
+                    <p v-if="problem" role="alert" class="text-sm text-danger">{{ problem }}</p>
+
+                    <div class="flex flex-wrap gap-2">
                         <template v-if="!item">
-                            <AppButton type="button" variant="secondary" :loading="uploading || form.processing" @click="submit('draft')">
-                                {{ locale === 'ar' ? 'حفظ كمسودة' : 'Save as Draft' }}
-                            </AppButton>
-                            <AppButton type="button" variant="accent" :loading="uploading || form.processing" @click="submit('in_review')">
-                                {{ locale === 'ar' ? 'إرسال للمراجعة' : 'Submit for Review' }}
-                            </AppButton>
-                            <AppButton v-if="canReview" type="button" variant="primary" :loading="uploading || form.processing" @click="submit('published')">
-                                {{ locale === 'ar' ? 'حفظ ونشر مباشرة' : 'Save & Publish' }}
-                            </AppButton>
+                            <AppButton v-if="canReview" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
+                            <AppButton v-else :disabled="busy" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
+                            <AppButton variant="secondary" :disabled="busy" @click="submit('draft')">{{ t('حفظ كمسودة', 'Save as draft') }}</AppButton>
                         </template>
-                        <AppButton v-else type="submit" variant="primary" :loading="uploading || form.processing">
-                            {{ locale === 'ar' ? 'حفظ التعديلات' : 'Update Content' }}
-                        </AppButton>
+                        <template v-else>
+                            <AppButton v-if="waiting && canReview" :disabled="busy" @click="submit('published')">{{ t('حفظ واعتماد ونشر', 'Save, approve & publish') }}</AppButton>
+                            <AppButton v-else-if="waiting" :disabled="busy" @click="submit('in_review')">{{ t('حفظ وإرسال للاعتماد', 'Save & send for approval') }}</AppButton>
+                            <AppButton :variant="waiting ? 'secondary' : 'primary'" :disabled="busy" @click="submit()">{{ t('حفظ التعديلات', 'Save changes') }}</AppButton>
+                        </template>
                     </div>
                 </div>
             </AppCard>

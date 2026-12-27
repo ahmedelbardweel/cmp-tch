@@ -19,6 +19,12 @@ defineProps({
 });
 
 const page = usePage();
+
+// A refused action must be seen even when the person has scrolled down
+const errorBox = ref(null);
+watch(() => page.props.flash, (flash) => {
+    if (flash?.error) nextTick(() => errorBox.value?.scrollIntoView({ block: 'center' }));
+});
 const { locale } = useLocale();
 const mobileOpen = ref(false);
 const menuBtnRef = ref(null);
@@ -95,6 +101,8 @@ watch(
 );
 
 const isGroupOpen = (key) => openGroupKey.value === key;
+// Shown on a closed group so the count is never hidden
+const groupBadge = (group) => group.items.reduce((n, item) => n + (item.badge || 0), 0);
 
 const toggleGroup = (key) => {
     openGroupKey.value = openGroupKey.value === key ? '' : key;
@@ -133,10 +141,10 @@ const sidebarGroups = computed(() => {
         {
             key: 'teacherLibrary',
             icon: 'library',
-            label: isAr ? 'المكتبة التعليمية' : 'Educational Library',
+            label: isAr ? 'موادي' : 'My Subjects',
             items: [
-                { href: '/library', label: isAr ? 'تصفح المناهج والمحتوى' : 'Browse Library', show: !isContentStaff },
-                { href: '/library/bookmarks', label: isAr ? 'محفوظاتي' : 'My Bookmarks', show: !isContentStaff },
+                { href: '/library', label: isAr ? 'موادي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
+                { href: '/library/bookmarks', label: isAr ? 'المفضلة' : 'Favorites', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
                 { href: '/store', label: isAr ? 'المتجر الرقمي' : 'Digital Store', show: !isContentStaff },
                 { href: '/my-purchases', label: isAr ? 'مشترياتي من المتجر' : 'My Store Purchases', show: !isContentStaff },
@@ -145,31 +153,33 @@ const sidebarGroups = computed(() => {
         {
             key: 'contentMgmt',
             icon: 'content',
-            label: isAr ? 'إدارة المناهج والمحتوى' : 'Curricula & Content',
+            label: isAr ? 'المواد والدروس' : 'Subjects & Lessons',
             items: [
-                { href: '/content', label: isAr ? 'المناهج والمحتوى' : 'Curricula & Content', show: can('content.view') },
-                { href: '/content/attachments', label: isAr ? 'مكتبة المرفقات' : 'Attachments Library', show: can('content.view') },
+                { href: '/content', label: isAr ? 'المواد وملفاتها' : 'Subjects & Files', show: can('content.view') },
+                { href: '/content/review', label: isAr ? 'بانتظار الاعتماد' : 'Waiting for Approval', show: can('content.view'), badge: page.props.pendingReview || 0 },
+                { href: '/content/attachments', label: isAr ? 'جميع الملفات' : 'All Files', show: can('content.view') },
             ],
         },
         {
             key: 'professionalCourse',
             icon: 'course',
-            label: isAr ? 'الدورة المهنية' : 'Professional Course',
+            label: isAr ? 'التطوير المهني' : 'Professional Development',
             items: [
-                { href: '/courses', label: isAr ? 'تصفح الدورة المهنية' : 'Browse Courses', show: !isContentStaff },
-                { href: '/courses-management', label: isAr ? 'إدارة الدورة المهنية' : 'Manage Courses', show: can('content.view') },
+                { href: '/courses', label: isAr ? 'الدورات' : 'Courses', show: !isContentStaff },
+                { href: '/courses-management', label: isAr ? 'إدارة الدورات' : 'Manage Courses', show: can('content.view') },
             ],
         },
         {
             key: 'eduSettings',
             icon: 'edu',
-            label: isAr ? 'الإعدادات التعليمية' : 'Educational Settings',
+            label: isAr ? 'إعدادات الصفوف والمواد' : 'Grades & Subjects Setup',
             items: [
-                { href: '/edu/setup', label: isAr ? 'نظرة عامة (الكل)' : 'Overview (All)', show: can('edu_settings.manage') },
+                { href: '/edu/setup', label: isAr ? 'جميع الإعدادات' : 'All Settings', show: can('edu_settings.manage') },
+                { href: '/curriculum/years', label: isAr ? 'الأعوام والفصول' : 'Years & Semesters', show: can('curriculum.manage') },
                 { href: '/edu/setup?section=stages', label: isAr ? 'المراحل والصفوف' : 'Stages & Grades', show: can('edu_settings.manage') },
                 { href: '/edu/setup?section=tracks', label: isAr ? 'المسارات والتخصصات' : 'Tracks & Specialties', show: can('edu_settings.manage') },
                 { href: '/edu/setup?section=subjects', label: isAr ? 'المواد الدراسية' : 'Subjects', show: can('edu_settings.manage') },
-                { href: '/edu/setup?section=taxonomies', label: isAr ? 'أنواع المحتوى والأسئلة' : 'Content & Question Types', show: can('edu_settings.manage') },
+                { href: '/edu/setup?section=taxonomies', label: isAr ? 'أنواع الملفات والأسئلة' : 'File & Question Types', show: can('edu_settings.manage') },
             ],
         },
         {
@@ -350,7 +360,7 @@ const isActive = (href) => {
         return fullUrl === '/edu/setup';
     }
     if (href === '/content') {
-        return cleanUrl === '/content' || /^\/content\/\d+/.test(cleanUrl);
+        return cleanUrl === '/content' || /^\/content\/(create|\d+)/.test(cleanUrl);
     }
     if (href === '/library') {
         return cleanUrl === '/library' || cleanUrl.startsWith('/library/content/');
@@ -576,6 +586,7 @@ const logout = () => logoutForm.post('/logout');
                                         <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-85 shrink-0" />
                                         <span class="truncate">{{ group.label }}</span>
                                     </span>
+                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                     <AppIcon
                                         name="chevronDown"
                                         size="w-4 h-4"
@@ -596,7 +607,8 @@ const logout = () => logoutForm.post('/logout');
                                                 : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                                         ]"
                                     >
-                                        {{ item.label }}
+                                        <span class="flex-1">{{ item.label }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </Link>
                                 </div>
                             </template>
@@ -746,6 +758,7 @@ const logout = () => logoutForm.post('/logout');
                                     <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-80" />
                                     <span class="truncate">{{ group.label }}</span>
                                 </span>
+                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                 <AppIcon
                                     name="chevronDown"
                                     size="w-3.5 h-3.5"
@@ -765,7 +778,10 @@ const logout = () => logoutForm.post('/logout');
                                             : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                                     ]"
                                 >
-                                    {{ item.label }}
+                                    <span class="flex items-center gap-2">
+                                        <span class="flex-1">{{ item.label }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                    </span>
                                 </Link>
                             </div>
                         </template>
@@ -778,9 +794,11 @@ const logout = () => logoutForm.post('/logout');
                 <AppAlert v-if="page.props.flash?.success" variant="success">
                     {{ page.props.flash.success }}
                 </AppAlert>
-                <AppAlert v-if="page.props.flash?.error" variant="danger">
-                    {{ page.props.flash.error }}
-                </AppAlert>
+                <div v-if="page.props.flash?.error" ref="errorBox">
+                    <AppAlert variant="danger">
+                        {{ page.props.flash.error }}
+                    </AppAlert>
+                </div>
 
                 <div v-if="title" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>

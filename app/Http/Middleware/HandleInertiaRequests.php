@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ContentItem;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,6 +34,10 @@ class HandleInertiaRequests extends Middleware
                     'id', 'title', 'body', 'type', 'action_url', 'read_at', 'created_at',
                 ]),
             ] : ['unread_count' => 0, 'latest' => []],
+            // Number shown beside "waiting for approval" in the menu
+            'pendingReview' => fn () => $user?->hasPermission('content.review')
+                ? ContentItem::where('status', ContentItem::STATUS_IN_REVIEW)->count()
+                : 0,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

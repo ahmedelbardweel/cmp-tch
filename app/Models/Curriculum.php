@@ -49,7 +49,7 @@ class Curriculum extends Model
 
     public function units(): HasMany
     {
-        return $this->hasMany(CurriculumUnit::class)->orderBy('sort_order');
+        return $this->hasMany(CurriculumUnit::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function weeklyDistributions(): HasMany

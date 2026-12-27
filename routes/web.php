@@ -219,12 +219,17 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::patch('/years/{year}/current', [CurriculumController::class, 'setCurrentYear'])->name('curriculum.years.current');
         Route::post('/years/{year}/clone', [CurriculumController::class, 'cloneYear'])->name('curriculum.years.clone');
         Route::post('/semesters', [CurriculumController::class, 'storeSemester'])->name('curriculum.semesters.store');
+        Route::patch('/semesters/{semester}/current', [CurriculumController::class, 'setCurrentSemester'])->name('curriculum.semesters.current');
         Route::delete('/semesters/{semester}', [CurriculumController::class, 'destroySemester'])->name('curriculum.semesters.destroy');
 
         Route::get('/builder', [CurriculumController::class, 'builder'])->name('curriculum.builder');
         Route::post('/assign', [CurriculumController::class, 'storeCurriculum'])->name('curriculum.assign');
         Route::post('/units', [CurriculumController::class, 'storeUnit'])->name('curriculum.units.store');
+        Route::patch('/units/{unit}', [CurriculumController::class, 'updateUnit'])->name('curriculum.units.update');
+        Route::delete('/units/{unit}', [CurriculumController::class, 'destroyUnit'])->name('curriculum.units.destroy');
         Route::post('/lessons', [CurriculumController::class, 'storeLesson'])->name('curriculum.lessons.store');
+        Route::patch('/lessons/{lesson}', [CurriculumController::class, 'updateLesson'])->name('curriculum.lessons.update');
+        Route::delete('/lessons/{lesson}', [CurriculumController::class, 'destroyLesson'])->name('curriculum.lessons.destroy');
         Route::post('/objectives', [CurriculumController::class, 'storeObjective'])->name('curriculum.objectives.store');
 
         Route::get('/distribution', [CurriculumController::class, 'distribution'])->name('curriculum.distribution');
@@ -237,6 +242,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/', [ContentItemController::class, 'index'])->middleware('permission:content.view')->name('content.index');
         Route::get('/create', [ContentItemController::class, 'create'])->middleware('permission:content.create')->name('content.create');
         Route::post('/', [ContentItemController::class, 'store'])->middleware('permission:content.create')->name('content.store');
+        Route::get('/review', [ContentItemController::class, 'review'])->middleware('permission:content.view')->name('content.review');
         Route::get('/attachments', [ContentAttachmentController::class, 'index'])->middleware('permission:content.view')->name('content.attachments');
         Route::get('/attachments/{attachment}/file', [ContentAttachmentController::class, 'show'])->middleware('permission:content.view')->name('content.attachments.file');
         Route::delete('/attachments/{attachment}', [ContentAttachmentController::class, 'destroy'])->middleware('permission:content.delete')->name('content.attachments.destroy');
@@ -249,6 +255,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // Teacher Card-Based Educational Library & Bookmarks
     Route::prefix('library')->group(function () {
         Route::get('/', [TeacherLibraryController::class, 'index'])->name('library.index');
+        Route::put('/subjects', [TeacherLibraryController::class, 'saveSubjects'])->name('library.subjects');
         Route::get('/bookmarks', [TeacherLibraryController::class, 'bookmarks'])->name('library.bookmarks');
         Route::get('/content/{contentItem}', [TeacherLibraryController::class, 'show'])->name('library.show');
         Route::post('/content/{contentItem}/bookmark', [TeacherLibraryController::class, 'toggleBookmark'])->name('library.bookmark');

@@ -28,6 +28,7 @@ class ContentItem extends Model
         'title',
         'description',
         'status',
+        'review_note',
         'created_by',
         'reviewed_by',
         'published_at',

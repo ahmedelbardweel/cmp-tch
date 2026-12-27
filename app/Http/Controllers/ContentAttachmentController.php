@@ -47,6 +47,6 @@ class ContentAttachmentController extends Controller
         $this->files->delete($attachment->file_path);
         $attachment->delete();
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف المرفق.' : 'Attachment deleted.');
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الملف.' : 'Attachment deleted.');
     }
 }
