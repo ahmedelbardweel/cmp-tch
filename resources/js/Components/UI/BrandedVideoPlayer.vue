@@ -1,10 +1,16 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useLocale } from '../../composables/useLocale';
 
 const props = defineProps({
     src: {
         type: String,
         required: true,
+    },
+    // Used when src stops working, e.g. an expired signed address
+    fallbackSrc: {
+        type: String,
+        default: null,
     },
     title: {
         type: String,
@@ -13,6 +19,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['ended']);
+const { locale } = useLocale();
 
 const containerRef = ref(null);
 const videoRef = ref(null);
@@ -26,6 +33,12 @@ const duration = ref(0);
 const bufferedPercent = ref(0);
 const volume = ref(1);
 const playbackRate = ref(1);
+const isBuffering = ref(false);
+const hasError = ref(false);
+const isSeeking = ref(false);
+const activeSrc = ref(props.src);
+let resumeAt = 0;
+let triedFallback = false;
 
 const speeds = [1, 1.25, 1.5, 2, 0.75];
 let hideTimer = null;
@@ -59,6 +72,7 @@ const togglePlay = () => {
     const v = videoRef.value;
     if (!v) return;
     if (v.paused || v.ended) {
+        isBuffering.value = v.readyState < 3;
         v.play().catch(() => {});
     } else {
         v.pause();
@@ -72,11 +86,19 @@ const skip = (seconds) => {
     scheduleHide();
 };
 
-const onSeek = (e) => {
+// Dragging only moves the handle; the video jumps once on release instead of requesting every position passed
+const onSeekInput = (e) => {
+    if (!duration.value) return;
+    isSeeking.value = true;
+    currentTime.value = (Number(e.target.value) / 100) * duration.value;
+    scheduleHide();
+};
+
+const onSeekCommit = (e) => {
     const v = videoRef.value;
+    isSeeking.value = false;
     if (!v || !duration.value) return;
-    const val = Number(e.target.value);
-    v.currentTime = (val / 100) * duration.value;
+    v.currentTime = (Number(e.target.value) / 100) * duration.value;
     currentTime.value = v.currentTime;
     scheduleHide();
 };
@@ -129,12 +151,55 @@ const syncDuration = (v) => {
 const onTimeUpdate = () => {
     const v = videoRef.value;
     if (!v) return;
-    currentTime.value = v.currentTime;
+    if (!isSeeking.value) currentTime.value = v.currentTime;
     syncDuration(v);
-    if (v.buffered.length > 0 && duration.value > 0) {
-        bufferedPercent.value = Math.min(100, (v.buffered.end(v.buffered.length - 1) / duration.value) * 100);
+    updateBuffered();
+};
+
+const updateBuffered = () => {
+    const v = videoRef.value;
+    if (!v || !duration.value) return;
+    for (let i = 0; i < v.buffered.length; i++) {
+        if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) >= v.currentTime) {
+            bufferedPercent.value = Math.min(100, (v.buffered.end(i) / duration.value) * 100);
+        }
     }
 };
+
+const onWaiting = () => {
+    isBuffering.value = !videoRef.value?.paused;
+};
+
+const onReady = () => {
+    isBuffering.value = false;
+};
+
+const reload = async (src) => {
+    const v = videoRef.value;
+    resumeAt = v?.currentTime || currentTime.value;
+    hasError.value = false;
+    isBuffering.value = true;
+    activeSrc.value = src;
+    await nextTick();
+    v?.load();
+    v?.play().catch(() => {
+        isBuffering.value = false;
+    });
+};
+
+const onError = () => {
+    if (props.fallbackSrc && !triedFallback && activeSrc.value !== props.fallbackSrc) {
+        triedFallback = true;
+        reload(props.fallbackSrc);
+        return;
+    }
+    hasError.value = true;
+    isBuffering.value = false;
+    isPlaying.value = false;
+    showControls.value = true;
+};
+
+const retry = () => reload(props.fallbackSrc || props.src);
 
 const onDurationChange = () => {
     syncDuration(videoRef.value);
@@ -145,6 +210,10 @@ const onLoadedMetadata = () => {
     if (!v) return;
     syncDuration(v);
     v.playbackRate = playbackRate.value;
+    if (resumeAt > 0) {
+        v.currentTime = resumeAt;
+        resumeAt = 0;
+    }
 };
 
 const onPlay = () => {
@@ -154,6 +223,7 @@ const onPlay = () => {
 
 const onPause = () => {
     isPlaying.value = false;
+    isBuffering.value = false;
     clearTimeout(hideTimer);
     showControls.value = true;
 };
@@ -176,6 +246,11 @@ watch(
         duration.value = 0;
         bufferedPercent.value = 0;
         showControls.value = true;
+        isBuffering.value = false;
+        hasError.value = false;
+        activeSrc.value = props.src;
+        resumeAt = 0;
+        triedFallback = false;
     },
 );
 
@@ -200,9 +275,9 @@ onBeforeUnmount(() => {
     >
         <video
             ref="videoRef"
-            :src="src"
+            :src="activeSrc"
             playsinline
-            preload="metadata"
+            preload="auto"
             controlsList="nodownload"
             @click="togglePlay"
             @dblclick="toggleFullscreen"
@@ -212,12 +287,29 @@ onBeforeUnmount(() => {
             @play="onPlay"
             @pause="onPause"
             @ended="onEnded"
+            @progress="updateBuffered"
+            @waiting="onWaiting"
+            @playing="onReady"
+            @canplay="onReady"
+            @error="onError"
             class="w-full h-full object-contain cursor-pointer"
         />
 
+        <!-- Loading more video -->
+        <div v-if="isBuffering" class="pointer-events-none absolute inset-0 pb-10 flex items-center justify-center" role="status" :aria-label="locale === 'ar' ? 'جارٍ التحميل' : 'Loading'">
+            <span class="w-12 h-12 rounded-full border-4 border-white/25 border-t-[#C87828] animate-spin" />
+        </div>
+
+        <div v-if="hasError" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#141919]/90 px-6 text-center text-sm text-white" role="alert" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
+            <p>{{ locale === 'ar' ? 'تعذر تشغيل الفيديو. قد يكون الملف غير متاح أو الاتصال ضعيفًا.' : 'The video could not be played. The file may be unavailable or your connection is weak.' }}</p>
+            <button type="button" class="min-h-[40px] px-4 rounded-[5px] bg-[#C87828] hover:bg-[#A6611E] font-medium cursor-pointer" @click="retry">
+                {{ locale === 'ar' ? 'إعادة المحاولة' : 'Try again' }}
+            </button>
+        </div>
+
         <!-- Center Branded Play Overlay (when paused) -->
         <button
-            v-if="!isPlaying"
+            v-if="!isPlaying && !isBuffering && !hasError"
             type="button"
             @click="togglePlay"
             aria-label="Play video"
@@ -255,7 +347,8 @@ onBeforeUnmount(() => {
                     max="100"
                     step="0.1"
                     :value="progressPercent"
-                    @input="onSeek"
+                    @input="onSeekInput"
+                    @change="onSeekCommit"
                     aria-label="Seek"
                     class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />

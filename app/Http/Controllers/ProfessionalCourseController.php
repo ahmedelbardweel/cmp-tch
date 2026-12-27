@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfessionalCourseController extends Controller
 {
+    /** Largest piece sent per range request, so one viewer never holds a PHP worker for a whole video. */
+    private const STREAM_CHUNK_BYTES = 4 * 1024 * 1024;
+
     public function __construct(
         private readonly R2StorageService $r2,
         private readonly PrivateFileStorage $files,
@@ -113,6 +116,7 @@ class ProfessionalCourseController extends Controller
             'lessons' => $lessons,
             'allCourses' => $allCourses,
             'currentLesson' => $currentLesson,
+            'videoSrc' => $currentLesson ? $this->directVideoUrl($currentLesson) : null,
             'completedLessonIds' => $allCompletedIds,
             'progress' => [
                 'total' => $totalLessons,
@@ -120,6 +124,14 @@ class ProfessionalCourseController extends Controller
                 'percent' => $progressPercent,
             ],
         ]);
+    }
+
+    /** Signed R2 address, so playback and seeking go straight to storage instead of through PHP each time. */
+    private function directVideoUrl(CourseLesson $lesson): ?string
+    {
+        return str_starts_with((string) $lesson->video_path, 'r2:') && $this->r2->isConfigured()
+            ? $this->r2->presignedStreamUrl(substr($lesson->video_path, 3), 6 * 3600)
+            : null;
     }
 
     public function downloadAttachment(Request $request, CourseLesson $lesson): SymfonyResponse
@@ -168,14 +180,16 @@ class ProfessionalCourseController extends Controller
             if (preg_match('/bytes=(\d*)-(\d*)/', $rangeHeader, $matches)) {
                 if ($matches[1] !== '') {
                     $start = (int) $matches[1];
-                }
-                if ($matches[2] !== '') {
-                    $end = (int) $matches[2];
+                    if ($matches[2] !== '') {
+                        $end = (int) $matches[2];
+                    }
+                } elseif ($matches[2] !== '') {
+                    $start = max(0, $fileSize - (int) $matches[2]);
                 }
                 if ($start > $end || $start >= $fileSize) {
                     abort(416);
                 }
-                $end = min($end, $fileSize - 1);
+                $end = min($end, $fileSize - 1, $start + self::STREAM_CHUNK_BYTES - 1);
                 $status = 206;
                 $headers['Content-Range'] = "bytes {$start}-{$end}/{$fileSize}";
             }

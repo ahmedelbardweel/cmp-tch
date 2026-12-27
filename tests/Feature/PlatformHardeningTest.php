@@ -77,6 +77,39 @@ class PlatformHardeningTest extends TestCase
         $this->get("/courses/lessons/{$lesson->id}/attachment")->assertRedirect('/login');
     }
 
+    public function test_lesson_video_is_streamed_in_bounded_pieces(): void
+    {
+        Storage::fake('local');
+        $size = 5 * 1024 * 1024;
+        Storage::disk('local')->put('course-videos/v.mp4', str_repeat('a', $size));
+        $admin = $this->user(Role::ADMIN);
+        $course = ProfessionalCourse::create(['title_ar' => 'دورة', 'is_published' => true, 'created_by' => $admin->id]);
+        $lesson = CourseLesson::create(['professional_course_id' => $course->id, 'title_ar' => 'درس', 'video_path' => 'local:course-videos/v.mp4', 'sort_order' => 1, 'is_published' => true]);
+        $client = $this->actingAs($admin)->withHeaders(['X-Device-ID' => 'hard-006']);
+        $url = "/courses/lessons/{$lesson->id}/stream";
+        $chunk = 4 * 1024 * 1024;
+
+        $client->get($url, ['Range' => 'bytes=0-'])->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes 0-'.($chunk - 1)."/{$size}")
+            ->assertHeader('Content-Length', (string) $chunk);
+        $client->get($url, ['Range' => "bytes={$chunk}-"])->assertStatus(206)
+            ->assertHeader('Content-Range', "bytes {$chunk}-".($size - 1)."/{$size}");
+        $client->get($url, ['Range' => 'bytes=-100'])->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes '.($size - 100).'-'.($size - 1)."/{$size}");
+    }
+
+    public function test_r2_lesson_video_plays_from_a_signed_storage_address(): void
+    {
+        config(['filesystems.disks.s3.key' => 'k', 'filesystems.disks.s3.secret' => 's', 'filesystems.disks.s3.bucket' => 'b', 'filesystems.disks.s3.endpoint' => 'https://r2.example.test']);
+        $admin = $this->user(Role::ADMIN);
+        $course = ProfessionalCourse::create(['title_ar' => 'دورة', 'is_published' => true, 'created_by' => $admin->id]);
+        CourseLesson::create(['professional_course_id' => $course->id, 'title_ar' => 'درس', 'video_path' => 'r2:course-videos/v.mp4', 'sort_order' => 1, 'is_published' => true]);
+
+        $response = $this->actingAs($admin)->withHeaders(['X-Device-ID' => 'hard-007'])->get("/courses/{$course->id}")->assertOk();
+
+        $this->assertStringStartsWith('https://r2.example.test/b/course-videos/v.mp4?', $response->viewData('page')['props']['videoSrc']);
+    }
+
     public function test_direct_upload_keys_must_match_the_issued_format(): void
     {
         $admin = $this->user(Role::ADMIN);

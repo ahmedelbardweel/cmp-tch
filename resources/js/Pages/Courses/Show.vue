@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -13,6 +13,7 @@ const props = defineProps({
     lessons: Array,
     allCourses: { type: Array, default: () => [] },
     currentLesson: Object,
+    videoSrc: { type: String, default: null },
     completedLessonIds: Array,
     progress: Object,
 });
@@ -73,8 +74,21 @@ const embedUrl = computed(() => {
     return null;
 });
 
+// The signed address changes on every server response; keep the first one so the video never restarts mid-lesson
+const signedVideoSrc = ref(props.videoSrc);
+watch(
+    () => props.currentLesson?.id,
+    () => {
+        signedVideoSrc.value = props.videoSrc;
+    },
+);
+
+const streamUrl = computed(() =>
+    props.currentLesson?.video_path ? `/courses/lessons/${props.currentLesson.id}/stream` : null,
+);
+
 const directVideoSrc = computed(() => {
-    if (props.currentLesson?.video_path) return `/courses/lessons/${props.currentLesson.id}/stream`;
+    if (streamUrl.value) return signedVideoSrc.value || streamUrl.value;
     if (props.currentLesson?.video_url && !embedUrl.value) return props.currentLesson.video_url;
     return null;
 });
@@ -102,6 +116,7 @@ const directVideoSrc = computed(() => {
                             v-if="directVideoSrc"
                             :key="directVideoSrc"
                             :src="directVideoSrc"
+                            :fallback-src="streamUrl"
                             :title="nameOf(currentLesson)"
                         />
                         <div v-else-if="embedUrl" class="aspect-video w-full">

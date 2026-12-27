@@ -5,6 +5,7 @@ import { useLocale } from '../../composables/useLocale';
 const props = defineProps({
     processing: { type: Boolean, default: false },
     progress: { type: Object, default: null },
+    label: { type: String, default: '' },
 });
 
 const { locale } = useLocale();
@@ -39,7 +40,7 @@ const sizeSummary = computed(() => {
         <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
             <span class="font-medium text-ink">
                 {{
-                    percentage < 100
+                    label ? label : percentage < 100
                         ? (locale === 'ar' ? 'جاري رفع الملف...' : 'Uploading file...')
                         : (locale === 'ar' ? 'اكتمل الرفع — جاري الحفظ والمعالجة...' : 'Upload complete — saving...')
                 }}

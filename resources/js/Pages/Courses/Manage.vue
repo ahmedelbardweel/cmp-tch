@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -9,7 +9,8 @@ import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
-import { uploadDirectToR2 } from '../../utils/r2DirectUpload';
+import { compressVideo } from '../../utils/compressVideo';
+import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     courses: Array,
@@ -48,6 +49,27 @@ const lessonForm = useForm({
 const r2Uploading = ref(false);
 const r2Progress = ref(null);
 const r2Error = ref('');
+const compressing = ref(false);
+const compressedSummary = ref('');
+let activeUpload = null;
+
+const formatMb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+const stopUpload = () => {
+    activeUpload?.abort();
+    activeUpload = null;
+    compressing.value = false;
+    r2Uploading.value = false;
+    r2Progress.value = null;
+};
+
+const cancelLesson = () => {
+    stopUpload();
+    lessonForm.cancel();
+    addingLessonForCourseId.value = null;
+};
+
+onBeforeUnmount(stopUpload);
 
 const submitCourse = () => {
     courseForm.post('/courses-management', {
@@ -66,6 +88,7 @@ const onVideoFileSelected = (event) => {
     lessonForm.video_file = file;
     lessonForm.duration_minutes = '';
     detectedDurationLabel.value = '';
+    compressedSummary.value = '';
 
     if (!file) return;
 
@@ -91,9 +114,11 @@ const onVideoFileSelected = (event) => {
 
 const openLessonForm = (courseId) => {
     if (addingLessonForCourseId.value === courseId) {
-        addingLessonForCourseId.value = null;
+        cancelLesson();
         return;
     }
+    stopUpload();
+    compressedSummary.value = '';
     lessonForm.reset();
     detectedDurationLabel.value = '';
     addingLessonForCourseId.value = courseId;
@@ -101,6 +126,9 @@ const openLessonForm = (courseId) => {
 };
 
 const submitLesson = async (courseId) => {
+    if (activeUpload || lessonForm.processing) return;
+    const upload = new AbortController();
+    activeUpload = upload;
     r2Error.value = '';
     r2Progress.value = null;
 
@@ -112,9 +140,23 @@ const submitLesson = async (courseId) => {
 
     try {
         if (videoFileToSend) {
+            const original = videoFileToSend;
+            compressing.value = true;
+            r2Progress.value = { percentage: 0 };
+            videoFileToSend = await compressVideo(original, {
+                signal: upload.signal,
+                onProgress: (p) => {
+                    if (!upload.signal.aborted) r2Progress.value = p;
+                },
+            });
+            compressing.value = false;
+            r2Progress.value = null;
+            compressedSummary.value =
+                videoFileToSend === original ? '' : `${formatMb(original.size)} → ${formatMb(videoFileToSend.size)}`;
+
             r2Uploading.value = true;
             const res = await uploadDirectToR2(videoFileToSend, 'course-videos', (p) => {
-                r2Progress.value = p;
+                if (!upload.signal.aborted) r2Progress.value = p;
             });
             if (res.usedR2) {
                 r2VideoKey = res.key;
@@ -125,7 +167,7 @@ const submitLesson = async (courseId) => {
         if (attachmentFileToSend) {
             r2Uploading.value = true;
             const res = await uploadDirectToR2(attachmentFileToSend, 'course-attachments', (p) => {
-                r2Progress.value = p;
+                if (!upload.signal.aborted) r2Progress.value = p;
             });
             if (res.usedR2) {
                 r2AttachmentKey = res.key;
@@ -134,16 +176,19 @@ const submitLesson = async (courseId) => {
             }
         }
     } catch (err) {
-        r2Uploading.value = false;
+        if (upload.signal.aborted) return;
         r2Progress.value = null;
-        r2Error.value =
-            locale.value === 'ar'
-                ? 'تعذر الرفع المباشر إلى Cloudflare R2. تأكد من إضافة سياسة CORS في إعدادات الباكت ثم أعد المحاولة.'
-                : 'Direct upload to Cloudflare R2 failed. Please verify the bucket CORS policy and try again.';
+        r2Error.value = r2ErrorMessage(locale.value);
         return;
     } finally {
-        r2Uploading.value = false;
+        // A cancelled run must not touch the state of a newer one
+        if (activeUpload === upload) {
+            activeUpload = null;
+            compressing.value = false;
+            r2Uploading.value = false;
+        }
     }
+    if (upload.signal.aborted) return;
 
     lessonForm
         .transform((data) => ({
@@ -160,6 +205,7 @@ const submitLesson = async (courseId) => {
             onSuccess: () => {
                 lessonForm.reset();
                 r2Progress.value = null;
+                compressedSummary.value = '';
                 addingLessonForCourseId.value = null;
             },
         });
@@ -323,6 +369,12 @@ const deleteLesson = (lessonId) => {
                                 <p v-if="detectedDurationLabel" class="text-xs text-success">
                                     {{ locale === 'ar' ? `المدة المكتشفة تلقائياً: ${detectedDurationLabel}` : `Auto-detected duration: ${detectedDurationLabel}` }}
                                 </p>
+                                <p class="text-xs text-ink-muted">
+                                    {{ locale === 'ar' ? 'يُضغط الفيديو الكبير تلقائيًا إلى 720p قبل الرفع. أبقِ الصفحة مفتوحة حتى ينتهي.' : 'Large videos are compressed to 720p before upload. Keep this page open until it finishes.' }}
+                                </p>
+                                <p v-if="compressedSummary" class="text-xs text-success">
+                                    {{ locale === 'ar' ? 'بعد الضغط:' : 'Compressed:' }} <span dir="ltr">{{ compressedSummary }}</span>
+                                </p>
                                 <p v-if="lessonForm.errors.video_file" class="text-xs text-danger">{{ lessonForm.errors.video_file }}</p>
                             </div>
 
@@ -349,19 +401,22 @@ const deleteLesson = (lessonId) => {
                         <p v-if="r2Error" class="text-xs text-danger font-medium">{{ r2Error }}</p>
 
                         <UploadProgressBar
-                            :processing="r2Uploading || lessonForm.processing"
+                            :processing="compressing || r2Uploading || lessonForm.processing"
+                            :label="compressing ? (locale === 'ar' ? 'جاري ضغط الفيديو...' : 'Compressing video...') : ''"
                             :progress="r2Progress || lessonForm.progress"
                         />
 
                         <div class="flex items-center gap-2">
-                            <AppButton type="submit" variant="primary" size="sm" :loading="r2Uploading || lessonForm.processing">
+                            <AppButton type="submit" variant="primary" size="sm" :loading="compressing || r2Uploading || lessonForm.processing">
                                 {{
-                                    (r2Uploading || lessonForm.processing) && (r2Progress || lessonForm.progress)
+                                    compressing
+                                        ? (locale === 'ar' ? 'جاري ضغط الفيديو...' : 'Compressing video...')
+                                        : (r2Uploading || lessonForm.processing) && (r2Progress || lessonForm.progress)
                                         ? (locale === 'ar' ? `جاري الرفع ${Math.round((r2Progress || lessonForm.progress).percentage || 0)}%` : `Uploading ${Math.round((r2Progress || lessonForm.progress).percentage || 0)}%`)
                                         : (locale === 'ar' ? 'حفظ ورفع الدرس' : 'Save & Upload Lesson')
                                 }}
                             </AppButton>
-                            <AppButton type="button" variant="secondary" size="sm" @click="addingLessonForCourseId = null">
+                            <AppButton type="button" variant="secondary" size="sm" @click="cancelLesson">
                                 {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
                             </AppButton>
                         </div>
