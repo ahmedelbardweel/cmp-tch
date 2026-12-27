@@ -7,4 +7,8 @@ foreach (['/tmp/views', '/tmp/cache', '/tmp/sessions'] as $dir) {
     }
 }
 
+// Vercel runs this file as /api/index.php, so Laravel would take "/api" for the site's base folder
+// and drop it from every API address. The site lives at the root.
+$_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
+
 require __DIR__ . '/../public/index.php';
