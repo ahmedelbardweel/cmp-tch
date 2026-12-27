@@ -8,6 +8,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 
 const props = defineProps({
     courses: Array,
@@ -283,9 +284,15 @@ const deleteLesson = (lessonId) => {
                             :rows="2"
                         />
 
+                        <UploadProgressBar :processing="lessonForm.processing" :progress="lessonForm.progress" />
+
                         <div class="flex items-center gap-2">
                             <AppButton type="submit" variant="primary" size="sm" :loading="lessonForm.processing">
-                                {{ locale === 'ar' ? 'حفظ ورفع الدرس' : 'Save & Upload Lesson' }}
+                                {{
+                                    lessonForm.processing && lessonForm.progress
+                                        ? (locale === 'ar' ? `جاري الرفع ${Math.round(lessonForm.progress.percentage || 0)}%` : `Uploading ${Math.round(lessonForm.progress.percentage || 0)}%`)
+                                        : (locale === 'ar' ? 'حفظ ورفع الدرس' : 'Save & Upload Lesson')
+                                }}
                             </AppButton>
                             <AppButton type="button" variant="secondary" size="sm" @click="addingLessonForCourseId = null">
                                 {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}

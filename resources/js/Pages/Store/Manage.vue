@@ -11,6 +11,7 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -326,9 +327,15 @@ const deleteProduct = (p) => {
                         </div>
                     </div>
 
+                    <UploadProgressBar :processing="productForm.processing" :progress="productForm.progress" />
+
                     <div class="flex flex-wrap items-center gap-2.5 pt-2">
                         <AppButton type="submit" variant="primary" class="min-h-[44px]" :disabled="productForm.processing">
-                            {{ productForm.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ المنتج' : 'Save Product') }}
+                            {{
+                                productForm.processing && productForm.progress
+                                    ? (locale === 'ar' ? `جاري الرفع ${Math.round(productForm.progress.percentage || 0)}%` : `Uploading ${Math.round(productForm.progress.percentage || 0)}%`)
+                                    : (productForm.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ المنتج' : 'Save Product'))
+                            }}
                         </AppButton>
                         <AppButton type="button" variant="secondary" class="min-h-[44px]" @click="showProductForm = false">
                             {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}

@@ -9,6 +9,7 @@ import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 
 const props = defineProps({
     landing: Object,
@@ -595,6 +596,8 @@ const submit = () =>
                     </div>
                 </div>
             </section>
+
+            <UploadProgressBar :processing="form.processing" :progress="form.progress" />
 
             <!-- Bottom Actions Bar -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
