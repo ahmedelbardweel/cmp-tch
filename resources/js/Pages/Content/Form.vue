@@ -318,7 +318,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     </fieldset>
 
                     <!-- 3. Title -->
-                    <AppInput id="file-title" v-model="form.title" :label="t('عنوان الملف', 'Title')" :placeholder="t('مثال: ورقة عمل جمع الكسور', 'e.g. Adding fractions worksheet')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
+                    <AppInput id="file-title" v-model="form.title" :label="t('عنوان الملف', 'Title')" :placeholder="t('مثال: ورقة عمل المتغيرات في بايثون', 'e.g. Python variables worksheet')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
 
                     <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id)">
                         <summary class="min-h-[44px] px-4 py-3 text-sm font-medium text-ink-secondary cursor-pointer">{{ t('خيارات إضافية', 'More options') }}</summary>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ActivityLogger;
+use App\Services\ContentReset;
 use App\Services\DatabaseUpdater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,11 +15,16 @@ class DatabaseUpdateController extends Controller
 {
     public function __construct(private readonly DatabaseUpdater $updater) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, ContentReset $reset): Response
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        return Inertia::render('System/Update', ['pending' => $this->updater->pending()]);
+        $pending = $this->updater->pending();
+
+        return Inertia::render('System/Update', [
+            'pending' => $pending,
+            'canReset' => ! $pending && ! $reset->isDone(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

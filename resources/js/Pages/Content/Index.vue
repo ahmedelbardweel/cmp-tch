@@ -308,7 +308,7 @@ const removeWeek = (week) => {
                                     url="/curriculum/lessons"
                                     :extra="{ curriculum_unit_id: unit.id }"
                                     :label="t('اسم الدرس', 'Lesson name')"
-                                    :placeholder="t('مثال: جمع الكسور', 'e.g. Adding fractions')"
+                                    :placeholder="t('مثال: المتغيرات والإدخال', 'e.g. Variables and input')"
                                     keep-open
                                     @close="editing = ''"
                                 />
@@ -329,7 +329,7 @@ const removeWeek = (week) => {
                             url="/curriculum/units"
                             :extra="{ curriculum_id: curriculum.id }"
                             :label="t('اسم الوحدة', 'Unit name')"
-                            :placeholder="t('مثال: الكسور', 'e.g. Fractions')"
+                            :placeholder="t('مثال: البرمجة مع بايثون', 'e.g. Programming with Python')"
                             @close="editing = ''"
                         />
                         <div v-else class="flex flex-wrap gap-2">

@@ -168,7 +168,7 @@ class StoreAdminController extends Controller
             try {
                 if (($product->file_disk ?: 'local') === 'r2') {
                     $this->r2->deleteObject($product->file_path);
-                } else {
+                } elseif ($product->file_disk !== 'samples') {
                     Storage::disk($product->file_disk ?: 'local')->delete($product->file_path);
                 }
             } catch (\Throwable) {
@@ -407,7 +407,7 @@ class StoreAdminController extends Controller
                 try {
                     if ($existing->file_disk === 'r2') {
                         $this->r2->deleteObject($existing->file_path);
-                    } else {
+                    } elseif ($existing->file_disk !== 'samples') {
                         Storage::disk($existing->file_disk)->delete($existing->file_path);
                     }
                 } catch (\Throwable) {

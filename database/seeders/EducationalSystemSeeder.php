@@ -11,7 +11,6 @@ use App\Models\CurriculumUnit;
 use App\Models\DifficultyLevel;
 use App\Models\EducationalStage;
 use App\Models\Grade;
-use App\Models\LessonObjective;
 use App\Models\QuestionType;
 use App\Models\Semester;
 use App\Models\Subject;
@@ -81,11 +80,13 @@ class EducationalSystemSeeder extends Seeder
 
         // 3. Subjects
         $subjectsData = [
-            ['MATH', 'الرياضيات', 'Mathematics'],
-            ['SCI', 'العلوم', 'Science'],
-            ['ARB', 'اللغة العربية', 'Arabic Language'],
             ['DIG', 'المهارات الرقمية', 'Digital Skills'],
             ['CS', 'التقنية الرقمية', 'Digital Technology'],
+            ['DATA', 'علم البيانات', 'Data Science'],
+            ['IOT', 'إنترنت الأشياء', 'Internet of Things'],
+            ['AI', 'الذكاء الاصطناعي', 'Artificial Intelligence'],
+            ['CYB', 'الأمن السيبراني', 'Cybersecurity'],
+            ['SWE', 'هندسة البرمجيات', 'Software Engineering'],
         ];
         foreach ($subjectsData as [$code, $ar, $en]) {
             Subject::firstOrCreate(['code' => $code], ['name_ar' => $ar, 'name_en' => $en]);
@@ -119,7 +120,7 @@ class EducationalSystemSeeder extends Seeder
             DifficultyLevel::firstOrCreate(['slug' => $slug], ['name_ar' => $ar, 'name_en' => $en, 'sort_order' => $order]);
         }
 
-        // 7. Sample Academic Year & Semesters + Sample Curriculum (Grade 6 Math -> Fractions -> Adding Fractions)
+        // 7. Academic year and its two semesters
         $year = AcademicYear::firstOrCreate(
             ['name_ar' => '1448–1449 هـ'],
             ['name_en' => '2026–2027', 'is_current' => true, 'is_active' => true]
@@ -129,43 +130,58 @@ class EducationalSystemSeeder extends Seeder
             ['academic_year_id' => $year->id, 'name_ar' => 'الفصل الدراسي الأول'],
             ['name_en' => 'First Semester', 'sort_order' => 1, 'is_current' => true]
         );
-        Semester::firstOrCreate(
+        $sem2 = Semester::firstOrCreate(
             ['academic_year_id' => $year->id, 'name_ar' => 'الفصل الدراسي الثاني'],
             ['name_en' => 'Second Semester', 'sort_order' => 2]
         );
 
-        $grade6 = Grade::where('educational_stage_id', $elementary->id)->where('name_ar', 'السادس الابتدائي')->first();
-        $math = Subject::where('code', 'MATH')->first();
+        $this->curricula($year, [1 => $sem1->id, 2 => $sem2->id]);
+    }
 
-        if ($grade6 && $math) {
+    /**
+     * The computing subjects of every grade with their units, lessons and weekly plan.
+     *
+     * @param  array<int, int>  $semesters
+     */
+    private function curricula(AcademicYear $year, array $semesters): void
+    {
+        $grades = Grade::get()->keyBy('name_ar');
+        $tracks = AcademicTrack::pluck('id', 'name_ar');
+        $subjects = Subject::pluck('id', 'code');
+        $now = ['created_at' => now(), 'updated_at' => now()];
+
+        foreach (require database_path('data/computer_curricula.php') as [$grade, $track, $semester, $subject, $units]) {
             $curriculum = Curriculum::firstOrCreate([
                 'academic_year_id' => $year->id,
-                'educational_stage_id' => $elementary->id,
-                'grade_id' => $grade6->id,
-                'academic_track_id' => null,
-                'semester_id' => $sem1->id,
-                'subject_id' => $math->id,
+                'educational_stage_id' => $grades[$grade]->educational_stage_id,
+                'grade_id' => $grades[$grade]->id,
+                'academic_track_id' => $track ? $tracks[$track] : null,
+                'semester_id' => $semesters[$semester],
+                'subject_id' => $subjects[$subject],
             ]);
 
-            $unit = CurriculumUnit::firstOrCreate(
-                ['curriculum_id' => $curriculum->id, 'title_ar' => 'الكسور'],
-                ['title_en' => 'Fractions', 'sort_order' => 1]
-            );
+            if (! $curriculum->wasRecentlyCreated) {
+                continue;
+            }
 
-            $lesson = CurriculumLesson::firstOrCreate(
-                ['curriculum_unit_id' => $unit->id, 'title_ar' => 'جمع الكسور'],
-                ['title_en' => 'Adding Fractions', 'sort_order' => 1]
-            );
+            $weeks = [];
+            foreach (array_keys($units) as $u => $title) {
+                $unit = CurriculumUnit::create(['curriculum_id' => $curriculum->id, 'title_ar' => $title, 'sort_order' => $u + 1]);
+                CurriculumLesson::insert(array_map(fn ($lesson, $l) => [
+                    'curriculum_unit_id' => $unit->id, 'title_ar' => $lesson, 'sort_order' => $l + 1, ...$now,
+                ], $units[$title], array_keys($units[$title])));
 
-            LessonObjective::firstOrCreate(
-                ['curriculum_lesson_id' => $lesson->id, 'objective_ar' => 'أن يجمع الطالب الكسور المتشابهة وغير المتشابهة بدقة'],
-                ['objective_en' => 'Add like and unlike fractions accurately', 'sort_order' => 1]
-            );
+                foreach ($unit->lessons()->get() as $lesson) {
+                    $weeks[] = [$lesson->title_ar, $lesson->id];
+                }
+                $weeks[] = ["مراجعة وحدة {$title}", null];
+            }
+            $weeks[] = ['المراجعة العامة', null];
+            $weeks[] = ['الاختبار النهائي', null];
 
-            WeeklyDistribution::firstOrCreate(
-                ['curriculum_id' => $curriculum->id, 'week_number' => 1],
-                ['title_ar' => 'الأسبوع الأول: مقدمة في جمع الكسور', 'curriculum_lesson_id' => $lesson->id]
-            );
+            WeeklyDistribution::insert(array_map(fn ($week, $i) => [
+                'curriculum_id' => $curriculum->id, 'week_number' => $i + 1, 'title_ar' => $week[0], 'curriculum_lesson_id' => $week[1], ...$now,
+            ], $weeks, array_keys($weeks)));
         }
     }
 }

@@ -29,8 +29,11 @@ class ContentExperienceTest extends TestCase
     {
         parent::setUp();
         $this->seed([RolesAndPermissionsSeeder::class, EducationalSystemSeeder::class]);
+        // One subject only, so every count below is known
         $this->curriculum = Curriculum::firstOrFail();
+        Curriculum::whereKeyNot($this->curriculum->id)->delete();
         $this->lesson = CurriculumLesson::firstOrFail();
+        $this->lesson->update(['title_en' => 'Computer Parts']);
     }
 
     private function user(string $role): User
@@ -143,9 +146,9 @@ class ContentExperienceTest extends TestCase
         $unitId = $this->lesson->curriculum_unit_id;
         $item = $this->file('ملف');
 
-        $this->patch("/curriculum/lessons/{$this->lesson->id}", ['title_ar' => 'طرح الكسور'])->assertSessionHas('success');
-        $this->patch("/curriculum/units/{$unitId}", ['title_ar' => 'الأعداد الكسرية'])->assertSessionHas('success');
-        $this->assertSame(['طرح الكسور', 'Adding Fractions'], [$this->lesson->refresh()->title_ar, $this->lesson->title_en]);
+        $this->patch("/curriculum/lessons/{$this->lesson->id}", ['title_ar' => 'أجزاء الحاسب'])->assertSessionHas('success');
+        $this->patch("/curriculum/units/{$unitId}", ['title_ar' => 'الحاسب من حولنا'])->assertSessionHas('success');
+        $this->assertSame(['أجزاء الحاسب', 'Computer Parts'], [$this->lesson->refresh()->title_ar, $this->lesson->title_en]);
 
         $this->delete("/curriculum/lessons/{$this->lesson->id}")->assertSessionHas('error');
         $this->delete("/curriculum/units/{$unitId}")->assertSessionHas('error');

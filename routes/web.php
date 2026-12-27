@@ -9,6 +9,7 @@ use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ContentResetController;
 use App\Http\Controllers\DatabaseUpdateController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EducationalSettingsController;
@@ -118,6 +119,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // Activity Logs
     Route::get('/system/update', [DatabaseUpdateController::class, 'index'])->name('system.update');
     Route::post('/system/update', [DatabaseUpdateController::class, 'store'])->middleware('throttle:6,1')->name('system.update.run');
+    Route::get('/system/reset', [ContentResetController::class, 'index'])->name('system.reset');
+    Route::get('/system/reset/backup', [ContentResetController::class, 'backup'])->middleware('throttle:6,1')->name('system.reset.backup');
+    Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1')->name('system.reset.run');
 
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
 

@@ -226,7 +226,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         <input
                             v-model="unitInputs[cur.id]"
                             type="text"
-                            :placeholder="locale === 'ar' ? 'أضف وحدة دراسية جديدة (مثال: الكسور)...' : 'Add new unit...'"
+                            :placeholder="locale === 'ar' ? 'أضف وحدة دراسية جديدة (مثال: البرمجة مع بايثون)...' : 'Add new unit...'"
                             class="flex-1 rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                             @keyup.enter="addUnit(cur.id)"
                         />
@@ -256,7 +256,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                                 <input
                                     v-model="lessonInputs[unit.id]"
                                     type="text"
-                                    :placeholder="locale === 'ar' ? 'أضف درساً داخل هذه الوحدة (مثال: جمع الكسور)...' : 'Add lesson to unit...'"
+                                    :placeholder="locale === 'ar' ? 'أضف درساً داخل هذه الوحدة (مثال: المتغيرات والإدخال)...' : 'Add lesson to unit...'"
                                     class="flex-1 rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     @keyup.enter="addLesson(unit.id)"
                                 />

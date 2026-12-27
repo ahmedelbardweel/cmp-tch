@@ -70,7 +70,7 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
                                     {{ locale === 'ar' ? 'متابعة الدورة' : 'Continue Course' }}
                                 </template>
                                 <template v-else>
-                                    {{ locale === 'ar' ? 'ابدأ المشاهدة' : 'Start Watching' }}
+                                    {{ locale === 'ar' ? 'ابدأ الدورة' : 'Start Course' }}
                                 </template>
                             </AppButton>
                         </Link>

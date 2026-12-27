@@ -67,7 +67,7 @@ const formatSize = (bytes) => {
                         id="attachments-search"
                         v-model="filterForm.search"
                         type="text"
-                        :placeholder="locale === 'ar' ? 'مثال: ورقة عمل الكسور...' : 'e.g. worksheet.pdf...'"
+                        :placeholder="locale === 'ar' ? 'مثال: ورقة عمل مقدمة في بايثون...' : 'e.g. worksheet.pdf...'"
                         class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                     />
                 </div>

@@ -111,7 +111,7 @@ const directVideoSrc = computed(() => {
             <div class="lg:col-span-8 space-y-4">
                 <AppCard :padding="false">
                     <!-- Video Area -->
-                    <div class="w-full bg-[#141919] rounded-t-[5px] overflow-hidden">
+                    <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] rounded-t-[5px] overflow-hidden">
                         <BrandedVideoPlayer
                             v-if="directVideoSrc"
                             :key="directVideoSrc"
@@ -128,9 +128,6 @@ const directVideoSrc = computed(() => {
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                 allowfullscreen
                             />
-                        </div>
-                        <div v-else class="aspect-video flex items-center justify-center text-sm text-white/60 px-6 text-center">
-                            {{ locale === 'ar' ? 'لا يوجد فيديو مرفق لهذا الدرس.' : 'No video attached to this lesson.' }}
                         </div>
                     </div>
 

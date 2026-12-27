@@ -367,7 +367,7 @@ class ApiDocsController extends Controller
                 'permission' => 'content.create',
                 'title_ar' => 'إضافة ملف جديد',
                 'title_en' => 'Create Educational Content Item',
-                'body' => ['title' => 'ورقة عمل جمع الكسور', 'academic_year_id' => 1, 'semester_id' => 1, 'educational_stage_id' => 1, 'grade_id' => 1, 'subject_id' => 1, 'content_type_id' => 1],
+                'body' => ['title' => 'ورقة عمل المتغيرات في بايثون', 'academic_year_id' => 1, 'semester_id' => 1, 'educational_stage_id' => 1, 'grade_id' => 1, 'subject_id' => 1, 'content_type_id' => 1],
             ],
             [
                 'module' => 'content',

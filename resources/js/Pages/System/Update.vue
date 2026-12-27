@@ -1,11 +1,14 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 
-defineProps({ pending: { type: Array, default: () => [] } });
+defineProps({
+    pending: { type: Array, default: () => [] },
+    canReset: { type: Boolean, default: false },
+});
 
 const { t } = useNames();
 const form = useForm({});
@@ -32,6 +35,13 @@ const run = () => form.post('/system/update', { preserveScroll: true });
                 </AppButton>
             </div>
             <p v-else class="text-sm text-ink text-center py-6">{{ t('الموقع محدّث، ولا يوجد ما تحتاج إلى فعله.', 'The site is up to date. Nothing to do.') }}</p>
+        </AppCard>
+
+        <AppCard v-if="canReset" class="mt-4" :title="t('بدء الموقع من جديد', 'Start over')">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('احذف البيانات الحالية ما عدا الحسابات، واملأ الموقع بمواد معلم الحاسب. تعمل مرة واحدة.', 'Delete the current data except accounts and fill the site with computing content. Works once.') }}</p>
+                <Link href="/system/reset" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('اعرض ما سيُحذف', 'See what is deleted') }}</Link>
+            </div>
         </AppCard>
     </AppLayout>
 </template>

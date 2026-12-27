@@ -45,7 +45,7 @@ class TeacherLibraryTest extends TestCase
         $stage = EducationalStage::where('name_ar', 'الابتدائية')->firstOrFail();
         $grade = Grade::where('educational_stage_id', $stage->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
         $semester = Semester::where('academic_year_id', $year->id)->firstOrFail();
-        $subject = Subject::where('name_ar', 'الرياضيات')->firstOrFail();
+        $subject = Subject::where('code', 'DIG')->firstOrFail();
         $curriculum = Curriculum::where('academic_year_id', $year->id)->firstOrFail();
         $contentType = ContentType::where('slug', 'worksheet')->firstOrFail();
 

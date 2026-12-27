@@ -98,24 +98,24 @@ class EducationalContentTest extends TestCase
         $primary = EducationalStage::where('name_ar', 'الابتدائية')->firstOrFail();
         $grade6 = Grade::where('educational_stage_id', $primary->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
         $sem1 = Semester::where('academic_year_id', $year->id)->firstOrFail();
-        $math = Subject::where('name_ar', 'الرياضيات')->firstOrFail();
-        $unit = CurriculumUnit::where('title_ar', 'الكسور')->firstOrFail();
+        $digital = Subject::where('code', 'DIG')->firstOrFail();
+        $unit = CurriculumUnit::where('title_ar', 'البرمجة بسكراتش')->firstOrFail();
 
         $response = $this->actingAs($cm)->getJson('/edu/cascade/options?' . http_build_query([
             'academic_year_id' => $year->id,
             'educational_stage_id' => $primary->id,
             'grade_id' => $grade6->id,
             'semester_id' => $sem1->id,
-            'subject_id' => $math->id,
+            'subject_id' => $digital->id,
             'curriculum_unit_id' => $unit->id,
         ]));
 
         $response->assertOk()
             ->assertJsonCount(2, 'semesters')
             ->assertJsonCount(6, 'grades')
-            ->assertJsonPath('subjects.0.name_ar', 'الرياضيات')
-            ->assertJsonPath('units.0.title_ar', 'الكسور')
-            ->assertJsonPath('lessons.0.title_ar', 'جمع الكسور');
+            ->assertJsonPath('subjects.0.name_ar', 'المهارات الرقمية')
+            ->assertJsonPath('units.2.title_ar', 'البرمجة بسكراتش')
+            ->assertJsonPath('lessons.0.title_ar', 'المتغيرات');
     }
 
     public function test_content_manager_can_create_review_and_publish_content_with_attachment(): void
@@ -126,25 +126,25 @@ class EducationalContentTest extends TestCase
         $primary = EducationalStage::where('name_ar', 'الابتدائية')->firstOrFail();
         $grade6 = Grade::where('educational_stage_id', $primary->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
         $sem1 = Semester::where('academic_year_id', $year->id)->firstOrFail();
-        $math = Subject::where('name_ar', 'الرياضيات')->firstOrFail();
-        $unit = CurriculumUnit::where('title_ar', 'الكسور')->firstOrFail();
+        $digital = Subject::where('code', 'DIG')->firstOrFail();
+        $unit = CurriculumUnit::where('title_ar', 'البرمجة بسكراتش')->firstOrFail();
         $lesson = CurriculumLesson::where('curriculum_unit_id', $unit->id)->firstOrFail();
         $worksheet = ContentType::where('slug', 'worksheet')->firstOrFail();
 
         $headers = ['X-Device-ID' => 'test-device-cm-content'];
         Storage::fake('local');
-        $file = UploadedFile::fake()->create('fractions-worksheet.pdf', 120, 'application/pdf');
+        $file = UploadedFile::fake()->create('variables-worksheet.pdf', 120, 'application/pdf');
 
         $this->actingAs($cm)->withHeaders($headers)->post('/content', [
             'academic_year_id' => $year->id,
             'educational_stage_id' => $primary->id,
             'grade_id' => $grade6->id,
             'semester_id' => $sem1->id,
-            'subject_id' => $math->id,
+            'subject_id' => $digital->id,
             'curriculum_unit_id' => $unit->id,
             'curriculum_lesson_id' => $lesson->id,
             'content_type_id' => $worksheet->id,
-            'title' => 'ورقة عمل جمع الكسور',
+            'title' => 'ورقة عمل المتغيرات',
             'description' => 'تمارين تطبيقية للصف السادس',
             'status' => 'in_review',
             'attachments' => [$file],
@@ -154,7 +154,7 @@ class EducationalContentTest extends TestCase
             'added' => 1,
         ]));
 
-        $item = ContentItem::where('title', 'ورقة عمل جمع الكسور')->firstOrFail();
+        $item = ContentItem::where('title', 'ورقة عمل المتغيرات')->firstOrFail();
         $this->assertEquals(ContentItem::STATUS_IN_REVIEW, $item->status);
         $this->assertEquals(1, $item->attachments()->count());
 

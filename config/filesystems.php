@@ -38,6 +38,13 @@ return [
             'report' => false,
         ],
 
+        // Files that ship with the site and are never written to
+        'samples' => [
+            'driver' => 'local',
+            'root' => resource_path('samples'),
+            'throw' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

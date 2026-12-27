@@ -19,6 +19,9 @@ class PrivateFileStorage
 
     private const LOCAL = 'local:';
 
+    /** Example files that ship with the site in resources/samples */
+    private const SAMPLE = 'sample:';
+
     /** Extensions each upload folder accepts. */
     public const FOLDERS = [
         'course-videos' => ['mp4', 'webm', 'mov'],
@@ -142,6 +145,12 @@ class PrivateFileStorage
             return null;
         }
 
+        if (str_starts_with($path, self::SAMPLE)) {
+            $full = resource_path('samples/'.basename(substr($path, strlen(self::SAMPLE))));
+
+            return is_file($full) ? $full : null;
+        }
+
         if (str_starts_with($path, self::LOCAL)) {
             $full = Storage::disk('local')->path(substr($path, strlen(self::LOCAL)));
 
@@ -164,7 +173,7 @@ class PrivateFileStorage
 
     public function delete(?string $path): void
     {
-        if (! $path) {
+        if (! $path || str_starts_with($path, self::SAMPLE)) {
             return;
         }
 
