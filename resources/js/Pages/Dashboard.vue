@@ -11,6 +11,7 @@ import AppIcon from '../Components/UI/AppIcon.vue';
 const props = defineProps({
     stats: Object,
     recentLogs: Array,
+    needsUpdate: Boolean,
 });
 
 const page = usePage();
@@ -111,6 +112,11 @@ const filteredLogs = computed(() => {
     <Head :title="locale === 'ar' ? 'لوحة التحكم — معلم الحاسب' : 'Dashboard — cmp-tch'" />
 
     <AppLayout :title="locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'">
+        <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-sm text-ink">{{ locale === 'ar' ? 'نُشرت نسخة جديدة، وقاعدة البيانات تحتاج تحديثًا لتعمل كل الصفحات.' : 'A new version was published. The database needs an update for every page to work.' }}</p>
+            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-accent text-white hover:bg-accent-hover transition-colors shrink-0">{{ locale === 'ar' ? 'تحديث الموقع' : 'Update site' }}</Link>
+        </div>
+
         <!-- Stats Grid -->
         <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <AppCard v-if="stats.total_content === null">

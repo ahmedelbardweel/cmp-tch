@@ -9,6 +9,7 @@ use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DatabaseUpdateController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EducationalSettingsController;
 use App\Http\Controllers\FinanceController;
@@ -115,6 +116,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->middleware('permission:devices.block')->name('devices.destroy');
 
     // Activity Logs
+    Route::get('/system/update', [DatabaseUpdateController::class, 'index'])->name('system.update');
+    Route::post('/system/update', [DatabaseUpdateController::class, 'store'])->middleware('throttle:6,1')->name('system.update.run');
+
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
 
     // Subscriptions & Plans

@@ -13,6 +13,7 @@ use App\Models\CurriculumUnit;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserDevice;
+use App\Services\DatabaseUpdater;
 use App\Services\FinanceService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -83,6 +84,7 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'recentLogs' => $recentLogs,
+            'needsUpdate' => $user->isAdmin() && app(DatabaseUpdater::class)->pending() !== [],
         ]);
     }
 }

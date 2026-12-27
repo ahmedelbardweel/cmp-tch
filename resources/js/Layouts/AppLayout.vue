@@ -229,6 +229,7 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'الحساب والإعدادات' : 'Account & Settings',
             items: [
                 { href: '/profile', label: isAr ? 'الملف الشخصي والأمان' : 'Profile & Security', show: true },
+                { href: '/system/update', label: isAr ? 'تحديث الموقع' : 'Site Update', show: page.props.auth?.user?.role?.slug === 'admin' },
             ],
         },
     ];

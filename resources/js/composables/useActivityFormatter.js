@@ -48,6 +48,7 @@ export function useActivityFormatter() {
             [/^Changed content '(.+)' status to draft$/i, (_, v) => `تمت إعادة الملف للتعديل: ${v}`],
             [/^Created coupon\s+(.+)$/i, (_, v) => `تم إنشاء كوبون خصم جديد (${v})`],
             [/^Deleted coupon\s+(.+)$/i, (_, v) => `تم حذف كوبون الخصم (${v})`],
+            [/^Applied (\d+) database updates?$/i, () => 'تم تحديث قاعدة بيانات الموقع'],
             [/^Updated Landing Page content & visibility settings$/i, () => 'تم تحديث إعدادات ومحتوى الصفحة الرئيسية'],
             [/^Replaced device\s+(.+) with (.+)$/i, (_, a, b) => `تم استبدال الجهاز ${a} بالجهاز ${b}`],
             [/^Removed own device\s+(.+)$/i, (_, v) => `أزال المستخدم جهازه: ${v}`],

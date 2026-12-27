@@ -15,24 +15,31 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::table('content_items', function (Blueprint $table) {
-            // What the reviewer asks to change when a file is sent back
-            $table->text('review_note')->nullable()->after('status');
-        });
+        // MySQL keeps earlier steps when a later one fails, so each step can be repeated
+        if (! Schema::hasColumn('content_items', 'review_note')) {
+            Schema::table('content_items', function (Blueprint $table) {
+                // What the reviewer asks to change when a file is sent back
+                $table->text('review_note')->nullable()->after('status');
+            });
+        }
 
-        Schema::table('semesters', function (Blueprint $table) {
-            $table->boolean('is_current')->default(false)->after('sort_order');
-        });
+        if (! Schema::hasColumn('semesters', 'is_current')) {
+            Schema::table('semesters', function (Blueprint $table) {
+                $table->boolean('is_current')->default(false)->after('sort_order');
+            });
+        }
 
         // The grades and subjects a teacher picked once for "my subjects"
-        Schema::create('teacher_subjects', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('grade_id')->constrained('grades')->cascadeOnDelete();
-            $table->foreignId('subject_id')->constrained('subjects')->cascadeOnDelete();
-            $table->foreignId('academic_track_id')->nullable()->constrained('academic_tracks')->cascadeOnDelete();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('teacher_subjects')) {
+            Schema::create('teacher_subjects', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+                $table->foreignId('grade_id')->constrained('grades')->cascadeOnDelete();
+                $table->foreignId('subject_id')->constrained('subjects')->cascadeOnDelete();
+                $table->foreignId('academic_track_id')->nullable()->constrained('academic_tracks')->cascadeOnDelete();
+                $table->timestamps();
+            });
+        }
 
         foreach (self::RENAMED as [$table, $slug, $old, $new]) {
             DB::table($table)->where('slug', $slug)->where('name_ar', $old)->update(['name_ar' => $new]);
