@@ -7,6 +7,7 @@ use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
+use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -18,6 +19,8 @@ use Inertia\Response;
 
 class StoreAdminController extends Controller
 {
+    public function __construct(private readonly R2StorageService $r2) {}
+
     public function manage(): Response
     {
         $categories = StoreCategory::query()
@@ -33,8 +36,7 @@ class StoreAdminController extends Controller
             ->get()
             ->makeVisible(['file_url', 'file_path', 'file_disk']);
 
-        $hasCloudStorage = ! empty(config('filesystems.disks.s3.bucket'))
-            && ! empty(config('filesystems.disks.s3.key'));
+        $hasCloudStorage = $this->r2->isConfigured();
 
         return Inertia::render('Store/Manage', [
             'categories' => $categories,
@@ -163,7 +165,11 @@ class StoreAdminController extends Controller
         $title = $product->title_ar;
         if ($product->file_source === StoreProduct::SOURCE_UPLOAD && $product->file_path) {
             try {
-                Storage::disk($product->file_disk ?: 'local')->delete($product->file_path);
+                if (($product->file_disk ?: 'local') === 'r2') {
+                    $this->r2->deleteObject($product->file_path);
+                } else {
+                    Storage::disk($product->file_disk ?: 'local')->delete($product->file_path);
+                }
             } catch (\Throwable) {
             }
         }
@@ -347,33 +353,47 @@ class StoreAdminController extends Controller
             $payload['file_url'] = $data['file_url'] ?? $existing?->file_url;
         } elseif ($request->hasFile('file_upload')) {
             $file = $request->file('file_upload');
-            $useS3 = ! empty(config('filesystems.disks.s3.bucket')) && ! empty(config('filesystems.disks.s3.key'));
-            $disk = $useS3 ? 's3' : 'local';
+            $useR2 = $this->r2->isConfigured();
+            $disk = $useR2 ? 'r2' : 'local';
 
-            if (! $useS3 && ! is_writable(storage_path('app'))) {
+            if (! $useR2 && ! is_writable(storage_path('app'))) {
                 throw ValidationException::withMessages([
                     'file_upload' => app()->getLocale() === 'ar'
                         ? 'استضافة Vercel لا تسمح بحفظ الملفات المرفوعة محلياً. استخدم خيار «رابط ملف خارجي آمن» (مثل Google Drive) الآن، أو اربط تخزين Cloudflare R2 في إعدادات Vercel.'
-                        : 'Vercel does not allow local file storage. Use "External File URL" (e.g. Google Drive) now, or connect Cloudflare R2 / S3 in Vercel settings.',
+                        : 'Vercel does not allow local file storage. Use "External File URL" (e.g. Google Drive) now, or connect Cloudflare R2 in Vercel settings.',
                 ]);
             }
 
             try {
-                $storedPath = $file->store('store-products', $disk);
-                if (! $storedPath) {
-                    throw new \RuntimeException('Failed to store uploaded file.');
+                if ($useR2) {
+                    $ext = $file->getClientOriginalExtension() ?: 'bin';
+                    $storedPath = 'store-products/'.date('Y/m').'/'.Str::uuid().'.'.$ext;
+                    $contents = file_get_contents($file->getRealPath());
+                    $mime = $file->getMimeType() ?: 'application/octet-stream';
+                    if ($contents === false || ! $this->r2->putObject($storedPath, $contents, $mime)) {
+                        throw new \RuntimeException('Failed to upload file to Cloudflare R2.');
+                    }
+                } else {
+                    $storedPath = $file->store('store-products', 'local');
+                    if (! $storedPath) {
+                        throw new \RuntimeException('Failed to store uploaded file.');
+                    }
                 }
             } catch (\Throwable) {
                 throw ValidationException::withMessages([
                     'file_upload' => app()->getLocale() === 'ar'
-                        ? 'تعذر رفع الملف إلى وحدة التخزين. يرجى استخدام خيار «رابط ملف خارجي آمن» أو التحقق من إعدادات Cloudflare R2.'
-                        : 'Could not upload file to storage. Please use External File URL or verify R2/S3 settings.',
+                        ? 'تعذر رفع الملف إلى وحدة التخزين. تأكد أن صلاحية التوكن في Cloudflare R2 هي (Object Read & Write) أو استخدم «رابط ملف خارجي آمن».'
+                        : 'Could not upload file to storage. Ensure your R2 API token has Object Read & Write permission, or use External File URL.',
                 ]);
             }
 
             if ($existing && $existing->file_path && $existing->file_disk) {
                 try {
-                    Storage::disk($existing->file_disk)->delete($existing->file_path);
+                    if ($existing->file_disk === 'r2') {
+                        $this->r2->deleteObject($existing->file_path);
+                    } else {
+                        Storage::disk($existing->file_disk)->delete($existing->file_path);
+                    }
                 } catch (\Throwable) {
                 }
             }

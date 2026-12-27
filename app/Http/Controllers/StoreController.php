@@ -9,6 +9,7 @@ use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
+use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StoreController extends Controller
 {
+    public function __construct(private readonly R2StorageService $r2) {}
+
     public function index(Request $request): Response
     {
         $categorySlug = trim((string) $request->string('category', ''));
@@ -287,12 +290,8 @@ class StoreController extends Controller
             $disk = $product->file_disk ?: 'local';
             $filename = $product->file_name ?: basename($product->file_path);
 
-            if ($disk === 's3') {
-                $signedUrl = Storage::disk('s3')->temporaryUrl(
-                    $product->file_path,
-                    now()->addMinutes(10),
-                    ['ResponseContentDisposition' => 'attachment; filename="'.$filename.'"']
-                );
+            if (in_array($disk, ['r2', 's3'], true) && $this->r2->isConfigured()) {
+                $signedUrl = $this->r2->presignedDownloadUrl($product->file_path, $filename, 600);
 
                 return redirect()->away($signedUrl);
             }
