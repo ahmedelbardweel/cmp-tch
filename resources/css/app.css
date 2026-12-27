@@ -132,6 +132,19 @@
         line-height: 1.5;
         touch-action: manipulation;
     }
+
+    /* Crisp 90% desktop scale at 100% browser zoom while keeping mobile readable */
+    @media (min-width: 768px) {
+        html {
+            font-size: 90%;
+        }
+
+        input,
+        select,
+        textarea {
+            font-size: 1rem;
+        }
+    }
 }
 
 @keyframes hero-pan {
