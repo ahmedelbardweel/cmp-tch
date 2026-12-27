@@ -332,6 +332,12 @@ onUnmounted(() => {
                         {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
                     </a>
                     <Link
+                        href="/store"
+                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
+                    >
+                        {{ locale === 'ar' ? 'المتجر' : 'Store' }}
+                    </Link>
+                    <Link
                         href="/news"
                         :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
                     >
@@ -1000,6 +1006,11 @@ onUnmounted(() => {
                                 <a href="#about" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
                                 </a>
+                            </li>
+                            <li>
+                                <Link href="/store" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
+                                    {{ locale === 'ar' ? 'متجر العروض' : 'Store' }}
+                                </Link>
                             </li>
                             <li>
                                 <Link href="/news" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">

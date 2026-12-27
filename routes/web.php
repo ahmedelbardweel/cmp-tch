@@ -18,6 +18,8 @@ use App\Http\Controllers\ProfessionalCourseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationOtpController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StoreAdminController;
+use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TeacherLibraryController;
 use App\Http\Controllers\TeacherReviewController;
@@ -47,6 +49,16 @@ Route::get('/design-system', function () {
 // Public Site News
 Route::get('/news', [NewsController::class, 'publicIndex'])->name('news.index');
 Route::get('/news/{slug}', [NewsController::class, 'publicShow'])->name('news.show');
+
+// Public Digital Store (Guest & Authenticated Checkout)
+Route::prefix('store')->group(function () {
+    Route::get('/', [StoreController::class, 'index'])->name('store.index');
+    Route::get('/orders/{token}', [StoreController::class, 'showOrder'])->name('store.orders.show');
+    Route::match(['get', 'post'], '/orders/{token}/callback', [StoreController::class, 'callback'])->name('store.orders.callback');
+    Route::get('/orders/{token}/download', [StoreController::class, 'download'])->name('store.orders.download');
+    Route::post('/{product}/checkout', [StoreController::class, 'checkout'])->middleware('throttle:15,1')->name('store.checkout');
+    Route::get('/{slug}', [StoreController::class, 'show'])->name('store.show');
+});
 
 // Pre-registration Email OTP verification (guest only)
 Route::middleware('guest')->group(function () {
@@ -131,13 +143,29 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/notifications-management', [NotificationController::class, 'index'])->middleware('permission:notifications.manage')->name('notifications.index');
     Route::post('/notifications-management/send', [NotificationController::class, 'send'])->middleware('permission:notifications.manage')->name('notifications.send');
 
-    // Landing Page Management, Contact Messages & Site API Docs
+    // Landing Page Management, Contact Messages, Digital Store Admin & Site API Docs
     Route::get('/landing-management', [LandingController::class, 'edit'])->middleware('permission:landing.manage')->name('landing.edit');
     Route::put('/landing-management', [LandingController::class, 'update'])->middleware('permission:landing.manage')->name('landing.update');
     Route::get('/contact-messages', [ContactMessageController::class, 'index'])->middleware('permission:landing.manage')->name('contact-messages.index');
     Route::patch('/contact-messages/{contactMessage}/status', [ContactMessageController::class, 'updateStatus'])->middleware('permission:landing.manage')->name('contact-messages.status');
     Route::delete('/contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->middleware('permission:landing.manage')->name('contact-messages.destroy');
     Route::get('/api-docs', [ApiDocsController::class, 'index'])->middleware('permission:landing.manage')->name('api-docs.index');
+
+    // Digital Store — Buyer History & Admin Management
+    Route::get('/my-purchases', [StoreController::class, 'myOrders'])->name('store.my-purchases');
+    Route::middleware('permission:landing.manage')->group(function () {
+        Route::get('/store-management', [StoreAdminController::class, 'manage'])->name('store.manage');
+        Route::post('/store-management/categories', [StoreAdminController::class, 'storeCategory'])->name('store.categories.store');
+        Route::delete('/store-management/categories/{category}', [StoreAdminController::class, 'destroyCategory'])->name('store.categories.destroy');
+        Route::post('/store-management/products', [StoreAdminController::class, 'storeProduct'])->name('store.products.store');
+        Route::put('/store-management/products/{product}', [StoreAdminController::class, 'updateProduct'])->name('store.products.update');
+        Route::patch('/store-management/products/{product}/toggle', [StoreAdminController::class, 'toggleProduct'])->name('store.products.toggle');
+        Route::delete('/store-management/products/{product}', [StoreAdminController::class, 'destroyProduct'])->name('store.products.destroy');
+        Route::get('/store-orders', [StoreAdminController::class, 'orders'])->name('store.orders.index');
+        Route::post('/store-orders/{order}/resend-email', [StoreAdminController::class, 'resendEmail'])->name('store.orders.resend');
+        Route::post('/store-orders/{order}/reset-downloads', [StoreAdminController::class, 'resetDownloads'])->name('store.orders.reset');
+        Route::post('/store-orders/{order}/mark-paid', [StoreAdminController::class, 'markPaid'])->name('store.orders.mark-paid');
+    });
 
     // Site News Management
     Route::get('/news-management', [NewsController::class, 'manage'])->middleware('permission:news.view')->name('news.manage');

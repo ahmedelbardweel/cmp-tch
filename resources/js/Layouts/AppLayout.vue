@@ -138,6 +138,8 @@ const sidebarGroups = computed(() => {
                 { href: '/library', label: isAr ? 'تصفح المناهج والمحتوى' : 'Browse Library', show: !isContentStaff },
                 { href: '/library/bookmarks', label: isAr ? 'محفوظاتي' : 'My Bookmarks', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
+                { href: '/store', label: isAr ? 'متجر العروض التقديمية' : 'Presentations Store', show: !isContentStaff },
+                { href: '/my-purchases', label: isAr ? 'مشترياتي من المتجر' : 'My Store Purchases', show: !isContentStaff },
             ],
         },
         {
@@ -201,6 +203,8 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'إدارة الموقع' : 'Site Management',
             items: [
                 { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
+                { href: '/store-management', label: isAr ? 'إدارة المتجر والمنتجات' : 'Store & Products', show: can('landing.manage') },
+                { href: '/store-orders', label: isAr ? 'طلبات المتجر' : 'Store Orders', show: can('landing.manage') },
                 { href: '/contact-messages', label: isAr ? 'رسائل التواصل' : 'Contact Messages', show: can('landing.manage') },
                 { href: '/news-management', label: isAr ? 'إدارة أخبار الموقع' : 'Manage Site News', show: can('news.view') },
                 { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
