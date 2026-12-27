@@ -9,6 +9,7 @@ import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
+import { uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     courses: Array,
@@ -37,9 +38,16 @@ const lessonForm = useForm({
     video_url: '',
     video_file: null,
     attachment_file: null,
+    r2_video_key: '',
+    r2_attachment_key: '',
+    r2_attachment_name: '',
     duration_minutes: '',
     sort_order: '',
 });
+
+const r2Uploading = ref(false);
+const r2Progress = ref(null);
+const r2Error = ref('');
 
 const submitCourse = () => {
     courseForm.post('/courses-management', {
@@ -92,15 +100,69 @@ const openLessonForm = (courseId) => {
     expandedCourseId.value = courseId;
 };
 
-const submitLesson = (courseId) => {
-    lessonForm.post(`/courses-management/${courseId}/lessons`, {
-        forceFormData: true,
-        preserveScroll: true,
-        onSuccess: () => {
-            lessonForm.reset();
-            addingLessonForCourseId.value = null;
-        },
-    });
+const submitLesson = async (courseId) => {
+    r2Error.value = '';
+    r2Progress.value = null;
+
+    let videoFileToSend = lessonForm.video_file;
+    let attachmentFileToSend = lessonForm.attachment_file;
+    let r2VideoKey = '';
+    let r2AttachmentKey = '';
+    let r2AttachmentName = '';
+
+    try {
+        if (videoFileToSend) {
+            r2Uploading.value = true;
+            const res = await uploadDirectToR2(videoFileToSend, 'course-videos', (p) => {
+                r2Progress.value = p;
+            });
+            if (res.usedR2) {
+                r2VideoKey = res.key;
+                videoFileToSend = null;
+            }
+        }
+
+        if (attachmentFileToSend) {
+            r2Uploading.value = true;
+            const res = await uploadDirectToR2(attachmentFileToSend, 'course-attachments', (p) => {
+                r2Progress.value = p;
+            });
+            if (res.usedR2) {
+                r2AttachmentKey = res.key;
+                r2AttachmentName = res.filename;
+                attachmentFileToSend = null;
+            }
+        }
+    } catch (err) {
+        r2Uploading.value = false;
+        r2Progress.value = null;
+        r2Error.value =
+            locale.value === 'ar'
+                ? 'تعذر الرفع المباشر إلى Cloudflare R2. تأكد من إضافة سياسة CORS في إعدادات الباكت ثم أعد المحاولة.'
+                : 'Direct upload to Cloudflare R2 failed. Please verify the bucket CORS policy and try again.';
+        return;
+    } finally {
+        r2Uploading.value = false;
+    }
+
+    lessonForm
+        .transform((data) => ({
+            ...data,
+            video_file: videoFileToSend,
+            attachment_file: attachmentFileToSend,
+            r2_video_key: r2VideoKey,
+            r2_attachment_key: r2AttachmentKey,
+            r2_attachment_name: r2AttachmentName,
+        }))
+        .post(`/courses-management/${courseId}/lessons`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                lessonForm.reset();
+                r2Progress.value = null;
+                addingLessonForCourseId.value = null;
+            },
+        });
 };
 
 const togglePublish = (courseId) => {
@@ -284,13 +346,18 @@ const deleteLesson = (lessonId) => {
                             :rows="2"
                         />
 
-                        <UploadProgressBar :processing="lessonForm.processing" :progress="lessonForm.progress" />
+                        <p v-if="r2Error" class="text-xs text-danger font-medium">{{ r2Error }}</p>
+
+                        <UploadProgressBar
+                            :processing="r2Uploading || lessonForm.processing"
+                            :progress="r2Progress || lessonForm.progress"
+                        />
 
                         <div class="flex items-center gap-2">
-                            <AppButton type="submit" variant="primary" size="sm" :loading="lessonForm.processing">
+                            <AppButton type="submit" variant="primary" size="sm" :loading="r2Uploading || lessonForm.processing">
                                 {{
-                                    lessonForm.processing && lessonForm.progress
-                                        ? (locale === 'ar' ? `جاري الرفع ${Math.round(lessonForm.progress.percentage || 0)}%` : `Uploading ${Math.round(lessonForm.progress.percentage || 0)}%`)
+                                    (r2Uploading || lessonForm.processing) && (r2Progress || lessonForm.progress)
+                                        ? (locale === 'ar' ? `جاري الرفع ${Math.round((r2Progress || lessonForm.progress).percentage || 0)}%` : `Uploading ${Math.round((r2Progress || lessonForm.progress).percentage || 0)}%`)
                                         : (locale === 'ar' ? 'حفظ ورفع الدرس' : 'Save & Upload Lesson')
                                 }}
                             </AppButton>

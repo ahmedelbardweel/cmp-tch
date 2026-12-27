@@ -16,6 +16,7 @@ use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfessionalCourseController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\R2UploadController;
 use App\Http\Controllers\RegistrationOtpController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StoreAdminController;
@@ -150,6 +151,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::patch('/contact-messages/{contactMessage}/status', [ContactMessageController::class, 'updateStatus'])->middleware('permission:landing.manage')->name('contact-messages.status');
     Route::delete('/contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->middleware('permission:landing.manage')->name('contact-messages.destroy');
     Route::get('/api-docs', [ApiDocsController::class, 'index'])->middleware('permission:landing.manage')->name('api-docs.index');
+
+    // Direct Browser-to-R2 Pre-Signed Upload Endpoint (bypasses Vercel 4.5MB limit)
+    Route::post('/r2/presign-upload', [R2UploadController::class, 'presign'])->name('r2.presign');
 
     // Digital Store — Buyer History & Admin Management
     Route::get('/my-purchases', [StoreController::class, 'myOrders'])->name('store.my-purchases');

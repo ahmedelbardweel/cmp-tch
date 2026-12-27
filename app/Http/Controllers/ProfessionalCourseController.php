@@ -6,6 +6,7 @@ use App\Models\CourseLesson;
 use App\Models\CourseLessonProgress;
 use App\Models\ProfessionalCourse;
 use App\Services\ActivityLogger;
+use App\Services\R2StorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -115,14 +116,22 @@ class ProfessionalCourseController extends Controller
         ]);
     }
 
+    public function __construct(private readonly R2StorageService $r2) {}
+
     /**
      * Stream uploaded lesson video with proper HTTP 206 Range support (enables seeking & playback speed).
      */
-    public function streamVideo(Request $request, CourseLesson $lesson): StreamedResponse
+    public function streamVideo(Request $request, CourseLesson $lesson): StreamedResponse|RedirectResponse
     {
         $lesson->loadMissing('course');
         if (! $lesson->video_path || (! $lesson->course?->is_published && ! $request->user()->hasPermission('content.view'))) {
             abort(404);
+        }
+
+        if (str_starts_with($lesson->video_path, 'r2:') && $this->r2->isConfigured()) {
+            $key = substr($lesson->video_path, 3);
+
+            return redirect()->away($this->r2->presignedStreamUrl($key, 3600));
         }
 
         $fullPath = public_path(ltrim($lesson->video_path, '/'));
@@ -277,12 +286,17 @@ class ProfessionalCourseController extends Controller
             'video_url' => ['nullable', 'string', 'max:500'],
             'video_file' => ['nullable', 'file', 'mimes:mp4,webm,mov', 'max:102400'],
             'attachment_file' => ['nullable', 'file', 'mimes:pdf,doc,docx,ppt,pptx,zip', 'max:25600'],
+            'r2_video_key' => ['nullable', 'string', 'max:500'],
+            'r2_attachment_key' => ['nullable', 'string', 'max:500'],
+            'r2_attachment_name' => ['nullable', 'string', 'max:255'],
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             'sort_order' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $videoPath = null;
-        if ($request->hasFile('video_file')) {
+        if (! empty($data['r2_video_key'])) {
+            $videoPath = 'r2:'.$data['r2_video_key'];
+        } elseif ($request->hasFile('video_file')) {
             $dir = public_path('uploads/courses/videos');
             if (! is_dir($dir)) {
                 mkdir($dir, 0755, true);
@@ -296,7 +310,10 @@ class ProfessionalCourseController extends Controller
 
         $attachmentPath = null;
         $attachmentName = null;
-        if ($request->hasFile('attachment_file')) {
+        if (! empty($data['r2_attachment_key'])) {
+            $attachmentPath = 'r2:'.$data['r2_attachment_key'];
+            $attachmentName = ($data['r2_attachment_name'] ?? null) ?: basename($data['r2_attachment_key']);
+        } elseif ($request->hasFile('attachment_file')) {
             $dir = public_path('uploads/courses/files');
             if (! is_dir($dir)) {
                 mkdir($dir, 0755, true);
@@ -332,11 +349,25 @@ class ProfessionalCourseController extends Controller
 
     public function destroyLesson(CourseLesson $lesson): RedirectResponse
     {
-        if ($lesson->video_path && is_file(public_path(ltrim($lesson->video_path, '/')))) {
-            @unlink(public_path(ltrim($lesson->video_path, '/')));
+        if ($lesson->video_path) {
+            if (str_starts_with($lesson->video_path, 'r2:')) {
+                try {
+                    $this->r2->deleteObject(substr($lesson->video_path, 3));
+                } catch (\Throwable) {
+                }
+            } elseif (is_file(public_path(ltrim($lesson->video_path, '/')))) {
+                @unlink(public_path(ltrim($lesson->video_path, '/')));
+            }
         }
-        if ($lesson->attachment_path && is_file(public_path(ltrim($lesson->attachment_path, '/')))) {
-            @unlink(public_path(ltrim($lesson->attachment_path, '/')));
+        if ($lesson->attachment_path) {
+            if (str_starts_with($lesson->attachment_path, 'r2:')) {
+                try {
+                    $this->r2->deleteObject(substr($lesson->attachment_path, 3));
+                } catch (\Throwable) {
+                }
+            } elseif (is_file(public_path(ltrim($lesson->attachment_path, '/')))) {
+                @unlink(public_path(ltrim($lesson->attachment_path, '/')));
+            }
         }
 
         $lesson->delete();

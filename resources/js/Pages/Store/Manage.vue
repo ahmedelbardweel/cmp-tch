@@ -12,6 +12,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
+import { uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -61,12 +62,18 @@ const productForm = useForm({
     file_source: 'external',
     file_url: '',
     file_upload: null,
+    r2_file_key: '',
+    r2_file_name: '',
     file_format: 'PPTX',
     max_downloads: 5,
     is_active: true,
     is_featured: false,
     sort_order: 0,
 });
+
+const r2Uploading = ref(false);
+const r2Progress = ref(null);
+const r2Error = ref('');
 
 const openCreateProduct = () => {
     editingProductId.value = null;
@@ -103,27 +110,73 @@ const openEditProduct = (p) => {
     showProductForm.value = true;
 };
 
-const saveProduct = () => {
+const saveProduct = async () => {
+    r2Error.value = '';
+    r2Progress.value = null;
+
+    let fileToSend = productForm.file_upload;
+    let r2Key = '';
+    let r2Name = '';
+
+    if (productForm.file_source === 'upload' && fileToSend) {
+        try {
+            r2Uploading.value = true;
+            const res = await uploadDirectToR2(fileToSend, 'store-products', (p) => {
+                r2Progress.value = p;
+            });
+            if (res.usedR2) {
+                r2Key = res.key;
+                r2Name = res.filename;
+                fileToSend = null;
+            }
+        } catch {
+            r2Uploading.value = false;
+            r2Progress.value = null;
+            r2Error.value =
+                locale.value === 'ar'
+                    ? 'تعذر الرفع المباشر إلى Cloudflare R2. تأكد من إضافة سياسة CORS في إعدادات الباكت ثم أعد المحاولة.'
+                    : 'Direct upload to Cloudflare R2 failed. Please verify the bucket CORS policy and try again.';
+            return;
+        } finally {
+            r2Uploading.value = false;
+        }
+    }
+
     if (editingProductId.value) {
         productForm
-            .transform((data) => ({ ...data, _method: 'put' }))
+            .transform((data) => ({
+                ...data,
+                file_upload: fileToSend,
+                r2_file_key: r2Key,
+                r2_file_name: r2Name,
+                _method: 'put',
+            }))
             .post(`/store-management/products/${editingProductId.value}`, {
                 forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
                     showProductForm.value = false;
                     editingProductId.value = null;
+                    r2Progress.value = null;
                 },
             });
     } else {
-        productForm.post('/store-management/products', {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                productForm.reset();
-                showProductForm.value = false;
-            },
-        });
+        productForm
+            .transform((data) => ({
+                ...data,
+                file_upload: fileToSend,
+                r2_file_key: r2Key,
+                r2_file_name: r2Name,
+            }))
+            .post('/store-management/products', {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    productForm.reset();
+                    showProductForm.value = false;
+                    r2Progress.value = null;
+                },
+            });
     }
 };
 
@@ -327,13 +380,18 @@ const deleteProduct = (p) => {
                         </div>
                     </div>
 
-                    <UploadProgressBar :processing="productForm.processing" :progress="productForm.progress" />
+                    <p v-if="r2Error" class="text-xs text-danger font-medium">{{ r2Error }}</p>
+
+                    <UploadProgressBar
+                        :processing="r2Uploading || productForm.processing"
+                        :progress="r2Progress || productForm.progress"
+                    />
 
                     <div class="flex flex-wrap items-center gap-2.5 pt-2">
-                        <AppButton type="submit" variant="primary" class="min-h-[44px]" :disabled="productForm.processing">
+                        <AppButton type="submit" variant="primary" class="min-h-[44px]" :disabled="r2Uploading || productForm.processing">
                             {{
-                                productForm.processing && productForm.progress
-                                    ? (locale === 'ar' ? `جاري الرفع ${Math.round(productForm.progress.percentage || 0)}%` : `Uploading ${Math.round(productForm.progress.percentage || 0)}%`)
+                                (r2Uploading || productForm.processing) && (r2Progress || productForm.progress)
+                                    ? (locale === 'ar' ? `جاري الرفع ${Math.round((r2Progress || productForm.progress).percentage || 0)}%` : `Uploading ${Math.round((r2Progress || productForm.progress).percentage || 0)}%`)
                                     : (productForm.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ المنتج' : 'Save Product'))
                             }}
                         </AppButton>

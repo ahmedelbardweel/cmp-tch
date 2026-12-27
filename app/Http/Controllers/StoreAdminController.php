@@ -308,11 +308,12 @@ class StoreAdminController extends Controller
             'file_url' => ['nullable', 'required_if:file_source,external', 'url', 'max:1000'],
             'file_upload' => [
                 'nullable',
-                ...($isUpdate ? [] : ['required_if:file_source,upload']),
                 'file',
                 'mimes:pptx,ppt,pdf,zip,rar,docx,doc,xlsx,xls',
                 'max:51200',
             ],
+            'r2_file_key' => ['nullable', 'string', 'max:500'],
+            'r2_file_name' => ['nullable', 'string', 'max:255'],
             'file_format' => ['nullable', 'string', 'max:40'],
             'max_downloads' => ['required', 'integer', 'min:1', 'max:100'],
             'is_active' => ['required', 'boolean'],
@@ -351,6 +352,19 @@ class StoreAdminController extends Controller
 
         if ($data['file_source'] === StoreProduct::SOURCE_EXTERNAL) {
             $payload['file_url'] = $data['file_url'] ?? $existing?->file_url;
+        } elseif (! empty($data['r2_file_key'])) {
+            if ($existing && $existing->file_path && $existing->file_disk === 'r2') {
+                try {
+                    $this->r2->deleteObject($existing->file_path);
+                } catch (\Throwable) {
+                }
+            }
+            $payload['file_disk'] = 'r2';
+            $payload['file_path'] = $data['r2_file_key'];
+            $payload['file_name'] = ($data['r2_file_name'] ?? null) ?: basename($data['r2_file_key']);
+            if (empty($data['file_format'])) {
+                $payload['file_format'] = strtoupper(pathinfo($payload['file_name'], PATHINFO_EXTENSION) ?: 'PPTX');
+            }
         } elseif ($request->hasFile('file_upload')) {
             $file = $request->file('file_upload');
             $useR2 = $this->r2->isConfigured();

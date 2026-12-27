@@ -117,6 +117,68 @@ class R2StorageService
         return $this->endpoint().$uriPath.'?'.$canonicalQuery.'&X-Amz-Signature='.$signature;
     }
 
+    public function presignedStreamUrl(string $key, int $ttlSeconds = 3600): string
+    {
+        $uriPath = $this->canonicalPath($key);
+        $host = parse_url($this->endpoint(), PHP_URL_HOST);
+        $amzDate = gmdate('Ymd\THis\Z');
+        $dateStamp = gmdate('Ymd');
+        $credentialScope = "{$dateStamp}/{$this->region()}/s3/aws4_request";
+
+        $queryParams = [
+            'X-Amz-Algorithm' => 'AWS4-HMAC-SHA256',
+            'X-Amz-Credential' => "{$this->accessKey()}/{$credentialScope}",
+            'X-Amz-Date' => $amzDate,
+            'X-Amz-Expires' => (string) $ttlSeconds,
+            'X-Amz-SignedHeaders' => 'host',
+        ];
+        ksort($queryParams);
+
+        $canonicalQuery = implode('&', array_map(
+            fn ($k, $v) => rawurlencode((string) $k).'='.rawurlencode((string) $v),
+            array_keys($queryParams),
+            array_values($queryParams)
+        ));
+
+        $canonicalHeaders = "host:{$host}\n";
+        $canonicalRequest = "GET\n{$uriPath}\n{$canonicalQuery}\n{$canonicalHeaders}\nhost\nUNSIGNED-PAYLOAD";
+        $stringToSign = "AWS4-HMAC-SHA256\n{$amzDate}\n{$credentialScope}\n".hash('sha256', $canonicalRequest);
+        $signature = hash_hmac('sha256', $stringToSign, $this->signingKey($dateStamp));
+
+        return $this->endpoint().$uriPath.'?'.$canonicalQuery.'&X-Amz-Signature='.$signature;
+    }
+
+    public function presignedPutUrl(string $key, int $ttlSeconds = 900): string
+    {
+        $uriPath = $this->canonicalPath($key);
+        $host = parse_url($this->endpoint(), PHP_URL_HOST);
+        $amzDate = gmdate('Ymd\THis\Z');
+        $dateStamp = gmdate('Ymd');
+        $credentialScope = "{$dateStamp}/{$this->region()}/s3/aws4_request";
+
+        $queryParams = [
+            'X-Amz-Algorithm' => 'AWS4-HMAC-SHA256',
+            'X-Amz-Credential' => "{$this->accessKey()}/{$credentialScope}",
+            'X-Amz-Date' => $amzDate,
+            'X-Amz-Expires' => (string) $ttlSeconds,
+            'X-Amz-SignedHeaders' => 'host',
+        ];
+        ksort($queryParams);
+
+        $canonicalQuery = implode('&', array_map(
+            fn ($k, $v) => rawurlencode((string) $k).'='.rawurlencode((string) $v),
+            array_keys($queryParams),
+            array_values($queryParams)
+        ));
+
+        $canonicalHeaders = "host:{$host}\n";
+        $canonicalRequest = "PUT\n{$uriPath}\n{$canonicalQuery}\n{$canonicalHeaders}\nhost\nUNSIGNED-PAYLOAD";
+        $stringToSign = "AWS4-HMAC-SHA256\n{$amzDate}\n{$credentialScope}\n".hash('sha256', $canonicalRequest);
+        $signature = hash_hmac('sha256', $stringToSign, $this->signingKey($dateStamp));
+
+        return $this->endpoint().$uriPath.'?'.$canonicalQuery.'&X-Amz-Signature='.$signature;
+    }
+
     private function canonicalPath(string $key): string
     {
         $segments = array_filter(explode('/', ltrim($key, '/')), fn ($s) => $s !== '');
