@@ -333,7 +333,7 @@ const formatDate = (value) => {
                 :key="idx"
                 :href="link.url || '#'"
                 :class="[
-                    'px-3 py-1.5 text-xs rounded-[5px] border transition',
+                    'inline-flex items-center justify-center px-3 py-1.5 max-sm:min-w-10 max-sm:min-h-10 text-xs rounded-[5px] border transition',
                     link.active
                         ? 'bg-primary text-white border-primary'
                         : link.url

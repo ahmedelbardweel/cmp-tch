@@ -65,7 +65,7 @@ const destroy = (id) => {
 
         <AppCard :title="locale === 'ar' ? 'المواد الدراسية المسجلة' : 'Registered Subjects'">
             <div v-if="subjects.length" class="overflow-x-auto">
-                <table class="w-full text-sm text-start">
+                <table class="stack-table w-full text-sm text-start">
                     <thead>
                         <tr class="border-b border-border text-ink-muted">
                             <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'الرمز' : 'Code' }}</th>
@@ -80,8 +80,8 @@ const destroy = (id) => {
                                 <AppBadge v-if="subject.code" variant="primary">{{ subject.code }}</AppBadge>
                                 <span v-else class="text-ink-muted">—</span>
                             </td>
-                            <td class="py-2.5 px-3 font-medium text-ink">{{ subject.name_ar }}</td>
-                            <td class="py-2.5 px-3 text-ink-secondary">{{ subject.name_en || '—' }}</td>
+                            <td class="py-2.5 px-3 font-medium text-ink max-sm:flex-1">{{ subject.name_ar }}</td>
+                            <td class="py-2.5 px-3 text-ink-secondary max-sm:order-last max-sm:w-full">{{ subject.name_en || '—' }}</td>
                             <td class="py-2.5 px-3 text-end">
                                 <AppButton size="sm" variant="danger" @click="destroy(subject.id)">
                                     {{ locale === 'ar' ? 'حذف' : 'Delete' }}

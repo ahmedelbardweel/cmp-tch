@@ -194,14 +194,14 @@ const directVideoSrc = computed(() => {
                                     :checked="isCompleted(lesson.id)"
                                     @change="toggleLessonComplete(lesson.id)"
                                     :aria-label="locale === 'ar' ? 'تحديد الدرس كمنجز' : 'Mark lesson completed'"
-                                    class="w-4 h-4 rounded-[5px] border-border accent-[#C87828] cursor-pointer shrink-0"
+                                    class="w-5 h-5 sm:w-4 sm:h-4 rounded-[5px] border-border accent-[#C87828] cursor-pointer shrink-0"
                                 />
 
                                 <!-- Clickable Lesson Title -->
                                 <button
                                     type="button"
                                     @click="goToLesson(lesson.id)"
-                                    class="min-w-0 flex-1 text-start flex items-center gap-2 cursor-pointer"
+                                    class="min-w-0 flex-1 text-start flex items-center gap-2 cursor-pointer max-sm:min-h-11 max-sm:-my-2.5"
                                 >
                                     <span class="text-xs font-semibold text-ink-muted shrink-0">{{ idx + 1 }}.</span>
                                     <span

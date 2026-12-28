@@ -260,6 +260,6 @@ const statusBadge = (status) => {
             </div>
         </AppCard>
 
-        <AppPagination v-if="reviews.links?.length > 3" :links="reviews.links" />
+        <AppPagination :paginator="reviews" />
     </AppLayout>
 </template>

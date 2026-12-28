@@ -124,7 +124,7 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
             <!-- Distribution Table -->
             <AppCard :title="locale === 'ar' ? 'جدول التوزيع الأسبوعي' : 'Weekly Plan'">
                 <div v-if="selectedCurriculum.weekly_distributions?.length" class="overflow-x-auto">
-                    <table class="w-full text-sm text-start">
+                    <table class="stack-table w-full text-sm text-start">
                         <thead>
                             <tr class="border-b border-border text-ink-muted">
                                 <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'الأسبوع' : 'Week' }}</th>
@@ -139,11 +139,11 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
                                 <td class="py-2.5 px-3">
                                     <AppBadge variant="primary">{{ locale === 'ar' ? `أسبوع ${d.week_number}` : `Week ${d.week_number}` }}</AppBadge>
                                 </td>
-                                <td class="py-2.5 px-3 font-medium text-ink">{{ d.title_ar }}</td>
-                                <td class="py-2.5 px-3 text-ink-secondary">
+                                <td class="py-2.5 px-3 font-medium text-ink max-sm:flex-1">{{ d.title_ar }}</td>
+                                <td :class="['py-2.5 px-3 text-ink-secondary max-sm:order-last max-sm:w-full', !d.lesson || d.lesson.title_ar === d.title_ar ? 'max-sm:hidden' : '']">
                                     {{ d.lesson ? (locale === 'ar' ? d.lesson.title_ar : (d.lesson.title_en || d.lesson.title_ar)) : '—' }}
                                 </td>
-                                <td class="py-2.5 px-3 text-ink-muted">{{ d.notes || '—' }}</td>
+                                <td :class="['py-2.5 px-3 text-ink-muted max-sm:order-last max-sm:w-full', d.notes ? '' : 'max-sm:hidden']">{{ d.notes || '—' }}</td>
                                 <td class="py-2.5 px-3 text-end">
                                     <AppButton size="sm" variant="danger" @click="destroy(d.id)">
                                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}

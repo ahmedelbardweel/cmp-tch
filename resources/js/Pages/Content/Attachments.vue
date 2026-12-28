@@ -235,7 +235,7 @@ const formatSize = (bytes) => {
                 </div>
             </div>
 
-            <AppPagination v-if="attachments.links?.length > 3" :links="attachments.links" class="mt-4" />
+            <AppPagination :paginator="attachments" class="mt-4" />
         </AppCard>
     </AppLayout>
 </template>

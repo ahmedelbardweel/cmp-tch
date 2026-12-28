@@ -86,6 +86,6 @@ const removeBookmark = (id) => {
             </div>
         </AppCard>
 
-        <AppPagination v-if="items.links?.length > 3" :links="items.links" />
+        <AppPagination :paginator="items" />
     </AppLayout>
 </template>

@@ -308,16 +308,16 @@ const deleteLesson = (lessonId) => {
                         <AppBadge variant="primary" class="h-8 px-2.5 inline-flex items-center">
                             {{ course.lessons_count || 0 }} {{ locale === 'ar' ? 'دروس' : 'lessons' }}
                         </AppBadge>
-                        <AppButton size="sm" variant="accent" class="h-8" @click="openLessonForm(course.id)">
+                        <AppButton size="sm" variant="accent" class="h-9 sm:h-8" @click="openLessonForm(course.id)">
                             {{ locale === 'ar' ? '+ رفع درس' : '+ Add Lesson' }}
                         </AppButton>
-                        <AppButton size="sm" variant="secondary" class="h-8" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
+                        <AppButton size="sm" variant="secondary" class="h-9 sm:h-8" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
                             {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إخفاء الدروس' : 'Hide') : (locale === 'ar' ? 'عرض الدروس' : 'Lessons') }}
                         </AppButton>
-                        <AppButton size="sm" variant="soft" class="h-8" @click="togglePublish(course.id)">
+                        <AppButton size="sm" variant="soft" class="h-9 sm:h-8" @click="togglePublish(course.id)">
                             {{ course.is_published ? (locale === 'ar' ? 'إخفاء' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}
                         </AppButton>
-                        <AppButton size="sm" variant="danger" class="h-8" @click="deleteCourse(course.id)">
+                        <AppButton size="sm" variant="danger" class="h-9 sm:h-8" @click="deleteCourse(course.id)">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </AppButton>
                     </div>
@@ -429,14 +429,14 @@ const deleteLesson = (lessonId) => {
                         <div
                             v-for="(lesson, idx) in course.lessons"
                             :key="lesson.id"
-                            class="rounded-[5px] border border-border bg-surface-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                            class="rounded-[5px] border border-border bg-surface-subtle px-3 sm:px-4 py-3 flex items-center justify-between gap-2"
                         >
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="w-7 h-7 rounded-[5px] bg-primary-soft text-primary-dark text-xs font-bold inline-flex items-center justify-center shrink-0">
                                     {{ idx + 1 }}
                                 </span>
                                 <div class="min-w-0">
-                                    <div class="font-medium text-sm text-ink truncate">{{ nameOf(lesson) }}</div>
+                                    <div class="font-medium text-sm text-ink max-sm:leading-snug sm:truncate">{{ nameOf(lesson) }}</div>
                                     <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted mt-0.5">
                                         <span v-if="lesson.duration_minutes">{{ lesson.duration_minutes }} {{ locale === 'ar' ? 'دقيقة' : 'min' }}</span>
                                         <span v-if="lesson.video_path">{{ locale === 'ar' ? 'فيديو مرفوع' : 'Uploaded video' }}</span>
@@ -445,7 +445,7 @@ const deleteLesson = (lessonId) => {
                                     </div>
                                 </div>
                             </div>
-                            <AppButton size="sm" variant="danger" @click="deleteLesson(lesson.id)">
+                            <AppButton size="sm" variant="danger" class="shrink-0" @click="deleteLesson(lesson.id)">
                                 {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                             </AppButton>
                         </div>

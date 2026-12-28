@@ -216,17 +216,17 @@ const deleteSemester = (id) => {
                     <div
                         v-for="sem in year.semesters"
                         :key="sem.id"
-                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] border border-border bg-surface-subtle text-sm text-ink"
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] border border-border bg-surface-subtle text-sm text-ink max-sm:w-full max-sm:[&>span:first-child]:me-auto"
                     >
                         <span>{{ locale === 'ar' ? sem.name_ar : (sem.name_en || sem.name_ar) }}</span>
                         <AppBadge v-if="sem.is_current" variant="success">{{ locale === 'ar' ? 'الفصل الحالي' : 'Current' }}</AppBadge>
-                        <button v-else type="button" class="min-h-[32px] text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="setCurrentSemester(sem.id)">
+                        <button v-else type="button" class="min-h-[32px] max-sm:min-h-10 text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="setCurrentSemester(sem.id)">
                             {{ locale === 'ar' ? 'تعيين كفصل حالي' : 'Set current' }}
                         </button>
                         <button
                             type="button"
                             @click="deleteSemester(sem.id)"
-                            class="text-xs text-danger hover:underline cursor-pointer"
+                            class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1 max-sm:-me-3"
                         >
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button>

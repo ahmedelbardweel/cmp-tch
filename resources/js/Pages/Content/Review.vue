@@ -71,6 +71,6 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
             </p>
         </AppCard>
 
-        <AppPagination v-if="items.links?.length > 3" :links="items.links" />
+        <AppPagination :paginator="items" />
     </AppLayout>
 </template>

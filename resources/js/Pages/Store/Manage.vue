@@ -248,7 +248,7 @@ const deleteProduct = (p) => {
                             <button
                                 type="button"
                                 @click="deleteCategory(cat)"
-                                class="text-danger hover:opacity-80 cursor-pointer p-0.5"
+                                class="text-danger hover:opacity-80 cursor-pointer p-0.5 max-sm:w-9 max-sm:h-9 max-sm:-my-1 max-sm:-me-2.5 inline-flex items-center justify-center"
                                 :title="locale === 'ar' ? 'حذف التصنيف' : 'Delete'"
                             >
                                 <Trash2 class="w-3.5 h-3.5" :stroke-width="1.75" />

@@ -147,7 +147,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                         >
                             <div>
                                 <!-- Cover -->
-                                <Link :href="`/store/${product.slug}`" class="block aspect-[16/9] bg-canvas border-b border-border-subtle overflow-hidden relative">
+                                <Link :href="`/store/${product.slug}`" :class="['block bg-canvas border-b border-border-subtle overflow-hidden relative', product.cover_image_url ? 'aspect-[16/9]' : 'h-28 sm:h-auto sm:aspect-[16/9]']">
                                     <img
                                         v-if="product.cover_image_url"
                                         :src="product.cover_image_url"

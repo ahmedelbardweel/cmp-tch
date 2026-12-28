@@ -414,7 +414,7 @@ const logout = () => logoutForm.post('/logout');
                         :disabled="logoutForm.processing"
                         :title="locale === 'ar' ? 'خروج' : 'Log out'"
                         :aria-label="locale === 'ar' ? 'خروج' : 'Log out'"
-                        class="h-9 w-9 sm:h-8 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer shrink-0"
+                        class="max-sm:hidden sm:h-8 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer shrink-0"
                     >
                         <AppIcon name="logout" size="w-4 h-4 sm:w-3.5 sm:h-3.5" class="text-ink-muted" />
                         <span class="hidden sm:inline">{{ locale === 'ar' ? 'خروج' : 'Log out' }}</span>

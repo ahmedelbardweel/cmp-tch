@@ -175,8 +175,9 @@ const deleteGrade = (id) => {
                         <button
                             type="button"
                             @click="deleteGrade(grade.id)"
-                            class="text-xs text-danger hover:underline cursor-pointer"
+                            class="text-base leading-none text-danger hover:underline cursor-pointer max-sm:w-9 max-sm:h-9 max-sm:-my-1 max-sm:-me-2.5"
                             :title="locale === 'ar' ? 'حذف' : 'Delete'"
+                            :aria-label="locale === 'ar' ? `حذف ${grade.name_ar}` : `Delete ${grade.name_en || grade.name_ar}`"
                         >
                             ×
                         </button>

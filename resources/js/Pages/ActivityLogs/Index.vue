@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AppPagination from '../../Components/UI/AppPagination.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
 const props = defineProps({
@@ -92,6 +93,7 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
                     </tbody>
                 </table>
             </div>
+            <AppPagination :paginator="logs" />
         </AppCard>
     </AppLayout>
 </template>

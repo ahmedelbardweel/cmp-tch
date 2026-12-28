@@ -232,7 +232,7 @@ onUnmounted(() => {
                         </span>
                         <Link
                             :href="`/news/${activeNews.slug}`"
-                            class="truncate text-white/95 hover:text-[#E39A4E] transition font-medium"
+                            class="truncate max-sm:py-2 text-white/95 hover:text-[#E39A4E] transition font-medium"
                         >
                             {{ locale === 'ar' ? activeNews.title_ar : (activeNews.title_en || activeNews.title_ar) }}
                         </Link>
@@ -244,7 +244,7 @@ onUnmounted(() => {
                                 type="button"
                                 @click="prevNews"
                                 :aria-label="locale === 'ar' ? 'الخبر السابق' : 'Previous news'"
-                                class="w-6 h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                                class="w-9 h-9 sm:w-6 sm:h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
                             >
                                 <ChevronRight v-if="locale === 'ar'" class="w-3.5 h-3.5" :stroke-width="2" />
                                 <ChevronLeft v-else class="w-3.5 h-3.5" :stroke-width="2" />
@@ -253,7 +253,7 @@ onUnmounted(() => {
                                 type="button"
                                 @click="nextNews"
                                 :aria-label="locale === 'ar' ? 'الخبر التالي' : 'Next news'"
-                                class="w-6 h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                                class="w-9 h-9 sm:w-6 sm:h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
                             >
                                 <ChevronLeft v-if="locale === 'ar'" class="w-3.5 h-3.5" :stroke-width="2" />
                                 <ChevronRight v-else class="w-3.5 h-3.5" :stroke-width="2" />
@@ -685,11 +685,12 @@ onUnmounted(() => {
                         </p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- One swipeable row on phones instead of a very long column -->
+                    <div class="reviews-row md:grid md:grid-cols-3 gap-3 md:gap-5 max-md:flex max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:-mx-4 max-md:px-4 max-md:scroll-px-4" tabindex="0" role="region" :aria-label="locale === 'ar' ? 'آراء المعلمين' : 'Teacher reviews'">
                         <div
                             v-for="rev in reviews"
                             :key="rev.id"
-                            :class="[cardBgClass('reviews'), 'border border-border rounded-[5px] p-6 flex flex-col justify-between gap-5']"
+                            :class="[cardBgClass('reviews'), 'border border-border rounded-[5px] p-5 md:p-6 flex flex-col justify-between gap-5 max-md:w-[85%] max-md:shrink-0 max-md:snap-start']"
                         >
                             <div class="space-y-3">
                                 <div class="flex items-center gap-0.5 text-base">

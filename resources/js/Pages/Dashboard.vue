@@ -118,12 +118,12 @@ const filteredLogs = computed(() => {
         </div>
 
         <!-- Stats Grid -->
-        <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="stat-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <AppCard v-if="stats.total_content === null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'موادي' : 'My Subjects' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.published_content }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.published_content }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="library" />
@@ -132,7 +132,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? 'ملفات جاهزة للتحميل' : 'Published items ready to browse' }}
                 </p>
-                <Link href="/library" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/library" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'فتح موادي' : 'Open my subjects' }}
                 </Link>
             </AppCard>
@@ -141,7 +141,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المفضلة' : 'Favorites' }}</p>
-                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.my_bookmarks }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-accent mt-1">{{ stats.my_bookmarks }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="bookmark" />
@@ -150,7 +150,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? 'ملفات أضفتها للرجوع السريع' : 'Saved items for quick access' }}
                 </p>
-                <Link href="/library/bookmarks" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/library/bookmarks" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'فتح المفضلة' : 'Open favorites' }}
                 </Link>
             </AppCard>
@@ -159,7 +159,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي المستخدمين' : 'Total Users' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_users }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.total_users }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="users" />
@@ -174,13 +174,13 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'أجهزة بانتظار الاعتماد' : 'Pending Devices' }}</p>
-                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.pending_devices }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-accent mt-1">{{ stats.pending_devices }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="device" />
                     </span>
                 </div>
-                <Link href="/devices?status=pending" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/devices?status=pending" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'مراجعة الأجهزة' : 'Review devices' }}
                 </Link>
             </AppCard>
@@ -189,13 +189,13 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'أجهزتي المعتمدة' : 'My Approved Devices' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.my_devices }} / {{ stats.max_devices }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.my_devices }} / {{ stats.max_devices }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="device" />
                     </span>
                 </div>
-                <Link href="/profile" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/profile" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'إدارة أجهزتي' : 'Manage devices' }}
                 </Link>
             </AppCard>
@@ -218,7 +218,7 @@ const filteredLogs = computed(() => {
                         <AppIcon name="shield" />
                     </span>
                 </div>
-                <Link href="/profile" class="text-xs text-primary hover:underline mt-2 inline-block">
+                <Link href="/profile" class="text-xs text-primary hover:underline sm:mt-2 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'إعدادات الأمان' : 'Security settings' }}
                 </Link>
             </AppCard>
@@ -227,13 +227,13 @@ const filteredLogs = computed(() => {
         <!-- Subscriptions & Finance Row (4 Cards) -->
         <div
             v-if="stats.active_subscriptions !== null || stats.net_revenue !== null || stats.pending_invoices !== null || stats.active_coupons !== null"
-            class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+            class="stat-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"
         >
             <AppCard v-if="stats.active_subscriptions !== null">
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الاشتراكات النشطة' : 'Active Subscriptions' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.active_subscriptions }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.active_subscriptions }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="billing" />
@@ -242,7 +242,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? `بانتظار الدفع: ${stats.pending_subscriptions}` : `Pending: ${stats.pending_subscriptions}` }}
                 </p>
-                <Link href="/subscriptions" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/subscriptions" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'عرض الاشتراكات' : 'View subscriptions' }}
                 </Link>
             </AppCard>
@@ -251,7 +251,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
-                        <p class="text-2xl font-bold text-success mt-1">
+                        <p class="text-xl sm:text-2xl font-bold text-success mt-1">
                             {{ stats.net_revenue }} <span class="text-xs font-normal text-ink-muted">SAR</span>
                         </p>
                     </div>
@@ -262,7 +262,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? `هذا الشهر: ${stats.monthly_revenue} SAR` : `This month: ${stats.monthly_revenue} SAR` }}
                 </p>
-                <Link href="/finance" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/finance" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'التقارير المالية' : 'Finance report' }}
                 </Link>
             </AppCard>
@@ -271,7 +271,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الفواتير المعلقة' : 'Pending Invoices' }}</p>
-                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.pending_invoices }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-accent mt-1">{{ stats.pending_invoices }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="file" />
@@ -280,7 +280,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? `المدفوعة: ${stats.paid_invoices}` : `Paid: ${stats.paid_invoices}` }}
                 </p>
-                <Link href="/finance?status=pending" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/finance?status=pending" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'مراجعة الفواتير' : 'Review invoices' }}
                 </Link>
             </AppCard>
@@ -289,7 +289,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'كوبونات الخصم النشطة' : 'Active Coupons' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.active_coupons }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.active_coupons }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="tag" />
@@ -298,7 +298,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? `مرات الاستخدام: ${stats.coupon_redemptions}` : `Redemptions: ${stats.coupon_redemptions}` }}
                 </p>
-                <Link href="/coupons" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/coupons" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'إدارة الكوبونات' : 'Manage coupons' }}
                 </Link>
             </AppCard>
@@ -307,13 +307,13 @@ const filteredLogs = computed(() => {
         <!-- Educational Content Row (4 Cards for Admin/Content Manager, 2 Cards for Teacher) -->
         <div
             v-if="stats.total_content !== null"
-            class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+            class="stat-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"
         >
             <AppCard>
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي الملفات' : 'Total Files' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_content }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.total_content }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="content" />
@@ -322,7 +322,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-success mt-1">
                     {{ locale === 'ar' ? `المنشور: ${stats.published_content}` : `Published: ${stats.published_content}` }}
                 </p>
-                <Link href="/content" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/content" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects' }}
                 </Link>
             </AppCard>
@@ -331,7 +331,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Waiting for Approval' }}</p>
-                        <p class="text-2xl font-bold text-accent mt-1">{{ stats.in_review_content || 0 }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-accent mt-1">{{ stats.in_review_content || 0 }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="clock" />
@@ -342,7 +342,7 @@ const filteredLogs = computed(() => {
                         ? `المسودات: ${stats.draft_content}`
                         : `Drafts: ${stats.draft_content}` }}
                 </p>
-                <Link href="/content/review" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/content/review" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'اعتماد الملفات' : 'Approve files' }}
                 </Link>
             </AppCard>
@@ -351,7 +351,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'المواد الدراسية' : 'Subjects' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_curricula }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.total_curricula }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="edu" />
@@ -362,7 +362,7 @@ const filteredLogs = computed(() => {
                         ? `الوحدات: ${stats.total_units} · الدروس: ${stats.total_lessons}`
                         : `Units: ${stats.total_units} · Lessons: ${stats.total_lessons}` }}
                 </p>
-                <Link href="/content" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/content" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects' }}
                 </Link>
             </AppCard>
@@ -371,7 +371,7 @@ const filteredLogs = computed(() => {
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'جميع الملفات' : 'All Files' }}</p>
-                        <p class="text-2xl font-bold text-primary-dark mt-1">{{ stats.total_attachments }}</p>
+                        <p class="text-xl sm:text-2xl font-bold text-primary-dark mt-1">{{ stats.total_attachments }}</p>
                     </div>
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="paperclip" />
@@ -380,7 +380,7 @@ const filteredLogs = computed(() => {
                 <p class="text-xs text-ink-muted mt-1">
                     {{ locale === 'ar' ? 'ملفات PDF / Word / PowerPoint' : 'PDF / Word / PowerPoint files' }}
                 </p>
-                <Link href="/content/attachments" class="text-xs text-primary hover:underline mt-1 inline-block">
+                <Link href="/content/attachments" class="text-xs text-primary hover:underline sm:mt-1 inline-flex items-center max-sm:min-h-9">
                     {{ locale === 'ar' ? 'عرض الملفات' : 'View files' }}
                 </Link>
             </AppCard>
@@ -392,13 +392,13 @@ const filteredLogs = computed(() => {
             :title="locale === 'ar' ? 'الإجراءات اليومية' : 'Daily Quick Actions'"
             :subtitle="locale === 'ar' ? 'وصول سريع لأكثر المهام الإدارية استخداماً' : 'Quick access to your most frequent management tasks'"
         >
-            <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 <Link
                     v-for="action in staffDailyActions"
                     :key="action.href"
                     :href="action.href"
                     :class="[
-                        'group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle transition',
+                        'group flex max-sm:flex-col items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle transition',
                         action.tone === 'accent' ? 'hover:border-accent/40' : 'hover:border-primary/40',
                     ]"
                 >
@@ -433,10 +433,10 @@ const filteredLogs = computed(() => {
             :title="locale === 'ar' ? 'الإجراءات اليومية' : 'Daily Quick Actions'"
             :subtitle="locale === 'ar' ? 'وصول سريع لأكثر الأقسام استخداماً في يومك الدراسي' : 'Quick access to the tools you use every day'"
         >
-            <div class="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 <Link
                     href="/library"
-                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"
+                    class="group flex max-sm:flex-col items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"
                 >
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="library" />
@@ -453,7 +453,7 @@ const filteredLogs = computed(() => {
 
                 <Link
                     href="/courses"
-                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-accent/40 transition"
+                    class="group flex max-sm:flex-col items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-accent/40 transition"
                 >
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="course" />
@@ -470,7 +470,7 @@ const filteredLogs = computed(() => {
 
                 <Link
                     href="/library/bookmarks"
-                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-accent/40 transition"
+                    class="group flex max-sm:flex-col items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-accent/40 transition"
                 >
                     <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center shrink-0">
                         <AppIcon name="bookmark" />
@@ -487,7 +487,7 @@ const filteredLogs = computed(() => {
 
                 <Link
                     href="/subscriptions"
-                    class="group flex items-start gap-3 p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"
+                    class="group flex max-sm:flex-col items-start gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle hover:border-primary/40 transition"
                 >
                     <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary inline-flex items-center justify-center shrink-0">
                         <AppIcon name="billing" />
@@ -528,7 +528,7 @@ const filteredLogs = computed(() => {
                     type="button"
                     @click="selectedCategory = tab.key"
                     :class="[
-                        'px-3 py-1 rounded-[5px] text-xs whitespace-nowrap transition cursor-pointer shrink-0',
+                        'px-3 py-1 max-sm:min-h-9 rounded-[5px] text-xs whitespace-nowrap transition cursor-pointer shrink-0',
                         selectedCategory === tab.key
                             ? 'bg-primary text-white font-medium'
                             : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',

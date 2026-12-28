@@ -239,7 +239,7 @@ const deviceAction = (deviceId, action) => {
         <!-- User Devices -->
         <AppCard :title="locale === 'ar' ? 'أجهزة المستخدم' : 'User Devices'" :padding="false">
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-start">
+                <table class="stack-table w-full max-sm:px-4 text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
                             <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الجهاز' : 'Device' }}</th>
@@ -250,18 +250,18 @@ const deviceAction = (deviceId, action) => {
                     </thead>
                     <tbody class="divide-y divide-border-subtle">
                         <tr v-for="dev in managedUser.devices" :key="dev.id">
-                            <td class="px-4 py-3 font-medium text-ink">
+                            <td class="px-4 py-3 font-medium text-ink max-sm:flex-1">
                                 {{ dev.device_name }}
                                 <span class="block text-xs font-normal text-ink-muted">{{ lastSeen(dev.last_used_at) }}</span>
                             </td>
-                            <td class="px-4 py-3 font-mono text-xs text-ink-muted">{{ dev.ip_address }}</td>
+                            <td class="px-4 py-3 font-mono text-xs text-ink-muted break-all max-sm:order-1 max-sm:w-full">{{ dev.ip_address }}</td>
                             <td class="px-4 py-3">
                                 <AppBadge :variant="statusVariant(dev.status)">
                                     {{ statusLabel(dev.status) }}
                                 </AppBadge>
                             </td>
-                            <td v-if="dev.id === currentDeviceId" class="px-4 py-3 text-xs text-ink-muted">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</td>
-                            <td v-else class="px-4 py-3 flex flex-wrap gap-1.5">
+                            <td v-if="dev.id === currentDeviceId" class="px-4 py-3 text-xs text-ink-muted max-sm:order-2 max-sm:w-full">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</td>
+                            <td v-else class="px-4 py-3 flex flex-wrap gap-1.5 max-sm:order-2 max-sm:w-full">
                                 <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="deviceAction(dev.id, 'approve')">
                                     {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                                 </AppButton>

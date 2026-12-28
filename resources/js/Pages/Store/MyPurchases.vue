@@ -5,6 +5,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AppPagination from '../../Components/UI/AppPagination.vue';
 
 defineProps({
     orders: Object,
@@ -90,5 +91,6 @@ const statusLabel = (status) => {
                 <AppButton variant="primary">{{ locale === 'ar' ? 'تصفح متجر العروض' : 'Explore Store' }}</AppButton>
             </Link>
         </div>
+        <AppPagination :paginator="orders" />
     </AppLayout>
 </template>

@@ -172,3 +172,41 @@
 #nprogress .peg {
     box-shadow: 0 0 10px #D98A3A, 0 0 5px #D98A3A !important;
 }
+
+/* Phones: a table marked stack-table shows every row as a small block, so nothing is cut off or needs sideways scrolling */
+@media (max-width: 639px) {
+    .stack-table,
+    .stack-table > tbody,
+    .stack-table > tbody > tr > td:not(.flex):not([class*='max-sm:hidden']) {
+        display: block;
+    }
+
+    .stack-table > thead {
+        display: none;
+    }
+
+    .stack-table > tbody > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        padding: 12px 0;
+    }
+
+    .stack-table > tbody > tr > td {
+        padding: 0;
+        min-width: 0;
+    }
+
+    .stat-grid > section > div {
+        padding: 12px;
+    }
+
+    .reviews-row {
+        scrollbar-width: none;
+    }
+
+    .reviews-row::-webkit-scrollbar {
+        display: none;
+    }
+}

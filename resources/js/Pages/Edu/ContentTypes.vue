@@ -61,7 +61,7 @@ const destroy = (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <button type="button" @click="destroy('content_type', item.id)" class="text-xs text-danger hover:underline cursor-pointer">
+                        <button type="button" @click="destroy('content_type', item.id)" class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1.5 max-sm:-me-3">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button>
                     </div>
@@ -92,7 +92,7 @@ const destroy = (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <button type="button" @click="destroy('question_type', item.id)" class="text-xs text-danger hover:underline cursor-pointer">
+                        <button type="button" @click="destroy('question_type', item.id)" class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1.5 max-sm:-me-3">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button>
                     </div>
@@ -123,7 +123,7 @@ const destroy = (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <button type="button" @click="destroy('difficulty_level', item.id)" class="text-xs text-danger hover:underline cursor-pointer">
+                        <button type="button" @click="destroy('difficulty_level', item.id)" class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1.5 max-sm:-me-3">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button>
                     </div>

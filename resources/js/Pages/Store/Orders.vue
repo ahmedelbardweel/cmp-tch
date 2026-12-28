@@ -6,6 +6,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AppPagination from '../../Components/UI/AppPagination.vue';
 
 const props = defineProps({
     orders: Object,
@@ -216,6 +217,7 @@ const tabs = [
                 <ShoppingBag class="w-8 h-8 text-ink-muted mx-auto" :stroke-width="1.5" />
                 <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'لا توجد طلبات متجر بعد.' : 'No store orders yet.' }}</p>
             </div>
+            <AppPagination :paginator="orders" />
         </div>
     </AppLayout>
 </template>

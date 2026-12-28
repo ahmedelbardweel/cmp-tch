@@ -30,7 +30,8 @@ const classes = computed(() => {
         secondary: 'bg-surface text-ink border border-border hover:bg-surface-subtle hover:border-border-strong',
         soft: 'bg-primary-soft text-primary-dark border border-transparent hover:bg-primary-muted',
         ghost: 'bg-transparent text-ink-secondary border border-transparent hover:bg-primary-soft hover:text-primary-dark',
-        danger: 'bg-danger text-white border border-danger hover:opacity-90',
+        // On phones delete buttons are often full width, so they stay quiet next to the main action
+        danger: 'bg-danger text-white border border-danger hover:opacity-90 max-sm:bg-danger/10 max-sm:text-danger max-sm:border-danger/30',
     };
 
     const sizes = {
