@@ -51,7 +51,7 @@ const teacher = [
         steps: [
             menu('كل صفحات حسابك هنا. سنمر عليها واحدة واحدة.', 'All your pages are here. We will go through them one by one.'),
             bell, looks,
-            ['main [data-tour="access"]', 'ما يفتحه لك حسابك', 'What your account opens', 'هنا تعرف هل حسابك مجاني أم مشترك، وإلى متى.', 'See whether your account is free or subscribed, and until when.'],
+            ['[data-tour="access"]', 'ما يفتحه لك حسابك', 'What your account opens', 'هنا تعرف هل حسابك مجاني أم مشترك، وإلى متى.', 'See whether your account is free or subscribed, and until when.'],
             ['main [data-tour="search"]', 'البحث', 'Search', 'اكتب كلمة من اسم الملف، مثل: بايثون، ثم اضغط «بحث».', 'Type a word from the file name, such as Python, then press Search.'],
             ['main [data-tour="subjects"]', 'موادك', 'Your subjects', 'المواد التي تدرّسها هذا الفصل. اضغط المادة لتفتح ملفاتها.', 'The subjects you teach this semester. Press one to open its files.'],
             ['main [data-tour="newest"]', 'أحدث الملفات', 'Newest files', 'آخر ما أُضيف في موادك، وتحمّله من هنا مباشرة.', 'The latest files in your subjects, ready to download here.'],

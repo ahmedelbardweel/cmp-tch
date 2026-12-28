@@ -418,6 +418,8 @@ const logout = () => logoutForm.post('/logout');
 
 <template>
     <div class="min-h-screen bg-canvas flex flex-col">
+        <FreeNotice v-if="page.props.freeAccount" data-tour="access" :link="!isActive('/subscriptions')" />
+
         <!-- Header -->
         <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
@@ -903,8 +905,6 @@ const logout = () => logoutForm.post('/logout');
 
             <!-- Main -->
             <main class="lg:col-span-9 space-y-4 sm:space-y-5 min-w-0">
-                <FreeNotice v-if="page.props.freeAccount" data-tour="access" :link="!isActive('/subscriptions')" />
-
                 <AppAlert v-if="page.props.flash?.success" variant="success">
                     {{ page.props.flash.success }}
                 </AppAlert>
