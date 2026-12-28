@@ -920,15 +920,22 @@ const logout = () => logoutForm.post('/logout');
                         <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
                         {{ back.label }}
                     </Link>
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div data-tour="title" class="min-w-0 space-y-1">
+                    <!-- The help button keeps the same corner on every page, beside the title -->
+                    <div class="flex max-sm:flex-wrap items-start sm:items-center gap-3">
+                        <div data-tour="title" class="flex-1 min-w-0 space-y-1">
                             <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
                             <p v-if="intro" class="text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
-                            <button v-if="canExplain(page.component)" type="button" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="explainPage">
-                                <AppIcon name="question" size="w-3.5 h-3.5" />{{ locale === 'ar' ? 'شرح الصفحة' : 'Explain this page' }}
-                            </button>
                         </div>
-                        <div v-if="$slots.actions" data-tour="actions" class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                            v-if="canExplain(page.component)"
+                            type="button"
+                            :title="locale === 'ar' ? 'يشرح لك كل جزء في هذه الصفحة خطوة خطوة' : 'Explains each part of this page, step by step'"
+                            class="sm:order-last shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-[42px] px-3 rounded-[5px] border border-border bg-surface text-xs sm:text-sm font-medium text-ink hover:bg-surface-subtle hover:border-border-strong active:bg-primary-muted transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                            @click="explainPage"
+                        >
+                            <AppIcon name="question" size="w-4 h-4" class="text-accent" />{{ locale === 'ar' ? 'شرح الصفحة' : 'Explain page' }}
+                        </button>
+                        <div v-if="$slots.actions" data-tour="actions" class="flex flex-wrap items-center gap-2 max-sm:basis-full shrink-0">
                             <slot name="actions" />
                         </div>
                     </div>

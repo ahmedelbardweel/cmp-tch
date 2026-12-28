@@ -57,51 +57,50 @@ const remove = () => {
 </script>
 
 <template>
-    <article class="rounded-[5px] border border-border bg-surface p-3 sm:p-3.5 space-y-3">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="min-w-0 flex-1 flex items-start sm:items-center gap-3">
-                <FileTypeIcon :slug="file.content_type?.slug" />
-                <div class="min-w-0 flex-1 space-y-0.5">
-                    <h4 class="font-semibold text-sm text-ink break-words">{{ file.title }}</h4>
-                    <p class="text-xs text-ink-secondary leading-relaxed">{{ details }}</p>
-                    <p v-if="!file.attachments?.length" class="text-xs text-danger">{{ t('لم يُرفع ملف هنا بعد.', 'No file uploaded here yet.') }}</p>
-                </div>
-                <AppBadge v-if="file.status !== 'published'" :variant="status.variant" class="shrink-0">{{ status.label }}</AppBadge>
-            </div>
+    <article class="h-full min-w-0 rounded-[5px] border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+            <FileTypeIcon :slug="file.content_type?.slug" />
+            <AppBadge v-if="file.status !== 'published'" :variant="status.variant">{{ status.label }}</AppBadge>
+        </div>
 
-            <div v-if="!returning" class="flex flex-wrap items-center gap-2 shrink-0">
-                <template v-if="can('content.review')">
-                    <AppButton v-if="['draft', 'in_review'].includes(file.status)" size="sm" class="max-sm:min-h-[40px]" :disabled="busy" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
-                    <AppButton v-if="file.status === 'in_review'" size="sm" variant="secondary" class="max-sm:min-h-[40px]" :disabled="busy" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
-                    <AppButton v-if="file.status === 'archived'" size="sm" class="max-sm:min-h-[40px]" :disabled="busy" @click="setStatus('published')">{{ t('إظهار للمعلمين', 'Show to teachers') }}</AppButton>
-                </template>
-                <a
-                    v-for="att in file.attachments"
-                    :key="att.id"
-                    :href="`/content/attachments/${att.id}/file`"
-                    target="_blank"
-                    rel="noopener"
-                    :title="att.original_name"
-                    :aria-label="`${t('معاينة', 'Preview')} ${att.original_name}`"
-                    :class="small"
-                ><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> <span dir="ltr">{{ att.extension?.toUpperCase() }}</span></a>
-                <Link v-if="can('content.update')" :href="`/content/${file.id}/edit${from ? `?from=${from}` : ''}`" :class="small">{{ t('تعديل', 'Edit') }}</Link>
-                <button v-if="can('content.review') && file.status === 'published'" type="button" :class="[small, 'cursor-pointer']" :disabled="busy" @click="setStatus('archived')">{{ t('إخفاء', 'Hide') }}</button>
-                <button
-                    v-if="can('content.delete')"
-                    type="button"
-                    :aria-label="t('حذف', 'Delete')"
-                    :title="t('حذف', 'Delete')"
-                    :class="[small, '!px-0 w-10 sm:w-[34px] text-danger hover:border-danger cursor-pointer']"
-                    :disabled="busy"
-                    @click="remove"
-                ><Trash2 class="w-3.5 h-3.5 text-danger" :stroke-width="1.75" aria-hidden="true" /></button>
-            </div>
+        <div class="flex-1 min-w-0 space-y-1">
+            <h4 class="font-bold text-sm text-ink leading-relaxed break-words">{{ file.title }}</h4>
+            <p class="text-xs text-ink-secondary leading-relaxed">{{ details }}</p>
+            <p v-if="!file.attachments?.length" class="text-xs text-danger">{{ t('لم يُرفع ملف هنا بعد.', 'No file uploaded here yet.') }}</p>
         </div>
 
         <p v-if="file.review_note" class="text-sm text-ink bg-accent-soft border border-accent/25 rounded-[5px] px-3 py-2 whitespace-pre-line">
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ file.review_note }}
         </p>
+
+        <div v-if="!returning" class="pt-3 border-t border-border-subtle flex flex-wrap items-center gap-2">
+            <template v-if="can('content.review')">
+                <AppButton v-if="['draft', 'in_review'].includes(file.status)" size="sm" class="max-sm:min-h-[40px]" :disabled="busy" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
+                <AppButton v-if="file.status === 'in_review'" size="sm" variant="secondary" class="max-sm:min-h-[40px]" :disabled="busy" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
+                <AppButton v-if="file.status === 'archived'" size="sm" class="max-sm:min-h-[40px]" :disabled="busy" @click="setStatus('published')">{{ t('إظهار للمعلمين', 'Show to teachers') }}</AppButton>
+            </template>
+            <a
+                v-for="att in file.attachments"
+                :key="att.id"
+                :href="`/content/attachments/${att.id}/file`"
+                target="_blank"
+                rel="noopener"
+                :title="att.original_name"
+                :aria-label="`${t('معاينة', 'Preview')} ${att.original_name}`"
+                :class="small"
+            ><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> <span dir="ltr">{{ att.extension?.toUpperCase() }}</span></a>
+            <Link v-if="can('content.update')" :href="`/content/${file.id}/edit${from ? `?from=${from}` : ''}`" :class="small">{{ t('تعديل', 'Edit') }}</Link>
+            <button v-if="can('content.review') && file.status === 'published'" type="button" :class="[small, 'cursor-pointer']" :disabled="busy" @click="setStatus('archived')">{{ t('إخفاء', 'Hide') }}</button>
+            <button
+                v-if="can('content.delete')"
+                type="button"
+                :aria-label="t('حذف', 'Delete')"
+                :title="t('حذف', 'Delete')"
+                :class="[small, 'ms-auto !px-0 w-10 sm:w-[34px] text-danger hover:border-danger cursor-pointer']"
+                :disabled="busy"
+                @click="remove"
+            ><Trash2 class="w-3.5 h-3.5 text-danger" :stroke-width="1.75" aria-hidden="true" /></button>
+        </div>
 
         <form v-if="returning" class="space-y-2" @submit.prevent="setStatus('draft', { note })">
             <AppTextarea v-model="note" :label="t('ما المطلوب تعديله؟', 'What needs to change?')" :placeholder="t('مثال: أضف نموذج الإجابة في آخر الملف', 'e.g. Add the answer key at the end')" :rows="2" />

@@ -61,7 +61,7 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
         </form>
         </template>
 
-        <div v-if="items.data.length" class="space-y-3">
+        <div v-if="items.data.length" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             <StaffFile v-for="file in items.data" :key="file.id" :file="file" show-place from="review" />
         </div>
         <AppCard v-else>

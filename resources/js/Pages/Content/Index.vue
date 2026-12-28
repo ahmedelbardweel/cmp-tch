@@ -233,7 +233,7 @@ const removeWeek = (week) => {
 
         <!-- Search results -->
         <template v-if="search">
-            <div v-if="results.length" class="space-y-3">
+            <div v-if="results.length" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <StaffFile v-for="file in results" :key="file.id" :file="file" show-place />
             </div>
             <AppCard v-else>
@@ -324,7 +324,9 @@ const removeWeek = (week) => {
         <!-- Subject page -->
         <template v-else>
             <template v-if="openType">
-                <StaffFile v-for="file in typeFiles" :key="file.id" :file="file" hide-type />
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    <StaffFile v-for="file in typeFiles" :key="file.id" :file="file" hide-type />
+                </div>
             </template>
 
             <template v-else>
@@ -390,13 +392,17 @@ const removeWeek = (week) => {
                                         <Link v-if="can('content.create')" :href="addUrl(unit, lesson)" :class="addButton">+ {{ t('إضافة ملف', 'Add file') }}</Link>
                                     </div>
                                 </div>
-                                <StaffFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" />
+                                <div v-if="placed.byLesson[lesson.id]" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                                    <StaffFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" />
+                                </div>
                                 <p v-if="!placed.byLesson[lesson.id]" class="text-xs text-ink-muted">{{ t('لا توجد ملفات بعد.', 'No files yet.') }}</p>
                             </div>
 
                             <div v-if="placed.byUnit[unit.id]" class="p-3 sm:p-4 space-y-3">
                                 <h3 class="font-semibold text-ink">{{ t('ملفات عامة للوحدة', 'Files for the whole unit') }}</h3>
-                                <StaffFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" />
+                                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                                    <StaffFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" />
+                                </div>
                             </div>
 
                             <div v-if="canPlan" class="p-3 sm:px-4">
@@ -415,7 +421,7 @@ const removeWeek = (week) => {
                     </section>
 
                     <AppCard v-if="placed.general.length" :title="t('ملفات عامة للمادة', 'Files for the whole subject')">
-                        <div class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                             <StaffFile v-for="file in placed.general" :key="file.id" :file="file" />
                         </div>
                     </AppCard>

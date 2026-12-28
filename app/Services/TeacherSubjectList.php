@@ -60,7 +60,7 @@ class TeacherSubjectList
      * @param  Collection<int, array<string, mixed>>  $mine  what cards() returned
      * @return Collection<int, ContentItem> the newest published files of these subjects
      */
-    public function newest(User $user, Collection $mine, int $limit = 5): Collection
+    public function newest(User $user, Collection $mine, int $limit = 6): Collection
     {
         if ($mine->isEmpty()) {
             return collect();

@@ -144,7 +144,7 @@ const view = computed(() => {
 
         <!-- Search -->
         <template v-if="search">
-            <div v-if="results.length" class="space-y-3">
+            <div v-if="results.length" class="grid grid-cols-2 xl:grid-cols-3 gap-3">
                 <TeacherFile v-for="file in results" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" show-place />
             </div>
             <AppCard v-else>
@@ -177,18 +177,22 @@ const view = computed(() => {
                     <div v-if="openUnits.has(unit.id)" class="border-t border-border-subtle divide-y divide-border-subtle">
                         <div v-for="lesson in visibleLessons(unit)" :key="lesson.id" class="p-3 sm:p-4 space-y-3">
                             <h3 class="font-semibold text-ink">{{ titleOf(lesson) }}</h3>
-                            <TeacherFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
+                            <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+                                <TeacherFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
+                            </div>
                         </div>
                         <div v-if="placed.byUnit[unit.id]" class="p-3 sm:p-4 space-y-3">
                             <h3 class="font-semibold text-ink">{{ t('ملفات عامة للوحدة', 'Files for the whole unit') }}</h3>
-                            <TeacherFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
+                            <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+                                <TeacherFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
+                            </div>
                         </div>
                         <p v-if="emptyLessons(unit).length" class="px-4 py-3 text-xs text-ink-secondary leading-relaxed">{{ t('دروس تُضاف ملفاتها لاحقًا:', 'Lessons without files yet:') }} {{ names(emptyLessons(unit)) }}</p>
                     </div>
                 </section>
 
                 <AppCard v-if="placed.general.length" :title="t('ملفات عامة للمادة', 'Files for the whole subject')">
-                    <div class="space-y-3">
+                    <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
                         <TeacherFile v-for="file in placed.general" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
                     </div>
                 </AppCard>

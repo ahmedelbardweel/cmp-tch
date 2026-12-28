@@ -6,7 +6,7 @@ import { useNames } from '../../composables/useNames';
 import AppBadge from '../UI/AppBadge.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
-// One published file with its download button.
+// One published file as a card, with its download button at the bottom.
 const props = defineProps({
     file: { type: Object, required: true },
     favorite: { type: Boolean, default: false },
@@ -17,44 +17,46 @@ const props = defineProps({
 const { t, nameOf, titleOf } = useNames();
 const place = computed(() => [nameOf(props.file.grade), nameOf(props.file.subject), titleOf(props.file.lesson)].filter(Boolean).join(' · '));
 const several = computed(() => props.file.attachments?.length > 1);
-const button = 'inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 text-sm font-medium rounded-[5px] border transition-colors';
+const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap rounded-[5px] border transition-colors';
 const favoriteLabel = computed(() => (props.favorite ? t('إزالة من المفضلة', 'Remove from favorites') : t('إضافة إلى المفضلة', 'Add to favorites')));
 const toggleFavorite = () => router.post(`/library/content/${props.file.id}/bookmark`, {}, { preserveScroll: true });
 </script>
 
 <template>
-    <article class="rounded-[5px] border border-border bg-surface p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="min-w-0 flex-1 flex items-start sm:items-center gap-3">
+    <article class="card-link relative h-full min-w-0 rounded-[5px] border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
             <FileTypeIcon :slug="file.content_type?.slug" />
-            <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <Link :href="`/library/content/${file.id}`" class="font-semibold text-sm text-ink hover:text-primary break-words">{{ file.title }}</Link>
-                    <AppBadge variant="primary">{{ nameOf(file.content_type) }}</AppBadge>
-                </div>
-                <p v-if="showPlace" class="text-xs text-ink-secondary">{{ place }}</p>
-                <p v-if="file.description" class="text-xs text-ink-secondary line-clamp-2">{{ file.description }}</p>
-            </div>
-            <AppBadge v-if="file.is_free && !hasPlan" variant="success" class="shrink-0">{{ t('مجاني', 'Free') }}</AppBadge>
+            <AppBadge v-if="!hasPlan" :variant="file.is_free ? 'success' : 'neutral'">{{ file.is_free ? t('مجاني', 'Free') : t('للمشتركين', 'Subscribers') }}</AppBadge>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <template v-if="file.attachments?.length">
-                <template v-if="file.can_download">
-                    <a v-for="att in file.attachments" :key="att.id" :href="`/library/attachments/${att.id}/download`" :title="att.original_name" :class="[button, 'bg-primary border-primary text-white hover:bg-primary-hover']">
-                        {{ t('تحميل', 'Download') }} <span dir="ltr" class="text-xs font-normal">{{ att.extension?.toUpperCase() }}</span>
-                        <span v-if="several" class="sr-only">{{ att.original_name }}</span>
-                    </a>
+        <div class="flex-1 min-w-0 space-y-1">
+            <!-- The whole card opens the file's page -->
+            <Link :href="`/library/content/${file.id}`" class="block font-bold text-sm text-ink leading-relaxed break-words after:absolute after:inset-0 after:rounded-[5px] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">{{ file.title }}</Link>
+            <p class="text-xs font-medium text-ink-secondary">{{ nameOf(file.content_type) }}</p>
+            <p v-if="showPlace" class="text-xs text-ink-secondary leading-relaxed">{{ place }}</p>
+            <p v-if="file.description" class="text-xs text-ink-secondary leading-relaxed line-clamp-2">{{ file.description }}</p>
+        </div>
+
+        <div class="pt-3 border-t border-border-subtle flex items-start gap-2">
+            <div class="flex-1 min-w-0 flex flex-wrap gap-2">
+                <template v-if="file.attachments?.length">
+                    <template v-if="file.can_download">
+                        <a v-for="att in file.attachments" :key="att.id" :href="`/library/attachments/${att.id}/download`" :title="att.original_name" :class="[button, 'bg-primary border-primary text-white hover:bg-primary-hover']">
+                            {{ t('تحميل', 'Download') }} <span class="ltr:max-sm:hidden"><span dir="ltr" class="text-xs font-normal">{{ att.extension?.toUpperCase() }}</span></span>
+                            <span v-if="several" class="sr-only">{{ att.original_name }}</span>
+                        </a>
+                    </template>
+                    <Link v-else href="/subscriptions" :class="[button, 'bg-accent border-accent text-white hover:bg-accent-hover']">
+                        {{ hasPlan ? t('ترقية الباقة', 'Upgrade') : t('اشترك للتحميل', 'Subscribe') }}
+                    </Link>
                 </template>
-                <Link v-else href="/subscriptions" :class="[button, 'bg-accent border-accent text-white hover:bg-accent-hover']">
-                    {{ hasPlan ? t('ترقية الباقة للتحميل', 'Upgrade to download') : t('اشترك للتحميل', 'Subscribe to download') }}
-                </Link>
-            </template>
+            </div>
             <button
                 type="button"
                 :aria-label="favoriteLabel"
                 :aria-pressed="favorite"
                 :title="favoriteLabel"
-                class="h-[42px] w-[42px] inline-flex items-center justify-center rounded-[5px] border border-border bg-surface hover:border-accent transition-colors cursor-pointer"
+                class="relative z-10 shrink-0 h-[42px] w-10 sm:w-[42px] inline-flex items-center justify-center rounded-[5px] border border-border bg-surface hover:border-accent transition-colors cursor-pointer"
                 @click="toggleFavorite"
             >
                 <Star :class="['w-4 h-4', favorite ? 'fill-accent text-accent' : 'text-ink-muted']" :stroke-width="1.75" />

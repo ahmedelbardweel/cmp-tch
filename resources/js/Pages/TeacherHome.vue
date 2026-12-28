@@ -77,7 +77,9 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
 
         <section data-tour="newest" v-if="newest.length" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ t('أحدث الملفات في موادك', 'Newest files in your subjects') }}</h2>
-            <TeacherFile v-for="file in newest" :key="file.id" :file="file" :favorite="bookmarkedIds.includes(file.id)" :has-plan="hasContentPlan" show-place />
+            <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+                <TeacherFile v-for="file in newest" :key="file.id" :file="file" :favorite="bookmarkedIds.includes(file.id)" :has-plan="hasContentPlan" show-place />
+            </div>
         </section>
     </AppLayout>
 </template>

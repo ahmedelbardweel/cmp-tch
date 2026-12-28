@@ -19,7 +19,7 @@ const { t } = useNames();
     <Head :title="t('المفضلة', 'Favorites')" />
 
     <AppLayout :title="t('المفضلة', 'Favorites')" :intro="t('الملفات التي حفظتها لترجع إليها بسرعة. اضغط النجمة لإزالة ملف.', 'Files you saved to find again quickly. Tap the star to remove one.')">
-        <div v-if="items.data?.length" class="space-y-3">
+        <div v-if="items.data?.length" class="grid grid-cols-2 xl:grid-cols-3 gap-3">
             <TeacherFile v-for="item in items.data" :key="item.id" :file="item" favorite :has-plan="hasActiveSubscription" show-place />
         </div>
         <AppCard v-else>
