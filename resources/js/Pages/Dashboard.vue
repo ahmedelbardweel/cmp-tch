@@ -81,13 +81,13 @@ const sections = computed(() => {
             <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-accent text-white hover:bg-accent-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
         </div>
 
-        <section v-if="waiting.length" class="space-y-3">
+        <section v-if="waiting.length" data-tour="waiting" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ t('ينتظر قرارك', 'Waiting for you') }}</h2>
             <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                 <IconCard v-for="row in waiting" :key="row.href" v-bind="row" />
             </div>
         </section>
-        <p v-else class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك الآن.', 'Nothing is waiting for you.') }}</p>
+        <p v-else data-tour="waiting" class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك الآن.', 'Nothing is waiting for you.') }}</p>
 
         <section v-if="numbers.length" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
@@ -105,7 +105,7 @@ const sections = computed(() => {
             </div>
         </section>
 
-        <section class="space-y-3">
+        <section data-tour="sections" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ t('أقسام الإدارة', 'Sections') }}</h2>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <IconCard v-for="row in sections" :key="row.href" v-bind="row" />

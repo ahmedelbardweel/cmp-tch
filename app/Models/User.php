@@ -21,6 +21,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
+    /** Pages that explain themselves on a first visit */
+    public const TOURS = ['home', 'subject', 'file'];
+
     protected $fillable = [
         'role_id',
         'name',
@@ -51,7 +54,20 @@ class User extends Authenticatable implements MustVerifyEmail
             'max_devices' => 'integer',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'tours_seen' => 'array',
         ];
+    }
+
+    /** False until an admin updates the database after this version is published */
+    public function hasTours(): bool
+    {
+        return array_key_exists('tours_seen', $this->getAttributes());
+    }
+
+    /** @return list<string> */
+    public function unseenTours(): array
+    {
+        return $this->hasTours() ? array_values(array_diff(self::TOURS, $this->tours_seen ?? [])) : [];
     }
 
     /** The language to write to this person in */

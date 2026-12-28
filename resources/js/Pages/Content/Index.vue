@@ -225,7 +225,7 @@ const removeWeek = (week) => {
                     @click="tab = key"
                 >{{ label }}</button>
             </div>
-            <Link v-if="can('content.create')" :href="addUrl()" class="sm:ms-auto"><AppButton variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
+            <Link v-if="can('content.create')" :href="addUrl()" data-tour="add-file" class="sm:ms-auto"><AppButton variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
         </template>
 
         <!-- Search results -->

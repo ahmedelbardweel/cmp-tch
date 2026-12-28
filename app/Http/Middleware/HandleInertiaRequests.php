@@ -46,6 +46,8 @@ class HandleInertiaRequests extends Middleware
             'freeAccount' => fn () => (bool) $user?->hasRole(Role::TEACHER)
                 && ! $user->hasPermission('content.view')
                 && ! $user->subscriptions()->where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->exists(),
+            // Tours this person has not finished yet; null means they cannot be shown at all
+            'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
             'siteNav' => fn () => $request->routeIs('home', 'students.*', 'store.index', 'store.show', 'store.orders.show', 'news.index', 'news.show') ? SiteNav::get() : null,
             'auth' => [
                 'user' => $user ? [

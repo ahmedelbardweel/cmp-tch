@@ -201,7 +201,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
 
         <form class="space-y-4 sm:space-y-5" novalidate @submit.prevent>
             <!-- Place -->
-            <AppCard>
+            <AppCard data-tour="place">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 class="text-sm font-semibold text-ink">{{ t('مكان الملف', 'Where the file goes') }}</h2>
@@ -326,7 +326,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     </div>
 
                     <!-- 2. Type -->
-                    <fieldset class="space-y-2">
+                    <fieldset class="space-y-2" data-tour="type">
                         <legend class="text-sm font-semibold text-ink">{{ t('نوع الملف', 'File type') }}</legend>
                         <select v-model="form.content_type_id" :aria-label="t('نوع الملف', 'File type')" :class="selectClass">
                             <AddOption kind="contentType" @added="form.content_type_id = $event" />
@@ -386,8 +386,8 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
 
                     <div class="flex flex-wrap gap-2">
                         <template v-if="!item">
-                            <AppButton v-if="canReview" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
-                            <AppButton v-else :disabled="busy" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
+                            <AppButton v-if="canReview" data-tour="publish" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
+                            <AppButton v-else data-tour="approval" :disabled="busy" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
                             <AppButton variant="secondary" :disabled="busy" @click="submit('draft')">{{ t('حفظ كمسودة', 'Save as draft') }}</AppButton>
                         </template>
                         <template v-else>

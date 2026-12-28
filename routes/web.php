@@ -30,6 +30,7 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TeacherLibraryController;
 use App\Http\Controllers\TeacherReviewController;
+use App\Http\Controllers\TourController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -90,6 +91,10 @@ Route::middleware(['auth', 'active'])->group(function () {
 // Protected application routes (auth + active + verified + approved device)
 Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // First-visit tours
+    Route::post('/tours', [TourController::class, 'store'])->name('tours.store');
+    Route::delete('/tours', [TourController::class, 'restart'])->name('tours.restart');
 
     // Profile, Password, 2FA, Notifications & Own Devices
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');

@@ -38,7 +38,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
         :intro="t('ابحث عن ملف، أو افتح مادتك لتجد دروسها وملفاتها.', 'Search for a file, or open a subject to find its lessons and files.')"
     >
         <template #toolbar>
-            <form class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
+            <form data-tour="search" class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
                 <input
                     v-model="words"
                     type="search"
@@ -50,7 +50,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
             </form>
         </template>
 
-        <div v-if="plan" class="rounded-[5px] border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div v-if="plan" data-tour="access" class="rounded-[5px] border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-ink">
                 <span class="text-success font-semibold">{{ t('اشتراكك نشط:', 'Active subscription:') }}</span>
                 {{ planNames }} <span class="text-ink-secondary">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
@@ -58,7 +58,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
             <Link href="/subscriptions" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('تفاصيل اشتراكي', 'Subscription details') }}</Link>
         </div>
 
-        <section class="space-y-3">
+        <section data-tour="subjects" class="space-y-3">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="text-base font-bold text-ink">{{ t('موادي', 'My subjects') }} <span v-if="semester" class="text-sm font-normal text-ink-secondary">{{ nameOf(semester) }}</span></h2>
                 <Link v-if="subjects.length" href="/library" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('عرض الكل', 'See all') }}</Link>

@@ -18,7 +18,7 @@ const count = (type) => props.files.filter((f) => f.content_type_id === type.id)
 </script>
 
 <template>
-    <section v-for="group in groups" :key="group.key" class="space-y-3">
+    <section v-for="group in groups" data-tour="types" :key="group.key" class="space-y-3">
         <h2 class="text-base font-bold text-ink">{{ group.name }}</h2>
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             <Link

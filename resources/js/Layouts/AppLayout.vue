@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowDown, ArrowRight, ArrowUp, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
@@ -12,6 +12,10 @@ import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import QuickAdd from '../Components/UI/QuickAdd.vue';
+import { tourOf } from '../utils/tours';
+
+// Loaded only by someone who has not seen the tour of the page yet
+const PageTour = defineAsyncComponent(() => import('../Components/UI/PageTour.vue'));
 
 defineProps({
     title: {
@@ -160,6 +164,8 @@ const teacherLinks = computed(() => {
         { href: '/my-review', icon: 'news', label: isAr ? 'شاركنا رأيك' : 'Share Your Review' },
     ];
 });
+
+const tour = computed(() => tourOf(page));
 
 const sidebarGroups = computed(() => {
     if (isTeacher.value) return [];
@@ -418,6 +424,7 @@ const logout = () => logoutForm.post('/logout');
                 <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
                     <button
                         ref="menuBtnRef"
+                        data-tour="menu"
                         type="button"
                         @click="mobileOpen ? closeMobileDrawer(false) : openMobileDrawer()"
                         :aria-expanded="mobileOpen"
@@ -702,6 +709,7 @@ const logout = () => logoutForm.post('/logout');
         </Teleport>
 
         <QuickAdd v-if="!isTeacher" />
+        <PageTour v-if="tour" :key="tour" :name="tour" :teacher="isTeacher" />
 
         <!-- Body -->
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
@@ -730,6 +738,7 @@ const logout = () => logoutForm.post('/logout');
                         v-for="link in teacherLinks"
                         :key="link.href"
                         :href="link.href"
+                        :data-tour="link.href"
                         :aria-current="isActive(link.href) ? 'page' : undefined"
                         :class="[
                             'flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
@@ -779,6 +788,7 @@ const logout = () => logoutForm.post('/logout');
                     <div
                         v-for="(group, idx) in sidebarGroups"
                         :key="group.key"
+                        :data-tour="group.key"
                         :draggable="isEditingSidebar"
                         @dragstart="isEditingSidebar && onDragStart(group.key, $event)"
                         @dragover.prevent="isEditingSidebar && onDragOver(group.key)"
@@ -894,7 +904,7 @@ const logout = () => logoutForm.post('/logout');
 
             <!-- Main -->
             <main class="lg:col-span-9 space-y-4 sm:space-y-5 min-w-0">
-                <FreeNotice v-if="page.props.freeAccount" :link="!isActive('/subscriptions')" />
+                <FreeNotice v-if="page.props.freeAccount" data-tour="access" :link="!isActive('/subscriptions')" />
 
                 <AppAlert v-if="page.props.flash?.success" variant="success">
                     {{ page.props.flash.success }}
