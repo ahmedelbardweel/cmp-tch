@@ -6,6 +6,7 @@ import { useNames } from '../../composables/useNames';
 import AppCard from '../UI/AppCard.vue';
 import AppIcon from '../UI/AppIcon.vue';
 import AppButton from '../UI/AppButton.vue';
+import AppSelect from '../UI/AppSelect.vue';
 
 // A teacher picks grades and subjects once; the library then opens on them.
 const props = defineProps({
@@ -28,6 +29,31 @@ const groups = computed(() =>
         }))
         .filter((g) => g.tiles.length),
 );
+
+// Filters only shorten the list. What was picked stays picked while it is out of sight.
+const stageId = ref('');
+const subjectId = ref('');
+const inStage = computed(() => groups.value.filter((g) => !stageId.value || g.stage.id === stageId.value));
+const subjects = computed(() => [...new Map(inStage.value.flatMap((g) => g.tiles.map(({ row }) => [row.subject_id, row.subject]))).values()]);
+const shown = computed(() =>
+    inStage.value
+        .map((g) => ({ ...g, tiles: g.tiles.filter(({ row }) => !subjectId.value || row.subject_id === Number(subjectId.value)) }))
+        .filter((g) => g.tiles.length),
+);
+const chooseStage = (id) => {
+    stageId.value = id;
+    if (!subjects.value.some((s) => s.id === Number(subjectId.value))) subjectId.value = '';
+};
+const filtered = computed(() => Boolean(stageId.value || subjectId.value));
+const shownTiles = computed(() => shown.value.flatMap((g) => g.tiles));
+const allShownPicked = computed(() => shownTiles.value.every((tile) => picked.value.has(tile.key)));
+const toggleShown = () => {
+    const next = new Map(picked.value);
+    const remove = allShownPicked.value;
+    shownTiles.value.forEach(({ key, row }) => (remove ? next.delete(key) : next.set(key, row)));
+    picked.value = next;
+};
+
 const pickedIn = (group) => group.tiles.filter((tile) => picked.value.has(tile.key)).length;
 const pickedText = computed(() => {
     const n = picked.value.size;
@@ -56,19 +82,49 @@ const save = () =>
 <template>
     <AppCard>
         <div v-if="groups.length" class="space-y-6">
+            <p class="flex items-start gap-2.5 text-sm text-ink-secondary leading-relaxed">
+                <AppIcon name="question" size="w-4 h-4" class="shrink-0 mt-1 text-primary" />
+                <span>{{ t('لماذا تختار؟ لتظهر لك ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيع فتح أي مادة أخرى متى شئت.', 'Why choose? So Home and My Subjects show only the files of your subjects, not the whole site. You can still open any other subject.') }}</span>
+            </p>
+
+            <!-- Shortens the list to the stage and subject the teacher looks for -->
+            <div data-tour="filter" class="rounded-[5px] border border-border bg-surface-subtle p-3 sm:p-4 space-y-3">
+                <div>
+                    <p class="text-sm font-bold text-ink">{{ t('اعرض المواد التي تدرّسها فقط', 'Show only what you teach') }}</p>
+                    <p class="text-xs text-ink-secondary leading-relaxed mt-0.5">{{ t('تقصّر القائمة لتجد مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'This shortens the list so you find your subject faster. What you picked stays picked even when it is hidden.') }}</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-3 lg:items-end">
+                    <div role="group" :aria-label="t('المرحلة', 'Stage')" class="space-y-1.5">
+                        <p class="text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</p>
+                        <div class="grid grid-cols-2 sm:flex gap-2">
+                            <button
+                                v-for="option in [{ id: '', name: t('كل المراحل', 'All stages') }, ...groups.map((g) => ({ id: g.stage.id, name: nameOf(g.stage), count: pickedIn(g) }))]"
+                                :key="option.id"
+                                type="button"
+                                :aria-pressed="stageId === option.id"
+                                :class="['min-h-[42px] px-3 rounded-[5px] border text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer', stageId === option.id ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink hover:border-primary']"
+                                @click="chooseStage(option.id)"
+                            >{{ option.name }}<span v-if="option.count" class="text-xs tabular-nums" :aria-label="t('المختار', 'Chosen')">({{ option.count }})</span></button>
+                        </div>
+                    </div>
+                    <AppSelect v-model="subjectId" :label="t('المادة', 'Subject')" placeholder="" :options="[{ value: '', label: t('كل المواد', 'All subjects') }, ...subjects.map((s) => ({ value: s.id, label: nameOf(s) }))]" />
+                </div>
+            </div>
+
             <!-- Stays in view while scrolling a long list -->
-            <div class="sticky top-16 z-10 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface border-b border-border rounded-t-[5px]">
+            <div class="sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface border-y border-border">
                 <div>
                     <p class="text-sm font-medium text-ink" aria-live="polite">{{ pickedText }}</p>
                     <p v-if="form.hasErrors" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
                 </div>
                 <div class="flex items-center gap-2 max-sm:[&>*]:flex-1 max-sm:[&_button]:w-full">
                     <AppButton :disabled="form.processing || (!picked.size && !chosen.length)" @click="save">{{ t('حفظ موادي', 'Save my subjects') }}</AppButton>
+                    <AppButton v-if="filtered" variant="secondary" @click="toggleShown">{{ allShownPicked ? t('إزالة الكل', 'Clear all') : t('اختيار الكل', 'Choose all') }}</AppButton>
                     <slot name="cancel" />
                 </div>
             </div>
 
-            <fieldset v-for="group in groups" :key="group.stage.id" class="min-w-0">
+            <fieldset v-for="group in shown" :key="group.stage.id" class="min-w-0">
                 <legend class="w-full mb-3 flex items-center gap-2">
                     <span class="text-base font-bold text-ink">{{ nameOf(group.stage) }}</span>
                     <span v-if="pickedIn(group)" class="px-2 py-0.5 rounded-[5px] bg-primary-soft text-primary-dark text-xs font-medium">{{ t(`المختار: ${pickedIn(group)}`, `${pickedIn(group)} chosen`) }}</span>

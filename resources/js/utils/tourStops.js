@@ -66,6 +66,7 @@ const teacher = [
             [`${TOOLBAR} [data-tour="choose"]`, 'تعديل موادك', 'Edit your subjects', '«تعديل موادي» لتغيير المواد التي تدرّسها، و«مادة أخرى» لتصفّح مادة لا تدرّسها.', '"Edit my subjects" changes what you teach. "Another subject" opens one you do not teach.'],
             ['main [data-tour="ready"]', 'بطاقة المادة', 'A subject card', 'فيها الصف والمادة وعدد الملفات، وهل كلها مفتوحة لك أم المجاني فقط.', 'It shows the grade, the subject, the number of files, and whether all are open to you.'],
             ['main [data-tour="waiting-subjects"]', 'مواد بلا ملفات بعد', 'Without files yet', 'تُضاف ملفاتها لاحقًا، ويمكنك الآن رؤية دروسها.', 'Their files come later. You can see the lessons now.'],
+            ['main [data-tour="filter"]', 'تصفية المواد', 'Filter', 'اختر المرحلة والمادة لتقصير القائمة فتجد ما تدرّسه أسرع.', 'Pick a stage and a subject to shorten the list and find what you teach.'],
             ['main [data-tour="chooser"]', 'اختيار المواد', 'Choosing subjects', 'حدّد المواد التي تدرّسها ثم احفظ، فتظهر لك كل مرة.', 'Choose the subjects you teach, then save. They will appear every time.'],
         ],
     },
