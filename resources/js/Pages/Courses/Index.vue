@@ -40,7 +40,7 @@ const sections = computed(() => [
                                     {{ locale === 'ar' ? `المدرب: ${course.instructor_name}` : `Instructor: ${course.instructor_name}` }}
                                 </p>
                             </div>
-                            <AppBadge v-if="!course.open" variant="neutral">{{ locale === 'ar' ? 'للمشتركين' : 'Subscribers' }}</AppBadge>
+                            <AppBadge v-if="!course.open" variant="neutral" class="shrink-0">{{ locale === 'ar' ? 'للمشتركين' : 'Subscribers' }}</AppBadge>
                             <AppBadge v-else :variant="course.progress_percent === 100 ? 'success' : 'accent'">
                                 {{ course.progress_percent }}%
                             </AppBadge>

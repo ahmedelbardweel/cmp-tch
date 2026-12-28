@@ -110,7 +110,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                         <article
                             v-for="product in products.data"
                             :key="product.id"
-                            class="bg-surface border border-border rounded-[5px] overflow-hidden flex flex-col justify-between hover:border-primary/40 transition"
+                            class="bg-surface border border-border rounded-[5px] overflow-hidden flex flex-col justify-between hover:border-border-strong transition"
                         >
                             <div>
                                 <!-- Cover -->
@@ -130,7 +130,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                     </div>
                                     <span
                                         v-if="product.is_featured"
-                                        class="absolute top-2.5 start-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#A65E18] text-white text-[11px] font-semibold"
+                                        class="absolute top-2.5 end-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#A65E18] text-white text-[11px] font-semibold"
                                     >
                                         <Sparkles class="w-3 h-3" :stroke-width="2" />
                                         <span>{{ locale === 'ar' ? 'مميز' : 'Featured' }}</span>
@@ -138,7 +138,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 </Link>
 
                                 <div class="p-4 sm:p-5 space-y-2.5">
-                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                                         <span v-if="product.category" class="px-2 py-0.5 rounded-[4px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                             {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
                                         </span>

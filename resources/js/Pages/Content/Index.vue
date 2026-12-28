@@ -11,6 +11,7 @@ import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
+import CardArrow from '../../Components/UI/CardArrow.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
 import InlineTitle from '../../Components/Content/InlineTitle.vue';
@@ -297,19 +298,20 @@ const removeWeek = (week) => {
                             :key="row.id"
                             :href="`/content?curriculum_id=${row.id}`"
                             :class="[
-                                'h-full p-4 flex flex-col gap-3 rounded-[5px] border hover:border-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                                'group card-link h-full p-4 flex flex-col gap-3 rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                                 row.files_count ? 'border-border bg-surface' : 'border-dashed border-border-strong',
                             ]"
                         >
-                            <span :class="['w-10 h-10 rounded-[5px] inline-flex items-center justify-center', row.files_count ? 'bg-primary-soft text-primary-dark' : 'bg-surface-subtle text-ink-muted']"><AppIcon name="library" size="w-5 h-5" /></span>
+                            <span class="flex items-start justify-between gap-2">
+                                <span :class="['shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center', row.files_count ? 'bg-primary-soft text-primary-dark' : 'bg-surface-subtle text-ink-muted']"><AppIcon name="library" size="w-5 h-5" /></span>
+                                <AppBadge v-if="row.pending_count" variant="accent" class="whitespace-nowrap">{{ t('للاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
+                            </span>
                             <span class="flex-1">
                                 <span class="block text-sm sm:text-base font-bold text-ink">{{ nameOf(row.grade) }}</span>
                                 <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
+                                <span class="block text-xs text-ink-secondary mt-1.5">{{ row.files_count ? filesCount(row.files_count) : row.units_count ? t('بلا ملفات بعد', 'No files yet') : t('بلا دروس بعد', 'No lessons yet') }}</span>
                             </span>
-                            <span class="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-                                {{ row.files_count ? filesCount(row.files_count) : row.units_count ? t('بلا ملفات بعد', 'No files yet') : t('بلا دروس بعد', 'No lessons yet') }}
-                                <AppBadge v-if="row.pending_count" variant="accent">{{ t('بانتظار الاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
-                            </span>
+                            <CardArrow :text="t('فتح المادة', 'Open')" />
                         </Link>
                     </div>
                 </section>

@@ -51,12 +51,12 @@ const statusLabel = (status) => {
                 :key="order.id"
                 class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
-                <div class="space-y-1 min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
+                <div class="flex-1 space-y-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
                         <h3 class="text-base font-bold text-primary-dark">
                             {{ locale === 'ar' ? order.product?.title_ar : (order.product?.title_en || order.product?.title_ar) }}
                         </h3>
-                        <AppBadge :variant="statusVariant(order.status)">{{ statusLabel(order.status) }}</AppBadge>
+                        <AppBadge class="shrink-0" :variant="statusVariant(order.status)">{{ statusLabel(order.status) }}</AppBadge>
                     </div>
                     <p class="text-xs text-ink-muted">
                         <span class="font-mono" dir="ltr">{{ order.order_number }}</span>

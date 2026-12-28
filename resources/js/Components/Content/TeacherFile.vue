@@ -24,17 +24,17 @@ const toggleFavorite = () => router.post(`/library/content/${props.file.id}/book
 
 <template>
     <article class="rounded-[5px] border border-border bg-surface p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="min-w-0 flex items-start sm:items-center gap-3">
+        <div class="min-w-0 flex-1 flex items-start sm:items-center gap-3">
             <FileTypeIcon :slug="file.content_type?.slug" />
-            <div class="min-w-0 space-y-1">
+            <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
                     <Link :href="`/library/content/${file.id}`" class="font-semibold text-sm text-ink hover:text-primary break-words">{{ file.title }}</Link>
                     <AppBadge variant="primary">{{ nameOf(file.content_type) }}</AppBadge>
-                    <AppBadge v-if="file.is_free && !hasPlan" variant="success">{{ t('مجاني', 'Free') }}</AppBadge>
                 </div>
                 <p v-if="showPlace" class="text-xs text-ink-secondary">{{ place }}</p>
                 <p v-if="file.description" class="text-xs text-ink-secondary line-clamp-2">{{ file.description }}</p>
             </div>
+            <AppBadge v-if="file.is_free && !hasPlan" variant="success" class="shrink-0">{{ t('مجاني', 'Free') }}</AppBadge>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">

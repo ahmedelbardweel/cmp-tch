@@ -59,16 +59,14 @@ const remove = () => {
 <template>
     <article class="rounded-[5px] border border-border bg-surface p-3 sm:p-3.5 space-y-3">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="min-w-0 flex items-start sm:items-center gap-3">
+            <div class="min-w-0 flex-1 flex items-start sm:items-center gap-3">
                 <FileTypeIcon :slug="file.content_type?.slug" />
-                <div class="min-w-0 space-y-0.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h4 class="font-semibold text-sm text-ink break-words">{{ file.title }}</h4>
-                        <AppBadge v-if="file.status !== 'published'" :variant="status.variant">{{ status.label }}</AppBadge>
-                    </div>
+                <div class="min-w-0 flex-1 space-y-0.5">
+                    <h4 class="font-semibold text-sm text-ink break-words">{{ file.title }}</h4>
                     <p class="text-xs text-ink-secondary leading-relaxed">{{ details }}</p>
                     <p v-if="!file.attachments?.length" class="text-xs text-danger">{{ t('لم يُرفع ملف هنا بعد.', 'No file uploaded here yet.') }}</p>
                 </div>
+                <AppBadge v-if="file.status !== 'published'" :variant="status.variant" class="shrink-0">{{ status.label }}</AppBadge>
             </div>
 
             <div v-if="!returning" class="flex flex-wrap items-center gap-2 shrink-0">

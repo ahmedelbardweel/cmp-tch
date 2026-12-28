@@ -414,19 +414,14 @@ const deleteProduct = (p) => {
                     :key="p.id"
                     class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
-                    <div class="space-y-1.5 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex-1 space-y-1.5 min-w-0">
+                        <div class="flex items-start justify-between gap-2">
                             <h3 class="text-base font-bold text-primary-dark">{{ locale === 'ar' ? p.title_ar : (p.title_en || p.title_ar) }}</h3>
-                            <AppBadge :variant="p.is_active ? 'success' : 'neutral'">
+                            <AppBadge class="shrink-0" :variant="p.is_active ? 'success' : 'neutral'">
                                 {{ p.is_active ? (locale === 'ar' ? 'ظاهر' : 'Active') : (locale === 'ar' ? 'مخفي' : 'Hidden') }}
                             </AppBadge>
-                            <AppBadge v-if="p.category" variant="primary">
-                                {{ locale === 'ar' ? p.category.name_ar : (p.category.name_en || p.category.name_ar) }}
-                            </AppBadge>
-                            <AppBadge variant="accent">
-                                {{ p.file_source === 'upload' ? (locale === 'ar' ? 'ملف مرفوع' : 'Uploaded') : (locale === 'ar' ? 'رابط خارجي' : 'External URL') }}
-                            </AppBadge>
                         </div>
+                        <p class="text-xs text-ink-secondary">{{ [p.category && (locale === 'ar' ? p.category.name_ar : (p.category.name_en || p.category.name_ar)), p.file_source === 'upload' ? (locale === 'ar' ? 'ملف مرفوع' : 'Uploaded') : (locale === 'ar' ? 'رابط خارجي' : 'External URL')].filter(Boolean).join(' · ') }}</p>
 
                         <p class="text-xs sm:text-sm text-ink-secondary">
                             <span class="font-bold text-ink tabular-nums">{{ p.price }} {{ p.currency }}</span>

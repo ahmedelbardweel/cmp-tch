@@ -9,9 +9,9 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
 import IconCard from '../../Components/UI/IconCard.vue';
+import CardArrow from '../../Components/UI/CardArrow.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 
 const props = defineProps({
@@ -52,7 +52,7 @@ const list = computed(() => {
     if (section.value === 'stages') return {
         title: t('المراحل والصفوف', 'Stages & grades'), intro: t('افتح مرحلة لترى صفوفها.', 'Open a stage to see its grades.'),
         back: home.value, add: t('إضافة مرحلة', 'Add stage'), icon: 'edu', items: props.stages, url: 'stages', open: (row) => `${base}?section=stages&stage=${row.id}`,
-        note: (row) => t(`عدد الصفوف: ${row.grades?.length || 0}`, `Grades: ${row.grades?.length || 0}`),
+        note: (row) => t(`الصفوف: ${row.grades?.length || 0}`, `Grades: ${row.grades?.length || 0}`) + (row.has_tracks ? t(' · مسارات', ' · Tracks') : ''),
         warning: t('قد يؤثر حذف المرحلة على الصفوف والمواد المرتبطة بها.', 'Deleting this stage may affect linked grades and subjects.'),
     };
     if (section.value === 'tracks') return {
@@ -248,14 +248,13 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
             <section v-for="group in groups" data-tour="group" :key="group.key" class="space-y-3">
                 <h2 v-if="group.name" class="text-base font-bold text-ink">{{ group.name }}</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <div v-for="row in group.types" :key="row.id" class="relative p-3.5 flex items-center gap-3 rounded-[5px] border border-border bg-surface hover:border-primary transition-colors">
+                    <div v-for="row in group.types" :key="row.id" :class="['relative p-3.5 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
                         <FileTypeIcon v-if="kind === 'content_type'" :slug="row.slug" />
                         <span v-else class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="list.icon" size="w-5 h-5" /></span>
                         <div class="flex-1 min-w-0">
                             <component :is="list.open ? Link : 'p'" :href="list.open?.(row)" :class="['block text-sm font-bold text-ink leading-relaxed', list.open ? 'after:absolute after:inset-0' : '']">{{ nameOf(row) }}</component>
                             <p v-if="list.note?.(row)" class="text-xs text-ink-secondary">{{ list.note(row) }}</p>
                         </div>
-                        <AppBadge v-if="row.has_tracks" variant="accent">{{ t('مسارات', 'Tracks') }}</AppBadge>
                         <button
                             type="button"
                             :aria-label="t(`حذف ${nameOf(row)}`, `Delete ${nameOf(row)}`)"
@@ -263,6 +262,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                             class="relative z-10 shrink-0 w-10 h-10 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-[5px] border border-border text-danger hover:border-danger transition-colors cursor-pointer"
                             @click="confirmDelete(`/edu/${list.url}/${row.id}`, nameOf(row), list.warning)"
                         ><Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></button>
+                        <CardArrow v-if="list.open" />
                     </div>
                 </div>
             </section>

@@ -303,16 +303,18 @@ const deleteLesson = (lessonId) => {
         <!-- Courses List -->
         <div v-if="courses.length" class="space-y-4">
             <section v-for="course in courses" data-tour="course" :key="course.id" class="p-4 space-y-4 rounded-[5px] border border-border bg-surface">
-                <div class="flex items-start gap-3">
+                <div class="flex flex-wrap items-start gap-3">
                     <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon name="course" size="w-5 h-5" /></span>
-                    <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex-1 min-w-0 max-sm:order-last max-sm:basis-full space-y-1.5">
                         <h2 class="text-base font-bold text-ink leading-relaxed">{{ nameOf(course) }}</h2>
                         <div class="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-                            <AppBadge :variant="course.is_published ? 'success' : 'neutral'">{{ course.is_published ? (locale === 'ar' ? 'منشورة' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}</AppBadge>
-                            <AppBadge :variant="course.is_free ? 'success' : 'accent'">{{ course.is_free ? (locale === 'ar' ? 'مجانية للمعلمين' : 'Free') : (locale === 'ar' ? 'للمشتركين' : 'Subscribers') }}</AppBadge>
                             <span>{{ locale === 'ar' ? `عدد الدروس: ${course.lessons_count || 0}` : `Lessons: ${course.lessons_count || 0}` }}</span>
                             <span v-if="course.instructor_name">{{ course.instructor_name }}</span>
                         </div>
+                    </div>
+                    <div class="ms-auto flex flex-wrap justify-end gap-1.5">
+                        <AppBadge :variant="course.is_published ? 'success' : 'neutral'">{{ course.is_published ? (locale === 'ar' ? 'منشورة' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}</AppBadge>
+                        <AppBadge :variant="course.is_free ? 'success' : 'accent'">{{ course.is_free ? (locale === 'ar' ? 'مجانية للمعلمين' : 'Free') : (locale === 'ar' ? 'للمشتركين' : 'Subscribers') }}</AppBadge>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">

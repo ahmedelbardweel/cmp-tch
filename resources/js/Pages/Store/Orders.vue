@@ -145,11 +145,10 @@ const tabs = [
                     :key="order.id"
                     class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 space-y-3.5"
                 >
-                    <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border-subtle">
+                    <div class="flex items-start justify-between gap-2 pb-3 border-b border-border-subtle">
                         <div class="space-y-1 min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-mono text-sm font-bold text-primary-dark" dir="ltr">{{ order.order_number }}</span>
-                                <AppBadge :variant="statusVariant(order.status)">{{ statusLabel(order.status) }}</AppBadge>
                                 <AppBadge v-if="!order.user_id" variant="neutral">{{ locale === 'ar' ? 'زائر بدون حساب' : 'Guest' }}</AppBadge>
                             </div>
                             <p class="text-sm font-semibold text-ink">
@@ -157,7 +156,8 @@ const tabs = [
                             </p>
                         </div>
 
-                        <div class="text-end">
+                        <div class="text-end shrink-0">
+                            <AppBadge :variant="statusVariant(order.status)" class="mb-1.5">{{ statusLabel(order.status) }}</AppBadge>
                             <p class="text-lg font-bold text-primary-dark tabular-nums">{{ order.total }} {{ order.currency }}</p>
                             <p class="text-xs text-ink-muted">
                                 {{ locale === 'ar' ? `التحميلات: ${order.download_count} / ${order.max_downloads}` : `Downloads: ${order.download_count} / ${order.max_downloads}` }}

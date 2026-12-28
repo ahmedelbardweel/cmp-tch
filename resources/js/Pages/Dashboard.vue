@@ -7,6 +7,7 @@ import AppLayout from '../Layouts/AppLayout.vue';
 import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import IconCard from '../Components/UI/IconCard.vue';
+import CardArrow from '../Components/UI/CardArrow.vue';
 
 const props = defineProps({
     stats: Object,
@@ -96,9 +97,9 @@ const sections = computed(() => {
                     v-for="row in numbers"
                     :key="row.href"
                     :href="row.href"
-                    class="p-3.5 rounded-[5px] border border-border bg-surface hover:border-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    class="group card-link p-3.5 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
-                    <span class="block text-xs text-ink-secondary">{{ row.label }}</span>
+                    <span class="flex items-start justify-between gap-2 text-xs text-ink-secondary">{{ row.label }} <CardArrow /></span>
                     <span class="block text-xl sm:text-2xl font-bold text-ink tabular-nums mt-1">{{ row.value }}</span>
                     <span class="block text-xs text-ink-secondary mt-1">{{ row.note }}</span>
                 </Link>

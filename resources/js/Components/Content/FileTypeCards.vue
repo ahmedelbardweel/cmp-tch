@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { groupTypes } from '../../utils/fileTypeGroups';
+import CardArrow from '../UI/CardArrow.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
 // The kinds of files in a subject, as grouped cards. Used in the teacher and staff subject pages.
@@ -25,13 +26,14 @@ const count = (type) => props.files.filter((f) => f.content_type_id === type.id)
                 v-for="type in group.types"
                 :key="type.id"
                 :href="url(type)"
-                class="p-3.5 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border border-border bg-surface hover:border-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                class="group card-link relative p-3.5 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
                 <FileTypeIcon :slug="type.slug" />
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                     <span class="block text-sm font-bold text-ink leading-relaxed">{{ nameOf(type) }}</span>
                     <span class="block text-xs text-ink-secondary mt-0.5">{{ filesCount(count(type)) }}</span>
                 </span>
+                <CardArrow class="max-sm:absolute max-sm:top-3.5 max-sm:end-3.5" />
             </Link>
         </div>
     </section>

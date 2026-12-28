@@ -151,10 +151,10 @@ const tabs = [
                     ]"
                 >
                     <div class="flex flex-wrap items-start justify-between gap-2.5 pb-3 border-b border-border-subtle">
-                        <div class="space-y-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
+                        <div class="w-full space-y-1 min-w-0">
+                            <div class="flex items-start justify-between gap-2">
                                 <h3 class="text-base font-bold text-primary-dark break-words">{{ msg.subject }}</h3>
-                                <AppBadge :variant="statusBadgeVariant(msg.status)">
+                                <AppBadge class="shrink-0" :variant="statusBadgeVariant(msg.status)">
                                     {{ statusLabel(msg.status) }}
                                 </AppBadge>
                             </div>

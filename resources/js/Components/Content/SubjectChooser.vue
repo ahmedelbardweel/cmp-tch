@@ -137,8 +137,8 @@ const save = () =>
                         type="button"
                         :aria-pressed="picked.has(tile.key)"
                         :class="[
-                            'relative min-h-[92px] p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-start rounded-[5px] border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
-                            picked.has(tile.key) ? 'bg-primary-soft border-primary' : 'bg-surface border-border hover:border-primary',
+                            'relative min-h-[92px] p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-start rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                            picked.has(tile.key) ? 'bg-primary-soft border-primary cursor-pointer' : 'card-link bg-surface border-border',
                         ]"
                         @click="toggle(tile.row)"
                     >

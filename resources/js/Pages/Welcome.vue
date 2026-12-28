@@ -687,7 +687,7 @@ onUnmounted(() => {
                                     <a
                                         v-if="landing.contact_email"
                                         :href="`mailto:${landing.contact_email}`"
-                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
+                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-border-strong rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
                                     >
                                         <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
                                             <Mail class="w-4 h-4" :stroke-width="1.8" />
@@ -701,7 +701,7 @@ onUnmounted(() => {
                                     <a
                                         v-if="landing.contact_phone"
                                         :href="`tel:${landing.contact_phone}`"
-                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-primary/40 rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
+                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-border-strong rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
                                     >
                                         <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
                                             <Phone class="w-4 h-4" :stroke-width="1.8" />

@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, ExternalLink, FileText, ShieldCheck, Shopping
 import { useLocale } from '../../composables/useLocale';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
+import CardArrow from '../../Components/UI/CardArrow.vue';
 
 const props = defineProps({
     product: Object,
@@ -239,15 +240,15 @@ const submitCheckout = () => {
                             v-for="item in related"
                             :key="item.id"
                             :href="`/store/${item.slug}`"
-                            class="bg-surface border border-border hover:border-primary/40 rounded-[5px] p-4 flex flex-col justify-between gap-3 transition"
+                            class="group card-link bg-surface border border-border rounded-[5px] p-4 flex flex-col justify-between gap-3"
                         >
-                            <div class="space-y-1.5">
-                                <span v-if="item.file_format" class="text-[11px] font-mono text-accent font-semibold uppercase">{{ item.file_format }}</span>
+                            <div class="flex items-start justify-between gap-2">
                                 <h3 class="text-sm font-bold text-primary-dark leading-snug line-clamp-2">
                                     {{ locale === 'ar' ? item.title_ar : (item.title_en || item.title_ar) }}
                                 </h3>
+                                <span v-if="item.file_format" class="shrink-0 text-[11px] font-mono text-accent font-semibold uppercase">{{ item.file_format }}</span>
                             </div>
-                            <div class="text-sm font-bold text-ink tabular-nums">{{ item.price }} {{ item.currency }}</div>
+                            <CardArrow :text="`${item.price} ${item.currency}`" />
                         </Link>
                     </div>
                 </div>
