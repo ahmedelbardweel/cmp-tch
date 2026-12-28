@@ -27,6 +27,9 @@ const videoRef = ref(null);
 const isPlaying = ref(false);
 const isMuted = ref(false);
 const isFullscreen = ref(false);
+const fillsScreen = ref(false); // Stretched over the page, where the browser has no full screen
+const volumeOpen = ref(false); // The sound panel on a phone
+const canSetVolume = ref(true); // iPhone and iPad leave the volume to their side buttons
 const showControls = ref(true);
 const currentTime = ref(0);
 const duration = ref(0);
@@ -64,7 +67,8 @@ const scheduleHide = () => {
     if (isPlaying.value) {
         hideTimer = setTimeout(() => {
             showControls.value = false;
-        }, 2500);
+            volumeOpen.value = false;
+        }, volumeOpen.value ? 5000 : 2500);
     }
 };
 
@@ -77,6 +81,19 @@ const togglePlay = () => {
     } else {
         v.pause();
     }
+};
+
+// On a touch screen the first tap brings the buttons back; it does not stop the video
+let tapShowsControls = false;
+const onPointerDown = (e) => {
+    tapShowsControls = e.pointerType === 'touch' && !showControls.value;
+};
+const onVideoClick = () => {
+    if (tapShowsControls) {
+        scheduleHide();
+        return;
+    }
+    togglePlay();
 };
 
 const skip = (seconds) => {
@@ -118,6 +135,12 @@ const onVolumeChange = (e) => {
     v.volume = val;
     v.muted = val === 0;
     isMuted.value = v.muted;
+    scheduleHide();
+};
+
+const toggleVolume = () => {
+    volumeOpen.value = !volumeOpen.value;
+    scheduleHide();
 };
 
 const cycleSpeed = () => {
@@ -129,13 +152,33 @@ const cycleSpeed = () => {
     scheduleHide();
 };
 
-const toggleFullscreen = () => {
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+const fillScreen = (on) => {
+    fillsScreen.value = on;
+    isFullscreen.value = on;
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+};
+
+const toggleFullscreen = async () => {
     const el = containerRef.value;
-    if (!el) return;
-    if (!document.fullscreenElement) {
-        el.requestFullscreen?.().catch(() => {});
-    } else {
-        document.exitFullscreen?.().catch(() => {});
+    const v = videoRef.value;
+    if (!el || !v) return;
+    if (fillsScreen.value) return fillScreen(false);
+    if (fullscreenElement()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+
+    const request = el.requestFullscreen || el.webkitRequestFullscreen;
+    try {
+        if (request) {
+            await request.call(el);
+            // A phone turns to suit the video. Browsers that cannot do it stay as they are.
+            screen.orientation?.lock?.(v.videoWidth > v.videoHeight ? 'landscape' : 'portrait').catch(() => {});
+        } else {
+            // iPhone: only the video itself can fill the screen, in the phone's own player
+            v.webkitEnterFullscreen();
+        }
+    } catch {
+        fillScreen(true);
     }
 };
 
@@ -235,7 +278,11 @@ const onEnded = () => {
 };
 
 const onFullscreenChange = () => {
-    isFullscreen.value = Boolean(document.fullscreenElement);
+    isFullscreen.value = Boolean(fullscreenElement());
+};
+
+const onKeydown = (e) => {
+    if (e.key === 'Escape' && fillsScreen.value) fillScreen(false);
 };
 
 watch(
@@ -256,11 +303,20 @@ watch(
 
 onMounted(() => {
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    document.addEventListener('keydown', onKeydown);
+    // iOS accepts the value and then puts it back, so look a moment later
+    const probe = document.createElement('video');
+    probe.volume = 0.5;
+    setTimeout(() => { canSetVolume.value = probe.volume === 0.5; }, 50);
 });
 
 onBeforeUnmount(() => {
     clearTimeout(hideTimer);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+    document.removeEventListener('keydown', onKeydown);
+    if (fillsScreen.value) fillScreen(false);
 });
 </script>
 
@@ -271,7 +327,8 @@ onBeforeUnmount(() => {
         @mousemove="scheduleHide"
         @mouseleave="isPlaying && (showControls = false)"
         @contextmenu.prevent
-        class="relative w-full aspect-video bg-[#141919] select-none overflow-hidden group"
+        @pointerdown.capture="onPointerDown"
+        :class="['bg-[#141919] select-none overflow-hidden group', fillsScreen ? 'fixed inset-0 z-[70]' : 'relative w-full aspect-video']"
     >
         <video
             ref="videoRef"
@@ -279,7 +336,7 @@ onBeforeUnmount(() => {
             playsinline
             preload="auto"
             controlsList="nodownload"
-            @click="togglePlay"
+            @click="onVideoClick"
             @dblclick="toggleFullscreen"
             @timeupdate="onTimeUpdate"
             @durationchange="onDurationChange"
@@ -296,7 +353,7 @@ onBeforeUnmount(() => {
         />
 
         <!-- Loading more video -->
-        <div v-if="isBuffering" class="pointer-events-none absolute inset-0 pb-10 flex items-center justify-center" role="status" :aria-label="locale === 'ar' ? 'جارٍ التحميل' : 'Loading'">
+        <div v-if="isBuffering" class="pointer-events-none absolute inset-0 pb-24 sm:pb-10 flex items-center justify-center" role="status" :aria-label="locale === 'ar' ? 'جارٍ التحميل' : 'Loading'">
             <span class="w-12 h-12 rounded-full border-4 border-white/25 border-t-[#C87828] animate-spin" />
         </div>
 
@@ -309,11 +366,11 @@ onBeforeUnmount(() => {
 
         <!-- Center Branded Play Overlay (when paused) -->
         <button
-            v-if="!isPlaying && !isBuffering && !hasError"
+            v-if="!isPlaying && !isBuffering && !hasError && !volumeOpen"
             type="button"
             @click="togglePlay"
             aria-label="Play video"
-            class="absolute inset-0 pb-10 flex items-center justify-center bg-[#141919]/30 transition cursor-pointer"
+            class="absolute inset-0 pb-24 sm:pb-10 flex items-center justify-center bg-[#141919]/30 transition cursor-pointer"
         >
             <span class="w-14 h-14 rounded-[5px] bg-[#C87828] hover:bg-[#A6611E] text-white shadow-lg border border-white/20 flex items-center justify-center transition transform hover:scale-105">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 block">
@@ -325,12 +382,14 @@ onBeforeUnmount(() => {
         <!-- Custom Branded Controls Bar -->
         <div
             :class="[
-                'absolute inset-x-0 bottom-0 px-4 pt-8 pb-3 bg-gradient-to-t from-[#141919]/95 via-[#1B2222]/85 to-transparent transition-opacity duration-200 space-y-2.5',
-                showControls || !isPlaying ? 'opacity-100' : 'opacity-0 pointer-events-none',
+                'pointer-events-none absolute inset-x-0 bottom-0 px-3 sm:px-4 pt-6 sm:pt-8 pb-2 sm:pb-3 bg-gradient-to-t from-[#141919]/95 via-[#1B2222]/85 to-transparent transition-opacity duration-200 space-y-1.5 sm:space-y-2.5',
+                showControls || !isPlaying ? 'opacity-100 [&>*]:pointer-events-auto' : 'opacity-0',
             ]"
         >
             <!-- Seek / Progress Bar -->
-            <div class="relative flex items-center h-3 group/seek">
+            <div class="flex items-center gap-2">
+            <span class="sm:hidden text-xs tabular-nums text-white/85">{{ formatTime(currentTime) }}</span>
+            <div class="relative flex-1 flex items-center h-6 sm:h-3 group/seek">
                 <div class="w-full h-1.5 rounded-[5px] bg-white/20 overflow-hidden relative">
                     <div
                         class="absolute inset-y-0 left-0 bg-[#485858]"
@@ -357,15 +416,36 @@ onBeforeUnmount(() => {
                     :style="{ left: `${progressPercent}%` }"
                 />
             </div>
+            <span class="sm:hidden text-xs tabular-nums text-white/85">{{ formatTime(duration) }}</span>
+            </div>
+
+            <!-- Sound panel on a phone -->
+            <div v-if="volumeOpen" class="sm:hidden flex items-center gap-3 h-11 px-2 rounded-[5px] bg-[#141919] border border-white/15 text-white">
+                <button type="button" class="h-10 px-2 shrink-0 text-xs font-medium underline underline-offset-4 cursor-pointer" @click="toggleMute(); scheduleHide()">
+                    {{ isMuted ? (locale === 'ar' ? 'تشغيل الصوت' : 'Unmute') : (locale === 'ar' ? 'كتم' : 'Mute') }}
+                </button>
+                <input
+                    v-if="canSetVolume"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    :value="isMuted ? 0 : volume"
+                    @input="onVolumeChange"
+                    :aria-label="locale === 'ar' ? 'مستوى الصوت' : 'Volume'"
+                    class="flex-1 min-w-0 h-10 accent-[#C87828] cursor-pointer"
+                />
+                <p v-else class="flex-1 text-xs text-white/85" :dir="locale === 'ar' ? 'rtl' : 'ltr'">{{ locale === 'ar' ? 'ارفع الصوت أو اخفضه من أزرار الجوال الجانبية.' : 'Use the side buttons of your phone to change the volume.' }}</p>
+            </div>
 
             <!-- Controls Row -->
-            <div class="flex items-center justify-between gap-3 text-white">
+            <div class="flex items-center justify-between gap-2 sm:gap-3 text-white">
                 <!-- Left Controls: Play, Skip, Time -->
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
                         @click="togglePlay"
-                        class="w-8 h-8 rounded-[5px] bg-[#485858]/80 hover:bg-[#C87828] text-white inline-flex items-center justify-center transition cursor-pointer"
+                        class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] bg-[#485858]/80 hover:bg-[#C87828] text-white inline-flex items-center justify-center transition cursor-pointer"
                         :aria-label="isPlaying ? 'Pause' : 'Play'"
                     >
                         <svg v-if="isPlaying" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 block">
@@ -379,7 +459,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="skip(-10)"
-                        class="h-8 px-2 rounded-[5px] bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2 rounded-[5px] bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
                         title="-10s"
                     >
                         -10s
@@ -387,13 +467,13 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="skip(10)"
-                        class="h-8 px-2 rounded-[5px] bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2 rounded-[5px] bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
                         title="+10s"
                     >
                         +10s
                     </button>
 
-                    <span class="text-xs font-mono tabular-nums text-white/85 px-1">
+                    <span class="max-sm:hidden text-xs font-mono tabular-nums text-white/85 px-1">
                         {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
                     </span>
                 </div>
@@ -403,17 +483,35 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="cycleSpeed"
-                        class="h-8 px-2.5 rounded-[5px] bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2.5 max-sm:px-1.5 rounded-[5px] bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
                         title="Playback speed"
                     >
                         {{ playbackRate }}x
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="toggleVolume"
+                        class="sm:hidden w-10 h-10 shrink-0 rounded-[5px] bg-white/10 inline-flex items-center justify-center cursor-pointer"
+                        :aria-expanded="volumeOpen"
+                        :aria-label="locale === 'ar' ? 'الصوت' : 'Sound'"
+                    >
+                        <svg v-if="isMuted || volume === 0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-[#E39A4E]">
+                            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                            <path d="m22 9-6 6m0-6 6 6" />
+                        </svg>
+                        <svg v-else xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+                            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                        </svg>
                     </button>
 
                     <div class="hidden sm:flex items-center gap-1.5">
                         <button
                             type="button"
                             @click="toggleMute"
-                            class="w-8 h-8 rounded-[5px] bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
+                            class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
                             :aria-label="isMuted ? 'Unmute' : 'Mute'"
                         >
                             <svg v-if="isMuted || volume === 0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-[#E39A4E]">
@@ -427,6 +525,7 @@ onBeforeUnmount(() => {
                             </svg>
                         </button>
                         <input
+                            v-if="canSetVolume"
                             type="range"
                             min="0"
                             max="1"
@@ -441,7 +540,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="toggleFullscreen"
-                        class="w-8 h-8 rounded-[5px] bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
+                        class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
                         aria-label="Fullscreen"
                     >
                         <svg v-if="!isFullscreen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
