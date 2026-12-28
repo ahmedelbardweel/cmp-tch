@@ -272,15 +272,14 @@ const sidebarGroups = computed(() => {
         }))
         .filter((group) => group.items.length > 0);
 
-    const orderList = isEditingSidebar.value ? draftOrder.value : savedOrder.value;
-    if (!orderList.length) return visible;
+    // A section added after the person arranged the menu takes its usual place, not the end
+    const order = (isEditingSidebar.value ? draftOrder.value : savedOrder.value).filter((key) => visible.some((group) => group.key === key));
+    if (!order.length) return visible;
+    visible.forEach((group, n) => {
+        if (!order.includes(group.key)) order.splice(n ? order.indexOf(visible[n - 1].key) + 1 : 0, 0, group.key);
+    });
 
-    const indexOfKey = (key) => {
-        const idx = orderList.indexOf(key);
-        return idx === -1 ? 999 : idx;
-    };
-
-    return [...visible].sort((a, b) => indexOfKey(a.key) - indexOfKey(b.key));
+    return order.map((key) => visible.find((group) => group.key === key));
 });
 
 const orderStorageKey = computed(() => `cmptch_sidebar_order_${user.value?.id || 'guest'}`);
@@ -513,7 +512,7 @@ const logout = () => logoutForm.post('/logout');
 
                     <!-- Scrollable Nav List -->
                     <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
-                        <!-- Top Dashboard + Edit Order Button -->
+                        <!-- Dashboard -->
                         <div class="flex items-center gap-1.5">
                             <Link
                                 href="/dashboard"
@@ -528,17 +527,6 @@ const logout = () => logoutForm.post('/logout');
                                 <AppIcon name="dashboard" size="w-4 h-4" />
                                 <span>{{ isTeacher ? (locale === 'ar' ? 'الرئيسية' : 'Home') : (locale === 'ar' ? 'لوحة التحكم' : 'Dashboard') }}</span>
                             </Link>
-                            <button
-                                v-if="!isEditingSidebar && sidebarGroups.length > 1"
-                                type="button"
-                                @click="startEditingSidebar"
-                                :title="locale === 'ar' ? 'تعديل ترتيب القائمة' : 'Reorder menu'"
-                                :aria-label="locale === 'ar' ? 'تعديل ترتيب القائمة' : 'Reorder menu'"
-                                class="h-11 px-2.5 inline-flex items-center justify-center gap-1 rounded-[5px] border border-border text-xs font-medium text-ink-secondary hover:text-ink hover:bg-surface-subtle transition cursor-pointer shrink-0"
-                            >
-                                <Pencil class="w-3.5 h-3.5" :stroke-width="1.75" />
-                                <span>{{ locale === 'ar' ? 'ترتيب' : 'Edit' }}</span>
-                            </button>
                         </div>
 
                         <!-- Teacher pages -->
@@ -595,7 +583,6 @@ const logout = () => logoutForm.post('/logout');
                         <div
                             v-for="(group, idx) in sidebarGroups"
                             :key="group.key"
-                            class="pt-1.5 border-t border-border-subtle"
                         >
                             <div
                                 v-if="isEditingSidebar"
@@ -684,6 +671,17 @@ const logout = () => logoutForm.post('/logout');
                                 </div>
                             </template>
                         </div>
+
+                        <!-- Rarely used, so it stays quiet at the end -->
+                        <button
+                            v-if="!isEditingSidebar && sidebarGroups.length > 1"
+                            type="button"
+                            @click="startEditingSidebar"
+                            class="w-full min-h-[44px] flex items-center gap-2.5 px-3 border-t border-border-subtle text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer text-start"
+                        >
+                            <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
+                            <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
+                        </button>
                     </nav>
 
                     <!-- Drawer Footer -->
@@ -707,7 +705,7 @@ const logout = () => logoutForm.post('/logout');
             <!-- Desktop Sidebar -->
             <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-22">
                 <nav class="bg-surface border border-border rounded-[5px] p-1.5 space-y-1">
-                    <!-- Dashboard Link + Edit Order Button -->
+                    <!-- Dashboard -->
                     <div class="flex items-center gap-1">
                         <Link
                             href="/dashboard"
@@ -722,17 +720,6 @@ const logout = () => logoutForm.post('/logout');
                             <AppIcon name="dashboard" size="w-4 h-4" />
                             <span>{{ isTeacher ? (locale === 'ar' ? 'الرئيسية' : 'Home') : (locale === 'ar' ? 'لوحة التحكم' : 'Dashboard') }}</span>
                         </Link>
-                        <button
-                            v-if="!isEditingSidebar && sidebarGroups.length > 1"
-                            type="button"
-                            @click="startEditingSidebar"
-                            :title="locale === 'ar' ? 'تعديل ترتيب القائمة بالسحب والإفلات' : 'Reorder sidebar menu'"
-                            :aria-label="locale === 'ar' ? 'تعديل ترتيب القائمة' : 'Reorder sidebar menu'"
-                            class="h-8 px-2 inline-flex items-center justify-center gap-1 rounded-[5px] border border-border text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-surface-subtle transition cursor-pointer shrink-0"
-                        >
-                            <Pencil class="w-3 h-3" :stroke-width="1.75" />
-                            <span>{{ locale === 'ar' ? 'ترتيب' : 'Edit' }}</span>
-                        </button>
                     </div>
 
                     <!-- Teacher pages -->
@@ -795,8 +782,8 @@ const logout = () => logoutForm.post('/logout');
                         @drop.prevent="isEditingSidebar && onDrop(group.key)"
                         @dragend="onDragEnd"
                         :class="[
-                            'pt-1 border-t border-border-subtle transition',
-                            isEditingSidebar && dragOverKey === group.key ? 'ring-1 ring-accent rounded-[5px] bg-accent-soft/40' : '',
+                            'rounded-[5px] transition',
+                            isEditingSidebar && dragOverKey === group.key ? 'ring-1 ring-accent bg-accent-soft/40' : '',
                             isEditingSidebar && draggedKey === group.key ? 'opacity-50' : '',
                         ]"
                     >
@@ -888,6 +875,17 @@ const logout = () => logoutForm.post('/logout');
                             </div>
                         </template>
                     </div>
+
+                    <!-- Rarely used, so it stays quiet at the end -->
+                    <button
+                        v-if="!isEditingSidebar && sidebarGroups.length > 1"
+                        type="button"
+                        @click="startEditingSidebar"
+                        class="w-full pt-2.5 pb-1.5 flex items-center gap-2.5 px-3 border-t border-border-subtle text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer text-start"
+                    >
+                        <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
+                        <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
+                    </button>
                 </nav>
             </aside>
 
