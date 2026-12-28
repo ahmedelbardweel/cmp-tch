@@ -233,10 +233,10 @@ const deleteLesson = (lessonId) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الدورات' : 'Courses'" />
+    <Head :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'" />
 
     <AppLayout
-        :title="locale === 'ar' ? 'الدورات' : 'Courses'"
+        :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'"
         :intro="locale === 'ar' ? 'أضف دورة، ثم ارفع دروسها، ثم انشرها للمعلمين.' : 'Add a course, upload its lessons, then publish it.'"
     >
         <template #actions>

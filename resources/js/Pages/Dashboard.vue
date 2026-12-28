@@ -42,7 +42,7 @@ const numbers = computed(() => [
 const sections = computed(() => {
     const rows = [
         { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والملفات', 'Subjects & files'), note: t('أضف الدروس وملفاتها', 'Add lessons and files') },
-        { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الدورات', 'Courses'), note: t('الدورات ودروسها', 'Courses and lessons') },
+        { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الرخصة المهنية', 'Professional licence'), note: t('دوراتها ودروسها', 'Its courses and lessons') },
         { href: '/subscriptions', icon: 'billing', show: can('subscriptions.view'), title: t('الباقات', 'Plans'), note: t('الأسعار وما تفتحه كل باقة', 'Prices and what each plan opens') },
         { href: '/content-access', icon: 'key', show: can('subscriptions.manage'), title: t('المجاني والطلاب', 'Free & students'), note: t('ما يُفتح دون اشتراك', 'What opens without a plan') },
         { href: '/users', icon: 'users', show: can('users.view'), title: t('المستخدمون', 'Users'), note: t('الحسابات والصلاحيات', 'Accounts and roles') },

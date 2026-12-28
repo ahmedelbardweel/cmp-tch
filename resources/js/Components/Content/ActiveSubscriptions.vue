@@ -26,7 +26,7 @@ const includes = (sub) => {
             })
             : [t('ملفات المواد', 'Subject files')]));
     }
-    if (sub.includes_courses ?? sub.plan?.includes_courses ?? true) parts.push(t('الدورات', 'Courses'));
+    if (sub.includes_courses ?? sub.plan?.includes_courses ?? true) parts.push(t('الرخصة المهنية', 'Professional licence'));
     return parts.filter(Boolean);
 };
 </script>

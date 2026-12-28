@@ -151,7 +151,7 @@ const teacherLinks = computed(() => {
     return [
         { href: '/library', icon: 'library', label: isAr ? 'موادي' : 'My Subjects' },
         { href: '/library/bookmarks', icon: 'bookmark', label: isAr ? 'المفضلة' : 'Favorites' },
-        { href: '/courses', icon: 'course', label: isAr ? 'الدورات' : 'Courses' },
+        { href: '/courses', icon: 'course', label: isAr ? 'الرخصة المهنية' : 'Professional Licence' },
         { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription' },
         { href: '/profile', icon: 'settings', label: isAr ? 'حسابي' : 'My Account' },
         { href: '/store', icon: 'tag', label: isAr ? 'المتجر' : 'Store', divided: true },
@@ -175,7 +175,7 @@ const sidebarGroups = computed(() => {
             items: [
                 { href: '/library', label: isAr ? 'موادي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
                 { href: '/library/bookmarks', label: isAr ? 'المفضلة' : 'Favorites', show: !isContentStaff },
-                { href: '/courses', label: isAr ? 'الدورات' : 'Courses', show: !isContentStaff },
+                { href: '/courses', label: isAr ? 'الرخصة المهنية' : 'Professional Licence', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
                 { href: '/store', label: isAr ? 'المتجر' : 'Store', show: !isContentStaff },
                 { href: '/my-purchases', label: isAr ? 'مشترياتي' : 'My Purchases', show: !isContentStaff },
@@ -196,9 +196,9 @@ const sidebarGroups = computed(() => {
         {
             key: 'professionalCourse',
             icon: 'course',
-            label: isAr ? 'الدورات' : 'Courses',
+            label: isAr ? 'الرخصة المهنية' : 'Professional Licence',
             items: [
-                { href: '/courses-management', label: isAr ? 'الدورات' : 'Courses', show: can('content.view') },
+                { href: '/courses-management', label: isAr ? 'الرخصة المهنية' : 'Professional Licence', show: can('content.view') },
             ],
         },
         {

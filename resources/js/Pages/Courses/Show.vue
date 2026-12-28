@@ -77,7 +77,7 @@ const directVideoSrc = computed(() => {
     <AppLayout
         :title="nameOf(course)"
         :intro="locale === 'ar' ? 'شاهد الدرس، ثم ضع علامة بجانبه عند الانتهاء لتعرف أين وصلت.' : 'Watch a lesson, then tick it when you finish to keep your place.'"
-        :back="{ href: '/courses', label: locale === 'ar' ? 'الدورات' : 'Courses' }"
+        :back="{ href: '/courses', label: locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence' }"
     >
         <div v-if="!isOpen && !$page.props.freeAccount" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p class="text-sm text-ink">{{ locale === 'ar' ? 'أنت تشاهد الدروس المجانية. اشترك لفتح بقية الدورة.' : 'You are watching the free lessons. Subscribe to open the rest.' }}</p>

@@ -71,7 +71,7 @@ const comparison = computed(() => {
         })),
     }));
     if (props.courses.length) {
-        groups.push({ key: 'courses', name: ar ? 'الدورات والرخصة المهنية' : 'Courses and professional licence', rows: [{ name: ar ? 'الدورات' : 'Courses', free: ar ? 'دروس تجريبية' : 'Sample lessons', paid: ar ? 'حسب الباقة' : 'Depends on the plan' }] });
+        groups.push({ key: 'courses', name: ar ? 'الرخصة المهنية' : 'Professional licence', rows: [{ name: ar ? 'الدورات' : 'Courses', free: ar ? 'دروس تجريبية' : 'Sample lessons', paid: ar ? 'حسب الباقة' : 'Depends on the plan' }] });
     }
     return groups;
 });
@@ -329,13 +329,13 @@ const contentTypeLabelsFor = (ids) => {
                         </label>
                         <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
                             <input v-model="planForm.includes_courses" type="checkbox" class="w-4 h-4 shrink-0" />
-                            <span>{{ locale === 'ar' ? 'تشمل الدورات' : 'Includes courses' }}</span>
+                            <span>{{ locale === 'ar' ? 'تشمل الرخصة المهنية' : 'Includes the professional licence' }}</span>
                         </label>
                     </div>
                     <p class="text-xs text-ink-secondary">
                         {{ locale === 'ar'
-                            ? 'لبيع الدورة لوحدها ألغِ «ملفات المواد». ولفصل الدورة عن المشتركين الجدد ألغِ «الدورات»، ويحتفظ بها من اشترك قبل ذلك.'
-                            : 'To sell a course alone, untick subject files. Unticking courses affects new subscribers only.' }}
+                            ? 'لبيع الدورة لوحدها ألغِ «ملفات المواد». ولفصلها عن المشتركين الجدد ألغِ «الرخصة المهنية»، ويحتفظ بها من اشترك قبل ذلك.'
+                            : 'To sell a course alone, untick subject files. Unticking the licence affects new subscribers only.' }}
                     </p>
                     <p v-if="planForm.errors.covers_content" class="text-xs text-danger">{{ planForm.errors.covers_content }}</p>
 
@@ -566,7 +566,7 @@ const contentTypeLabelsFor = (ids) => {
                         <div class="space-y-2 text-xs sm:text-sm text-ink-secondary">
                             <div v-if="plan.includes_courses !== false" class="flex items-start gap-2">
                                 <span class="text-accent font-bold shrink-0">✓</span>
-                                <span><strong class="text-ink">{{ locale === 'ar' ? 'الدورات:' : 'Courses:' }}</strong> {{ courseLabelsFor(plan) }}</span>
+                                <span><strong class="text-ink">{{ locale === 'ar' ? 'الرخصة المهنية:' : 'Professional licence:' }}</strong> {{ courseLabelsFor(plan) }}</span>
                             </div>
                             <template v-if="plan.covers_content !== false">
                             <div class="flex items-start gap-2">

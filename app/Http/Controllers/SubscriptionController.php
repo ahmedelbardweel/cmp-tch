@@ -167,7 +167,7 @@ class SubscriptionController extends Controller
         $includesCourses = (bool) ($data['includes_courses'] ?? true);
         if (! $coversContent && ! $includesCourses) {
             throw ValidationException::withMessages([
-                'covers_content' => app()->getLocale() === 'ar' ? 'اختر ما تشمله الباقة: ملفات المواد أو الدورات أو كليهما.' : 'Choose what the plan includes: files, courses or both.',
+                'covers_content' => app()->getLocale() === 'ar' ? 'اختر ما تشمله الباقة: ملفات المواد أو الرخصة المهنية أو كليهما.' : 'Choose what the plan includes: files, courses or both.',
             ]);
         }
         $ids = fn (string $key) => ! empty($data[$key]) ? array_values(array_map('intval', $data[$key])) : null;

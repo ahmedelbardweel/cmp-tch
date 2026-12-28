@@ -94,7 +94,7 @@ const planSells = (plan) => {
             ? (ar ? `ملفات مقررات تختارها (حتى ${plan.subjects_limit})` : `Files of up to ${plan.subjects_limit} subjects you pick`)
             : (ar ? 'ملفات المواد' : 'Subject files'));
     }
-    if (plan.includes_courses !== false) parts.push(ar ? 'دورات التطوير المهني' : 'Professional courses');
+    if (plan.includes_courses !== false) parts.push(ar ? 'الرخصة المهنية' : 'Professional licence');
     return (ar ? 'تشمل: ' : 'Includes: ') + parts.join(ar ? '، ' : ', ');
 };
 

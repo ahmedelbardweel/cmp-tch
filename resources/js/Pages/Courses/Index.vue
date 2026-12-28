@@ -21,11 +21,11 @@ const sections = computed(() => [
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الدورات' : 'Courses'" />
+    <Head :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'" />
 
     <AppLayout
-        :title="locale === 'ar' ? 'الدورات' : 'Courses'"
-        :intro="locale === 'ar' ? 'دورات قصيرة لمعلمي الحاسب. تشاهد الدروس متى شئت ويُحفظ تقدمك.' : 'Short courses for computer teachers. Watch any time; your progress is saved.'"
+        :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'"
+        :intro="locale === 'ar' ? 'شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمي الحاسب. تشاهد الدروس متى شئت ويُحفظ تقدمك.' : 'The licence standards and questions, with short courses for computer teachers. Watch any time; your progress is saved.'"
     >
         <section v-for="section in sections" :key="section.key" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ section.title }}</h2>
