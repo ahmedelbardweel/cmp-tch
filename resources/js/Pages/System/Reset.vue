@@ -14,16 +14,19 @@ const props = defineProps({
 });
 
 const { t } = useNames();
-const form = useForm({ word: '', with_sales: false });
+const form = useForm({ word: '' });
 const run = () => form.post('/system/reset', { preserveScroll: true, onSuccess: () => form.reset() });
 
 const rows = computed(() => [
+    ['accounts', t('حسابات المعلمين والموظفين وأجهزتهم', 'Teacher and staff accounts with their devices')],
+    ['sales', t('الباقات والاشتراكات والفواتير والمدفوعات والكوبونات وطلبات المتجر', 'Plans, subscriptions, invoices, payments, coupons and store orders')],
     ['files', t('ملفات الدروس وتنزيلاتها ومفضلتها', 'Lesson files, downloads and favourites')],
-    ['subjects', t('المواد والوحدات والدروس والتوزيع الأسبوعي واختيارات المعلمين لموادهم', 'Subjects, units, lessons, weekly plans and teachers’ chosen subjects')],
-    ['courses', t('دورات التطوير المهني وتقدم المعلمين فيها', 'Courses and teachers’ progress')],
+    ['subjects', t('المواد والوحدات والدروس وأنواع الملفات والتوزيع الأسبوعي', 'Subjects, units, lessons, file types and weekly plans')],
+    ['courses', t('الدورات وتقدم المعلمين فيها', 'Courses and teachers’ progress')],
+    ['store', t('منتجات المتجر وأقسامه', 'Store products and categories')],
     ['news', t('الأخبار', 'News')],
     ['messages', t('رسائل التواصل وآراء المعلمين والإشعارات', 'Contact messages, reviews and notifications')],
-    ['store', t('منتجات المتجر وأقسامه', 'Store products and categories')],
+    ['landing', t('نصوص الصفحة الرئيسية وبيانات التواصل', 'Home page texts and contact details')],
     ['log', t('سجل النشاط', 'Activity log')],
 ].map(([key, label]) => ({ key, label, count: props.counts[key] ?? 0 })));
 </script>
@@ -31,15 +34,17 @@ const rows = computed(() => [
 <template>
     <Head :title="t('بدء الموقع من جديد', 'Start over')" />
 
-    <AppLayout :title="t('بدء الموقع من جديد', 'Start over')">
+    <AppLayout :title="t('بدء الموقع من جديد', 'Start over')" :back="{ href: '/system/update', label: t('تحديث الموقع', 'Site update') }">
         <AppCard v-if="done">
             <div class="text-center py-6 space-y-3">
-                <p class="text-sm text-ink">{{ t('اكتمل الحذف، والموقع الآن ببيانات معلم الحاسب. لا تعمل هذه الصفحة مرة ثانية.', 'Done. The site has the computer teacher content. This page does not run twice.') }}</p>
+                <p class="text-sm text-ink">{{ t('اكتمل الحذف، والموقع الآن معبأ بقائمة الخدمات. لا تعمل هذه الصفحة مرة ثانية.', 'Done. The site is filled from the list of services. This page does not run twice.') }}</p>
                 <Link href="/content" class="inline-block text-sm font-medium text-accent hover:underline">{{ t('افتح ملفات الدروس', 'Open lesson files') }}</Link>
             </div>
         </AppCard>
 
         <form v-else class="space-y-4" @submit.prevent="run">
+            <p class="rounded-[5px] border border-danger p-3 text-sm text-danger">{{ t('إذا دفع لك معلم، فسيفقد حسابه واشتراكه وفاتورته. لا يمكن التراجع بعد الحذف.', 'A teacher who paid you will lose their account, subscription and invoice. This cannot be undone.') }}</p>
+
             <AppCard :title="t('ما سيُحذف نهائيًا', 'What will be deleted for good')">
                 <ul class="divide-y divide-border-subtle text-sm">
                     <li v-for="row in rows" :key="row.key" class="flex items-center justify-between gap-4 py-2.5">
@@ -47,29 +52,21 @@ const rows = computed(() => [
                         <span class="shrink-0 tabular-nums text-ink-secondary">{{ row.count }}</span>
                     </li>
                 </ul>
-                <label class="mt-3 flex items-start gap-3 rounded-[5px] border border-border p-3 text-sm cursor-pointer">
-                    <input v-model="form.with_sales" type="checkbox" class="mt-1 h-4 w-4 accent-[var(--color-accent)]">
-                    <span class="flex-1">
-                        <span class="block text-ink">{{ t('احذف أيضًا الاشتراكات والفواتير والمدفوعات وطلبات المتجر والكوبونات', 'Also delete subscriptions, invoices, payments, store orders and coupons') }}</span>
-                        <span class="block text-ink-secondary">{{ t('اتركها دون تحديد إذا دفع لك أحد؛ فالحذف يوقف اشتراكه ويمحو فاتورته.', 'Leave this off if anyone has paid you: it ends their subscription and erases the invoice.') }}</span>
-                    </span>
-                    <span class="shrink-0 tabular-nums text-ink-secondary">{{ counts.sales ?? 0 }}</span>
-                </label>
             </AppCard>
 
             <AppCard :title="t('ما سيبقى', 'What stays')">
                 <p class="text-sm text-ink-secondary leading-relaxed">
-                    {{ t('الحسابات وكلمات المرور والأجهزة والصلاحيات، والباقات، ومفاتيح الدفع، وإعدادات الصفحة الرئيسية. بعد الحذف تُضاف مواد الحاسب ودروسها وملفات جاهزة ودورات وأخبار.', 'Accounts, passwords, devices, permissions, plans, payment keys and home page settings. Computing subjects, lessons, ready files, courses and news are then added.') }}
+                    {{ t('حسابات المديرين وكلمات مرورهم وأجهزتهم، والصلاحيات، ومفاتيح الدفع. بعد الحذف تُضاف مواد الحاسب ودروسها، وأنواع الملفات من قائمة الخدمات مع ما هو مجاني منها، وملفات أمثلة، ودورة الرخصة المهنية، والباقات.', 'Admin accounts with their passwords and devices, permissions and payment keys. Computing subjects and lessons, the file types of the service list with what is free, example files, the professional licence course and the plans are then added.') }}
                 </p>
             </AppCard>
 
             <AppCard :title="t('قبل أن تحذف', 'Before you delete')">
                 <div class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('نزّل نسخة من البيانات واحفظها في مكان آمن؛ ففيها بيانات عملائك. لا تشمل النسخة الملفات المرفوعة نفسها.', 'Download a copy and keep it somewhere safe: it has your customers’ data. It does not include the uploaded files themselves.') }}</p>
+                        <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('نزّل نسخة من البيانات واحفظها في مكان آمن؛ ففيها بيانات عملائك. لا تشمل النسخة كلمات المرور ولا الملفات المرفوعة نفسها.', 'Download a copy and keep it somewhere safe: it has your customers’ data. It does not include passwords or the uploaded files themselves.') }}</p>
                         <a href="/system/reset/backup" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('تنزيل نسخة', 'Download a copy') }}</a>
                     </div>
-                    <AppInput id="reset-word" v-model="form.word" :label="t(`للتأكيد اكتب: ${word}`, `To confirm, type: ${word}`)" :error="form.errors.word" autocomplete="off" />
+                    <AppInput id="reset-word" v-model="form.word" :placeholder="t(`اكتب: ${word}`, `Type: ${word}`)" :label="t(`للتأكيد اكتب: ${word}`, `To confirm, type: ${word}`)" :error="form.errors.word" autocomplete="off" />
                     <AppButton type="submit" variant="danger" :disabled="form.processing || form.word.trim() !== word">
                         {{ form.processing ? t('جارٍ الحذف… لا تغلق الصفحة', 'Working… keep this page open') : t('احذف نهائيًا وابدأ من جديد', 'Delete for good and start over') }}
                     </AppButton>

@@ -87,7 +87,9 @@ class DatabaseUpdateTest extends TestCase
             $this->signIn($role);
             $this->get('/system/update')->assertForbidden();
             $this->post('/system/update')->assertForbidden();
-            $this->get('/dashboard')->assertInertia(fn (Page $p) => $p->where('needsUpdate', false));
+            $this->get('/dashboard')->assertInertia(fn (Page $p) => $role === 'teacher'
+                ? $p->component('TeacherHome')->missing('needsUpdate')
+                : $p->where('needsUpdate', false));
         }
 
         $this->assertFalse(Schema::hasTable('teacher_subjects'));

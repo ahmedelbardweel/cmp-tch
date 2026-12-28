@@ -53,7 +53,7 @@ class ContentResetController extends Controller
 
         $isAr = app()->getLocale() === 'ar';
         $request->validate(
-            ['word' => ['required', 'in:'.self::WORD], 'with_sales' => ['boolean']],
+            ['word' => ['required', 'in:'.self::WORD]],
             ['word.*' => $isAr ? 'اكتب كلمة «'.self::WORD.'» كما هي.' : 'Type the word «'.self::WORD.'» exactly.'],
         );
 
@@ -66,13 +66,13 @@ class ContentResetController extends Controller
         }
 
         try {
-            $this->reset->run($request->user(), $request->boolean('with_sales'), $request);
+            $this->reset->run($request->user(), $request);
         } catch (Throwable $e) {
             report($e);
 
             return back()->with('error', $isAr ? 'لم يكتمل الحذف، وبقيت بياناتك كما كانت. أعد المحاولة بعد دقائق.' : 'It did not finish and your data is unchanged. Try again in a few minutes.');
         }
 
-        return back()->with('success', $isAr ? 'اكتمل. الموقع الآن ببيانات معلم الحاسب.' : 'Done. The site now has the computer teacher content.');
+        return back()->with('success', $isAr ? 'اكتمل. الموقع الآن فارغ من البيانات القديمة ومعبأ بقائمة الخدمات.' : 'Done. The old data is gone and the site is filled from the list of services.');
     }
 }

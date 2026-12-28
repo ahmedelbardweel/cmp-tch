@@ -66,7 +66,11 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
 <template>
     <Head :title="locale === 'ar' ? 'التوزيع الدراسي على الأسابيع' : 'Weekly Curriculum Distribution'" />
 
-    <AppLayout :title="locale === 'ar' ? 'التوزيع الدراسي على الأسابيع' : 'Weekly Curriculum Distribution'">
+    <AppLayout
+        :title="locale === 'ar' ? 'التوزيع الدراسي على الأسابيع' : 'Weekly Curriculum Distribution'"
+        :intro="locale === 'ar' ? 'رتّب دروس المادة على أسابيع الفصل.' : 'Place the lessons on the weeks of the semester.'"
+        :back="{ href: '/content', label: locale === 'ar' ? 'كل المواد' : 'All subjects' }"
+    >
         <!-- Select Curriculum -->
         <AppCard :title="locale === 'ar' ? 'اختر المنهج الدراسي' : 'Select Curriculum'">
             <select
@@ -89,6 +93,7 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
                         type="number"
                         min="1"
                         max="30"
+                        :placeholder="locale === 'ar' ? 'مثال: 3' : 'e.g. 3'"
                         :label="locale === 'ar' ? 'رقم الأسبوع' : 'Week #'"
                         required
                     />

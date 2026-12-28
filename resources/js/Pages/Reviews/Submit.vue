@@ -38,10 +38,12 @@ const statusBadge = (status) => {
 <template>
     <Head :title="locale === 'ar' ? 'شاركنا رأيك' : 'Share Your Review'" />
 
-    <AppLayout :title="locale === 'ar' ? 'شاركنا رأيك' : 'Share Your Review'">
+    <AppLayout
+        :title="locale === 'ar' ? 'شاركنا رأيك' : 'Share Your Review'"
+        :intro="locale === 'ar' ? 'اكتب تجربتك مع الموقع. نراجع الرأي ثم نعرضه في الصفحة الرئيسية.' : 'Tell us about your experience. We review it, then show it on the home page.'"
+    >
         <AppCard
-            :title="locale === 'ar' ? 'تقييمك لمنصة معلم الحاسب' : 'Rate cmp-tch Platform'"
-            :subtitle="locale === 'ar' ? 'يسعدنا سماع تجربتك مع المنصة، وسيتم عرض الآراء المعتمدة في الواجهة الرئيسية.' : 'We value your feedback. Approved reviews appear on the homepage.'"
+            :title="locale === 'ar' ? 'تقييمك' : 'Your rating'"
         >
             <template v-if="review" #header>
                 <AppBadge :variant="statusBadge(review.status).variant">
@@ -93,7 +95,7 @@ const statusBadge = (status) => {
                 <AppTextarea
                     v-model="form.content"
                     :label="locale === 'ar' ? 'رأيك في المنصة' : 'Your Review'"
-                    :placeholder="locale === 'ar' ? 'اكتب انطباعك وتجربتك مع المحتوى والتنظيم في المنصة...' : 'Share your experience with the platform...'"
+                    :placeholder="locale === 'ar' ? 'مثال: وفّرت علي أوراق العمل الجاهزة وقت التحضير' : 'e.g. The ready worksheets saved me hours'"
                     :rows="4"
                     :error="form.errors.content"
                     required

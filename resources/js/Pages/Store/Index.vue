@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { FileText, Search, ShoppingBag, Sparkles } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
-import ThemeLocaleControls from '../../Components/UI/ThemeLocaleControls.vue';
+import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 
 const props = defineProps({
@@ -34,40 +34,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
 
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Public Header -->
-        <header class="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-border">
-            <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <Link href="/" class="inline-flex items-center gap-1.5 select-none min-w-0">
-                    <img src="/images/logo.png" alt="" width="36" height="36" class="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0" />
-                    <span class="font-semibold text-sm sm:text-base text-accent tracking-tight whitespace-nowrap truncate">
-                        {{ t('brand.name') }}
-                    </span>
-                </Link>
-
-                <nav class="hidden md:flex items-center gap-5 text-sm text-ink-secondary">
-                    <Link href="/" class="hover:text-ink transition">{{ locale === 'ar' ? 'الرئيسية' : 'Home' }}</Link>
-                    <Link href="/store" class="text-accent font-semibold">{{ locale === 'ar' ? 'المتجر' : 'Store' }}</Link>
-                    <Link href="/news" class="hover:text-ink transition">{{ locale === 'ar' ? 'أخبار الموقع' : 'News' }}</Link>
-                </nav>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <ThemeLocaleControls />
-                    <Link
-                        v-if="$page.props.auth?.user"
-                        href="/dashboard"
-                        class="h-9 sm:h-8 px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap"
-                    >
-                        {{ t('nav.dashboard') }}
-                    </Link>
-                    <Link
-                        v-else
-                        href="/login"
-                        class="h-9 sm:h-8 px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap"
-                    >
-                        {{ t('nav.login') }}
-                    </Link>
-                </div>
-            </div>
-        </header>
+        <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1">
             <!-- Store Intro -->
@@ -94,7 +61,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 <input
                                     v-model="search"
                                     type="search"
-                                    :placeholder="locale === 'ar' ? 'ابحث في منتجات المتجر...' : 'Search store products...'"
+                                    :placeholder="locale === 'ar' ? 'ابحث في المتجر، مثال: بايثون' : 'Search the store, e.g. Python'"
                                     class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                 />
                             </div>

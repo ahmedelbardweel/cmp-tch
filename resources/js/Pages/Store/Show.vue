@@ -2,7 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight, CheckCircle2, ExternalLink, FileText, ShieldCheck, ShoppingBag } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
-import ThemeLocaleControls from '../../Components/UI/ThemeLocaleControls.vue';
+import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 
 const props = defineProps({
@@ -31,30 +31,14 @@ const submitCheckout = () => {
 
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Header -->
-        <header class="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-border">
-            <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <Link href="/" class="inline-flex items-center gap-1.5 select-none min-w-0">
-                    <img src="/images/logo.png" alt="" width="36" height="36" class="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0" />
-                    <span class="font-semibold text-sm sm:text-base text-accent tracking-tight whitespace-nowrap truncate">
-                        {{ t('brand.name') }}
-                    </span>
-                </Link>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <ThemeLocaleControls />
-                    <Link
-                        href="/store"
-                        class="h-9 sm:h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap"
-                    >
-                        <ArrowRight class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                        <span>{{ locale === 'ar' ? 'العودة للمتجر' : 'Back to Store' }}</span>
-                    </Link>
-                </div>
-            </div>
-        </header>
+        <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1 py-8 sm:py-12">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+                <Link href="/store" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
+                    <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
+                    {{ locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }}
+                </Link>
                 <AppAlert v-if="$page.props.flash?.error" variant="danger">
                     {{ $page.props.flash.error }}
                 </AppAlert>
@@ -164,7 +148,7 @@ const submitCheckout = () => {
                                         type="text"
                                         required
                                         autocomplete="name"
-                                        :placeholder="locale === 'ar' ? 'أدخل اسمك' : 'Your full name'"
+                                        :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'"
                                         class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     />
                                     <p v-if="form.errors.buyer_name" class="text-xs text-danger">{{ form.errors.buyer_name }}</p>
@@ -215,7 +199,7 @@ const submitCheckout = () => {
                                         v-model="form.coupon_code"
                                         type="text"
                                         dir="ltr"
-                                        :placeholder="locale === 'ar' ? 'أدخل الكوبون إن وجد' : 'Optional promo code'"
+                                        :placeholder="locale === 'ar' ? 'مثال: SAVE25' : 'e.g. SAVE25'"
                                         class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     />
                                     <p v-if="form.errors.coupon_code" class="text-xs text-danger">{{ form.errors.coupon_code }}</p>

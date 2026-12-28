@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
+use App\Support\AccessColumns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,12 +41,18 @@ class ContentItemController extends Controller
 
         $search = trim((string) $request->input('search'));
 
+        $browse = $this->browser->browse($request, publishedOnly: false);
+
         return Inertia::render('Content/Index', [
-            ...$this->browser->browse($request, publishedOnly: false),
+            ...$browse,
             'search' => $search,
             'results' => $search !== '' ? $this->browser->search($search, publishedOnly: false) : [],
             'lessonId' => $request->integer('lesson_id') ?: null,
             'justAdded' => $request->boolean('added'),
+            'subjectCards' => fn () => $search === '' && ! $browse['curriculum']
+                ? $this->browser->subjectsOf($browse['place']['year_id'], $browse['place']['semester_id'])
+                : [],
+            'contentTypes' => ContentType::ordered(),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
         ]);
     }
@@ -65,7 +72,7 @@ class ContentItemController extends Controller
             'subject:id,name_ar,name_en',
             'unit:id,title_ar,title_en',
             'lesson:id,title_ar,title_en',
-            'contentType:id,name_ar,name_en',
+            'contentType:id,slug,name_ar,name_en',
             'creator:id,name',
             'attachments:id,content_item_id,original_name,extension,file_size',
         ]);
@@ -299,7 +306,7 @@ class ContentItemController extends Controller
         return [
             'years' => AcademicYear::where('is_active', true)->orderByDesc('is_current')->latest('id')->get(['id', 'name_ar', 'name_en', 'is_current']),
             'stages' => EducationalStage::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'has_tracks']),
-            'contentTypes' => ContentType::where('is_active', true)->get(['id', 'name_ar', 'name_en']),
+            'contentTypes' => ContentType::ordered(activeOnly: true),
             'questionTypes' => QuestionType::where('is_active', true)->get(['id', 'name_ar', 'name_en']),
             'difficultyLevels' => DifficultyLevel::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en']),
         ];
@@ -320,6 +327,8 @@ class ContentItemController extends Controller
             'content_type_id' => ['required', 'exists:content_types,id'],
             'question_type_id' => ['nullable', 'exists:question_types,id'],
             'difficulty_level_id' => ['nullable', 'exists:difficulty_levels,id'],
+            'free_access' => ['nullable', 'boolean'],
+            'for_students' => ['nullable', 'boolean'],
             'title' => ['required', 'string', 'max:220'],
             'description' => ['nullable', 'string'],
             'attachments' => ['nullable', 'array'],
@@ -358,6 +367,10 @@ class ContentItemController extends Controller
         }
 
         return [
+            ...(AccessColumns::ready() ? [
+                'free_access' => $data['free_access'] ?? null,
+                'for_students' => $data['for_students'] ?? null,
+            ] : []),
             'academic_year_id' => $data['academic_year_id'],
             'educational_stage_id' => $data['educational_stage_id'],
             'grade_id' => $data['grade_id'],

@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
+use App\Models\Curriculum;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Support\AccessColumns;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -84,6 +86,91 @@ class SubscriptionService
     }
 
     /**
+     * Checks the subjects picked for a plan that is sold by number of subjects.
+     *
+     * @param  array<int, array<string, mixed>>  $subjects
+     * @return array{ok: bool, message: string, subjects: ?list<array<string, ?int>>}
+     */
+    public function chooseSubjects(SubscriptionPlan $plan, array $subjects): array
+    {
+        if (! $plan->subjects_limit || ! $plan->coversContent()) {
+            return ['ok' => true, 'message' => '', 'subjects' => null];
+        }
+
+        $isAr = app()->getLocale() === 'ar';
+        $rows = collect($subjects)
+            ->map(fn ($row) => [
+                'grade_id' => (int) ($row['grade_id'] ?? 0),
+                'subject_id' => (int) ($row['subject_id'] ?? 0),
+                'academic_track_id' => ((int) ($row['academic_track_id'] ?? 0)) ?: null,
+            ])
+            ->unique(fn ($row) => implode('-', $row))
+            ->sortBy(fn ($row) => implode('-', $row))
+            ->values();
+
+        $allowed = $rows->every(function (array $row) use ($plan) {
+            $stageId = Curriculum::where($row)->value('educational_stage_id');
+
+            return $stageId
+                && $plan->allowsStage((int) $stageId)
+                && $plan->allowsGrade($row['grade_id'])
+                && $plan->allowsSubject($row['subject_id']);
+        });
+
+        $message = match (true) {
+            $rows->isEmpty() => $isAr ? 'اختر مقرراتك أولاً لإكمال الاشتراك.' : 'Choose your subjects first.',
+            $rows->count() > $plan->subjects_limit => $isAr
+                ? "عدد المقررات المسموح في هذه الباقة: {$plan->subjects_limit}."
+                : "This plan allows {$plan->subjects_limit} subjects.",
+            ! $allowed => $isAr ? 'أحد المقررات المختارة غير متاح في هذه الباقة.' : 'One of the chosen subjects is not part of this plan.',
+            default => '',
+        };
+
+        return ['ok' => $message === '', 'message' => $message, 'subjects' => $rows->all()];
+    }
+
+    /**
+     * What this purchase includes, stored with it so later changes to the plan do not affect it.
+     *
+     * @return array<string, mixed>
+     */
+    public function bought(SubscriptionPlan $plan, ?array $subjects): array
+    {
+        return AccessColumns::ready() ? [
+            'chosen_subjects' => $subjects,
+            'includes_courses' => $plan->includes_courses ?? true,
+            'allowed_course_ids' => $plan->allowed_course_ids,
+        ] : [];
+    }
+
+    /**
+     * Starts a paid subscription. Other subscriptions stay as they are;
+     * buying the same plan for the same subjects again adds its days after the current end.
+     */
+    public function activate(Subscription $subscription): void
+    {
+        $user = $subscription->user;
+        $plan = $subscription->plan;
+
+        $current = $user->activeSubscriptions()
+            ->filter(fn (Subscription $other) => $other->id !== $subscription->id
+                && $other->plan_id === $subscription->plan_id
+                && $other->chosen_subjects == $subscription->chosen_subjects)
+            ->max('ends_at');
+        $start = $current ?? now();
+
+        $subscription->update([
+            'status' => Subscription::STATUS_ACTIVE,
+            'starts_at' => $start,
+            'ends_at' => $start->copy()->addDays($plan?->duration_days ?? 30),
+        ]);
+
+        if ($plan && $plan->max_devices > $user->max_devices) {
+            $user->update(['max_devices' => $plan->max_devices]);
+        }
+    }
+
+    /**
      * @return array{ok: bool, message: string, subscription?: Subscription}
      */
     public function subscribe(
@@ -92,11 +179,17 @@ class SubscriptionService
         ?string $couponCode,
         User $actor,
         Request $request,
+        array $subjects = [],
     ): array {
         $isAr = app()->getLocale() === 'ar';
 
         if (! $plan->is_active) {
             return ['ok' => false, 'message' => $isAr ? 'هذه الباقة غير متاحة حالياً.' : 'This plan is currently unavailable.'];
+        }
+
+        $choice = $this->chooseSubjects($plan, $subjects);
+        if (! $choice['ok']) {
+            return $choice;
         }
 
         $originalPrice = (float) $plan->price;
@@ -114,27 +207,21 @@ class SubscriptionService
             $finalPrice = $check['final_price'];
         }
 
-        $subscription = DB::transaction(function () use ($user, $plan, $coupon, $originalPrice, $discountAmount, $finalPrice) {
-            // Cancel any previous active subscription cleanly
-            $user->subscriptions()
-                ->where('status', Subscription::STATUS_ACTIVE)
-                ->update([
-                    'status' => Subscription::STATUS_CANCELLED,
-                    'cancelled_at' => now(),
-                ]);
-
+        $subscription = DB::transaction(function () use ($user, $plan, $coupon, $originalPrice, $discountAmount, $finalPrice, $choice) {
             $sub = Subscription::create([
                 'user_id' => $user->id,
                 'plan_id' => $plan->id,
                 'coupon_id' => $coupon?->id,
-                'status' => Subscription::STATUS_ACTIVE,
+                'status' => Subscription::STATUS_PENDING,
                 'original_price' => $originalPrice,
                 'discount_amount' => $discountAmount,
                 'final_price' => $finalPrice,
                 'currency' => $plan->currency,
                 'starts_at' => now(),
                 'ends_at' => now()->addDays($plan->duration_days),
+                ...$this->bought($plan, $choice['subjects']),
             ]);
+            $this->activate($sub);
 
             if ($coupon) {
                 $coupon->increment('used_count');
@@ -145,11 +232,6 @@ class SubscriptionService
                     'discount_amount' => $discountAmount,
                     'redeemed_at' => now(),
                 ]);
-            }
-
-            // Upgrade user's max_devices to match the plan
-            if ($plan->max_devices > $user->max_devices) {
-                $user->update(['max_devices' => $plan->max_devices]);
             }
 
             return $sub;

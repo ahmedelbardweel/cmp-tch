@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
@@ -163,6 +164,22 @@ class User extends Authenticatable implements MustVerifyEmail
     public function teacherSubjects(): HasMany
     {
         return $this->hasMany(TeacherSubject::class);
+    }
+
+    /**
+     * A teacher can hold several at once, such as a subject and a course.
+     *
+     * @return Collection<int, Subscription>
+     */
+    public function activeSubscriptions(): Collection
+    {
+        return $this->subscriptions()
+            ->with(['plan', 'coupon'])
+            ->where('status', Subscription::STATUS_ACTIVE)
+            ->where('ends_at', '>', now())
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get();
     }
 
     public function activeSubscription(): ?Subscription

@@ -37,6 +37,7 @@ const submit = () => {
                 dir="ltr"
                 inputmode="email"
                 autocomplete="email"
+                placeholder="name@example.com"
                 :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'"
                 :error="form.errors.email"
                 required
@@ -46,6 +47,7 @@ const submit = () => {
                 v-model="form.password"
                 type="password"
                 autocomplete="new-password"
+                :placeholder="locale === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'"
                 :label="locale === 'ar' ? 'كلمة المرور الجديدة' : 'New Password'"
                 :error="form.errors.password"
                 required
@@ -55,6 +57,7 @@ const submit = () => {
                 v-model="form.password_confirmation"
                 type="password"
                 autocomplete="new-password"
+                :placeholder="locale === 'ar' ? 'أعد كتابة كلمة المرور نفسها' : 'Type the same password again'"
                 :label="locale === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm Password'"
                 :error="form.errors.password_confirmation"
                 required

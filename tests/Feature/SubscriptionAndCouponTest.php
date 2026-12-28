@@ -32,7 +32,7 @@ class SubscriptionAndCouponTest extends TestCase
                 'password' => 'password',
             ])->json('token');
 
-        $plan = SubscriptionPlan::where('slug', 'pro-monthly')->firstOrFail();
+        $plan = SubscriptionPlan::where('slug', 'all-subjects')->firstOrFail();
 
         // Validate seeded WELCOME20 coupon (20% off 99 = 19.80 -> 79.20)
         $this->withToken($token)

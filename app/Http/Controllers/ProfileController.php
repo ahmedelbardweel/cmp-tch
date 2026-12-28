@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\UserDevice;
 use App\Notifications\SystemEventNotification;
 use App\Services\ActivityLogger;
@@ -38,6 +39,7 @@ class ProfileController extends Controller
             ],
             'devices' => $user->devices()->latest('last_used_at')->get(),
             'replacementsLeft' => $this->devices->replacementsLeft($user),
+            'recentLogs' => ActivityLog::where('actor_id', $user->id)->latest('created_at')->limit(10)->get(['id', 'category', 'description', 'created_at']),
             'currentDeviceId' => $request->attributes->get('current_device')?->id,
         ]);
     }

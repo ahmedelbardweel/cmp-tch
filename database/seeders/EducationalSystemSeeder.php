@@ -92,15 +92,21 @@ class EducationalSystemSeeder extends Seeder
             Subject::firstOrCreate(['code' => $code], ['name_ar' => $ar, 'name_en' => $en]);
         }
 
-        // 4. Content Types
-        foreach ([
-            ['preparation', 'تحضير الدروس', 'Lesson Preparation'],
-            ['exam', 'اختبار', 'Exam / Quiz'],
-            ['worksheet', 'ورقة عمل', 'Worksheet'],
-            ['presentation', 'عرض تقديمي', 'Presentation'],
-        ] as [$slug, $ar, $en]) {
-            ContentType::firstOrCreate(['slug' => $slug], ['name_ar' => $ar, 'name_en' => $en]);
+        // 4. File types: the owner's list of services
+        $known = ContentType::pluck('slug')->all();
+        $types = [];
+        $order = 0;
+        foreach (require database_path('data/services.php') as $category => $services) {
+            foreach ($services as $service) {
+                [, $slug, $ar, $en, $free] = $service;
+                $types[] = [
+                    'slug' => $slug, 'name_ar' => $ar, 'name_en' => $en, 'free_scope' => $free, 'category' => $category, 'sort_order' => ++$order,
+                    'free_note_ar' => $service[5] ?? null, 'paid_note_ar' => $service[6] ?? null, 'created_at' => now(), 'updated_at' => now(),
+                ];
+            }
         }
+        // In one query: the host's database is far from the site
+        ContentType::insert(array_filter($types, fn ($type) => ! in_array($type['slug'], $known, true)));
 
         // 5. Question Types
         foreach ([

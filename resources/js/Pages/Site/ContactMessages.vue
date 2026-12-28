@@ -85,7 +85,10 @@ const tabs = [
 <template>
     <Head :title="locale === 'ar' ? 'رسائل التواصل' : 'Contact Messages'" />
 
-    <AppLayout :title="locale === 'ar' ? 'رسائل التواصل' : 'Contact Messages'">
+    <AppLayout
+        :title="locale === 'ar' ? 'رسائل التواصل' : 'Contact Messages'"
+        :intro="locale === 'ar' ? 'ما أرسله الزوار من صفحة «تواصل معنا».' : 'What visitors sent from the contact page.'"
+    >
         <template #actions>
             <Link href="/landing-management">
                 <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
@@ -93,11 +96,8 @@ const tabs = [
                 </AppButton>
             </Link>
         </template>
-
-        <div class="space-y-5">
-            <!-- Tabs & Search -->
-            <div class="bg-surface border border-border rounded-[5px] p-4 space-y-3.5">
-                <div class="flex flex-wrap items-center gap-2">
+        <template #toolbar>
+                <div class="w-full flex flex-wrap items-center gap-2">
                     <button
                         v-for="tab in tabs"
                         :key="tab.key"
@@ -122,13 +122,13 @@ const tabs = [
                     </button>
                 </div>
 
-                <form class="flex flex-col sm:flex-row gap-2" @submit.prevent="applyFilters(currentStatus)">
+                <form class="w-full flex flex-col sm:flex-row gap-2" @submit.prevent="applyFilters(currentStatus)">
                     <div class="relative flex-1">
                         <Search class="w-4 h-4 text-ink-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" :stroke-width="1.75" />
                         <input
                             v-model="search"
                             type="search"
-                            :placeholder="locale === 'ar' ? 'ابحث بالاسم، البريد، الجوال، أو نص الرسالة...' : 'Search by name, email, phone, or message...'"
+                            :placeholder="locale === 'ar' ? 'الاسم أو الجوال، مثال: أحمد' : 'Name or phone, e.g. Ahmed'"
                             class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                         />
                     </div>
@@ -136,7 +136,9 @@ const tabs = [
                         {{ locale === 'ar' ? 'بحث' : 'Search' }}
                     </AppButton>
                 </form>
-            </div>
+        </template>
+
+        <div class="space-y-5">
 
             <!-- Messages List -->
             <div v-if="messages?.data?.length" class="space-y-3">

@@ -18,7 +18,7 @@ const run = () => form.post('/system/update', { preserveScroll: true });
 <template>
     <Head :title="t('تحديث الموقع', 'Site update')" />
 
-    <AppLayout :title="t('تحديث الموقع', 'Site update')">
+    <AppLayout :title="t('تحديث الموقع', 'Site update')" :intro="t('افتح هذه الصفحة بعد نشر نسخة جديدة.', 'Open this page after a new version is published.')">
         <AppCard>
             <div v-if="pending.length" class="space-y-4">
                 <div class="space-y-1">
@@ -39,7 +39,7 @@ const run = () => form.post('/system/update', { preserveScroll: true });
 
         <AppCard v-if="canReset" class="mt-4" :title="t('بدء الموقع من جديد', 'Start over')">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('احذف البيانات الحالية ما عدا الحسابات، واملأ الموقع بمواد معلم الحاسب. تعمل مرة واحدة.', 'Delete the current data except accounts and fill the site with computing content. Works once.') }}</p>
+                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('احذف كل بيانات الموقع ما عدا حسابات المديرين، واملأه من قائمة الخدمات. تعمل مرة واحدة.', 'Delete everything except admin accounts and fill the site from the list of services. Works once.') }}</p>
                 <Link href="/system/reset" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('اعرض ما سيُحذف', 'See what is deleted') }}</Link>
             </div>
         </AppCard>

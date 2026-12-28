@@ -29,7 +29,7 @@ class PaymentCheckoutTest extends TestCase
         Notification::fake();
 
         $admin = User::where('email', 'admin@cmptch.sa')->firstOrFail();
-        $plan = SubscriptionPlan::where('slug', 'pro-monthly')->firstOrFail();
+        $plan = SubscriptionPlan::where('slug', 'all-subjects')->firstOrFail();
 
         $response = $this->actingAs($admin)
             ->withCookie(DeviceManager::COOKIE_NAME, 'checkout-device-001')
@@ -63,7 +63,7 @@ class PaymentCheckoutTest extends TestCase
         PaymentGateway::create(['code' => 'bank_transfer', 'name_ar' => 'تحويل بنكي', 'name_en' => 'Bank Transfer', 'mode' => 'live', 'is_active' => true, 'config' => [], 'sort_order' => 2]);
 
         $admin = User::where('email', 'admin@cmptch.sa')->firstOrFail();
-        $plan = SubscriptionPlan::where('slug', 'basic-monthly')->firstOrFail();
+        $plan = SubscriptionPlan::where('slug', 'all-subjects')->firstOrFail();
 
         $this->actingAs($admin)
             ->withCookie(DeviceManager::COOKIE_NAME, 'checkout-device-002')

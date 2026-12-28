@@ -5,6 +5,7 @@ use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ContentAttachmentController;
+use App\Http\Controllers\ContentAccessController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CurriculumController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\RegistrationOtpController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StoreAdminController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TeacherLibraryController;
 use App\Http\Controllers\TeacherReviewController;
@@ -56,6 +58,12 @@ Route::get('/design-system', function () {
 // Public Site News
 Route::get('/news', [NewsController::class, 'publicIndex'])->name('news.index');
 Route::get('/news/{slug}', [NewsController::class, 'publicShow'])->name('news.show');
+
+// Students read and download without an account
+Route::prefix('students')->group(function () {
+    Route::get('/', [StudentController::class, 'index'])->name('students.index');
+    Route::get('/files/{attachment}', [StudentController::class, 'download'])->middleware('throttle:60,1')->name('students.download');
+});
 
 // Public Digital Store (Guest & Authenticated Checkout)
 Route::prefix('store')->group(function () {
@@ -139,6 +147,10 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::post('/subscriptions/plans', [SubscriptionController::class, 'storePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.store');
     Route::put('/subscriptions/plans/{plan}', [SubscriptionController::class, 'updatePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.update');
     Route::patch('/subscriptions/plans/{plan}/toggle', [SubscriptionController::class, 'togglePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.toggle');
+
+    // What is free for teachers and what students can see
+    Route::get('/content-access', [ContentAccessController::class, 'index'])->middleware('permission:subscriptions.manage')->name('content-access.index');
+    Route::put('/content-access', [ContentAccessController::class, 'update'])->middleware('permission:subscriptions.manage')->name('content-access.update');
 
     // Discount Coupons
     Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->name('coupons.validate');
@@ -300,6 +312,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/', [ProfessionalCourseController::class, 'manage'])->name('courses.manage');
         Route::post('/', [ProfessionalCourseController::class, 'storeCourse'])->middleware('permission:content.create')->name('courses.store');
         Route::patch('/{course}/toggle', [ProfessionalCourseController::class, 'togglePublish'])->middleware('permission:content.update')->name('courses.toggle');
+        Route::patch('/{course}/free', [ProfessionalCourseController::class, 'toggleFree'])->middleware('permission:content.update')->name('courses.free');
+        Route::patch('/lessons/{lesson}/free', [ProfessionalCourseController::class, 'toggleLessonFree'])->middleware('permission:content.update')->name('courses.lessons.free');
         Route::delete('/{course}', [ProfessionalCourseController::class, 'destroyCourse'])->middleware('permission:content.delete')->name('courses.destroy');
         Route::post('/{course}/lessons', [ProfessionalCourseController::class, 'storeLesson'])->middleware('permission:content.create')->name('courses.lessons.store');
         Route::delete('/lessons/{lesson}', [ProfessionalCourseController::class, 'destroyLesson'])->middleware('permission:content.delete')->name('courses.lessons.destroy');

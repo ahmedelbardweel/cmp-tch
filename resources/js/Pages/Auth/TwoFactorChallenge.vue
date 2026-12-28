@@ -52,6 +52,7 @@ const switchMethod = () => {
                 v-model="form.recovery_code"
                 dir="ltr"
                 autocomplete="one-time-code"
+                placeholder="aB3dE5fG7h-K9mN2pQ4rS"
                 :label="locale === 'ar' ? 'رمز الاسترداد' : 'Recovery Code'"
                 :error="form.errors.recovery_code"
                 required

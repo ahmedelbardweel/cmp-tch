@@ -5,11 +5,20 @@ namespace App\Services;
 use App\Models\ContentAttachment;
 use App\Models\ContentDownload;
 use App\Models\ContentItem;
+use App\Models\CourseLesson;
+use App\Models\ProfessionalCourse;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Support\AccessColumns;
+use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Support\Collection;
 
 class SubscriptionAccessService
 {
+    public function __construct(private readonly FreeContent $free) {}
+
     public function isStaff(User $user): bool
     {
         return $user->isAdmin() || $user->hasRole(Role::CONTENT_MANAGER);
@@ -26,10 +35,18 @@ class SubscriptionAccessService
             return ['allowed' => true, 'code' => null, 'message' => null];
         }
 
-        $isAr = app()->getLocale() === 'ar';
-        $subscription = $user->activeSubscription();
+        if ($this->free->isFree($item)) {
+            return ['allowed' => true, 'code' => null, 'message' => null];
+        }
 
-        if (! $subscription || ! $subscription->plan) {
+        $isAr = app()->getLocale() === 'ar';
+        $subscriptions = $this->contentSubscriptions($user);
+
+        if ($subscriptions->contains(fn (Subscription $s) => $s->allowsContentItem($item))) {
+            return ['allowed' => true, 'code' => null, 'message' => null];
+        }
+
+        if ($subscriptions->isEmpty()) {
             return [
                 'allowed' => false,
                 'code' => 'no_subscription',
@@ -39,9 +56,7 @@ class SubscriptionAccessService
             ];
         }
 
-        $plan = $subscription->plan;
-
-        if (! $plan->allowsStage((int) $item->educational_stage_id)) {
+        if (! $subscriptions->contains(fn (Subscription $s) => $s->plan->allowsStage((int) $item->educational_stage_id))) {
             return [
                 'allowed' => false,
                 'code' => 'stage_restricted',
@@ -51,33 +66,79 @@ class SubscriptionAccessService
             ];
         }
 
-        if (! $plan->allowsSubject((int) $item->subject_id)) {
+        if (! $subscriptions->contains(fn (Subscription $s) => $s->plan->allowsGrade((int) $item->grade_id)
+            && $s->plan->allowsSubject((int) $item->subject_id)
+            && $s->allowsSubject((int) $item->grade_id, (int) $item->subject_id, $item->academic_track_id))) {
             return [
                 'allowed' => false,
                 'code' => 'subject_restricted',
                 'message' => $isAr
-                    ? 'باقتك الحالية لا تشمل هذه المادة الدراسية. يمكنك ترقية باقتك للوصول إليها.'
-                    : 'Your current plan does not cover this subject. Upgrade your plan to access it.',
+                    ? 'اشتراكك الحالي لا يشمل هذا المقرر. يمكنك إضافته باشتراك جديد دون أن يتأثر اشتراكك الحالي.'
+                    : 'Your subscription does not include this subject. You can add it without affecting your current one.',
             ];
         }
 
-        if (! $plan->allowsContentType((int) $item->content_type_id)) {
-            return [
-                'allowed' => false,
-                'code' => 'content_type_restricted',
-                'message' => $isAr
-                    ? 'باقتك الحالية لا تشمل هذا النوع من الملفات. يمكنك ترقية باقتك للوصول إليه.'
-                    : 'Your current plan does not include this content type. Upgrade your plan to unlock it.',
-            ];
+        return [
+            'allowed' => false,
+            'code' => 'content_type_restricted',
+            'message' => $isAr
+                ? 'باقتك الحالية لا تشمل هذا النوع من الملفات. يمكنك ترقية باقتك للوصول إليه.'
+                : 'Your current plan does not include this content type. Upgrade your plan to unlock it.',
+        ];
+    }
+
+    /** @return Collection<int, Subscription> the active ones that include files, not only courses */
+    public function contentSubscriptions(User $user): Collection
+    {
+        return $user->activeSubscriptions()->filter(fn (Subscription $s) => $s->plan?->coversContent())->values();
+    }
+
+    /**
+     * Adds can_download and is_free to files shown in a list, without asking about each one.
+     *
+     * @param  Collection<int, ContentItem>  $items
+     */
+    public function markDownloadable(User $user, Collection $items): Collection
+    {
+        if ($items->isEmpty()) {
+            return $items;
         }
 
-        return ['allowed' => true, 'code' => null, 'message' => null];
+        $isStaff = $this->isStaff($user);
+        $subscriptions = $isStaff ? collect() : $this->contentSubscriptions($user);
+        $free = $this->free->freeIds($items);
+
+        return $items->each(function (ContentItem $item) use ($isStaff, $subscriptions, $free) {
+            $isFree = in_array($item->id, $free, true);
+            $item->setAttribute('is_free', $isFree);
+            $item->setAttribute('can_download', $isStaff || $isFree || $subscriptions->contains(fn (Subscription $s) => $s->allowsContentItem($item)));
+        });
+    }
+
+    /**
+     * Answers for many courses with one query.
+     *
+     * @return Closure(ProfessionalCourse): bool
+     */
+    public function courseCheck(User $user): Closure
+    {
+        $isStaff = $this->isStaff($user) || $user->hasPermission('content.view');
+        $subscriptions = $isStaff ? collect() : $user->activeSubscriptions();
+
+        return fn (ProfessionalCourse $course) => $isStaff
+            || $course->is_free
+            || $subscriptions->contains(fn (Subscription $s) => $s->allowsCourse($course->id));
+    }
+
+    public function canOpenLesson(User $user, CourseLesson $lesson): bool
+    {
+        return $lesson->is_free || ($lesson->course && $this->courseCheck($user)($lesson->course));
     }
 
     /**
      * Check scope + download quota (daily/monthly). Re-downloading the same file is always free.
      *
-     * @return array{allowed: bool, code: ?string, message: ?string, is_redownload?: bool}
+     * @return array{allowed: bool, code: ?string, message: ?string, is_redownload?: bool, subscription_id?: ?int}
      */
     public function checkAttachmentDownload(User $user, ContentAttachment $attachment): array
     {
@@ -91,6 +152,10 @@ class SubscriptionAccessService
             return $scope;
         }
 
+        if ($this->free->isFree($attachment->contentItem)) {
+            return ['allowed' => true, 'code' => null, 'message' => null, 'is_redownload' => true];
+        }
+
         // Re-downloading a file previously downloaded by this user does not consume quota
         $alreadyDownloaded = ContentDownload::where('user_id', $user->id)
             ->where('content_attachment_id', $attachment->id)
@@ -100,108 +165,76 @@ class SubscriptionAccessService
             return ['allowed' => true, 'code' => null, 'message' => null, 'is_redownload' => true];
         }
 
-        $plan = $user->activeSubscription()->plan;
-        $isAr = app()->getLocale() === 'ar';
+        // Each subscription has its own limit; one bought ahead is used only when nothing current covers the file
+        $covering = $this->contentSubscriptions($user)->filter(fn (Subscription $s) => $s->allowsContentItem($attachment->contentItem));
+        $started = $covering->filter(fn (Subscription $s) => ! $s->starts_at?->isFuture());
+        $refusal = null;
 
-        if ($plan->daily_download_limit !== null) {
-            $todayCount = ContentDownload::where('user_id', $user->id)
-                ->where('downloaded_at', '>=', now()->startOfDay())
-                ->count();
-
-            if ($todayCount >= $plan->daily_download_limit) {
-                return [
-                    'allowed' => false,
-                    'code' => 'daily_limit_reached',
-                    'message' => $isAr
-                        ? "وصلت للحد اليومي للتحميل ({$plan->daily_download_limit} ملفات). يمكنك الترقية لباقة أعلى أو المحاولة غداً."
-                        : "You reached your daily download limit ({$plan->daily_download_limit} files). Upgrade your plan or try again tomorrow.",
-                ];
+        foreach ($started->isNotEmpty() ? $started : $covering as $subscription) {
+            $refusal = $this->limitReached($user, $subscription);
+            if ($refusal === null) {
+                return ['allowed' => true, 'code' => null, 'message' => null, 'is_redownload' => false, 'subscription_id' => $subscription->id];
             }
         }
 
-        if ($plan->monthly_download_limit !== null) {
-            $monthCount = ContentDownload::where('user_id', $user->id)
-                ->where('downloaded_at', '>=', now()->startOfMonth())
-                ->count();
-
-            if ($monthCount >= $plan->monthly_download_limit) {
-                return [
-                    'allowed' => false,
-                    'code' => 'monthly_limit_reached',
-                    'message' => $isAr
-                        ? "وصلت للحد الشهري للتحميل ({$plan->monthly_download_limit} ملف). يمكنك ترقية باقتك لفتح تحميلات إضافية."
-                        : "You reached your monthly download limit ({$plan->monthly_download_limit} files). Upgrade your plan for more downloads.",
-                ];
-            }
-        }
-
-        return ['allowed' => true, 'code' => null, 'message' => null, 'is_redownload' => false];
+        return $refusal;
     }
 
-    public function recordDownload(User $user, ContentAttachment $attachment): void
+    /** @return ?array{allowed: bool, code: string, message: string} null when another file can be downloaded */
+    private function limitReached(User $user, Subscription $subscription): ?array
     {
-        if ($this->isStaff($user)) {
+        $isAr = app()->getLocale() === 'ar';
+        $plan = $subscription->plan;
+
+        if ($plan->daily_download_limit !== null
+            && $this->downloadsSince($user, $subscription, now()->startOfDay()) >= $plan->daily_download_limit) {
+            return [
+                'allowed' => false,
+                'code' => 'daily_limit_reached',
+                'message' => $isAr
+                    ? "وصلت للحد اليومي للتحميل ({$plan->daily_download_limit} ملفات). يمكنك الترقية لباقة أعلى أو المحاولة غداً."
+                    : "You reached your daily download limit ({$plan->daily_download_limit} files). Upgrade your plan or try again tomorrow.",
+            ];
+        }
+
+        if ($plan->monthly_download_limit !== null
+            && $this->downloadsSince($user, $subscription, now()->startOfMonth()) >= $plan->monthly_download_limit) {
+            return [
+                'allowed' => false,
+                'code' => 'monthly_limit_reached',
+                'message' => $isAr
+                    ? "وصلت للحد الشهري للتحميل ({$plan->monthly_download_limit} ملف). يمكنك ترقية باقتك لفتح تحميلات إضافية."
+                    : "You reached your monthly download limit ({$plan->monthly_download_limit} files). Upgrade your plan for more downloads.",
+            ];
+        }
+
+        return null;
+    }
+
+    /** Downloads made before each one was linked to a subscription count for all of them. */
+    private function downloadsSince(User $user, Subscription $subscription, CarbonInterface $since): int
+    {
+        return ContentDownload::where('user_id', $user->id)
+            ->where('downloaded_at', '>=', $since)
+            ->when(AccessColumns::ready(), fn ($q) => $q
+                ->where(fn ($w) => $w->where('subscription_id', $subscription->id)->orWhereNull('subscription_id')))
+            ->count();
+    }
+
+    /** @param  array<string, mixed>  $check  the answer of checkAttachmentDownload */
+    public function recordDownload(User $user, ContentAttachment $attachment, array $check): void
+    {
+        // Free files, repeated downloads and staff do not use up a limit
+        if ($this->isStaff($user) || ($check['is_redownload'] ?? false)) {
             return;
         }
 
-        $exists = ContentDownload::where('user_id', $user->id)
-            ->where('content_attachment_id', $attachment->id)
-            ->exists();
-
-        if (! $exists) {
-            ContentDownload::create([
-                'user_id' => $user->id,
-                'content_attachment_id' => $attachment->id,
-                'content_item_id' => $attachment->content_item_id,
-                'downloaded_at' => now(),
-            ]);
-        }
-    }
-
-    public function summaryForUser(User $user): array
-    {
-        if ($this->isStaff($user)) {
-            return [
-                'is_staff' => true,
-                'has_active_subscription' => true,
-                'allow_weekly_distribution' => true,
-            ];
-        }
-
-        $sub = $user->activeSubscription();
-        if (! $sub || ! $sub->plan) {
-            return [
-                'is_staff' => false,
-                'has_active_subscription' => false,
-                'allow_weekly_distribution' => true,
-            ];
-        }
-
-        $plan = $sub->plan;
-        $dailyUsed = ContentDownload::where('user_id', $user->id)
-            ->where('downloaded_at', '>=', now()->startOfDay())
-            ->count();
-        $monthlyUsed = ContentDownload::where('user_id', $user->id)
-            ->where('downloaded_at', '>=', now()->startOfMonth())
-            ->count();
-
-        return [
-            'is_staff' => false,
-            'has_active_subscription' => true,
-            'plan_name_ar' => $plan->name_ar,
-            'plan_name_en' => $plan->name_en,
-            'ends_at' => $sub->ends_at?->toDateString(),
-            'max_devices' => $plan->max_devices,
-            'allowed_stage_ids' => $plan->allowed_stage_ids ?: [],
-            'allowed_subject_ids' => $plan->allowed_subject_ids ?: [],
-            'allowed_content_type_ids' => $plan->allowed_content_type_ids ?: [],
-            'daily_limit' => $plan->daily_download_limit,
-            'daily_used' => $dailyUsed,
-            'daily_remaining' => $plan->daily_download_limit !== null ? max(0, $plan->daily_download_limit - $dailyUsed) : null,
-            'monthly_limit' => $plan->monthly_download_limit,
-            'monthly_used' => $monthlyUsed,
-            'monthly_remaining' => $plan->monthly_download_limit !== null ? max(0, $plan->monthly_download_limit - $monthlyUsed) : null,
-            'allow_weekly_distribution' => (bool) $plan->allow_weekly_distribution,
-        ];
+        ContentDownload::create([
+            'user_id' => $user->id,
+            'content_attachment_id' => $attachment->id,
+            'content_item_id' => $attachment->content_item_id,
+            'downloaded_at' => now(),
+            ...(AccessColumns::ready() ? ['subscription_id' => $check['subscription_id'] ?? null] : []),
+        ]);
     }
 }

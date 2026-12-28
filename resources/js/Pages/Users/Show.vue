@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
@@ -8,11 +8,15 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vue';
+import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
 const props = defineProps({
     managedUser: Object,
-    activeSubscription: Object,
+    activeSubscriptions: Array,
+    stages: Array,
+    available: Array,
     plans: Array,
     effectivePermissions: Array,
     rolePermissions: Array,
@@ -30,12 +34,15 @@ const { statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 const subForm = useForm({
     plan_id: props.plans?.[0]?.id || '',
     coupon_code: '',
+    subjects: [],
 });
+const chosenPlan = computed(() => props.plans?.find((p) => p.id === Number(subForm.plan_id)));
+const needsSubjects = computed(() => Boolean(chosenPlan.value?.subjects_limit));
 
 const activateSubscription = () => {
     subForm.post(`/users/${props.managedUser.id}/subscription`, {
         preserveScroll: true,
-        onSuccess: () => subForm.reset('coupon_code'),
+        onSuccess: () => subForm.reset('coupon_code', 'subjects'),
     });
 };
 
@@ -103,21 +110,20 @@ const deviceAction = (deviceId, action) => {
 <template>
     <Head :title="`${managedUser.name} — ${locale === 'ar' ? 'تفاصيل المستخدم' : 'User Details'}`" />
 
-    <AppLayout :title="managedUser.name">
-        <template #actions>
-            <Link href="/users">
-                <AppButton variant="secondary" size="sm">{{ locale === 'ar' ? 'العودة للمستخدمين' : 'Back to Users' }}</AppButton>
-            </Link>
-        </template>
+    <AppLayout
+        :title="managedUser.name"
+        :intro="locale === 'ar' ? 'بيانات الحساب ودوره واشتراكه وأجهزته.' : 'Details, role, plan and devices.'"
+        :back="{ href: '/users', label: locale === 'ar' ? 'المستخدمون' : 'Users' }"
+    >
 
         <!-- Summary & Edit -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <AppCard :title="locale === 'ar' ? 'تعديل البيانات والحد الأقصى للأجهزة' : 'Edit Profile & Device Limit'">
                 <form @submit.prevent="editForm.put(`/users/${managedUser.id}`, { preserveScroll: true })" class="space-y-4">
-                    <AppInput v-model="editForm.name" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="editForm.errors.name" required />
-                    <AppInput v-model="editForm.email" type="email" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="editForm.errors.email" required />
-                    <AppInput v-model="editForm.password" type="password" :label="locale === 'ar' ? 'كلمة مرور جديدة (اختياري)' : 'New Password (optional)'" />
-                    <AppInput v-model="editForm.max_devices" type="number" :label="locale === 'ar' ? 'عدد الأجهزة المسموحة' : 'Max Allowed Devices'" />
+                    <AppInput v-model="editForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="editForm.errors.name" required />
+                    <AppInput v-model="editForm.email" type="email" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="editForm.errors.email" required />
+                    <AppInput v-model="editForm.password" type="password" :placeholder="locale === 'ar' ? 'اتركها فارغة إن لم ترد تغييرها' : 'Leave blank to keep the current one'" :label="locale === 'ar' ? 'كلمة مرور جديدة (اختياري)' : 'New Password (optional)'" />
+                    <AppInput v-model="editForm.max_devices" type="number" :placeholder="locale === 'ar' ? 'مثال: 2' : 'e.g. 2'" :label="locale === 'ar' ? 'عدد الأجهزة المسموحة' : 'Max Allowed Devices'" />
                     <AppButton type="submit" variant="primary" :disabled="editForm.processing">
                         {{ locale === 'ar' ? 'حفظ التغييرات' : 'Save Changes' }}
                     </AppButton>
@@ -162,30 +168,12 @@ const deviceAction = (deviceId, action) => {
         <!-- User Subscription Management -->
         <AppCard
             :title="locale === 'ar' ? 'تفعيل وإدارة اشتراك المستخدم' : 'Activate & Manage User Subscription'"
-            :subtitle="locale === 'ar' ? 'يمكنك تفعيل باقة اشتراك مباشرة لهذا المستخدم أو إلغاء اشتراكه الحالي' : 'Activate a subscription plan directly for this user or cancel their current plan'"
+            :subtitle="locale === 'ar' ? 'فعّل باقة لهذا المستخدم أو ألغِ أحد اشتراكاته. الاشتراك الجديد لا يلغي السابق.' : 'Activate a plan for this user or cancel one. A new plan does not cancel the others.'"
         >
             <div class="space-y-4">
-                <div
-                    v-if="activeSubscription"
-                    class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-[5px] bg-canvas border border-border"
-                >
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-ink text-sm">
-                                {{ locale === 'ar' ? activeSubscription.plan?.name_ar : activeSubscription.plan?.name_en }}
-                            </span>
-                            <AppBadge variant="success">{{ locale === 'ar' ? 'نشط' : 'Active' }}</AppBadge>
-                        </div>
-                        <p class="text-xs text-ink-muted">
-                            {{ locale === 'ar' ? 'ينتهي في:' : 'Expires:' }}
-                            {{ new Date(activeSubscription.ends_at).toLocaleDateString() }}
-                            — {{ activeSubscription.final_price }} {{ activeSubscription.currency }}
-                        </p>
-                    </div>
-                    <AppButton variant="soft" size="sm" @click="cancelUserSubscription(activeSubscription.id)">
-                        {{ locale === 'ar' ? 'إلغاء الاشتراك' : 'Cancel Subscription' }}
-                    </AppButton>
-                </div>
+                <ActiveSubscriptions v-if="activeSubscriptions.length" :subscriptions="activeSubscriptions" :stages="stages" :available="available" @cancel="cancelUserSubscription" />
+
+                <SubjectPicks v-if="needsSubjects" v-model="subForm.subjects" :plan="chosenPlan" :stages="stages" :available="available" />
 
                 <form @submit.prevent="activateSubscription" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                     <AppSelect
@@ -201,7 +189,7 @@ const deviceAction = (deviceId, action) => {
                         :label="locale === 'ar' ? 'كوبون خصم (اختياري)' : 'Coupon Code (optional)'"
                         placeholder="WELCOME20"
                     />
-                    <AppButton type="submit" variant="primary" :disabled="subForm.processing || !subForm.plan_id">
+                    <AppButton type="submit" variant="primary" :disabled="subForm.processing || !subForm.plan_id || (needsSubjects && !subForm.subjects.length)">
                         {{ locale === 'ar' ? 'تفعيل الاشتراك الآن' : 'Activate Subscription' }}
                     </AppButton>
                 </form>

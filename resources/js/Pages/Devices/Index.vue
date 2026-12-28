@@ -102,21 +102,23 @@ const formatDate = (value) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة الأجهزة' : 'Device Management'" />
+    <Head :title="locale === 'ar' ? 'الأجهزة' : 'Devices'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة الأجهزة' : 'Device Management'">
-        <!-- Filters -->
-        <AppCard>
-            <form @submit.prevent="applyFilters" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+    <AppLayout
+        :title="locale === 'ar' ? 'الأجهزة' : 'Devices'"
+        :intro="locale === 'ar' ? 'كل حساب يعمل على عدد محدد من الأجهزة. راجع الجديد منها واعتمده.' : 'Each account works on a limited number of devices. Review and approve new ones.'"
+    >
+        <template #toolbar>
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
                 <AppInput
                     v-model="filterForm.search"
                     :label="locale === 'ar' ? 'بحث' : 'Search'"
-                    :placeholder="locale === 'ar' ? 'الجهاز، IP، أو المستخدم...' : 'Device, IP, or user...'"
+                    :placeholder="locale === 'ar' ? 'مثال: Windows أو أحمد' : 'e.g. Windows or Ahmed'"
                 />
                 <div class="space-y-1.5">
                     <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
                     <select id="devices-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
-                        <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
+                        <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</option>
                         <option value="approved">{{ locale === 'ar' ? 'معتمد' : 'Approved' }}</option>
                         <option value="rejected">{{ locale === 'ar' ? 'مرفوض' : 'Rejected' }}</option>
@@ -130,7 +132,8 @@ const formatDate = (value) => {
                     </AppButton>
                 </div>
             </form>
-        </AppCard>
+        </template>
+        <!-- Filters -->
 
         <!-- Grouped By User -->
         <div v-if="users?.data?.length" class="space-y-3">

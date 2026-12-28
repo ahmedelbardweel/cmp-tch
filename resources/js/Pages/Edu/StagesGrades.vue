@@ -58,7 +58,11 @@ const deleteGrade = (id) => {
 <template>
     <Head :title="locale === 'ar' ? 'المراحل والصفوف الدراسية' : 'Stages & Grades'" />
 
-    <AppLayout :title="locale === 'ar' ? 'المراحل والصفوف الدراسية' : 'Stages & Grades'">
+    <AppLayout
+        :title="locale === 'ar' ? 'المراحل والصفوف الدراسية' : 'Stages & Grades'"
+        :intro="locale === 'ar' ? 'المراحل وصفوفها.' : 'Stages and their grades.'"
+        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف وأنواع الملفات' : 'Grades & file types' }"
+    >
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <!-- Add Stage -->
             <AppCard :title="locale === 'ar' ? 'إضافة مرحلة تعليمية' : 'Add Educational Stage'">
@@ -82,6 +86,7 @@ const deleteGrade = (id) => {
                         <AppInput
                             v-model="stageForm.sort_order"
                             type="number"
+                            :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'"
                             :label="locale === 'ar' ? 'الترتيب' : 'Sort Order'"
                         />
                         <label class="flex items-center gap-2 text-sm text-ink pb-2 cursor-pointer">
@@ -135,6 +140,7 @@ const deleteGrade = (id) => {
                     <AppInput
                         v-model="gradeForm.sort_order"
                         type="number"
+                        :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'"
                         :label="locale === 'ar' ? 'الترتيب' : 'Sort Order'"
                     />
                     <AppButton type="submit" variant="accent" :loading="gradeForm.processing">

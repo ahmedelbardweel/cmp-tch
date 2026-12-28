@@ -111,7 +111,11 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
 <template>
     <Head :title="locale === 'ar' ? 'المناهج والوحدات والدروس' : 'Curricula, Units & Lessons'" />
 
-    <AppLayout :title="locale === 'ar' ? 'المناهج والوحدات والدروس' : 'Curricula, Units & Lessons'">
+    <AppLayout
+        :title="locale === 'ar' ? 'المناهج والوحدات والدروس' : 'Curricula, Units & Lessons'"
+        :intro="locale === 'ar' ? 'أضف المادة إلى صفها، ثم وحداتها ودروسها.' : 'Add a subject to its grade, then its units and lessons.'"
+        :back="{ href: '/content', label: locale === 'ar' ? 'كل المواد' : 'All subjects' }"
+    >
         <!-- Assign Subject to Grade/Track/Semester -->
         <AppCard :title="locale === 'ar' ? 'توزيع مادة على صف وفصل دراسي' : 'Assign Subject to Curriculum'">
             <form @submit.prevent="submitAssign" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
@@ -288,7 +292,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                                         <input
                                             v-model="objectiveInputs[lesson.id]"
                                             type="text"
-                                            :placeholder="locale === 'ar' ? 'أضف هدفاً تعليمياً لهذا الدرس...' : 'Add learning objective...'"
+                                            :placeholder="locale === 'ar' ? 'مثال: أن يميّز الطالب بين أنواع المتغيرات' : 'e.g. Tell variable types apart'"
                                             class="flex-1 rounded-[5px] border border-border bg-surface-subtle px-3 py-1 text-[16px] text-ink focus:outline-none focus:border-primary"
                                             @keyup.enter="addObjective(lesson.id)"
                                         />

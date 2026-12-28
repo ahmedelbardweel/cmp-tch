@@ -14,7 +14,7 @@ import {
     ShieldCheck,
 } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
-import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
+import SiteHeader from '../Components/UI/SiteHeader.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 
 const props = defineProps({
@@ -83,6 +83,19 @@ const applyPlanCoupon = async (plan) => {
 const clearPlanCoupon = (planId) => {
     couponCodes[planId] = '';
     delete couponResults[planId];
+};
+
+// One line saying what the plan sells
+const planSells = (plan) => {
+    const ar = locale.value === 'ar';
+    const parts = [];
+    if (plan.covers_content !== false) {
+        parts.push(plan.subjects_limit
+            ? (ar ? `ملفات مقررات تختارها (حتى ${plan.subjects_limit})` : `Files of up to ${plan.subjects_limit} subjects you pick`)
+            : (ar ? 'ملفات المواد' : 'Subject files'));
+    }
+    if (plan.includes_courses !== false) parts.push(ar ? 'دورات التطوير المهني' : 'Professional courses');
+    return (ar ? 'تشمل: ' : 'Includes: ') + parts.join(ar ? '، ' : ', ');
 };
 
 const subscribeHref = (planId, isLoggedIn) => {
@@ -270,133 +283,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Navbar (Transparent over Hero, Solid Surface on Scroll) -->
-            <header
-                :class="[
-                    'w-full transition-all duration-300',
-                    isScrolled
-                        ? 'bg-surface/95 backdrop-blur shadow-xs'
-                        : 'bg-gradient-to-b from-black/90 via-black/65 to-transparent',
-                ]"
-            >
-            <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <Link href="/" class="inline-flex items-center gap-1.5 select-none min-w-0">
-                    <img src="/images/logo.png" alt="" width="40" height="40" class="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0" />
-                    <span
-                        :class="[
-                            'font-semibold text-sm sm:text-base tracking-tight leading-none pt-1 transition-colors whitespace-nowrap truncate',
-                            isScrolled ? 'text-accent' : 'text-[#E39A4E]',
-                        ]"
-                    >
-                        {{ t('brand.name') }}
-                    </span>
-                </Link>
-
-                <nav
-                    :aria-label="locale === 'ar' ? 'التنقل الرئيسي' : 'Main Navigation'"
-                    :class="[
-                        'hidden md:flex items-center gap-6 text-sm transition-colors',
-                        isScrolled ? 'text-ink-secondary' : 'text-white/85',
-                    ]"
-                >
-                    <a
-                        v-if="landing.show_pricing && plans?.length"
-                        href="#pricing"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'الباقات والاشتراكات' : 'Plans & Pricing' }}
-                    </a>
-                    <a
-                        v-if="landing.show_about ?? true"
-                        href="#about"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
-                    </a>
-                    <a
-                        v-if="(landing.show_reviews ?? true) && reviews?.length"
-                        href="#reviews"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'آراء المعلمين' : 'Reviews' }}
-                    </a>
-                    <a
-                        v-if="landing.show_faq && landing.faqs?.length"
-                        href="#faq"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'الأسئلة الشائعة' : 'FAQ' }}
-                    </a>
-                    <a
-                        v-if="landing.show_contact ?? true"
-                        href="#contact"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
-                    </a>
-                    <Link
-                        href="/store"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'المتجر' : 'Store' }}
-                    </Link>
-                    <Link
-                        href="/news"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'أخبار الموقع' : 'News' }}
-                    </Link>
-                    <a
-                        v-if="landing.blog_url"
-                        :href="landing.blog_url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :class="isScrolled ? 'hover:text-ink transition' : 'hover:text-white transition'"
-                    >
-                        {{ locale === 'ar' ? 'المدونة' : 'Blog' }}
-                    </a>
-                </nav>
-
-                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    <ThemeLocaleControls :force-dark="!isScrolled" />
-                    <Link
-                        v-if="$page.props.auth?.user"
-                        href="/dashboard"
-                        :class="[
-                            'h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition whitespace-nowrap shrink-0',
-                            !isScrolled
-                                ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
-                                : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
-                        ]"
-                    >
-                        {{ t('nav.dashboard') }}
-                    </Link>
-                    <a
-                        v-else-if="landing.login_url && landing.login_url.startsWith('http')"
-                        :href="landing.login_url"
-                        :class="[
-                            'h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition whitespace-nowrap shrink-0',
-                            !isScrolled
-                                ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
-                                : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
-                        ]"
-                    >
-                        {{ t('nav.login') }}
-                    </a>
-                    <Link
-                        v-else
-                        :href="landing.login_url || '/login'"
-                        :class="[
-                            'h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border transition whitespace-nowrap shrink-0',
-                            !isScrolled
-                                ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
-                                : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
-                        ]"
-                    >
-                        {{ t('nav.login') }}
-                    </Link>
-                </div>
-            </div>
-            </header>
+            <SiteHeader :overlay="!isScrolled" />
         </div>
 
         <main class="flex-1">
@@ -449,7 +336,7 @@ onUnmounted(() => {
                             v-if="landing.show_pricing && plans?.length"
                             href="#pricing"
                             @click.prevent="scrollToPricing"
-                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
+                            class="max-sm:flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
                         >
                             <span>{{ locale === 'ar' ? 'الاشتراكات' : 'Subscriptions' }}</span>
                             <ArrowDown class="w-4 h-4 shrink-0" :stroke-width="2" />
@@ -459,17 +346,22 @@ onUnmounted(() => {
                             <a
                                 v-if="landing.login_url && landing.login_url.startsWith('http')"
                                 :href="landing.login_url"
-                                class="inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
+                                class="max-sm:flex-1 inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
                             >
                                 {{ t('nav.login') }}
                             </a>
                             <Link
                                 v-else
                                 :href="landing.login_url || '/login'"
-                                class="inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
+                                class="max-sm:flex-1 inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
                             >
                                 {{ t('nav.login') }}
                             </Link>
+                            <div class="w-full flex justify-center">
+                                <Link href="/students" class="max-sm:w-full inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors">
+                                    {{ locale === 'ar' ? 'ملفات الطلاب' : 'Student files' }}
+                                </Link>
+                            </div>
                         </template>
                     </div>
                 </div>
@@ -509,7 +401,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 2. Pricing & Subscriptions Section -->
-            <section v-if="landing.show_pricing && plans?.length" id="pricing" :class="['py-16 sm:py-20', sectionBgClass('pricing')]">
+            <section v-if="landing.show_pricing && plans?.length" id="pricing" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('pricing')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <div class="text-center max-w-2xl mx-auto space-y-2">
                         <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">{{ field('pricing_title') }}</h2>
@@ -561,6 +453,8 @@ onUnmounted(() => {
                                     </div>
                                 </div>
 
+                                <p class="text-sm font-medium text-ink">{{ planSells(plan) }}</p>
+
                                 <ul v-if="(locale === 'ar' ? plan.features_ar : plan.features_en)?.length" class="space-y-2.5 text-sm text-ink-secondary leading-relaxed">
                                     <li v-for="item in (locale === 'ar' ? plan.features_ar : plan.features_en)" :key="item" class="flex items-start gap-2">
                                         <span class="text-accent font-bold mt-0.5 shrink-0">✓</span>
@@ -577,7 +471,7 @@ onUnmounted(() => {
                                             v-model="couponCodes[plan.id]"
                                             type="text"
                                             :aria-label="locale === 'ar' ? 'كود الخصم' : 'Coupon code'"
-                                            :placeholder="locale === 'ar' ? 'كود خصم (اختياري)' : 'Coupon code (optional)'"
+                                            :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
                                             class="flex-1 min-w-0 min-h-[42px] sm:h-9 rounded-[5px] border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                             @keyup.enter.prevent="applyPlanCoupon(plan)"
                                         />
@@ -620,7 +514,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 2.2 About Us Section -->
-            <section v-if="landing.show_about ?? true" id="about" :class="['py-16 sm:py-20', sectionBgClass('about')]">
+            <section v-if="landing.show_about ?? true" id="about" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('about')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <!-- Centered Header (Consistent with all other sections) -->
                     <div class="text-center max-w-3xl mx-auto space-y-3">
@@ -673,7 +567,7 @@ onUnmounted(() => {
             <section
                 v-if="(landing.show_reviews ?? true) && reviews?.length"
                 id="reviews"
-                :class="['py-16 sm:py-20', sectionBgClass('reviews')]"
+                :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('reviews')]"
             >
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <div class="text-center max-w-2xl mx-auto space-y-2.5">
@@ -717,7 +611,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 3. FAQ Section -->
-            <section v-if="landing.show_faq && landing.faqs?.length" id="faq" :class="['py-16 sm:py-20', sectionBgClass('faq')]">
+            <section v-if="landing.show_faq && landing.faqs?.length" id="faq" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('faq')]">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
                     <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark text-center">
                         {{ field('faq_title') }}
@@ -747,7 +641,7 @@ onUnmounted(() => {
             </section>
 
             <!-- 4. Contact Us Section -->
-            <section v-if="landing.show_contact ?? true" id="contact" :class="['py-16 sm:py-20', sectionBgClass('contact')]">
+            <section v-if="landing.show_contact ?? true" id="contact" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('contact')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                     <!-- Section Header -->
                     <div class="text-center max-w-2xl mx-auto space-y-2.5">
@@ -877,7 +771,7 @@ onUnmounted(() => {
                                         type="text"
                                         required
                                         autocomplete="name"
-                                        :placeholder="locale === 'ar' ? 'الاسم الكامل' : 'Your full name'"
+                                        :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'"
                                         :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                     />
                                     <p v-if="contactForm.errors.name" class="text-xs text-danger">{{ contactForm.errors.name }}</p>
@@ -929,7 +823,7 @@ onUnmounted(() => {
                                         v-model="contactForm.subject"
                                         type="text"
                                         required
-                                        :placeholder="locale === 'ar' ? 'موضوع رسالتك باختصار' : 'Brief subject of your message'"
+                                        :placeholder="locale === 'ar' ? 'مثال: سؤال عن باقة المهارات الرقمية' : 'e.g. A question about a plan'"
                                         :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                     />
                                     <p v-if="contactForm.errors.subject" class="text-xs text-danger">{{ contactForm.errors.subject }}</p>
@@ -944,7 +838,7 @@ onUnmounted(() => {
                                         v-model="contactForm.message"
                                         rows="4"
                                         required
-                                        :placeholder="locale === 'ar' ? 'اكتب تفاصيل رسالتك هنا...' : 'Write your message details here...'"
+                                        :placeholder="locale === 'ar' ? 'مثال: أدرّس الصف الأول المتوسط، فما الباقة المناسبة لي؟' : 'e.g. I teach grade 7, which plan suits me?'"
                                         :class="[innerBgClass('contact'), 'w-full rounded-[5px] border border-border px-3.5 py-2.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
                                     ></textarea>
                                     <p v-if="contactForm.errors.message" class="text-xs text-danger">{{ contactForm.errors.message }}</p>
@@ -1022,6 +916,11 @@ onUnmounted(() => {
                                 <a href="#about" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'من نحن' : 'About Us' }}
                                 </a>
+                            </li>
+                            <li>
+                                <Link href="/students" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
+                                    {{ locale === 'ar' ? 'قسم الطلاب' : 'Students' }}
+                                </Link>
                             </li>
                             <li>
                                 <Link href="/store" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">

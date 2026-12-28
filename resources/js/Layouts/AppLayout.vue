@@ -1,11 +1,12 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
+import { ArrowDown, ArrowRight, ArrowUp, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
 import NotificationBell from '../Components/UI/NotificationBell.vue';
+import FreeNotice from '../Components/Content/FreeNotice.vue';
 import AppAlert from '../Components/UI/AppAlert.vue';
 import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -15,6 +16,16 @@ defineProps({
     title: {
         type: String,
         default: '',
+    },
+    // One line under the title saying what the page is for
+    intro: {
+        type: String,
+        default: '',
+    },
+    // The page above this one: { href, label }
+    back: {
+        type: Object,
+        default: null,
     },
 });
 
@@ -132,11 +143,30 @@ const displayUserName = computed(() => {
     return isNameSameAsRole.value ? localizedRoleName.value : user.value.name;
 });
 
+// A teacher has few pages, so each one is a direct link
+const isTeacher = computed(() => user.value?.role?.slug === 'teacher' && !can('content.view'));
+const teacherLinks = computed(() => {
+    if (!isTeacher.value) return [];
+    const isAr = locale.value === 'ar';
+    return [
+        { href: '/library', icon: 'library', label: isAr ? 'موادي' : 'My Subjects' },
+        { href: '/library/bookmarks', icon: 'bookmark', label: isAr ? 'المفضلة' : 'Favorites' },
+        { href: '/courses', icon: 'course', label: isAr ? 'الدورات' : 'Courses' },
+        { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription' },
+        { href: '/profile', icon: 'settings', label: isAr ? 'حسابي' : 'My Account' },
+        { href: '/store', icon: 'tag', label: isAr ? 'المتجر' : 'Store', divided: true },
+        { href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' },
+        { href: '/my-review', icon: 'news', label: isAr ? 'شاركنا رأيك' : 'Share Your Review' },
+    ];
+});
+
 const sidebarGroups = computed(() => {
+    if (isTeacher.value) return [];
     const isAr = locale.value === 'ar';
 
     const isContentStaff = can('content.view') || can('curriculum.manage') || can('edu_settings.manage');
 
+    // In the order of daily work. A group with one page is shown as a direct link.
     const groups = [
         {
             key: 'teacherLibrary',
@@ -145,92 +175,93 @@ const sidebarGroups = computed(() => {
             items: [
                 { href: '/library', label: isAr ? 'موادي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
                 { href: '/library/bookmarks', label: isAr ? 'المفضلة' : 'Favorites', show: !isContentStaff },
+                { href: '/courses', label: isAr ? 'الدورات' : 'Courses', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
-                { href: '/store', label: isAr ? 'المتجر الرقمي' : 'Digital Store', show: !isContentStaff },
-                { href: '/my-purchases', label: isAr ? 'مشترياتي من المتجر' : 'My Store Purchases', show: !isContentStaff },
+                { href: '/store', label: isAr ? 'المتجر' : 'Store', show: !isContentStaff },
+                { href: '/my-purchases', label: isAr ? 'مشترياتي' : 'My Purchases', show: !isContentStaff },
             ],
         },
         {
             key: 'contentMgmt',
             icon: 'content',
-            label: isAr ? 'المواد والدروس' : 'Subjects & Lessons',
+            label: isAr ? 'المواد والملفات' : 'Subjects & Files',
             items: [
-                { href: '/content', label: isAr ? 'المواد وملفاتها' : 'Subjects & Files', show: can('content.view') },
-                { href: '/content/review', label: isAr ? 'بانتظار الاعتماد' : 'Waiting for Approval', show: can('content.view'), badge: page.props.pendingReview || 0 },
-                { href: '/content/attachments', label: isAr ? 'جميع الملفات' : 'All Files', show: can('content.view') },
+                { href: '/content', label: isAr ? 'المواد ودروسها' : 'Subjects & Lessons', show: can('content.view') },
+                { href: '/content/review', label: isAr ? 'اعتماد الملفات' : 'File Approval', show: can('content.view'), badge: page.props.pendingReview || 0 },
+                { href: '/content/attachments', label: isAr ? 'كل الملفات' : 'All Files', show: can('content.view') },
+                { href: '/edu/setup', label: isAr ? 'الصفوف وأنواع الملفات' : 'Grades & File Types', show: can('edu_settings.manage') },
+                { href: '/curriculum/years', label: isAr ? 'الأعوام والفصول' : 'Years & Semesters', show: can('curriculum.manage') },
             ],
         },
         {
             key: 'professionalCourse',
             icon: 'course',
-            label: isAr ? 'التطوير المهني' : 'Professional Development',
+            label: isAr ? 'الدورات' : 'Courses',
             items: [
-                { href: '/courses', label: isAr ? 'الدورات' : 'Courses', show: !isContentStaff },
-                { href: '/courses-management', label: isAr ? 'إدارة الدورات' : 'Manage Courses', show: can('content.view') },
-            ],
-        },
-        {
-            key: 'eduSettings',
-            icon: 'edu',
-            label: isAr ? 'إعدادات الصفوف والمواد' : 'Grades & Subjects Setup',
-            items: [
-                { href: '/edu/setup', label: isAr ? 'جميع الإعدادات' : 'All Settings', show: can('edu_settings.manage') },
-                { href: '/curriculum/years', label: isAr ? 'الأعوام والفصول' : 'Years & Semesters', show: can('curriculum.manage') },
-                { href: '/edu/setup?section=stages', label: isAr ? 'المراحل والصفوف' : 'Stages & Grades', show: can('edu_settings.manage') },
-                { href: '/edu/setup?section=tracks', label: isAr ? 'المسارات والتخصصات' : 'Tracks & Specialties', show: can('edu_settings.manage') },
-                { href: '/edu/setup?section=subjects', label: isAr ? 'المواد الدراسية' : 'Subjects', show: can('edu_settings.manage') },
-                { href: '/edu/setup?section=taxonomies', label: isAr ? 'أنواع الملفات والأسئلة' : 'File & Question Types', show: can('edu_settings.manage') },
+                { href: '/courses-management', label: isAr ? 'الدورات' : 'Courses', show: can('content.view') },
             ],
         },
         {
             key: 'billing',
             icon: 'billing',
-            label:
-                can('finance.view')
-                    ? (isAr ? 'إدارة المالية والاشتراكات' : 'Finance & Subscriptions')
-                    : (isAr ? 'إدارة الاشتراكات' : 'Subscriptions'),
+            label: can('finance.view')
+                ? (isAr ? 'الاشتراكات والمالية' : 'Subscriptions & Finance')
+                : (isAr ? 'الاشتراكات' : 'Subscriptions'),
             items: [
-                { href: '/finance', label: isAr ? 'المالية والفواتير' : 'Finance & Invoices', show: can('finance.view') },
-                { href: '/subscriptions', label: isAr ? 'الاشتراكات والباقات' : 'Subscriptions & Plans', show: true },
-                { href: '/subscriptions/history', label: isAr ? 'سجل الاشتراكات' : 'Subscriptions History', show: true },
-                { href: '/coupons', label: isAr ? 'كوبونات الخصم' : 'Discount Coupons', show: can('coupons.view') },
+                { href: '/subscriptions', label: isAr ? 'الباقات' : 'Plans', show: true },
+                { href: '/subscriptions/history', label: isAr ? 'المشتركون' : 'Subscribers', show: true },
+                { href: '/content-access', label: isAr ? 'المجاني والطلاب' : 'Free & Students', show: can('subscriptions.manage') },
+                { href: '/coupons', label: isAr ? 'كوبونات الخصم' : 'Coupons', show: can('coupons.view') },
+                { href: '/finance', label: isAr ? 'الفواتير والإيرادات' : 'Invoices & Revenue', show: can('finance.view') },
+                { href: '/payment-gateways', label: isAr ? 'بوابة الدفع' : 'Payment Gateway', show: can('payments.manage') },
             ],
         },
         {
             key: 'usersSecurity',
             icon: 'users',
-            label: isAr ? 'إدارة المستخدمين والأجهزة' : 'Users & Devices',
+            label: isAr ? 'المستخدمون والأجهزة' : 'Users & Devices',
             items: [
-                { href: '/users', label: isAr ? 'إدارة المستخدمين' : 'Users', show: can('users.view') },
+                { href: '/users', label: isAr ? 'المستخدمون' : 'Users', show: can('users.view') },
+                { href: '/devices', label: isAr ? 'الأجهزة' : 'Devices', show: can('devices.view') },
                 { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
-                { href: '/devices', label: isAr ? 'إدارة الأجهزة' : 'Devices', show: can('devices.view') },
-                { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Logs', show: can('activity_logs.view') },
+                { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Log', show: can('activity_logs.view') },
+            ],
+        },
+        {
+            key: 'communication',
+            icon: 'message',
+            label: isAr ? 'التواصل مع المعلمين' : 'Communication',
+            items: [
+                { href: '/contact-messages', label: isAr ? 'رسائل التواصل' : 'Contact Messages', show: can('landing.manage') },
+                { href: '/notifications-management', label: isAr ? 'الإشعارات' : 'Notifications', show: can('notifications.manage') },
+                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
+                { href: '/news-management', label: isAr ? 'أخبار الموقع' : 'Site News', show: can('news.view') },
+            ],
+        },
+        {
+            key: 'store',
+            icon: 'store',
+            label: isAr ? 'المتجر' : 'Store',
+            items: [
+                { href: '/store-management', label: isAr ? 'المنتجات' : 'Products', show: can('landing.manage') },
+                { href: '/store-orders', label: isAr ? 'الطلبات' : 'Orders', show: can('landing.manage') },
             ],
         },
         {
             key: 'siteManagement',
-            icon: 'site',
-            label: isAr ? 'إدارة الموقع' : 'Site Management',
+            icon: 'settings',
+            label: isAr ? 'إعدادات الموقع' : 'Site Settings',
             items: [
-                { href: '/landing-management', label: isAr ? 'إدارة الصفحة الرئيسية' : 'Landing Page', show: can('landing.manage') },
-                { href: '/store-management', label: isAr ? 'إدارة المتجر والمنتجات' : 'Store & Products', show: can('landing.manage') },
-                { href: '/store-orders', label: isAr ? 'طلبات المتجر' : 'Store Orders', show: can('landing.manage') },
-                { href: '/contact-messages', label: isAr ? 'رسائل التواصل' : 'Contact Messages', show: can('landing.manage') },
-                { href: '/news-management', label: isAr ? 'إدارة أخبار الموقع' : 'Manage Site News', show: can('news.view') },
-                { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
-                { href: '/payment-gateways', label: isAr ? 'إدارة بوابة الدفع' : 'Payment Gateways', show: can('payments.manage') },
-                { href: '/notifications-management', label: isAr ? 'إدارة الإشعارات' : 'Notifications Management', show: can('notifications.manage') },
-                { href: '/api-docs', label: isAr ? 'دليل ونسخ الـ API' : 'API Reference & Copy', show: can('landing.manage') },
+                { href: '/landing-management', label: isAr ? 'الصفحة الرئيسية' : 'Home Page', show: can('landing.manage') },
+                { href: '/system/update', label: isAr ? 'تحديث الموقع' : 'Site Update', show: page.props.auth?.user?.role?.slug === 'admin' },
+                { href: '/api-docs', label: isAr ? 'دليل المبرمجين (API)' : 'API Reference', show: can('landing.manage') },
             ],
         },
         {
             key: 'account',
-            icon: 'settings',
-            label: isAr ? 'الحساب والإعدادات' : 'Account & Settings',
-            items: [
-                { href: '/profile', label: isAr ? 'الملف الشخصي والأمان' : 'Profile & Security', show: true },
-                { href: '/system/update', label: isAr ? 'تحديث الموقع' : 'Site Update', show: page.props.auth?.user?.role?.slug === 'admin' },
-            ],
+            icon: 'account',
+            label: isAr ? 'حسابي' : 'My Account',
+            items: [{ href: '/profile', label: isAr ? 'حسابي' : 'My Account', show: true }],
         },
     ];
 
@@ -357,8 +388,9 @@ const isActive = (href) => {
         return fullUrl === href;
     }
     const cleanUrl = fullUrl.split('?')[0];
-    if (href === '/edu/setup') {
-        return fullUrl === '/edu/setup';
+    // The history has its own link
+    if (href === '/subscriptions') {
+        return cleanUrl === href;
     }
     if (href === '/content') {
         return cleanUrl === '/content' || /^\/content\/(create|\d+)/.test(cleanUrl);
@@ -369,6 +401,11 @@ const isActive = (href) => {
     return cleanUrl === href || (href !== '/' && cleanUrl.startsWith(href + '/'));
 };
 const groupHasActive = (group) => group.items.some((item) => isActive(item.href));
+// The menu always shows where the person is
+watch(() => page.url, () => {
+    const current = sidebarGroups.value.find((group) => group.items.length > 1 && groupHasActive(group));
+    if (current && !isGroupOpen(current.key)) toggleGroup(current.key);
+}, { immediate: true });
 
 const logout = () => logoutForm.post('/logout');
 </script>
@@ -489,7 +526,7 @@ const logout = () => logoutForm.post('/logout');
                                 ]"
                             >
                                 <AppIcon name="dashboard" size="w-4 h-4" />
-                                <span>{{ locale === 'ar' ? 'لوحة التحكم' : 'Dashboard' }}</span>
+                                <span>{{ isTeacher ? (locale === 'ar' ? 'الرئيسية' : 'Home') : (locale === 'ar' ? 'لوحة التحكم' : 'Dashboard') }}</span>
                             </Link>
                             <button
                                 v-if="!isEditingSidebar && sidebarGroups.length > 1"
@@ -503,6 +540,25 @@ const logout = () => logoutForm.post('/logout');
                                 <span>{{ locale === 'ar' ? 'ترتيب' : 'Edit' }}</span>
                             </button>
                         </div>
+
+                        <!-- Teacher pages -->
+                        <Link
+                            v-for="link in teacherLinks"
+                            :key="link.href"
+                            :href="link.href"
+                            @click="closeMobileDrawer(false)"
+                            :aria-current="isActive(link.href) ? 'page' : undefined"
+                            :class="[
+                                'flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                link.divided ? 'mt-3' : '',
+                                isActive(link.href)
+                                    ? 'bg-primary-soft text-primary-dark font-semibold'
+                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                            ]"
+                        >
+                            <AppIcon :name="link.icon" size="w-4 h-4" />
+                            <span>{{ link.label }}</span>
+                        </Link>
 
                         <!-- Reorder Controls Bar (Mobile) -->
                         <div v-if="isEditingSidebar" class="p-2 rounded-[5px] bg-accent-soft/60 border border-accent/25 space-y-2">
@@ -571,13 +627,27 @@ const logout = () => logoutForm.post('/logout');
                                 </div>
                             </div>
 
+                            <Link
+                                v-else-if="group.items.length === 1"
+                                :href="group.items[0].href"
+                                @click="closeMobileDrawer(false)"
+                                :aria-current="isActive(group.items[0].href) ? 'page' : undefined"
+                                :class="[
+                                    'w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-[5px] transition-colors duration-150',
+                                    isActive(group.items[0].href) ? 'bg-primary-soft text-primary-dark' : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
+                                ]"
+                            >
+                                <AppIcon :name="group.icon" size="w-4 h-4" />
+                                <span class="truncate">{{ group.label }}</span>
+                            </Link>
+
                             <template v-else>
                                 <button
                                     type="button"
                                     @click="toggleGroup(group.key)"
                                     :aria-expanded="isGroupOpen(group.key)"
                                     :class="[
-                                        'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold rounded-[5px] transition-colors duration-150 cursor-pointer text-start',
+                                        'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start',
                                         groupHasActive(group) && !isGroupOpen(group.key)
                                             ? 'bg-primary-soft text-primary-dark'
                                             : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
@@ -650,7 +720,7 @@ const logout = () => logoutForm.post('/logout');
                             ]"
                         >
                             <AppIcon name="dashboard" size="w-4 h-4" />
-                            <span>{{ locale === 'ar' ? 'لوحة التحكم' : 'Dashboard' }}</span>
+                            <span>{{ isTeacher ? (locale === 'ar' ? 'الرئيسية' : 'Home') : (locale === 'ar' ? 'لوحة التحكم' : 'Dashboard') }}</span>
                         </Link>
                         <button
                             v-if="!isEditingSidebar && sidebarGroups.length > 1"
@@ -664,6 +734,24 @@ const logout = () => logoutForm.post('/logout');
                             <span>{{ locale === 'ar' ? 'ترتيب' : 'Edit' }}</span>
                         </button>
                     </div>
+
+                    <!-- Teacher pages -->
+                    <Link
+                        v-for="link in teacherLinks"
+                        :key="link.href"
+                        :href="link.href"
+                        :aria-current="isActive(link.href) ? 'page' : undefined"
+                        :class="[
+                            'flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                            link.divided ? 'mt-3' : '',
+                            isActive(link.href)
+                                ? 'bg-primary-soft text-primary-dark font-semibold'
+                                : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                        ]"
+                    >
+                        <AppIcon :name="link.icon" size="w-4 h-4" />
+                        <span>{{ link.label }}</span>
+                    </Link>
 
                     <!-- Reorder Controls Bar (Desktop) -->
                     <div v-if="isEditingSidebar" class="p-2 rounded-[5px] bg-accent-soft/60 border border-accent/25 space-y-2">
@@ -743,20 +831,33 @@ const logout = () => logoutForm.post('/logout');
                             </div>
                         </div>
 
+                        <Link
+                            v-else-if="group.items.length === 1"
+                            :href="group.items[0].href"
+                            :aria-current="isActive(group.items[0].href) ? 'page' : undefined"
+                            :class="[
+                                'w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-[5px] transition-colors duration-150',
+                                isActive(group.items[0].href) ? 'bg-primary-soft text-primary-dark' : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
+                            ]"
+                        >
+                            <AppIcon :name="group.icon" size="w-4 h-4" />
+                            <span class="truncate">{{ group.label }}</span>
+                        </Link>
+
                         <template v-else>
                             <button
                                 type="button"
                                 @click="toggleGroup(group.key)"
                                 :aria-expanded="isGroupOpen(group.key)"
                                 :class="[
-                                    'w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold rounded-[5px] transition-colors duration-150 cursor-pointer text-start focus:outline-none',
+                                    'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                                     groupHasActive(group) && !isGroupOpen(group.key)
                                         ? 'bg-primary-soft text-primary-dark'
-                                        : 'text-ink-muted hover:text-ink hover:bg-surface-subtle',
+                                        : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
                                 ]"
                             >
-                                <span class="flex items-center gap-2 min-w-0">
-                                    <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-80" />
+                                <span class="flex items-center gap-2.5 min-w-0">
+                                    <AppIcon :name="group.icon" size="w-4 h-4" />
                                     <span class="truncate">{{ group.label }}</span>
                                 </span>
                                 <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
@@ -792,6 +893,8 @@ const logout = () => logoutForm.post('/logout');
 
             <!-- Main -->
             <main class="lg:col-span-9 space-y-4 sm:space-y-5 min-w-0">
+                <FreeNotice v-if="page.props.freeAccount" :link="!isActive('/subscriptions')" />
+
                 <AppAlert v-if="page.props.flash?.success" variant="success">
                     {{ page.props.flash.success }}
                 </AppAlert>
@@ -801,10 +904,23 @@ const logout = () => logoutForm.post('/logout');
                     </AppAlert>
                 </div>
 
-                <div v-if="title" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
-                    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">
-                        <slot name="actions" />
+                <!-- Every page reads the same way: what it is, what can be done, then the content -->
+                <div v-if="title" class="space-y-3">
+                    <Link v-if="back" :href="back.href" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
+                        <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
+                        {{ back.label }}
+                    </Link>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="min-w-0 space-y-1">
+                            <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
+                            <p v-if="intro" class="text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
+                        </div>
+                        <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2 shrink-0">
+                            <slot name="actions" />
+                        </div>
+                    </div>
+                    <div v-if="$slots.toolbar" class="rounded-[5px] border border-border bg-surface p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+                        <slot name="toolbar" />
                     </div>
                 </div>
 

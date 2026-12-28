@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,13 +33,28 @@ class ContentItem extends Model
         'created_by',
         'reviewed_by',
         'published_at',
+        'free_access',
+        'for_students',
     ];
 
     protected function casts(): array
     {
         return [
             'published_at' => 'datetime',
+            'free_access' => 'boolean',
+            'for_students' => 'boolean',
         ];
+    }
+
+    /** Published files on the students' page: chosen on the file, or through its type. */
+    public function scopeForStudents(Builder $query): void
+    {
+        $query->where('content_items.status', self::STATUS_PUBLISHED)
+            ->where(fn (Builder $q) => $q
+                ->where('content_items.for_students', true)
+                ->orWhere(fn (Builder $w) => $w
+                    ->whereNull('content_items.for_students')
+                    ->whereIn('content_items.content_type_id', ContentType::where('for_students', true)->select('id'))));
     }
 
     public function academicYear(): BelongsTo { return $this->belongsTo(AcademicYear::class); }

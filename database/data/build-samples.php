@@ -161,6 +161,29 @@ function lessonPlan(array $l): string
     return $b;
 }
 
+/** A document of example_files.php */
+function example(string $title, array $blocks): string
+{
+    $b = wPara($title, true, 36, '2F5D5B', 60, 'center').wPara('المهارات الرقمية | الأول المتوسط | الفصل الأول', false, 22, '5A6767', 200, 'center');
+    foreach ($blocks as $block) {
+        if (is_string($block)) {
+            // A line of code reads from left to right
+            $b .= preg_match('/^[a-z]+(\(| = )/', $block) ? '<w:p><w:pPr><w:spacing w:after="40"/></w:pPr>'.wRun($block, false, 22, '1F2A2A', true).'</w:p>' : wPara($block);
+        } elseif ($block[0] === '#') {
+            $b .= wPara($block[1], true, 27, '2F5D5B', 80);
+        } elseif ($block[0] === 'table') {
+            // A form of two columns has its labels at the side instead of on top
+            $b .= wTable($block[1], $block[2], count($block[2]) > 2 || $block[1][0][1] !== '');
+        } else {
+            foreach ($block as $i => $line) {
+                $b .= wPara(($i + 1).'. '.$line);
+            }
+        }
+    }
+
+    return $b;
+}
+
 // ---------------------------------------------------------------- PowerPoint
 
 function pText(string $text, int $size, string $color, bool $bold = false, string $align = 'r'): string
@@ -332,6 +355,10 @@ if (($argv[1] ?? '') === '--zip') {
         $zip->close();
     }
     exit("zips done\n");
+}
+
+foreach (require __DIR__.'/example_files.php' as $key => [, , $title, $blocks]) {
+    docx("$out/example-$key.docx", example($title, $blocks));
 }
 
 foreach (require __DIR__.'/computer_lessons.php' as $l) {

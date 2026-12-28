@@ -6,27 +6,18 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { Lock } from 'lucide-vue-next';
 import BrandedVideoPlayer from '../../Components/UI/BrandedVideoPlayer.vue';
 
 const props = defineProps({
     course: Object,
     lessons: Array,
-    allCourses: { type: Array, default: () => [] },
+    isOpen: { type: Boolean, default: true },
     currentLesson: Object,
     videoSrc: { type: String, default: null },
     completedLessonIds: Array,
     progress: Object,
 });
-
-const openCourseId = ref(props.course?.id || null);
-
-const toggleCourseOpen = (courseId) => {
-    openCourseId.value = openCourseId.value === courseId ? null : courseId;
-};
-
-const goToCourseLesson = (courseId, lessonId) => {
-    router.get(`/courses/${courseId}`, { lesson: lessonId }, { preserveScroll: false });
-};
 
 const { locale } = useLocale();
 const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
@@ -34,26 +25,12 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
 
 const isCompleted = (lessonId) => (props.completedLessonIds || []).includes(Number(lessonId));
 
-const currentIndex = computed(() =>
-    (props.lessons || []).findIndex((l) => props.currentLesson && l.id === props.currentLesson.id),
-);
-
-const prevLesson = computed(() => (currentIndex.value > 0 ? props.lessons[currentIndex.value - 1] : null));
-const nextLesson = computed(() =>
-    currentIndex.value >= 0 && currentIndex.value < props.lessons.length - 1 ? props.lessons[currentIndex.value + 1] : null,
-);
-
 const goToLesson = (lessonId) => {
     router.get(`/courses/${props.course.id}`, { lesson: lessonId }, { preserveScroll: false });
 };
 
 const toggleLessonComplete = (lessonId) => {
     router.post(`/courses/lessons/${lessonId}/toggle-complete`, {}, { preserveScroll: true });
-};
-
-const toggleComplete = () => {
-    if (!props.currentLesson) return;
-    toggleLessonComplete(props.currentLesson.id);
 };
 
 // Convert YouTube / Vimeo URLs into clean embed URLs
@@ -97,14 +74,15 @@ const directVideoSrc = computed(() => {
 <template>
     <Head :title="nameOf(course)" />
 
-    <AppLayout :title="nameOf(course)">
-        <template #actions>
-            <Link href="/courses">
-                <AppButton variant="secondary" size="sm">
-                    {{ locale === 'ar' ? 'العودة للدورات' : 'Back to Courses' }}
-                </AppButton>
-            </Link>
-        </template>
+    <AppLayout
+        :title="nameOf(course)"
+        :intro="locale === 'ar' ? 'شاهد الدرس، ثم ضع علامة بجانبه عند الانتهاء لتعرف أين وصلت.' : 'Watch a lesson, then tick it when you finish to keep your place.'"
+        :back="{ href: '/courses', label: locale === 'ar' ? 'الدورات' : 'Courses' }"
+    >
+        <div v-if="!isOpen && !$page.props.freeAccount" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-sm text-ink">{{ locale === 'ar' ? 'أنت تشاهد الدروس المجانية. اشترك لفتح بقية الدورة.' : 'You are watching the free lessons. Subscribe to open the rest.' }}</p>
+            <Link href="/subscriptions" class="shrink-0"><AppButton variant="accent" size="sm">{{ locale === 'ar' ? 'الاشتراك الآن' : 'Subscribe' }}</AppButton></Link>
+        </div>
 
         <div v-if="currentLesson" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Main Video Player & Controls -->
@@ -189,7 +167,9 @@ const directVideoSrc = computed(() => {
                         >
                             <div class="flex items-center gap-3 min-w-0 flex-1">
                                 <!-- Interactive Completion Checkbox -->
+                                <Lock v-if="lesson.locked" class="w-4 h-4 text-ink-muted shrink-0" :aria-label="locale === 'ar' ? 'للمشتركين' : 'Subscribers only'" />
                                 <input
+                                    v-else
                                     type="checkbox"
                                     :checked="isCompleted(lesson.id)"
                                     @change="toggleLessonComplete(lesson.id)"

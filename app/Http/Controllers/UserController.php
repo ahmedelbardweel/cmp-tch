@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\EducationalStage;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Subscription;
@@ -10,6 +11,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
+use App\Services\SubjectBrowser;
 use App\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,8 +52,9 @@ class UserController extends Controller
         return Inertia::render('Users/Index', [
             'users' => $query->latest()->paginate(12)->withQueryString(),
             'roles' => Role::all(['id', 'slug', 'name_ar', 'name_en']),
-            'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'price', 'currency', 'duration_days']),
+            'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(),
             'filters' => $request->only(['search', 'role', 'status']),
+            ...$this->subjectChoices(),
         ]);
     }
 
@@ -108,8 +111,9 @@ class UserController extends Controller
 
         return Inertia::render('Users/Show', [
             'managedUser' => $user,
-            'activeSubscription' => $user->activeSubscription(),
-            'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'price', 'currency', 'duration_days']),
+            'activeSubscriptions' => $user->activeSubscriptions(),
+            ...$this->subjectChoices(),
+            'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(),
             'effectivePermissions' => $user->effectivePermissions(),
             'rolePermissions' => $user->role ? $user->role->permissions->pluck('slug')->all() : [],
             'directGrants' => $user->directPermissions->filter(fn ($p) => $p->pivot->type === 'grant')->pluck('slug')->values()->all(),
@@ -290,11 +294,21 @@ class UserController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث الحد الأقصى للأجهزة.' : 'Device limit updated.');
     }
 
+    /** @return array<string, mixed> what an admin picks from for a plan sold by number of subjects */
+    private function subjectChoices(): array
+    {
+        return [
+            'stages' => EducationalStage::with('grades:id,educational_stage_id,name_ar,name_en')->orderBy('sort_order')->get(['id', 'name_ar', 'name_en']),
+            'available' => app(SubjectBrowser::class)->availableSubjects(),
+        ];
+    }
+
     public function activateSubscription(Request $request, User $user, SubscriptionService $subscriptions): RedirectResponse
     {
         $data = $request->validate([
             'plan_id' => ['required', 'exists:subscription_plans,id'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
+            'subjects' => ['nullable', 'array', 'max:60'],
         ]);
 
         $plan = SubscriptionPlan::findOrFail($data['plan_id']);
@@ -306,6 +320,7 @@ class UserController extends Controller
             couponCode: $data['coupon_code'] ?? null,
             actor: $request->user(),
             request: $request,
+            subjects: $data['subjects'] ?? [],
         );
 
         return back()->with($result['ok'] ? 'success' : 'error', $result['message']);

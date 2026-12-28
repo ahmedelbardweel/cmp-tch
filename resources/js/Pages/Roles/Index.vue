@@ -33,7 +33,10 @@ const saveRole = (roleId) => {
 <template>
     <Head :title="locale === 'ar' ? 'الأدوار والصلاحيات' : 'Roles & Permissions'" />
 
-    <AppLayout :title="locale === 'ar' ? 'الأدوار والصلاحيات' : 'Roles & Permissions'">
+    <AppLayout
+        :title="locale === 'ar' ? 'الأدوار والصلاحيات' : 'Roles & Permissions'"
+        :intro="locale === 'ar' ? 'حدّد ما يستطيع كل دور فعله، ثم احفظ.' : 'Choose what each role can do, then save.'"
+    >
         <div class="space-y-5">
             <AppCard
                 v-for="role in roles"

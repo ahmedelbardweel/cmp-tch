@@ -34,7 +34,7 @@ class FinanceTest extends TestCase
                 'password' => 'password',
             ])->json('token');
 
-        $plan = SubscriptionPlan::where('slug', 'pro-monthly')->firstOrFail();
+        $plan = SubscriptionPlan::where('slug', 'all-subjects')->firstOrFail();
 
         // Subscribe -> auto-generates invoice + payment transaction
         $this->withToken($token)

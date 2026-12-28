@@ -23,7 +23,7 @@ class EducationalSettingsController extends Controller
             'stages' => EducationalStage::with('grades')->orderBy('sort_order')->get(),
             'tracks' => AcademicTrack::with('stage:id,name_ar,name_en')->orderBy('sort_order')->get(),
             'subjects' => Subject::latest()->get(),
-            'contentTypes' => ContentType::orderBy('id')->get(),
+            'contentTypes' => ContentType::ordered(),
             'questionTypes' => QuestionType::orderBy('id')->get(),
             'difficultyLevels' => DifficultyLevel::orderBy('sort_order')->get(),
         ]);
@@ -156,7 +156,7 @@ class EducationalSettingsController extends Controller
     public function contentTypes(): Response
     {
         return Inertia::render('Edu/ContentTypes', [
-            'contentTypes' => ContentType::orderBy('id')->get(),
+            'contentTypes' => ContentType::ordered(),
             'questionTypes' => QuestionType::orderBy('id')->get(),
             'difficultyLevels' => DifficultyLevel::orderBy('sort_order')->get(),
         ]);

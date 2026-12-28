@@ -64,9 +64,12 @@ const saveGateway = (id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة بوابة الدفع (Paylink)' : 'Payment Gateway (Paylink)'" />
+    <Head :title="locale === 'ar' ? 'بوابة الدفع' : 'Payment Gateway'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة بوابة الدفع (Paylink.sa)' : 'Payment Gateway (Paylink.sa)'">
+    <AppLayout
+        :title="locale === 'ar' ? 'بوابة الدفع' : 'Payment Gateway'"
+        :intro="locale === 'ar' ? 'بيانات Paylink التي تصل بها مدفوعات المعلمين إلى حسابك.' : 'The Paylink details that bring payments to your account.'"
+    >
         <template #actions>
             <a href="https://paylink.sa/" target="_blank" rel="noopener noreferrer">
                 <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
@@ -140,6 +143,7 @@ const saveGateway = (id) => {
                             v-model="forms[gateway.id].config.secret_key"
                             type="password"
                             dir="ltr"
+                            placeholder="SECRET_KEY_..."
                             :label="locale === 'ar' ? 'المفتاح السري (Secret Key)' : 'Secret Key'"
                             :hint="locale === 'ar' ? 'يُخفى المفتاح السري تلقائياً لحماية بيانات الربط مع Paylink.' : 'Secret key is masked automatically for security.'"
                         />

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -8,12 +8,15 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
+import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
 const props = defineProps({
     users: Object,
     roles: Array,
     plans: Array,
+    stages: Array,
+    available: Array,
     filters: Object,
 });
 
@@ -24,12 +27,18 @@ const subscribeTarget = ref(null);
 const subModalForm = useForm({
     plan_id: props.plans?.[0]?.id || '',
     coupon_code: '',
+    subjects: [],
 });
+const chosenPlan = computed(() => props.plans?.find((p) => p.id === Number(subModalForm.plan_id)));
+const needsSubjects = computed(() => Boolean(chosenPlan.value?.subjects_limit));
+
+const planNames = (user) => [...new Set(user.subscriptions.map((s) => (locale.value === 'ar' ? s.plan?.name_ar : s.plan?.name_en)))].join(' + ');
 
 const openSubscribeModal = (user) => {
     subscribeTarget.value = user;
     subModalForm.plan_id = props.plans?.[0]?.id || '';
     subModalForm.coupon_code = '';
+    subModalForm.subjects = [];
 };
 
 const closeSubscribeModal = () => {
@@ -101,27 +110,51 @@ const deleteUser = (user) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة المستخدمين' : 'User Management'" />
+    <Head :title="locale === 'ar' ? 'المستخدمون' : 'Users'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة المستخدمين' : 'User Management'">
+    <AppLayout
+        :title="locale === 'ar' ? 'المستخدمون' : 'Users'"
+        :intro="locale === 'ar' ? 'ابحث عن معلم لتفعّل اشتراكه أو تعدّل حسابه.' : 'Find a teacher to give a plan or edit the account.'"
+    >
         <template #actions>
             <AppButton variant="primary" size="sm" @click="showCreate = !showCreate">
                 {{ showCreate ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة مستخدم' : '+ Add User') }}
             </AppButton>
         </template>
+        <template #toolbar>
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
+                <AppInput v-model="filterForm.search" :label="locale === 'ar' ? 'بحث' : 'Search'" :placeholder="locale === 'ar' ? 'الاسم أو البريد، مثال: أحمد' : 'Name or email, e.g. Ahmed'" />
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الدور' : 'Role' }}</label>
+                    <select v-model="filterForm.role" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                        <option value="">{{ locale === 'ar' ? 'كل الأدوار' : 'All roles' }}</option>
+                        <option v-for="r in roles" :key="r.slug" :value="r.slug">{{ locale === 'ar' ? r.name_ar : r.name_en }}</option>
+                    </select>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
+                    <select v-model="filterForm.status" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                        <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
+                        <option value="active">{{ locale === 'ar' ? 'نشط' : 'Active' }}</option>
+                        <option value="inactive">{{ locale === 'ar' ? 'معطل' : 'Inactive' }}</option>
+                    </select>
+                </div>
+                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+            </form>
+        </template>
 
         <!-- Create User Panel -->
         <AppCard v-if="showCreate" :title="locale === 'ar' ? 'إضافة مستخدم جديد' : 'Add New User'">
             <form @submit.prevent="submitCreate" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <AppInput v-model="createForm.name" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="createForm.errors.name" required />
-                <AppInput v-model="createForm.email" type="email" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="createForm.errors.email" required />
-                <AppInput v-model="createForm.password" type="password" :label="locale === 'ar' ? 'كلمة المرور' : 'Password'" :error="createForm.errors.password" required />
+                <AppInput v-model="createForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="createForm.errors.name" required />
+                <AppInput v-model="createForm.email" type="email" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="createForm.errors.email" required />
+                <AppInput v-model="createForm.password" type="password" :placeholder="locale === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'" :label="locale === 'ar' ? 'كلمة المرور' : 'Password'" :error="createForm.errors.password" required />
                 <AppSelect
                     v-model="createForm.role_id"
                     :label="locale === 'ar' ? 'الدور' : 'Role'"
                     :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))"
                 />
-                <AppInput v-model="createForm.max_devices" type="number" :label="locale === 'ar' ? 'الحد الأقصى للأجهزة' : 'Max Devices'" />
+                <AppInput v-model="createForm.max_devices" type="number" :placeholder="locale === 'ar' ? 'مثال: 2' : 'e.g. 2'" :label="locale === 'ar' ? 'الحد الأقصى للأجهزة' : 'Max Devices'" />
                 <div class="flex items-end">
                     <AppButton type="submit" variant="primary" :disabled="createForm.processing" class="w-full">
                         {{ locale === 'ar' ? 'حفظ المستخدم' : 'Create User' }}
@@ -131,27 +164,6 @@ const deleteUser = (user) => {
         </AppCard>
 
         <!-- Filters -->
-        <AppCard>
-            <form @submit.prevent="applyFilters" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                <AppInput v-model="filterForm.search" :label="locale === 'ar' ? 'بحث' : 'Search'" :placeholder="locale === 'ar' ? 'الاسم أو البريد...' : 'Name or email...'" />
-                <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الدور' : 'Role' }}</label>
-                    <select v-model="filterForm.role" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
-                        <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
-                        <option v-for="r in roles" :key="r.slug" :value="r.slug">{{ locale === 'ar' ? r.name_ar : r.name_en }}</option>
-                    </select>
-                </div>
-                <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select v-model="filterForm.status" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
-                        <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
-                        <option value="active">{{ locale === 'ar' ? 'نشط' : 'Active' }}</option>
-                        <option value="inactive">{{ locale === 'ar' ? 'معطل' : 'Inactive' }}</option>
-                    </select>
-                </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
-            </form>
-        </AppCard>
 
         <!-- Users Mobile Cards + Desktop Table -->
         <AppCard :padding="false">
@@ -181,7 +193,7 @@ const deleteUser = (user) => {
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'الاشتراك' : 'Subscription' }}</dt>
                             <dd class="mt-0.5 font-medium text-ink">
                                 <span v-if="u.subscriptions?.length" class="text-success">
-                                    {{ locale === 'ar' ? u.subscriptions[0].plan?.name_ar : u.subscriptions[0].plan?.name_en }}
+                                    {{ planNames(u) }}
                                 </span>
                                 <span v-else class="text-ink-secondary">{{ locale === 'ar' ? 'غير مشترك' : 'None' }}</span>
                             </dd>
@@ -258,7 +270,7 @@ const deleteUser = (user) => {
                             </td>
                             <td class="px-4 py-3">
                                 <AppBadge v-if="u.subscriptions?.length" variant="success">
-                                    {{ locale === 'ar' ? u.subscriptions[0].plan?.name_ar : u.subscriptions[0].plan?.name_en }}
+                                    {{ planNames(u) }}
                                 </AppBadge>
                                 <span v-else class="text-xs text-ink-muted">{{ locale === 'ar' ? 'غير مشترك' : 'None' }}</span>
                             </td>
@@ -315,7 +327,7 @@ const deleteUser = (user) => {
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             @click.self="closeSubscribeModal"
         >
-            <div class="w-full max-w-md bg-surface border border-border rounded-[5px] p-5 space-y-4">
+            <div class="w-full max-w-md max-h-full overflow-y-auto bg-surface border border-border rounded-[5px] p-5 space-y-4">
                 <div class="flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
                     <div>
                         <h3 class="text-base font-semibold text-ink">
@@ -343,6 +355,7 @@ const deleteUser = (user) => {
                             label: `${locale === 'ar' ? p.name_ar : p.name_en} (${p.price} ${p.currency})`,
                         }))"
                     />
+                    <SubjectPicks v-if="needsSubjects" v-model="subModalForm.subjects" :plan="chosenPlan" :stages="stages" :available="available" />
                     <AppInput
                         v-model="subModalForm.coupon_code"
                         :label="locale === 'ar' ? 'كوبون خصم (اختياري)' : 'Coupon Code (optional)'"
@@ -353,7 +366,7 @@ const deleteUser = (user) => {
                         <AppButton type="button" variant="secondary" @click="closeSubscribeModal">
                             {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
                         </AppButton>
-                        <AppButton type="submit" variant="primary" :disabled="subModalForm.processing || !subModalForm.plan_id">
+                        <AppButton type="submit" variant="primary" :disabled="subModalForm.processing || !subModalForm.plan_id || (needsSubjects && !subModalForm.subjects.length)">
                             {{ locale === 'ar' ? 'تفعيل الاشتراك' : 'Activate' }}
                         </AppButton>
                     </div>

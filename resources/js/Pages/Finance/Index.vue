@@ -80,15 +80,89 @@ const typeLabel = (type) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'المالية والفواتير' : 'Finance & Invoices'" />
+    <Head :title="locale === 'ar' ? 'الفواتير والإيرادات' : 'Invoices & Revenue'" />
 
-    <AppLayout :title="locale === 'ar' ? 'المالية والفواتير' : 'Finance & Invoices'">
+    <AppLayout
+        :title="locale === 'ar' ? 'الفواتير والإيرادات' : 'Invoices & Revenue'"
+        :intro="locale === 'ar' ? 'ما دخل من الاشتراكات والمتجر، وفاتورة كل عملية.' : 'What came in from plans and the store, with every invoice.'"
+    >
         <template #actions>
             <a href="/finance/export" class="w-full sm:w-auto">
                 <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
                     {{ locale === 'ar' ? 'تصدير CSV' : 'Export CSV' }}
                 </AppButton>
             </a>
+        </template>
+        <template #toolbar>
+            <div role="tablist" :aria-label="locale === 'ar' ? 'أقسام المالية' : 'Finance Sections'" class="w-full grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 ">
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'invoices'"
+                    @click="switchTab('invoices')"
+                    :class="[
+                        'min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] border transition cursor-pointer inline-flex items-center justify-center gap-2',
+                        activeTab === 'invoices'
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-canvas text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle',
+                    ]"
+                >
+                    <span>{{ locale === 'ar' ? 'الفواتير' : 'Invoices' }}</span>
+                    <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums', activeTab === 'invoices' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ invoices.total }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'transactions'"
+                    @click="switchTab('transactions')"
+                    :class="[
+                        'min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] border transition cursor-pointer inline-flex items-center justify-center gap-2',
+                        activeTab === 'transactions'
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-canvas text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle',
+                    ]"
+                >
+                    <span>{{ locale === 'ar' ? 'المعاملات المالية' : 'Transactions' }}</span>
+                    <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums', activeTab === 'transactions' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ transactions.total }}</span>
+                </button>
+            </div>
+
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
+                <AppInput
+                    v-model="filterForm.search"
+                    :label="locale === 'ar' ? 'بحث' : 'Search'"
+                    :placeholder="
+                        activeTab === 'invoices'
+                            ? (locale === 'ar' ? 'رقم الفاتورة أو المستخدم، مثال: أحمد' : 'Invoice # or user, e.g. Ahmed')
+                            : (locale === 'ar' ? 'المرجع أو البوابة أو المستخدم، مثال: أحمد' : 'Reference, gateway or user, e.g. Ahmed')
+                    "
+                />
+                <div class="space-y-1.5">
+                    <label for="finance-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
+                    <select id="finance-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                        <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
+                        <template v-if="activeTab === 'invoices'">
+                            <option value="paid">{{ locale === 'ar' ? 'مدفوعة' : 'Paid' }}</option>
+                            <option value="pending">{{ locale === 'ar' ? 'معلقة' : 'Pending' }}</option>
+                            <option value="refunded">{{ locale === 'ar' ? 'مستردة' : 'Refunded' }}</option>
+                            <option value="failed">{{ locale === 'ar' ? 'فاشلة' : 'Failed' }}</option>
+                        </template>
+                        <template v-else>
+                            <option value="completed">{{ locale === 'ar' ? 'مكتملة' : 'Completed' }}</option>
+                            <option value="pending">{{ locale === 'ar' ? 'معلقة' : 'Pending' }}</option>
+                            <option value="refunded">{{ locale === 'ar' ? 'مستردة' : 'Refunded' }}</option>
+                            <option value="failed">{{ locale === 'ar' ? 'فاشلة' : 'Failed' }}</option>
+                        </template>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
+                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
+                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+                    </AppButton>
+                </div>
+            </form>
         </template>
 
         <!-- Compact & Readable KPI Summary -->
@@ -138,78 +212,6 @@ const typeLabel = (type) => {
             </div>
         </div>
 
-        <!-- Tabs + Filters Bar -->
-        <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 space-y-3.5">
-            <div role="tablist" :aria-label="locale === 'ar' ? 'أقسام المالية' : 'Finance Sections'" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 border-b border-border-subtle pb-3">
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="activeTab === 'invoices'"
-                    @click="switchTab('invoices')"
-                    :class="[
-                        'min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] border transition cursor-pointer inline-flex items-center justify-center gap-2',
-                        activeTab === 'invoices'
-                            ? 'bg-primary text-white border-primary'
-                            : 'bg-canvas text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle',
-                    ]"
-                >
-                    <span>{{ locale === 'ar' ? 'الفواتير' : 'Invoices' }}</span>
-                    <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums', activeTab === 'invoices' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ invoices.total }}</span>
-                </button>
-
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="activeTab === 'transactions'"
-                    @click="switchTab('transactions')"
-                    :class="[
-                        'min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-[5px] border transition cursor-pointer inline-flex items-center justify-center gap-2',
-                        activeTab === 'transactions'
-                            ? 'bg-primary text-white border-primary'
-                            : 'bg-canvas text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle',
-                    ]"
-                >
-                    <span>{{ locale === 'ar' ? 'المعاملات المالية' : 'Transactions' }}</span>
-                    <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums', activeTab === 'transactions' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ transactions.total }}</span>
-                </button>
-            </div>
-
-            <form @submit.prevent="applyFilters" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                <AppInput
-                    v-model="filterForm.search"
-                    :label="locale === 'ar' ? 'بحث' : 'Search'"
-                    :placeholder="
-                        activeTab === 'invoices'
-                            ? (locale === 'ar' ? 'رقم الفاتورة أو المستخدم...' : 'Invoice # or user...')
-                            : (locale === 'ar' ? 'رقم المرجع أو البوابة أو المستخدم...' : 'Reference, gateway, or user...')
-                    "
-                />
-                <div class="space-y-1.5">
-                    <label for="finance-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="finance-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
-                        <option value="">{{ locale === 'ar' ? 'الكل' : 'All' }}</option>
-                        <template v-if="activeTab === 'invoices'">
-                            <option value="paid">{{ locale === 'ar' ? 'مدفوعة' : 'Paid' }}</option>
-                            <option value="pending">{{ locale === 'ar' ? 'معلقة' : 'Pending' }}</option>
-                            <option value="refunded">{{ locale === 'ar' ? 'مستردة' : 'Refunded' }}</option>
-                            <option value="failed">{{ locale === 'ar' ? 'فاشلة' : 'Failed' }}</option>
-                        </template>
-                        <template v-else>
-                            <option value="completed">{{ locale === 'ar' ? 'مكتملة' : 'Completed' }}</option>
-                            <option value="pending">{{ locale === 'ar' ? 'معلقة' : 'Pending' }}</option>
-                            <option value="refunded">{{ locale === 'ar' ? 'مستردة' : 'Refunded' }}</option>
-                            <option value="failed">{{ locale === 'ar' ? 'فاشلة' : 'Failed' }}</option>
-                        </template>
-                    </select>
-                </div>
-                <div class="flex items-center gap-2">
-                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
-                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
-                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
-                    </AppButton>
-                </div>
-            </form>
-        </div>
 
         <!-- Invoices Tab -->
         <AppCard v-if="activeTab === 'invoices'" :padding="false">

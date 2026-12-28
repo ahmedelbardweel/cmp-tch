@@ -67,9 +67,12 @@ const statusBadge = (status) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة آراء المعلمين' : 'Manage Teacher Reviews'" />
+    <Head :title="locale === 'ar' ? 'آراء المعلمين' : 'Teacher Reviews'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة آراء المعلمين' : 'Manage Teacher Reviews'">
+    <AppLayout
+        :title="locale === 'ar' ? 'آراء المعلمين' : 'Teacher Reviews'"
+        :intro="locale === 'ar' ? 'ما تعتمده يظهر في الصفحة الرئيسية.' : 'Approved reviews appear on the home page.'"
+    >
         <template #actions>
             <div class="flex flex-col min-[400px]:flex-row flex-wrap items-stretch min-[400px]:items-center gap-2 w-full sm:w-auto">
                 <AppButton size="sm" :variant="showReviewsSection ? 'secondary' : 'accent'" class="w-full min-[400px]:w-auto" @click="toggleSection">
@@ -84,67 +87,8 @@ const statusBadge = (status) => {
                 </AppButton>
             </div>
         </template>
-
-        <!-- Manual Add Review Form -->
-        <AppCard
-            v-if="showAddForm"
-            :title="locale === 'ar' ? 'إضافة رأي معلم' : 'Add Teacher Review'"
-            :subtitle="locale === 'ar' ? 'ملاحظة: يتم اعتماد الرأي المضاف يدوياً ونشره مباشرة في الصفحة الرئيسية.' : 'Note: Manually added reviews are approved and published directly to the homepage.'"
-        >
-            <form @submit.prevent="submitAdd" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    <AppInput
-                        v-model="addForm.author_name"
-                        :label="locale === 'ar' ? 'اسم المعلم' : 'Teacher Name'"
-                        :placeholder="locale === 'ar' ? 'أ. عبد الله العتيبي' : 'Abdullah Al-Otaibi'"
-                        :error="addForm.errors.author_name"
-                        required
-                    />
-                    <AppInput
-                        v-model="addForm.author_title"
-                        :label="locale === 'ar' ? 'المسمى / المرحلة (اختياري)' : 'Role / Stage (optional)'"
-                        :placeholder="locale === 'ar' ? 'معلم حاسب — المرحلة الثانوية' : 'CS Teacher — High School'"
-                        :error="addForm.errors.author_title"
-                    />
-                    <div class="space-y-1.5">
-                        <label for="review-rating-select" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التقييم' : 'Rating' }}</label>
-                        <select
-                            id="review-rating-select"
-                            v-model="addForm.rating"
-                            class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <option :value="5">5 / 5 ★★★★★</option>
-                            <option :value="4">4 / 5 ★★★★</option>
-                            <option :value="3">3 / 5 ★★★</option>
-                            <option :value="2">2 / 5 ★★</option>
-                            <option :value="1">1 / 5 ★</option>
-                        </select>
-                        <p v-if="addForm.errors.rating" class="text-xs text-danger">{{ addForm.errors.rating }}</p>
-                    </div>
-                </div>
-                <AppTextarea
-                    v-model="addForm.content"
-                    :label="locale === 'ar' ? 'نص الرأي' : 'Review Content'"
-                    :placeholder="locale === 'ar' ? 'اكتب نص تقييم المعلم هنا...' : 'Write the teacher testimonial here...'"
-                    :error="addForm.errors.content"
-                    :rows="3"
-                    required
-                />
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                    <AppButton type="submit" variant="primary" :disabled="addForm.processing" class="w-full sm:w-auto">
-                        {{ addForm.processing
-                            ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...')
-                            : (locale === 'ar' ? 'حفظ ونشر مباشرة في الرئيسية' : 'Save & Publish Directly') }}
-                    </AppButton>
-                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto" @click="showAddForm = false">
-                        {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-                    </AppButton>
-                </div>
-            </form>
-        </AppCard>
-
-        <!-- Status Filter Tabs -->
-        <div role="tablist" :aria-label="locale === 'ar' ? 'تصفية الآراء حسب الحالة' : 'Filter reviews by status'" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+        <template #toolbar>
+        <div role="tablist" :aria-label="locale === 'ar' ? 'تصفية الآراء حسب الحالة' : 'Filter reviews by status'" class="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
                 type="button"
                 role="tab"
@@ -198,6 +142,66 @@ const statusBadge = (status) => {
                 <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'rejected' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.rejected }}</span>
             </button>
         </div>
+        </template>
+
+        <!-- Manual Add Review Form -->
+        <AppCard
+            v-if="showAddForm"
+            :title="locale === 'ar' ? 'إضافة رأي معلم' : 'Add Teacher Review'"
+            :subtitle="locale === 'ar' ? 'ملاحظة: يتم اعتماد الرأي المضاف يدوياً ونشره مباشرة في الصفحة الرئيسية.' : 'Note: Manually added reviews are approved and published directly to the homepage.'"
+        >
+            <form @submit.prevent="submitAdd" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    <AppInput
+                        v-model="addForm.author_name"
+                        :label="locale === 'ar' ? 'اسم المعلم' : 'Teacher Name'"
+                        :placeholder="locale === 'ar' ? 'أ. عبد الله العتيبي' : 'Abdullah Al-Otaibi'"
+                        :error="addForm.errors.author_name"
+                        required
+                    />
+                    <AppInput
+                        v-model="addForm.author_title"
+                        :label="locale === 'ar' ? 'المسمى / المرحلة (اختياري)' : 'Role / Stage (optional)'"
+                        :placeholder="locale === 'ar' ? 'معلم حاسب — المرحلة الثانوية' : 'CS Teacher — High School'"
+                        :error="addForm.errors.author_title"
+                    />
+                    <div class="space-y-1.5">
+                        <label for="review-rating-select" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التقييم' : 'Rating' }}</label>
+                        <select
+                            id="review-rating-select"
+                            v-model="addForm.rating"
+                            class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
+                        >
+                            <option :value="5">5 / 5 ★★★★★</option>
+                            <option :value="4">4 / 5 ★★★★</option>
+                            <option :value="3">3 / 5 ★★★</option>
+                            <option :value="2">2 / 5 ★★</option>
+                            <option :value="1">1 / 5 ★</option>
+                        </select>
+                        <p v-if="addForm.errors.rating" class="text-xs text-danger">{{ addForm.errors.rating }}</p>
+                    </div>
+                </div>
+                <AppTextarea
+                    v-model="addForm.content"
+                    :label="locale === 'ar' ? 'نص الرأي' : 'Review Content'"
+                    :placeholder="locale === 'ar' ? 'مثال: وفّرت علي أوراق العمل الجاهزة وقت التحضير' : 'e.g. The ready worksheets saved me hours'"
+                    :error="addForm.errors.content"
+                    :rows="3"
+                    required
+                />
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                    <AppButton type="submit" variant="primary" :disabled="addForm.processing" class="w-full sm:w-auto">
+                        {{ addForm.processing
+                            ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...')
+                            : (locale === 'ar' ? 'حفظ ونشر مباشرة في الرئيسية' : 'Save & Publish Directly') }}
+                    </AppButton>
+                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto" @click="showAddForm = false">
+                        {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
+                    </AppButton>
+                </div>
+            </form>
+        </AppCard>
+
 
         <!-- Reviews Cards -->
         <div v-if="reviews.data?.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">

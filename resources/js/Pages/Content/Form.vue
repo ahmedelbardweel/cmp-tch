@@ -8,6 +8,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
+import { groupTypes } from '../../utils/fileTypeGroups';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
@@ -26,10 +27,13 @@ const page = usePage();
 const { locale, t, nameOf, titleOf } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canReview = computed(() => can('content.review'));
+const typeGroups = computed(() => groupTypes(props.contentTypes, locale.value));
 const selectClass =
     'w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:bg-surface-subtle disabled:text-ink-muted';
 
 const start = (key) => props.item?.[key] || props.prefill?.[key] || '';
+
+const yesNo = (value) => (value === null || value === undefined ? '' : value ? '1' : '0');
 
 const form = useForm({
     _method: props.item ? 'PUT' : 'POST',
@@ -47,6 +51,9 @@ const form = useForm({
     difficulty_level_id: start('difficulty_level_id'),
     title: props.item?.title || '',
     description: props.item?.description || '',
+    // Empty follows the rule of the file type
+    free_access: yesNo(props.item?.free_access),
+    for_students: yesNo(props.item?.for_students),
     status: '',
     attachments: [],
 });
@@ -176,10 +183,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
 <template>
     <Head :title="heading" />
 
-    <AppLayout :title="heading">
-        <template #actions>
-            <Link :href="backUrl"><AppButton variant="secondary" size="sm">{{ t('رجوع', 'Back') }}</AppButton></Link>
-        </template>
+    <AppLayout :title="heading" :intro="t('اختر مكان الملف ونوعه، ثم ارفعه.', 'Choose where the file goes and its type, then upload it.')" :back="{ href: backUrl, label: t('رجوع', 'Back') }">
 
         <div v-if="item?.review_note" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink whitespace-pre-line">
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ item.review_note }}
@@ -301,30 +305,39 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <!-- 2. Type -->
                     <fieldset class="space-y-2">
                         <legend class="text-sm font-semibold text-ink">{{ t('نوع الملف', 'File type') }}</legend>
-                        <div class="flex flex-wrap gap-2">
-                            <label
-                                v-for="ct in contentTypes"
-                                :key="ct.id"
-                                :class="[
-                                    'min-h-[42px] px-4 inline-flex items-center rounded-[5px] border text-sm font-medium cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary/40',
-                                    String(form.content_type_id) === String(ct.id) ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink hover:border-primary',
-                                ]"
-                            >
-                                <input v-model="form.content_type_id" type="radio" name="content_type" :value="ct.id" class="sr-only" />
-                                {{ nameOf(ct) }}
-                            </label>
-                        </div>
+                        <select v-model="form.content_type_id" :aria-label="t('نوع الملف', 'File type')" :class="selectClass">
+                            <option value="" disabled>{{ t('اختر النوع', 'Choose a type') }}</option>
+                            <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
+                                <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
+                            </optgroup>
+                        </select>
                         <p v-if="form.errors.content_type_id" class="text-xs text-danger">{{ form.errors.content_type_id }}</p>
                     </fieldset>
 
                     <!-- 3. Title -->
                     <AppInput id="file-title" v-model="form.title" :label="t('عنوان الملف', 'Title')" :placeholder="t('مثال: ورقة عمل المتغيرات في بايثون', 'e.g. Python variables worksheet')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
 
-                    <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id)">
+                    <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.free_access || form.for_students)">
                         <summary class="min-h-[44px] px-4 py-3 text-sm font-medium text-ink-secondary cursor-pointer">{{ t('خيارات إضافية', 'More options') }}</summary>
                         <div class="px-4 pb-4 space-y-3">
-                            <AppTextarea v-model="form.description" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
+                            <AppTextarea v-model="form.description" :placeholder="t('مثال: ورقة من صفحتين عن أنواع المتغيرات في بايثون مع نموذج الإجابة', 'e.g. Two pages on Python variable types, with an answer key')" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="space-y-1.5 block">
+                                    <span class="block text-sm font-medium text-ink">{{ t('للمعلم بدون اشتراك', 'Without a subscription') }}</span>
+                                    <select v-model="form.free_access" :class="selectClass">
+                                        <option value="">{{ t('حسب نوع الملف', 'Follow the file type') }}</option>
+                                        <option value="1">{{ t('مجاني', 'Free') }}</option>
+                                        <option value="0">{{ t('للمشتركين فقط', 'Subscribers only') }}</option>
+                                    </select>
+                                </label>
+                                <label class="space-y-1.5 block">
+                                    <span class="block text-sm font-medium text-ink">{{ t('صفحة الطلاب', 'Student page') }}</span>
+                                    <select v-model="form.for_students" :class="selectClass">
+                                        <option value="">{{ t('حسب نوع الملف', 'Follow the file type') }}</option>
+                                        <option value="1">{{ t('يظهر للطلاب', 'Show to students') }}</option>
+                                        <option value="0">{{ t('لا يظهر للطلاب', 'Hide from students') }}</option>
+                                    </select>
+                                </label>
                                 <label class="space-y-1.5 block">
                                     <span class="block text-sm font-medium text-ink">{{ t('نوع الأسئلة', 'Question type') }}</span>
                                     <select v-model="form.question_type_id" :class="selectClass">

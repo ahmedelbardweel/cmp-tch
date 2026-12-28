@@ -20,6 +20,7 @@ class CourseLesson extends Model
         'duration_minutes',
         'sort_order',
         'is_published',
+        'is_free',
     ];
 
     protected function casts(): array
@@ -28,6 +29,7 @@ class CourseLesson extends Model
             'duration_minutes' => 'integer',
             'sort_order' => 'integer',
             'is_published' => 'boolean',
+            'is_free' => 'boolean',
         ];
     }
 

@@ -1,0 +1,38 @@
+<script setup>
+import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { useNames } from '../../composables/useNames';
+import { groupTypes } from '../../utils/fileTypeGroups';
+import FileTypeIcon from './FileTypeIcon.vue';
+
+// The kinds of files in a subject, as grouped cards. Used in the teacher and staff subject pages.
+const props = defineProps({
+    types: { type: Array, required: true },
+    files: { type: Array, required: true },
+    url: { type: Function, required: true },
+});
+
+const { locale, nameOf, filesCount } = useNames();
+const groups = computed(() => groupTypes(props.types, locale.value));
+const count = (type) => props.files.filter((f) => f.content_type_id === type.id).length;
+</script>
+
+<template>
+    <section v-for="group in groups" :key="group.key" class="space-y-3">
+        <h2 class="text-base font-bold text-ink">{{ group.name }}</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+            <Link
+                v-for="type in group.types"
+                :key="type.id"
+                :href="url(type)"
+                class="p-3.5 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border border-border bg-surface hover:border-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+                <FileTypeIcon :slug="type.slug" />
+                <span class="min-w-0">
+                    <span class="block text-sm font-bold text-ink leading-relaxed">{{ nameOf(type) }}</span>
+                    <span class="block text-xs text-ink-secondary mt-0.5">{{ filesCount(count(type)) }}</span>
+                </span>
+            </Link>
+        </div>
+    </section>
+</template>

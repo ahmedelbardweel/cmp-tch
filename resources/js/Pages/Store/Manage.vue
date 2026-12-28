@@ -195,9 +195,12 @@ const deleteProduct = (p) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة المتجر والمنتجات' : 'Store Management'" />
+    <Head :title="locale === 'ar' ? 'منتجات المتجر' : 'Store Products'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة المتجر والمنتجات' : 'Store Management'">
+    <AppLayout
+        :title="locale === 'ar' ? 'منتجات المتجر' : 'Store Products'"
+        :intro="locale === 'ar' ? 'ما يُباع منفردًا دون اشتراك.' : 'What is sold on its own, without a plan.'"
+    >
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <a href="/store" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
@@ -224,10 +227,10 @@ const deleteProduct = (p) => {
                 <div class="space-y-4">
                     <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="addCategory">
                         <div class="sm:col-span-5">
-                            <AppInput v-model="categoryForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم التصنيف (عربي)' : 'Category Name (AR)'" :error="categoryForm.errors.name_ar" required />
+                            <AppInput v-model="categoryForm.name_ar" dir="rtl" placeholder="مثال: عروض تقديمية" :label="locale === 'ar' ? 'اسم التصنيف (عربي)' : 'Category Name (AR)'" :error="categoryForm.errors.name_ar" required />
                         </div>
                         <div class="sm:col-span-5">
-                            <AppInput v-model="categoryForm.name_en" dir="ltr" :label="locale === 'ar' ? 'اسم التصنيف (إنجليزي)' : 'Category Name (EN)'" :error="categoryForm.errors.name_en" />
+                            <AppInput v-model="categoryForm.name_en" dir="ltr" placeholder="e.g. Presentations" :label="locale === 'ar' ? 'اسم التصنيف (إنجليزي)' : 'Category Name (EN)'" :error="categoryForm.errors.name_en" />
                         </div>
                         <div class="sm:col-span-2">
                             <AppButton type="submit" variant="primary" class="w-full min-h-[44px]" :disabled="categoryForm.processing">
@@ -265,8 +268,8 @@ const deleteProduct = (p) => {
             >
                 <form class="space-y-4" @submit.prevent="saveProduct">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="productForm.title_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المنتج (عربي) *' : 'Title (AR) *'" :error="productForm.errors.title_ar" required />
-                        <AppInput v-model="productForm.title_en" dir="ltr" :label="locale === 'ar' ? 'اسم المنتج (إنجليزي)' : 'Title (EN)'" :error="productForm.errors.title_en" />
+                        <AppInput v-model="productForm.title_ar" dir="rtl" placeholder="مثال: حقيبة بايثون للمبتدئين" :label="locale === 'ar' ? 'اسم المنتج (عربي) *' : 'Title (AR) *'" :error="productForm.errors.title_ar" required />
+                        <AppInput v-model="productForm.title_en" dir="ltr" placeholder="e.g. Python starter pack" :label="locale === 'ar' ? 'اسم المنتج (إنجليزي)' : 'Title (EN)'" :error="productForm.errors.title_en" />
 
                         <AppSelect
                             v-model="productForm.category_id"
@@ -280,14 +283,14 @@ const deleteProduct = (p) => {
 
                         <AppInput v-model="productForm.file_format" dir="ltr" :label="locale === 'ar' ? 'صيغة الملف (مثال: PPTX / PDF / ZIP)' : 'File Format (PPTX / PDF / ZIP)'" placeholder="PPTX" :error="productForm.errors.file_format" />
 
-                        <AppInput v-model="productForm.price" type="number" step="0.01" dir="ltr" :label="locale === 'ar' ? 'السعر (ريال سعودي) *' : 'Price (SAR) *'" :error="productForm.errors.price" required />
-                        <AppInput v-model="productForm.compare_at_price" type="number" step="0.01" dir="ltr" :label="locale === 'ar' ? 'السعر قبل الخصم (اختياري)' : 'Compare-at Price (optional)'" :error="productForm.errors.compare_at_price" />
+                        <AppInput v-model="productForm.price" type="number" step="0.01" dir="ltr" placeholder="49" :label="locale === 'ar' ? 'السعر (ريال سعودي) *' : 'Price (SAR) *'" :error="productForm.errors.price" required />
+                        <AppInput v-model="productForm.compare_at_price" type="number" step="0.01" dir="ltr" placeholder="79" :label="locale === 'ar' ? 'السعر قبل الخصم (اختياري)' : 'Compare-at Price (optional)'" :error="productForm.errors.compare_at_price" />
 
-                        <AppInput v-model="productForm.summary_ar" dir="rtl" :label="locale === 'ar' ? 'وصف مختصر (عربي)' : 'Short Summary (AR)'" :error="productForm.errors.summary_ar" />
-                        <AppInput v-model="productForm.summary_en" dir="ltr" :label="locale === 'ar' ? 'وصف مختصر (إنجليزي)' : 'Short Summary (EN)'" :error="productForm.errors.summary_en" />
+                        <AppInput v-model="productForm.summary_ar" dir="rtl" placeholder="مثال: عروض وأوراق عمل لوحدة البرمجة" :label="locale === 'ar' ? 'وصف مختصر (عربي)' : 'Short Summary (AR)'" :error="productForm.errors.summary_ar" />
+                        <AppInput v-model="productForm.summary_en" dir="ltr" placeholder="e.g. Slides and worksheets" :label="locale === 'ar' ? 'وصف مختصر (إنجليزي)' : 'Short Summary (EN)'" :error="productForm.errors.summary_en" />
 
-                        <AppTextarea v-model="productForm.description_ar" dir="rtl" :rows="4" :label="locale === 'ar' ? 'التفاصيل والمحتويات (عربي)' : 'Full Description (AR)'" :error="productForm.errors.description_ar" />
-                        <AppTextarea v-model="productForm.description_en" dir="ltr" :rows="4" :label="locale === 'ar' ? 'التفاصيل والمحتويات (إنجليزي)' : 'Full Description (EN)'" :error="productForm.errors.description_en" />
+                        <AppTextarea v-model="productForm.description_ar" dir="rtl" :rows="4" placeholder="مثال: 5 عروض تقديمية و10 أوراق عمل واختبار مع نموذج الإجابة" :label="locale === 'ar' ? 'التفاصيل والمحتويات (عربي)' : 'Full Description (AR)'" :error="productForm.errors.description_ar" />
+                        <AppTextarea v-model="productForm.description_en" dir="ltr" :rows="4" placeholder="e.g. 5 presentations, 10 worksheets and an exam with its key" :label="locale === 'ar' ? 'التفاصيل والمحتويات (إنجليزي)' : 'Full Description (EN)'" :error="productForm.errors.description_en" />
 
                         <AppInput v-model="productForm.cover_image_url" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط صورة الغلاف (اختياري)' : 'Cover Image URL (optional)'" placeholder="https://..." :error="productForm.errors.cover_image_url" />
                         <AppInput v-model="productForm.preview_url" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط معاينة عينة مجانية (اختياري)' : 'Free Preview URL (optional)'" placeholder="https://..." :error="productForm.errors.preview_url" />
@@ -366,7 +369,7 @@ const deleteProduct = (p) => {
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border-subtle items-end">
-                            <AppInput v-model="productForm.max_downloads" type="number" min="1" max="100" dir="ltr" :label="locale === 'ar' ? 'الحد الأقصى للتحميلات لكل طلب' : 'Max Downloads / Order'" :error="productForm.errors.max_downloads" />
+                            <AppInput v-model="productForm.max_downloads" type="number" min="1" max="100" dir="ltr" placeholder="5" :label="locale === 'ar' ? 'الحد الأقصى للتحميلات لكل طلب' : 'Max Downloads / Order'" :error="productForm.errors.max_downloads" />
 
                             <label class="flex items-center gap-2.5 min-h-[44px] px-3 rounded-[5px] border border-border bg-surface text-sm cursor-pointer">
                                 <input v-model="productForm.is_active" type="checkbox" class="w-4 h-4 rounded-[4px] border-border text-primary" />

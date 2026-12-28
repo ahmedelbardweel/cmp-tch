@@ -15,6 +15,7 @@ class ProfessionalCourse extends Model
         'description_en',
         'instructor_name',
         'is_published',
+        'is_free',
         'sort_order',
         'created_by',
     ];
@@ -23,6 +24,7 @@ class ProfessionalCourse extends Model
     {
         return [
             'is_published' => 'boolean',
+            'is_free' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

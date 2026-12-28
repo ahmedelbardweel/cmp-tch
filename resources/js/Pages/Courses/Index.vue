@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -6,22 +7,31 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
-defineProps({
+const props = defineProps({
     courses: Array,
 });
 
 const { locale } = useLocale();
 const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
+const sections = computed(() => [
+    { key: 'open', title: locale.value === 'ar' ? 'مفتوحة لك' : 'Open for you', courses: props.courses.filter((c) => c.open) },
+    { key: 'locked', title: locale.value === 'ar' ? 'تُفتح بالاشتراك' : 'Open with a subscription', courses: props.courses.filter((c) => !c.open) },
+].filter((s) => s.courses.length));
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'التطوير المهني' : 'Professional Development'" />
+    <Head :title="locale === 'ar' ? 'الدورات' : 'Courses'" />
 
-    <AppLayout :title="locale === 'ar' ? 'التطوير المهني' : 'Professional Development'">
-        <div v-if="courses.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AppCard v-for="course in courses" :key="course.id">
-                <div class="flex flex-col justify-between h-full gap-4">
+    <AppLayout
+        :title="locale === 'ar' ? 'الدورات' : 'Courses'"
+        :intro="locale === 'ar' ? 'دورات قصيرة لمعلمي الحاسب. تشاهد الدروس متى شئت ويُحفظ تقدمك.' : 'Short courses for computer teachers. Watch any time; your progress is saved.'"
+    >
+        <section v-for="section in sections" :key="section.key" class="space-y-3">
+            <h2 class="text-base font-bold text-ink">{{ section.title }}</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <AppCard v-for="course in section.courses" :key="course.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
+                <div class="flex flex-col justify-between flex-1 gap-4">
                     <div class="space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
                             <div>
@@ -30,7 +40,8 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
                                     {{ locale === 'ar' ? `المدرب: ${course.instructor_name}` : `Instructor: ${course.instructor_name}` }}
                                 </p>
                             </div>
-                            <AppBadge :variant="course.progress_percent === 100 ? 'success' : 'accent'">
+                            <AppBadge v-if="!course.open" variant="neutral">{{ locale === 'ar' ? 'للمشتركين' : 'Subscribers' }}</AppBadge>
+                            <AppBadge v-else :variant="course.progress_percent === 100 ? 'success' : 'accent'">
                                 {{ course.progress_percent }}%
                             </AppBadge>
                         </div>
@@ -40,7 +51,8 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
                         </p>
 
                         <!-- Progress Bar -->
-                        <div class="space-y-1.5 pt-1">
+                        <p v-if="!course.open" class="text-xs text-ink-secondary">{{ locale === 'ar' ? `عدد الدروس: ${course.total_lessons}` : `Lessons: ${course.total_lessons}` }}</p>
+                        <div v-else class="space-y-1.5 pt-1">
                             <div class="flex items-center justify-between text-xs text-ink-muted">
                                 <span>
                                     {{ locale === 'ar'
@@ -61,7 +73,11 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
                     </div>
 
                     <div class="pt-2 border-t border-border-subtle">
-                        <Link :href="`/courses/${course.id}`" class="block">
+                        <div v-if="!course.open" class="flex flex-wrap gap-2">
+                            <Link v-if="course.free_lessons" :href="`/courses/${course.id}`" class="flex-1"><AppButton class="w-full">{{ locale === 'ar' ? 'جرّب الدروس المجانية' : 'Try free lessons' }}</AppButton></Link>
+                            <Link href="/subscriptions" class="flex-1"><AppButton variant="secondary" class="w-full">{{ locale === 'ar' ? 'اشترك لفتح الدورة' : 'Subscribe to open' }}</AppButton></Link>
+                        </div>
+                        <Link v-else :href="`/courses/${course.id}`" class="block">
                             <AppButton :variant="course.progress_percent === 100 ? 'secondary' : 'primary'" class="w-full">
                                 <template v-if="course.progress_percent === 100">
                                     {{ locale === 'ar' ? 'مكتملة — مراجعة الدروس' : 'Completed — Review' }}
@@ -77,9 +93,10 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
                     </div>
                 </div>
             </AppCard>
-        </div>
+            </div>
+        </section>
 
-        <AppCard v-else>
+        <AppCard v-if="!courses.length">
             <p class="text-sm text-ink-muted py-8 text-center">
                 {{ locale === 'ar' ? 'لا توجد دورات مهنية منشورة حالياً.' : 'No professional courses published yet.' }}
             </p>

@@ -173,9 +173,12 @@ const buildBulkText = (items) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'دليل ونسخ الـ API' : 'API Reference & Copy'" />
+    <Head :title="locale === 'ar' ? 'دليل المبرمجين (API)' : 'API Reference'" />
 
-    <AppLayout :title="locale === 'ar' ? 'دليل ونسخ الـ API' : 'API Reference & Copy'">
+    <AppLayout
+        :title="locale === 'ar' ? 'دليل المبرمجين (API)' : 'API Reference'"
+        :intro="locale === 'ar' ? 'للمبرمج الذي يربط تطبيقًا بالموقع.' : 'For a developer who connects an app to the site.'"
+    >
         <template #actions>
             <AppButton
                 variant="primary"
@@ -296,7 +299,7 @@ const buildBulkText = (items) => {
                                 id="api-search"
                                 v-model="searchQuery"
                                 type="search"
-                                :placeholder="locale === 'ar' ? 'ابحث بالمسار أو الوصف...' : 'Search path or title...'"
+                                :placeholder="locale === 'ar' ? 'ابحث، مثال: subscriptions' : 'Search, e.g. subscriptions'"
                                 class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
                             />
                         </div>

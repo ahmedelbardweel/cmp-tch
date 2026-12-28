@@ -70,13 +70,50 @@ const tabs = [
 <template>
     <Head :title="locale === 'ar' ? 'طلبات المتجر' : 'Store Orders'" />
 
-    <AppLayout :title="locale === 'ar' ? 'طلبات المتجر' : 'Store Orders'">
+    <AppLayout
+        :title="locale === 'ar' ? 'طلبات المتجر' : 'Store Orders'"
+        :intro="locale === 'ar' ? 'كل ما طُلب من المتجر وحالة دفعه.' : 'Every store order and its payment.'"
+    >
         <template #actions>
             <Link href="/store-management">
                 <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
                     {{ locale === 'ar' ? 'إدارة المنتجات' : 'Manage Products' }}
                 </AppButton>
             </Link>
+        </template>
+        <template #toolbar>
+                <div class="w-full flex flex-wrap items-center gap-2">
+                    <button
+                        v-for="tab in tabs"
+                        :key="tab.key"
+                        type="button"
+                        @click="applyFilters(tab.key)"
+                        :class="[
+                            'min-h-[40px] px-3.5 rounded-[5px] text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
+                            currentStatus === tab.key
+                                ? 'bg-primary text-white border-primary'
+                                : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
+                        ]"
+                    >
+                        <span>{{ locale === 'ar' ? tab.ar : tab.en }}</span>
+                        <span class="text-xs opacity-80 tabular-nums">({{ stats?.[tab.key] ?? 0 }})</span>
+                    </button>
+                </div>
+
+                <form class="w-full flex flex-col sm:flex-row gap-2" @submit.prevent="applyFilters(currentStatus)">
+                    <div class="relative flex-1">
+                        <Search class="w-4 h-4 text-ink-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" :stroke-width="1.75" />
+                        <input
+                            v-model="search"
+                            type="search"
+                            :placeholder="locale === 'ar' ? 'رقم الطلب أو الاسم، مثال: أحمد' : 'Order # or name, e.g. Ahmed'"
+                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                        />
+                    </div>
+                    <AppButton type="submit" variant="primary" class="min-h-[44px] sm:w-auto w-full">
+                        {{ locale === 'ar' ? 'بحث' : 'Search' }}
+                    </AppButton>
+                </form>
         </template>
 
         <div class="space-y-5">
@@ -100,41 +137,6 @@ const tabs = [
                 </div>
             </div>
 
-            <!-- Filter Tabs & Search -->
-            <div class="bg-surface border border-border rounded-[5px] p-4 space-y-3.5">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button
-                        v-for="tab in tabs"
-                        :key="tab.key"
-                        type="button"
-                        @click="applyFilters(tab.key)"
-                        :class="[
-                            'min-h-[40px] px-3.5 rounded-[5px] text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
-                            currentStatus === tab.key
-                                ? 'bg-primary text-white border-primary'
-                                : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
-                        ]"
-                    >
-                        <span>{{ locale === 'ar' ? tab.ar : tab.en }}</span>
-                        <span class="text-xs opacity-80 tabular-nums">({{ stats?.[tab.key] ?? 0 }})</span>
-                    </button>
-                </div>
-
-                <form class="flex flex-col sm:flex-row gap-2" @submit.prevent="applyFilters(currentStatus)">
-                    <div class="relative flex-1">
-                        <Search class="w-4 h-4 text-ink-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" :stroke-width="1.75" />
-                        <input
-                            v-model="search"
-                            type="search"
-                            :placeholder="locale === 'ar' ? 'ابحث برقم الطلب، اسم المشتري، البريد، أو الجوال...' : 'Search by order #, name, email, or phone...'"
-                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        />
-                    </div>
-                    <AppButton type="submit" variant="primary" class="min-h-[44px] sm:w-auto w-full">
-                        {{ locale === 'ar' ? 'بحث' : 'Search' }}
-                    </AppButton>
-                </form>
-            </div>
 
             <!-- Orders List -->
             <div v-if="orders?.data?.length" class="space-y-3">

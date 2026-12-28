@@ -6,6 +6,7 @@ use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\CourseLesson;
+use App\Models\Curriculum;
 use App\Models\CurriculumLesson;
 use App\Models\DifficultyLevel;
 use App\Models\LessonObjective;
@@ -39,6 +40,8 @@ class ComputerTeacherSeeder extends Seeder
         $adminId = User::where('role_id', Role::where('slug', Role::ADMIN)->value('id'))->orderBy('id')->value('id');
 
         $this->files($adminId);
+        $this->examples($adminId);
+        $this->licence($adminId);
         $this->courses($adminId);
         $this->news($adminId);
         $this->store();
@@ -51,7 +54,7 @@ class ComputerTeacherSeeder extends Seeder
             ['preparation', 'تحضير درس', 'plan.docx', null],
             ['presentation', 'عرض درس', 'slides.pptx', null],
             ['worksheet', 'ورقة عمل', 'worksheet.pdf', null],
-            ['exam', 'اختبار قصير', 'quiz.pdf', 'mcq'],
+            ['paper-assessment', 'تقويم الدرس', 'quiz.pdf', 'mcq'],
         ];
         // A few files wait at each step of the approval so the page can be tried
         $states = [
@@ -108,6 +111,63 @@ class ComputerTeacherSeeder extends Seeder
                 );
                 $this->attach($item, $name, "{$label} - {$data['lesson']}", $adminId);
             }
+        }
+    }
+
+    /** One file of every type that can be a document, in one subject, so the owner sees where each type appears */
+    private function examples(?int $adminId): void
+    {
+        $curriculum = Curriculum::whereHas('grade', fn ($q) => $q->where('name_ar', 'الأول المتوسط'))
+            ->whereHas('semester', fn ($q) => $q->where('sort_order', 1))
+            ->with('units.lessons')->firstOrFail();
+        $unit = $curriculum->units->sortBy('sort_order')->first();
+        $lesson = $unit->lessons->sortBy('sort_order')->first();
+        $types = ContentType::pluck('id', 'slug');
+        $minutes = 60;
+
+        foreach (require database_path('data/example_files.php') as $key => $example) {
+            [$type, $place, $title] = $example;
+            $item = ContentItem::firstOrCreate(
+                ['subject_id' => $curriculum->subject_id, 'grade_id' => $curriculum->grade_id, 'title' => $title],
+                [
+                    'academic_year_id' => $curriculum->academic_year_id,
+                    'educational_stage_id' => $curriculum->educational_stage_id,
+                    'semester_id' => $curriculum->semester_id,
+                    'curriculum_unit_id' => $place === 'subject' ? null : $unit->id,
+                    'curriculum_lesson_id' => $place === 'lesson' ? $lesson->id : null,
+                    'content_type_id' => $types[$type],
+                    'status' => ContentItem::STATUS_PUBLISHED,
+                    // The first model is free even where the rest of its type is not
+                    'free_access' => isset($example[4]) ? true : null,
+                    'created_by' => $adminId,
+                    'reviewed_by' => $adminId,
+                    'published_at' => now()->subMinutes(++$minutes),
+                ]
+            );
+            $this->attach($item, "example-{$key}.docx", str_replace(':', ' -', $title), $adminId);
+        }
+    }
+
+    /** The professional licence: the book (hidden until the owner uploads it) and the first standard are free */
+    private function licence(?int $adminId): void
+    {
+        $course = ProfessionalCourse::firstOrCreate(['title_ar' => 'الرخصة المهنية: النسخة الرابعة'], [
+            'title_en' => 'Professional Licence, Version 4', 'instructor_name' => 'فريق معلم الحاسب',
+            'description_ar' => 'شرح معايير الاختبار التربوي العام مع أسئلة تحاكي الاختبار وإجاباتها. المعيار الأول مجانًا.',
+            'is_published' => true, 'sort_order' => 0, 'created_by' => $adminId,
+        ]);
+        $lessons = [['كتاب الرخصة المهنية', 'ارفع هنا كتاب النسخة الرابعة، ثم انشر الدرس.', true, false]];
+        foreach (require database_path('data/license_course.php') as $i => [$standard, $about, $questions]) {
+            $number = $i + 1;
+            $lessons[] = ["المعيار {$number}: {$standard}", $about, $i === 0, true];
+            $lessons[] = ["أسئلة المعيار {$number}: {$standard}", implode("\n\n", array_map(
+                fn ($q, $n) => 'س'.($n + 1).": {$q[0]}\nالإجابة: {$q[1]}", $questions, array_keys($questions)
+            )), $i === 0, true];
+        }
+        foreach ($lessons as $i => [$title, $text, $free, $published]) {
+            CourseLesson::firstOrCreate(['professional_course_id' => $course->id, 'title_ar' => $title], [
+                'description' => $text, 'is_free' => $free, 'is_published' => $published, 'sort_order' => $i + 1,
+            ]);
         }
     }
 
@@ -198,7 +258,7 @@ class ComputerTeacherSeeder extends Seeder
             StoreProduct::firstOrCreate(['slug' => $slug], [
                 'category_id' => $category->id, 'title_ar' => $ar, 'title_en' => $en,
                 'summary_ar' => "{$count} ملفًا بصيغ Word وPowerPoint وPDF.",
-                'description_ar' => $about."\n\nلكل درس أربعة ملفات: تحضير، وعرض تقديمي، وورقة عمل، واختبار قصير مع نموذج الإجابة.",
+                'description_ar' => $about."\n\nلكل درس أربعة ملفات: تحضير، وعرض تقديمي، وورقة عمل، وتقويم قصير مع نموذج الإجابة.",
                 'price' => $price, 'currency' => 'SAR',
                 'file_source' => StoreProduct::SOURCE_UPLOAD, 'file_disk' => 'samples', 'file_path' => $file,
                 'file_name' => $ar.'.zip', 'file_format' => 'ZIP', 'is_active' => false, 'is_featured' => $i === 0, 'sort_order' => $i + 1,

@@ -181,7 +181,9 @@ class ContentExperienceTest extends TestCase
             ->where('mySubjects.0.curriculum_id', $this->curriculum->id)
             ->where('mySubjects.0.files_count', 1));
 
-        // Only published files, and downloading still needs a plan
+        // Only published files. The first lesson is free, unless the file itself says otherwise
+        $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('files.0.can_download', true));
+        ContentItem::where('title', 'منشور')->update(['free_access' => false]);
         $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page
             ->has('files', 1)->where('files.0.title', 'منشور')->where('files.0.can_download', false));
     }

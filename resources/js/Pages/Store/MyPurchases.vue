@@ -32,7 +32,10 @@ const statusLabel = (status) => {
 <template>
     <Head :title="locale === 'ar' ? 'مشترياتي من المتجر' : 'My Store Purchases'" />
 
-    <AppLayout :title="locale === 'ar' ? 'مشترياتي من المتجر' : 'My Store Purchases'">
+    <AppLayout
+        :title="locale === 'ar' ? 'مشترياتي من المتجر' : 'My Store Purchases'"
+        :intro="locale === 'ar' ? 'ما اشتريته من المتجر، وتحمّله من هنا مباشرة.' : 'What you bought from the store, ready to download here.'"
+    >
         <template #actions>
             <Link href="/store">
                 <AppButton variant="primary" size="sm" class="min-h-[42px] sm:min-h-0">

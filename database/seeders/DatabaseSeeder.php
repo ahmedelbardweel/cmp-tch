@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             SubscriptionPlansSeeder::class,
             FinanceSeeder::class,
+            LandingSeeder::class,
             EducationalSystemSeeder::class,
         ]);
     }

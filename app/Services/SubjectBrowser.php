@@ -20,7 +20,7 @@ class SubjectBrowser
     /**
      * @return array<string, mixed>
      */
-    public function browse(Request $request, bool $publishedOnly): array
+    public function browse(Request $request, bool $publishedOnly, bool $forStudents = false): array
     {
         $curriculum = $this->requestedCurriculum($request);
 
@@ -53,7 +53,7 @@ class SubjectBrowser
                 ->get()
                 ->sortBy(fn ($c) => $c->subject?->name_ar)
                 ->values();
-            $this->countFiles($subjects, $publishedOnly);
+            $this->countFiles($subjects, $publishedOnly, $forStudents);
         }
 
         return [
@@ -68,8 +68,24 @@ class SubjectBrowser
             ],
             'subjects' => $subjects,
             'curriculum' => $curriculum,
-            'files' => $curriculum ? $this->files($curriculum, $publishedOnly) : [],
+            'files' => $curriculum ? $this->files($curriculum, $publishedOnly, $forStudents) : [],
         ];
+    }
+
+    /** Every subject of a semester with its number of files, for the staff page. */
+    public function subjectsOf(?int $yearId, ?int $semesterId): Collection
+    {
+        $subjects = Curriculum::query()
+            ->where('academic_year_id', $yearId)
+            ->where('semester_id', $semesterId)
+            ->with(['subject:id,name_ar,name_en', 'track:id,name_ar,name_en', 'grade:id,name_ar,name_en,sort_order'])
+            ->withCount('units')
+            ->get()
+            ->sortBy([fn ($a, $b) => [$a->grade?->sort_order, $a->grade_id, $a->subject?->name_ar] <=> [$b->grade?->sort_order, $b->grade_id, $b->subject?->name_ar]])
+            ->values();
+        $this->countFiles($subjects, publishedOnly: false);
+
+        return $subjects;
     }
 
     /** Files whose title or description holds the words, newest first. */
@@ -83,7 +99,7 @@ class SubjectBrowser
                 'semester:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
                 'lesson:id,title_ar,title_en',
-                'contentType:id,name_ar,name_en',
+                'contentType:id,slug,name_ar,name_en',
                 'attachments:id,content_item_id,original_name,extension,file_size',
             ])
             ->latest($publishedOnly ? 'published_at' : 'created_at')
@@ -97,6 +113,20 @@ class SubjectBrowser
             ->orderByDesc('is_current')
             ->latest('id')
             ->first(['id', 'name_ar', 'name_en', 'is_current']);
+    }
+
+    /** Every grade, subject and track taught in the current year, once each. */
+    public function availableSubjects(): Collection
+    {
+        $year = $this->currentYear();
+
+        return $year ? Curriculum::query()
+            ->where('academic_year_id', $year->id)
+            ->with(['subject:id,name_ar,name_en', 'track:id,name_ar,name_en'])
+            ->get(['id', 'educational_stage_id', 'grade_id', 'subject_id', 'academic_track_id'])
+            ->unique(fn ($c) => "{$c->grade_id}-{$c->subject_id}-{$c->academic_track_id}")
+            ->sortBy(fn ($c) => $c->subject?->name_ar)
+            ->values() : collect();
     }
 
     /** @return Collection<int, Semester> */
@@ -119,7 +149,7 @@ class SubjectBrowser
      *
      * @param  Collection<int, Curriculum>  $curricula
      */
-    public function countFiles(Collection $curricula, bool $publishedOnly): void
+    public function countFiles(Collection $curricula, bool $publishedOnly, bool $forStudents = false): void
     {
         if ($curricula->isEmpty()) {
             return;
@@ -131,6 +161,7 @@ class SubjectBrowser
             ->where('content_items.semester_id', $curricula->first()->semester_id)
             ->whereIn('content_items.grade_id', $curricula->pluck('grade_id')->unique()->all())
             ->when($publishedOnly, fn ($q) => $q->where('content_items.status', ContentItem::STATUS_PUBLISHED))
+            ->when($forStudents, fn ($q) => $q->forStudents())
             ->groupBy('content_items.grade_id', 'content_items.subject_id', 'content_items.academic_track_id', 'curriculum_units.curriculum_id')
             ->selectRaw(
                 'content_items.grade_id, content_items.subject_id, content_items.academic_track_id, curriculum_units.curriculum_id, '
@@ -197,7 +228,7 @@ class SubjectBrowser
         return null;
     }
 
-    private function files(Curriculum $curriculum, bool $publishedOnly): Collection
+    private function files(Curriculum $curriculum, bool $publishedOnly, bool $forStudents): Collection
     {
         return ContentItem::query()
             ->where('academic_year_id', $curriculum->academic_year_id)
@@ -205,6 +236,7 @@ class SubjectBrowser
             ->where('grade_id', $curriculum->grade_id)
             ->where('subject_id', $curriculum->subject_id)
             ->when($publishedOnly, fn ($q) => $q->where('status', ContentItem::STATUS_PUBLISHED))
+            ->when($forStudents, fn ($q) => $q->forStudents())
             ->when($curriculum->academic_track_id, fn ($q, $trackId) => $q
                 ->where(fn ($w) => $w->where('academic_track_id', $trackId)->orWhereNull('academic_track_id')))
             // A file placed in a unit of another track's copy of the subject belongs there
@@ -212,7 +244,7 @@ class SubjectBrowser
                 ->whereNull('curriculum_unit_id')
                 ->orWhereHas('unit', fn (Builder $unit) => $unit->where('curriculum_id', $curriculum->id)))
             ->with([
-                'contentType:id,name_ar,name_en',
+                'contentType:id,slug,name_ar,name_en',
                 'attachments:id,content_item_id,original_name,extension,file_size',
                 ...($publishedOnly ? [] : ['creator:id,name']),
             ])

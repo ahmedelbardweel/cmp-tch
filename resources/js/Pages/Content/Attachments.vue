@@ -4,9 +4,9 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Download, ExternalLink, FileText, Trash2 } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 
 const props = defineProps({
@@ -51,14 +51,18 @@ const formatSize = (bytes) => {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
+const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 text-xs font-medium rounded-[5px] border border-border bg-surface text-ink hover:border-primary transition-colors';
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'جميع الملفات' : 'All Files'" />
+    <Head :title="locale === 'ar' ? 'كل الملفات' : 'All Files'" />
 
-    <AppLayout :title="locale === 'ar' ? 'جميع الملفات' : 'All Files'">
-        <AppCard>
-            <form @submit.prevent="applyFilters" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+    <AppLayout
+        :title="locale === 'ar' ? 'كل الملفات' : 'All Files'"
+        :intro="locale === 'ar' ? 'كل ملف مرفوع في الموقع وأين يظهر.' : 'Every uploaded file and where it appears.'"
+    >
+        <template #toolbar>
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
                 <div class="space-y-1.5">
                     <label for="attachments-search" class="block text-sm font-medium text-ink">
                         {{ locale === 'ar' ? 'البحث باسم الملف' : 'Search by Filename' }}
@@ -98,114 +102,28 @@ const formatSize = (bytes) => {
                     </AppButton>
                 </div>
             </form>
-        </AppCard>
+        </template>
 
-        <AppCard>
-            <template v-if="attachments.data?.length">
-                <!-- Mobile Card View -->
-                <div class="space-y-3 md:hidden">
-                    <div
-                        v-for="att in attachments.data"
-                        :key="`m-${att.id}`"
-                        class="rounded-[5px] border border-border bg-canvas p-4 space-y-3"
-                    >
-                        <div class="flex items-start gap-3">
-                            <div class="w-9 h-9 rounded-[5px] bg-surface border border-border flex items-center justify-center text-accent shrink-0 mt-0.5">
-                                <FileText class="w-4 h-4" :stroke-width="1.75" />
-                            </div>
-                            <div class="min-w-0 flex-1 space-y-1">
-                                <p
-                                    class="font-semibold text-sm text-ink break-words [overflow-wrap:anywhere] line-clamp-2"
-                                    :title="att.original_name"
-                                >
-                                    {{ att.original_name }}
-                                </p>
-                                <div class="flex flex-wrap items-center gap-2 text-xs">
-                                    <AppBadge variant="accent">{{ (att.extension || 'FILE').toUpperCase() }}</AppBadge>
-                                    <span class="text-ink-secondary tabular-nums">{{ formatSize(att.file_size) }}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="text-xs text-ink-secondary bg-surface border border-border-subtle rounded-[5px] px-3 py-2">
-                            <span class="text-ink-muted">{{ locale === 'ar' ? 'العنوان:' : 'Title:' }}</span>
-                            <span class="font-medium text-ink ms-1 break-words">{{ att.content_item?.title || '—' }}</span>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2 pt-1">
-                            <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer" class="w-full">
-                                <AppButton size="sm" variant="secondary" class="w-full min-h-[42px]">
-                                    <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                                    <span>{{ locale === 'ar' ? 'فتح' : 'Open' }}</span>
-                                </AppButton>
-                            </a>
-                            <a :href="`/content/attachments/${att.id}/file?download=1`" class="w-full">
-                                <AppButton size="sm" variant="primary" class="w-full min-h-[42px]">
-                                    <Download class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                                    <span>{{ locale === 'ar' ? 'تنزيل' : 'Download' }}</span>
-                                </AppButton>
-                            </a>
-                        </div>
-
-                        <div v-if="canDelete" class="pt-2 border-t border-border-subtle">
-                            <AppButton size="sm" variant="danger" class="w-full min-h-[42px]" @click="destroy(att)">
-                                <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                                <span>{{ locale === 'ar' ? 'حذف الملف نهائيًا' : 'Delete file' }}</span>
-                            </AppButton>
-                        </div>
+        <div v-if="attachments.data?.length" class="space-y-3">
+            <article v-for="att in attachments.data" :key="att.id" class="p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-[5px] border border-border bg-surface">
+                <div class="min-w-0 flex items-start sm:items-center gap-3">
+                    <FileTypeIcon :slug="att.content_item?.content_type?.slug" />
+                    <div class="min-w-0 space-y-0.5">
+                        <p class="font-semibold text-sm text-ink break-words">{{ att.content_item?.title || att.original_name }}</p>
+                        <p class="text-xs text-ink-secondary [overflow-wrap:anywhere]"><bdi>{{ att.original_name }}</bdi> · <span dir="ltr" class="tabular-nums">{{ formatSize(att.file_size) }}</span></p>
                     </div>
                 </div>
-
-                <!-- Desktop Table View -->
-                <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full text-sm text-start">
-                        <thead>
-                            <tr class="border-b border-border text-ink-muted">
-                                <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'اسم الملف' : 'File Name' }}</th>
-                                <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'الصيغة والحجم' : 'Type & Size' }}</th>
-                                <th class="py-2.5 px-3 text-start">{{ locale === 'ar' ? 'العنوان الظاهر للمعلم' : 'Title teachers see' }}</th>
-                                <th class="py-2.5 px-3 text-end">{{ locale === 'ar' ? 'إجراءات' : 'Actions' }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border-subtle">
-                            <tr v-for="att in attachments.data" :key="att.id">
-                                <td class="py-2.5 px-3 font-medium text-ink max-w-xs break-words [overflow-wrap:anywhere]" :title="att.original_name">
-                                    {{ att.original_name }}
-                                </td>
-                                <td class="py-2.5 px-3">
-                                    <div class="flex items-center gap-2">
-                                        <AppBadge variant="accent">{{ (att.extension || 'FILE').toUpperCase() }}</AppBadge>
-                                        <span class="text-xs text-ink-secondary tabular-nums">{{ formatSize(att.file_size) }}</span>
-                                    </div>
-                                </td>
-                                <td class="py-2.5 px-3 text-ink-secondary">
-                                    {{ att.content_item?.title || '—' }}
-                                </td>
-                                <td class="py-2.5 px-3 text-end">
-                                    <div class="inline-flex items-center gap-1.5">
-                                        <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer">
-                                            <AppButton size="sm" variant="secondary">
-                                                {{ locale === 'ar' ? 'فتح' : 'Open' }}
-                                            </AppButton>
-                                        </a>
-                                        <a :href="`/content/attachments/${att.id}/file?download=1`">
-                                            <AppButton size="sm" variant="primary">
-                                                {{ locale === 'ar' ? 'تنزيل' : 'Download' }}
-                                            </AppButton>
-                                        </a>
-                                        <AppButton v-if="canDelete" size="sm" variant="danger" @click="destroy(att)">
-                                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                                        </AppButton>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer" :class="small"><ExternalLink class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ locale === 'ar' ? 'فتح' : 'Open' }}</a>
+                    <a :href="`/content/attachments/${att.id}/file?download=1`" :class="small"><Download class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ locale === 'ar' ? 'تنزيل' : 'Download' }}</a>
+                    <button v-if="canDelete" type="button" :aria-label="locale === 'ar' ? 'حذف' : 'Delete'" :title="locale === 'ar' ? 'حذف' : 'Delete'" :class="[small, '!px-0 w-10 sm:w-[34px] hover:border-danger cursor-pointer']" @click="destroy(att)"><Trash2 class="w-3.5 h-3.5 text-danger" :stroke-width="1.75" aria-hidden="true" /></button>
                 </div>
-            </template>
+            </article>
+        </div>
 
+        <AppCard v-else>
             <!-- Clear Empty / No Results State -->
-            <div v-else class="py-8 px-4 text-center space-y-3">
+            <div class="py-8 px-4 text-center space-y-3">
                 <div class="w-11 h-11 rounded-[5px] bg-surface-subtle border border-border mx-auto flex items-center justify-center text-ink-muted">
                     <FileText class="w-5 h-5" :stroke-width="1.75" />
                 </div>
@@ -229,13 +147,13 @@ const formatSize = (bytes) => {
                     </AppButton>
                     <Link href="/content">
                         <AppButton variant="primary" class="min-h-[42px]">
-                            {{ locale === 'ar' ? 'فتح المواد والدروس' : 'Open subjects & lessons' }}
+                            {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects & lessons' }}
                         </AppButton>
                     </Link>
                 </div>
             </div>
-
-            <AppPagination :paginator="attachments" class="mt-4" />
         </AppCard>
+
+        <AppPagination :paginator="attachments" />
     </AppLayout>
 </template>

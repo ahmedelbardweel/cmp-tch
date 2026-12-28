@@ -11,6 +11,7 @@ class ContentDownload extends Model
         'user_id',
         'content_attachment_id',
         'content_item_id',
+        'subscription_id',
         'downloaded_at',
     ];
 

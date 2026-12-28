@@ -31,11 +31,17 @@ class PaymentGatewayService
         string $gatewayCode,
         ?string $couponCode,
         Request $request,
+        array $subjects = [],
     ): array {
         $isAr = app()->getLocale() === 'ar';
 
         if (! $plan->is_active) {
             return ['ok' => false, 'message' => $isAr ? 'هذه الباقة غير متاحة حالياً.' : 'This plan is currently unavailable.'];
+        }
+
+        $choice = $this->subscriptions->chooseSubjects($plan, $subjects);
+        if (! $choice['ok']) {
+            return $choice;
         }
 
         $gateway = PaymentGateway::where('code', $gatewayCode)->where('is_active', true)->first();
@@ -82,7 +88,8 @@ class PaymentGatewayService
             $discountAmount,
             $finalPrice,
             $taxRate,
-            $taxAmount
+            $taxAmount,
+            $choice
         ) {
             $sub = Subscription::create([
                 'user_id' => $user->id,
@@ -95,6 +102,7 @@ class PaymentGatewayService
                 'currency' => $plan->currency,
                 'starts_at' => now(),
                 'ends_at' => now()->addDays($plan->duration_days),
+                ...$this->subscriptions->bought($plan, $choice['subjects']),
             ]);
 
             $inv = Invoice::create([
@@ -204,21 +212,7 @@ class PaymentGatewayService
             }
 
             if ($subscription) {
-                // Cancel previous active subscriptions
-                $user->subscriptions()
-                    ->where('id', '!=', $subscription->id)
-                    ->where('status', Subscription::STATUS_ACTIVE)
-                    ->update([
-                        'status' => Subscription::STATUS_CANCELLED,
-                        'cancelled_at' => now(),
-                    ]);
-
-                $plan = $subscription->plan;
-                $subscription->update([
-                    'status' => Subscription::STATUS_ACTIVE,
-                    'starts_at' => now(),
-                    'ends_at' => now()->addDays($plan?->duration_days ?? 30),
-                ]);
+                $this->subscriptions->activate($subscription);
 
                 if ($subscription->coupon) {
                     $alreadyRedeemed = CouponRedemption::where('subscription_id', $subscription->id)->exists();
@@ -232,10 +226,6 @@ class PaymentGatewayService
                             'redeemed_at' => now(),
                         ]);
                     }
-                }
-
-                if ($plan && $plan->max_devices > $user->max_devices) {
-                    $user->update(['max_devices' => $plan->max_devices]);
                 }
             }
         });

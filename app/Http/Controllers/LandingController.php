@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
+use App\Support\SiteNav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -187,6 +188,7 @@ class LandingController extends Controller
         unset($data['hero_video_file'], $data['r2_hero_video_key']);
         $settings->update($data);
         Cache::forget('landing_page_data');
+        Cache::forget(SiteNav::CACHE_KEY);
 
         ActivityLogger::log(
             category: 'settings',

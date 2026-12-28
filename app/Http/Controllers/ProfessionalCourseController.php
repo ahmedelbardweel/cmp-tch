@@ -8,6 +8,7 @@ use App\Models\ProfessionalCourse;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
+use App\Services\SubscriptionAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,6 +24,7 @@ class ProfessionalCourseController extends Controller
     public function __construct(
         private readonly R2StorageService $r2,
         private readonly PrivateFileStorage $files,
+        private readonly SubscriptionAccessService $access,
     ) {}
 
     /**
@@ -37,12 +39,13 @@ class ProfessionalCourseController extends Controller
             ->pluck('course_lesson_id')
             ->all();
 
+        $canOpen = $this->access->courseCheck($user);
         $courses = ProfessionalCourse::where('is_published', true)
             ->with(['lessons' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order')->orderBy('id')])
             ->orderBy('sort_order')
             ->latest('id')
             ->get()
-            ->map(function (ProfessionalCourse $course) use ($completedIds) {
+            ->map(function (ProfessionalCourse $course) use ($completedIds, $canOpen) {
                 $totalLessons = $course->lessons->count();
                 $completedCount = $course->lessons->whereIn('id', $completedIds)->count();
                 $totalMinutes = (int) $course->lessons->sum('duration_minutes');
@@ -59,6 +62,8 @@ class ProfessionalCourseController extends Controller
                     'completed_lessons' => $completedCount,
                     'total_minutes' => $totalMinutes,
                     'progress_percent' => $progressPercent,
+                    'open' => $canOpen($course),
+                    'free_lessons' => $course->lessons->where('is_free', true)->count(),
                 ];
             });
 
@@ -70,7 +75,7 @@ class ProfessionalCourseController extends Controller
     /**
      * Teacher: Course Player & Lesson Navigation Workspace.
      */
-    public function show(Request $request, ProfessionalCourse $course): Response
+    public function show(Request $request, ProfessionalCourse $course): Response|RedirectResponse
     {
         if (! $course->is_published && ! $request->user()->hasPermission('content.view')) {
             abort(404);
@@ -83,6 +88,12 @@ class ProfessionalCourseController extends Controller
             ->orderBy('id')
             ->get();
 
+        $isOpen = $this->access->courseCheck($user)($course);
+        $openLessons = $isOpen ? $lessons : $lessons->where('is_free', true)->values();
+        if (! $isOpen && $openLessons->isEmpty()) {
+            return $this->subscribeFirst();
+        }
+
         $completedIds = CourseLessonProgress::where('user_id', $user->id)
             ->whereIn('course_lesson_id', $lessons->pluck('id'))
             ->where('is_completed', true)
@@ -92,18 +103,15 @@ class ProfessionalCourseController extends Controller
 
         $requestedLessonId = $request->integer('lesson') ?: null;
         $currentLesson = $requestedLessonId
-            ? $lessons->firstWhere('id', $requestedLessonId)
-            : ($lessons->first(fn ($l) => ! in_array((int) $l->id, $completedIds, true)) ?? $lessons->first());
+            ? $openLessons->firstWhere('id', $requestedLessonId)
+            : ($openLessons->first(fn ($l) => ! in_array((int) $l->id, $completedIds, true)) ?? $openLessons->first());
+        if ($requestedLessonId && ! $currentLesson && $lessons->contains('id', $requestedLessonId)) {
+            return $this->subscribeFirst();
+        }
 
         $totalLessons = $lessons->count();
         $completedCount = count($completedIds);
         $progressPercent = $totalLessons > 0 ? (int) round(($completedCount / $totalLessons) * 100) : 0;
-
-        $allCourses = ProfessionalCourse::where('is_published', true)
-            ->with(['lessons' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order')->orderBy('id')])
-            ->orderBy('sort_order')
-            ->latest('id')
-            ->get();
 
         $allCompletedIds = CourseLessonProgress::where('user_id', $user->id)
             ->where('is_completed', true)
@@ -113,8 +121,12 @@ class ProfessionalCourseController extends Controller
 
         return Inertia::render('Courses/Show', [
             'course' => $course,
-            'lessons' => $lessons,
-            'allCourses' => $allCourses,
+            'isOpen' => $isOpen,
+            // The list never carries the address of a video, only what it shows
+            'lessons' => $lessons->map(fn (CourseLesson $l) => [
+                ...$l->only(['id', 'title_ar', 'title_en', 'duration_minutes']),
+                'locked' => ! $isOpen && ! $l->is_free,
+            ]),
             'currentLesson' => $currentLesson,
             'videoSrc' => $currentLesson ? $this->directVideoUrl($currentLesson) : null,
             'completedLessonIds' => $allCompletedIds,
@@ -124,6 +136,13 @@ class ProfessionalCourseController extends Controller
                 'percent' => $progressPercent,
             ],
         ]);
+    }
+
+    private function subscribeFirst(): RedirectResponse
+    {
+        return redirect()->route('subscriptions.index')->with('error', app()->getLocale() === 'ar'
+            ? 'هذه الدورة للمشتركين. اختر باقة تشمل الدورة للمتابعة.'
+            : 'This course is for subscribers. Choose a plan that includes it.');
     }
 
     /** Signed R2 address, so playback and seeking go straight to storage instead of through PHP each time. */
@@ -140,6 +159,9 @@ class ProfessionalCourseController extends Controller
         if (! $lesson->attachment_path || (! $lesson->course?->is_published && ! $request->user()->hasPermission('content.view'))) {
             abort(404);
         }
+        if (! $this->access->canOpenLesson($request->user(), $lesson)) {
+            return $this->subscribeFirst();
+        }
 
         return $this->files->response($lesson->attachment_path, $lesson->attachment_name ?: basename($lesson->attachment_path));
     }
@@ -153,6 +175,7 @@ class ProfessionalCourseController extends Controller
         if (! $lesson->video_path || (! $lesson->course?->is_published && ! $request->user()->hasPermission('content.view'))) {
             abort(404);
         }
+        abort_unless($this->access->canOpenLesson($request->user(), $lesson), 403);
 
         if (str_starts_with($lesson->video_path, 'r2:') && $this->r2->isConfigured()) {
             $key = substr($lesson->video_path, 3);
@@ -228,6 +251,7 @@ class ProfessionalCourseController extends Controller
     public function toggleComplete(Request $request, CourseLesson $lesson): RedirectResponse
     {
         $user = $request->user();
+        abort_unless($this->access->canOpenLesson($user, $lesson->loadMissing('course')), 403);
 
         $record = CourseLessonProgress::where('user_id', $user->id)
             ->where('course_lesson_id', $lesson->id)
@@ -294,6 +318,24 @@ class ProfessionalCourseController extends Controller
         $course->update(['is_published' => ! $course->is_published]);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث حالة نشر الدورة.' : 'Course publish status updated.');
+    }
+
+    public function toggleFree(ProfessionalCourse $course): RedirectResponse
+    {
+        $course->update(['is_free' => ! $course->is_free]);
+
+        return back()->with('success', app()->getLocale() === 'ar'
+            ? ($course->is_free ? 'الدورة مفتوحة الآن لجميع المعلمين.' : 'الدورة الآن للمشتركين فقط.')
+            : ($course->is_free ? 'The course is open to all teachers.' : 'The course is for subscribers only.'));
+    }
+
+    public function toggleLessonFree(CourseLesson $lesson): RedirectResponse
+    {
+        $lesson->update(['is_free' => ! $lesson->is_free]);
+
+        return back()->with('success', app()->getLocale() === 'ar'
+            ? ($lesson->is_free ? 'الدرس مجاني الآن للجميع.' : 'الدرس الآن للمشتركين فقط.')
+            : ($lesson->is_free ? 'The lesson is free now.' : 'The lesson is for subscribers only.'));
     }
 
     public function destroyCourse(ProfessionalCourse $course): RedirectResponse

@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -27,6 +28,8 @@ const form = useForm({
     expires_at: '',
 });
 
+const adding = ref(!props.coupons.data.length);
+
 const togglePlanId = (id) => {
     const num = Number(id);
     const idx = form.allowed_plan_ids.indexOf(num);
@@ -47,6 +50,7 @@ const submit = () => {
         onSuccess: () => {
             form.reset('code', 'max_uses', 'min_amount', 'expires_at');
             form.allowed_plan_ids = [];
+            adding.value = false;
         },
     });
 };
@@ -66,10 +70,18 @@ const remove = (couponOrId) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'كوبونات الخصم' : 'Discount Coupons'" />
+    <Head :title="locale === 'ar' ? 'كوبونات الخصم' : 'Coupons'" />
 
-    <AppLayout :title="locale === 'ar' ? 'كوبونات الخصم' : 'Discount Coupons'">
+    <AppLayout
+        :title="locale === 'ar' ? 'كوبونات الخصم' : 'Coupons'"
+        :intro="locale === 'ar' ? 'أكواد يكتبها المعلم عند الاشتراك ليحصل على خصم.' : 'Codes teachers enter when subscribing to get a discount.'"
+    >
+        <template #actions>
+            <AppButton :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة كوبون' : '+ Add coupon') }}</AppButton>
+        </template>
+
         <AppCard
+            v-if="adding"
             :title="locale === 'ar' ? 'إنشاء كوبون خصم جديد' : 'Create Discount Coupon'"
             :subtitle="locale === 'ar' ? 'حدّد كود الخصم وقيمته، ثم خصّص الحدود والباقات المشمولة اختيارياً.' : 'Set the coupon code and value, then optionally configure limits and target plans.'"
         >
@@ -93,6 +105,7 @@ const remove = (couponOrId) => {
                             v-model="form.value"
                             type="number"
                             dir="ltr"
+                            placeholder="20"
                             :label="form.type === 'percent' ? (locale === 'ar' ? 'قيمة الخصم (%)' : 'Discount Value (%)') : (locale === 'ar' ? 'قيمة الخصم (SAR)' : 'Discount Value (SAR)')"
                             :error="form.errors.value"
                             required

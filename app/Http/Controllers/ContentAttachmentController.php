@@ -16,7 +16,7 @@ class ContentAttachmentController extends Controller
 
     public function index(Request $request): Response
     {
-        $query = ContentAttachment::query()->with(['contentItem:id,title', 'uploader:id,name']);
+        $query = ContentAttachment::query()->with(['contentItem:id,title,content_type_id', 'contentItem.contentType:id,slug', 'uploader:id,name']);
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where('original_name', 'like', "%{$search}%");

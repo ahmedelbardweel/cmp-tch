@@ -57,9 +57,12 @@ const targetLabel = (b) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة الإشعارات' : 'Notifications Management'" />
+    <Head :title="locale === 'ar' ? 'الإشعارات' : 'Notifications'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة الإشعارات' : 'Notifications Management'">
+    <AppLayout
+        :title="locale === 'ar' ? 'الإشعارات' : 'Notifications'"
+        :intro="locale === 'ar' ? 'أرسل تنبيهًا للمعلمين في الموقع أو على بريدهم.' : 'Send teachers an alert on the site or by email.'"
+    >
         <AppAlert v-if="mail.waiting" variant="info">
             {{ locale === 'ar' ? `رسائل بريد في الطريق: ${mail.waiting}. تُرسل تلقائيًا، ولا حاجة لإبقاء الصفحة مفتوحة.` : `Emails on their way: ${mail.waiting}. They are sent automatically and you can leave this page.` }}
         </AppAlert>
@@ -143,7 +146,7 @@ const targetLabel = (b) => {
                     v-model="form.body"
                     :rows="4"
                     :label="locale === 'ar' ? 'نص الإشعار' : 'Notification Message'"
-                    :placeholder="locale === 'ar' ? 'اكتب محتوى الإشعار هنا...' : 'Write the notification message here...'"
+                    :placeholder="locale === 'ar' ? 'مثال: أضفنا أوراق عمل بايثون للصف الثالث المتوسط' : 'e.g. We added Python worksheets'"
                     :error="form.errors.body"
                     required
                 />

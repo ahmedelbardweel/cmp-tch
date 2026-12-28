@@ -9,7 +9,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
-import PlacePicker from '../../Components/Content/PlacePicker.vue';
+import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
 import InlineTitle from '../../Components/Content/InlineTitle.vue';
 
@@ -26,10 +26,12 @@ const props = defineProps({
     lessonId: Number,
     justAdded: Boolean,
     allSubjects: Array,
+    subjectCards: Array,
+    contentTypes: Array,
 });
 
 const page = usePage();
-const { t, nameOf, titleOf, subjectName, filesCount } = useNames();
+const { t, locale, nameOf, titleOf, subjectName, filesCount } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canPlan = computed(() => can('curriculum.manage'));
 const selectClass =
@@ -40,6 +42,14 @@ const words = ref(props.search || '');
 const runSearch = () => router.get('/content', words.value.trim() ? { search: words.value.trim() } : {});
 
 // Units, lessons and their files
+// The open type is in the address, so the back button returns to the cards
+const usedTypes = computed(() => props.contentTypes.filter((ct) => props.files.some((f) => f.content_type_id === ct.id)));
+const openType = computed(() => {
+    const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
+    return usedTypes.value.find((ct) => ct.slug === slug);
+});
+const typeUrl = (type) => `/content?curriculum_id=${props.curriculum.id}${type ? `&type=${type.slug}` : ''}`;
+const typeFiles = computed(() => props.files.filter((f) => f.content_type_id === openType.value?.id));
 const placed = computed(() => placeFiles(props.curriculum, props.files));
 const units = computed(() => props.curriculum?.units || []);
 const allLessons = computed(() => units.value.flatMap((u) => u.lessons || []));
@@ -49,11 +59,13 @@ const filesInUnit = (unit) =>
 
 const openUnits = ref(new Set());
 const editing = ref(''); // 'unit-new' | 'unit-5' | 'lesson-new-5' | 'lesson-9'
-const tab = ref('lessons');
+const tab = ref('types');
+// After saving a file the page opens on its lesson, not on the cards
+const firstTab = () => (props.files.length && !props.lessonId && !props.justAdded ? 'types' : 'lessons');
 
 const openFirst = () => {
     const withLesson = units.value.find((u) => u.lessons?.some((l) => l.id === props.lessonId));
-    openUnits.value = new Set(units.value.length <= 3 ? units.value.map((u) => u.id) : [withLesson?.id || units.value[0].id]);
+    openUnits.value = new Set(units.value.length <= 3 ? units.value.map((u) => u.id) : [withLesson?.id || units.value[0]?.id]);
 };
 const toggleUnit = (id) => {
     const next = new Set(openUnits.value);
@@ -64,7 +76,7 @@ const showLesson = () => {
     if (props.lessonId) nextTick(() => document.getElementById(`lesson-${props.lessonId}`)?.scrollIntoView({ block: 'center' }));
 };
 
-watch(() => props.curriculum?.id, () => { editing.value = ''; tab.value = 'lessons'; openFirst(); }, { immediate: true });
+watch(() => props.curriculum?.id, () => { editing.value = ''; tab.value = firstTab(); openFirst(); }, { immediate: true });
 // A unit that was just added opens by itself
 watch(() => units.value.length, (now, before) => {
     if (now > before) openUnits.value = new Set([...openUnits.value, units.value[now - 1].id]);
@@ -91,24 +103,49 @@ const removeLesson = (lesson) => {
     }
 };
 
-// Add a subject to the grade
+// Add a subject to a grade
 const addingSubject = ref(false);
-const stage = computed(() => props.stages.find((s) => s.id === props.place.stage_id));
-const subjectForm = useForm({ subject_id: '', academic_track_id: '' });
+const subjectForm = useForm({ grade_id: '', subject_id: '', academic_track_id: '' });
+const stage = computed(() => props.stages.find((s) => s.grades?.some((g) => g.id === subjectForm.grade_id)));
 const addSubject = () => {
     subjectForm
         .transform((data) => ({
             ...data,
             academic_year_id: props.place.year_id,
             semester_id: props.place.semester_id,
-            educational_stage_id: props.place.stage_id,
-            grade_id: props.place.grade_id,
+            educational_stage_id: stage.value?.id,
         }))
         .post('/curriculum/assign', {
             preserveScroll: true,
             onSuccess: () => { subjectForm.reset(); addingSubject.value = false; },
         });
 };
+
+// Subjects under their stage
+const cardGroups = computed(() =>
+    props.stages
+        .map((s) => ({ ...s, rows: props.subjectCards.filter((row) => row.educational_stage_id === s.id) }))
+        .filter((s) => s.rows.length),
+);
+const go = (params) => router.get('/content', params);
+
+// What the page is, in one line, for each thing it shows
+const comma = computed(() => t('، ', ', '));
+const listUrl = computed(() => `/content?year_id=${props.place.year_id}&semester_id=${props.place.semester_id}`);
+const view = computed(() => {
+    if (props.search) return { title: t('نتائج البحث', 'Search results'), intro: `«${props.search}»: ${filesCount(props.results.length)}`, back: { href: '/content', label: t('كل المواد', 'All subjects') } };
+    if (props.curriculum) {
+        const name = `${subjectName(props.curriculum)}${comma.value}${nameOf(props.curriculum.grade)}`;
+        if (openType.value) return { title: nameOf(openType.value), intro: `${name} · ${filesCount(typeFiles.value.length)}`, back: { href: typeUrl(), label: t('كل أنواع الملفات', 'All file types') } };
+        return { title: name, intro: `${nameOf(props.curriculum.semester)} · ${filesCount(props.files.length)}`, back: { href: listUrl.value, label: t('كل المواد', 'All subjects') } };
+    }
+    return { title: t('المواد والملفات', 'Subjects & Files'), intro: t('افتح مادة لتضيف دروسها وملفاتها.', 'Open a subject to add its lessons and files.'), back: null };
+});
+const tabs = computed(() => [
+    ...(props.files.length ? [['types', t('أنواع الملفات', 'File types')]] : []),
+    ['lessons', t('الدروس', 'Lessons')],
+    ['plan', t('توزيع المنهج', 'Weekly plan')],
+]);
 
 // Weekly plan
 const weeks = computed(() => props.curriculum?.weekly_distributions || []);
@@ -137,84 +174,145 @@ const removeWeek = (week) => {
 </script>
 
 <template>
-    <Head :title="t('المواد والدروس', 'Subjects & Lessons')" />
+    <Head :title="view.title" />
 
-    <AppLayout :title="t('المواد والدروس', 'Subjects & Lessons')">
-        <template #actions>
-            <form class="flex gap-2 w-full sm:w-80" role="search" @submit.prevent="runSearch">
+    <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
+        <template v-if="!curriculum || search" #toolbar>
+            <form class="flex gap-2 flex-1 min-w-0 sm:min-w-64" role="search" @submit.prevent="runSearch">
                 <input
                     v-model="words"
                     type="search"
                     :aria-label="t('ابحث باسم الملف', 'Search files')"
-                    :placeholder="t('ابحث باسم الملف', 'Search files')"
+                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
                     class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
                 />
-                <AppButton type="submit" variant="secondary">{{ t('بحث', 'Search') }}</AppButton>
+                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
             </form>
+            <template v-if="!search && semesters.length">
+                <select
+                    v-if="years.length > 1"
+                    :value="place.year_id"
+                    :aria-label="t('العام الدراسي', 'Academic year')"
+                    class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                    @change="go({ year_id: $event.target.value })"
+                >
+                    <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
+                </select>
+                <select
+                    :value="place.semester_id"
+                    :aria-label="t('الفصل الدراسي', 'Semester')"
+                    class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                    @change="go({ year_id: place.year_id, semester_id: $event.target.value })"
+                >
+                    <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                </select>
+                <AppButton v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
+            </template>
+        </template>
+        <template v-else-if="!openType" #toolbar>
+            <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
+                <button
+                    v-for="[key, label] in tabs"
+                    :key="key"
+                    type="button"
+                    role="tab"
+                    :aria-selected="tab === key"
+                    :class="['min-h-[42px] px-4 max-sm:px-2 max-sm:flex-1 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
+                    @click="tab = key"
+                >{{ label }}</button>
+            </div>
+            <Link v-if="can('content.create')" :href="addUrl()" class="sm:ms-auto"><AppButton variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
         </template>
 
         <!-- Search results -->
         <template v-if="search">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-base font-bold text-ink">{{ t(`نتائج البحث عن «${search}»`, `Results for "${search}"`) }}</h2>
-                <Link href="/content" class="text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('العودة إلى المواد', 'Back to subjects') }}</Link>
-            </div>
             <div v-if="results.length" class="space-y-3">
                 <StaffFile v-for="file in results" :key="file.id" :file="file" show-place />
             </div>
             <AppCard v-else>
-                <p class="text-sm text-ink-muted text-center py-6">{{ t('لا توجد ملفات بهذا الاسم.', 'No files match.') }}</p>
+                <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد ملفات بهذا الاسم. جرّب كلمة أقصر.', 'No files match. Try a shorter word.') }}</p>
             </AppCard>
         </template>
 
-        <template v-else>
+        <!-- All subjects -->
+        <template v-else-if="!curriculum">
             <AppCard v-if="!years.length || !semesters.length">
                 <div class="text-center py-6 space-y-3">
                     <p class="text-sm text-ink">{{ t('ابدأ بإضافة العام الدراسي وفصوله.', 'Start by adding the academic year and its semesters.') }}</p>
-                    <Link v-if="canPlan" href="/curriculum/years"><AppButton>{{ t('الأعوام والفصول', 'Years & semesters') }}</AppButton></Link>
+                    <Link v-if="canPlan" href="/curriculum/years" class="inline-block"><AppButton>{{ t('الأعوام والفصول', 'Years & semesters') }}</AppButton></Link>
                 </div>
             </AppCard>
+            <template v-else>
+                <AppCard v-if="addingSubject" :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')">
+                    <form class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end" @submit.prevent="addSubject">
+                        <label class="space-y-1.5 block">
+                            <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
+                            <select v-model="subjectForm.grade_id" required :class="selectClass" @change="subjectForm.academic_track_id = ''">
+                                <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>
+                                <optgroup v-for="s in stages" :key="s.id" :label="nameOf(s)">
+                                    <option v-for="g in s.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
+                                </optgroup>
+                            </select>
+                        </label>
+                        <label class="space-y-1.5 block">
+                            <span class="block text-sm font-medium text-ink">{{ t('المادة', 'Subject') }}</span>
+                            <select v-model="subjectForm.subject_id" required :class="selectClass">
+                                <option value="" disabled>{{ t('اختر المادة', 'Choose a subject') }}</option>
+                                <option v-for="s in allSubjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                            </select>
+                        </label>
+                        <label v-if="stage?.tracks?.length" class="space-y-1.5 block">
+                            <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
+                            <select v-model="subjectForm.academic_track_id" :class="selectClass">
+                                <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
+                                <option v-for="tr in stage.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
+                            </select>
+                        </label>
+                        <p v-if="Object.keys(subjectForm.errors).length" class="sm:col-span-3 text-sm text-danger">{{ Object.values(subjectForm.errors)[0] }}</p>
+                        <div class="flex gap-2 sm:col-span-3">
+                            <AppButton type="submit" :disabled="subjectForm.processing || !subjectForm.subject_id || !subjectForm.grade_id">{{ t('إضافة المادة', 'Add subject') }}</AppButton>
+                            <AppButton variant="secondary" @click="addingSubject = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
+                        </div>
+                    </form>
+                </AppCard>
 
-            <AppCard v-else>
-                <PlacePicker base="/content" :years="years" :semesters="semesters" :stages="stages" :place="place" :subjects="subjects" :curriculum="curriculum">
-                    <template #subjects-end>
-                        <button
-                            v-if="canPlan && !addingSubject"
-                            type="button"
-                            class="min-h-[44px] px-4 py-2 rounded-[5px] border border-dashed border-border-strong text-sm font-medium text-ink-secondary hover:text-ink hover:border-primary transition-colors cursor-pointer"
-                            @click="addingSubject = true"
-                        >+ {{ t('إضافة مادة للصف', 'Add subject') }}</button>
-                    </template>
-                </PlacePicker>
-
-                <form v-if="addingSubject && place.grade_id" class="mt-4 pt-4 border-t border-border-subtle flex flex-col sm:flex-row sm:items-end gap-3" @submit.prevent="addSubject">
-                    <label class="flex-1 space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('المادة الجديدة', 'New subject') }}</span>
-                        <select v-model="subjectForm.subject_id" required :class="selectClass">
-                            <option value="" disabled>{{ t('اختر المادة', 'Choose a subject') }}</option>
-                            <option v-for="s in allSubjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                        </select>
-                    </label>
-                    <label v-if="stage?.tracks?.length" class="flex-1 space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
-                        <select v-model="subjectForm.academic_track_id" :class="selectClass">
-                            <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
-                            <option v-for="tr in stage.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
-                        </select>
-                    </label>
-                    <div class="flex gap-2">
-                        <AppButton type="submit" :disabled="subjectForm.processing || !subjectForm.subject_id">{{ t('إضافة المادة', 'Add') }}</AppButton>
-                        <AppButton variant="secondary" @click="addingSubject = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
+                <section v-for="group in cardGroups" :key="group.id" class="space-y-3">
+                    <h2 class="text-base font-bold text-ink">{{ nameOf(group) }}</h2>
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                        <Link
+                            v-for="row in group.rows"
+                            :key="row.id"
+                            :href="`/content?curriculum_id=${row.id}`"
+                            :class="[
+                                'h-full p-4 flex flex-col gap-3 rounded-[5px] border hover:border-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                                row.files_count ? 'border-border bg-surface' : 'border-dashed border-border-strong',
+                            ]"
+                        >
+                            <span :class="['w-10 h-10 rounded-[5px] inline-flex items-center justify-center', row.files_count ? 'bg-primary-soft text-primary-dark' : 'bg-surface-subtle text-ink-muted']"><AppIcon name="library" size="w-5 h-5" /></span>
+                            <span class="flex-1">
+                                <span class="block text-sm sm:text-base font-bold text-ink">{{ nameOf(row.grade) }}</span>
+                                <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
+                            </span>
+                            <span class="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                                {{ row.files_count ? filesCount(row.files_count) : row.units_count ? t('بلا ملفات بعد', 'No files yet') : t('بلا دروس بعد', 'No lessons yet') }}
+                                <AppBadge v-if="row.pending_count" variant="accent">{{ t('بانتظار الاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
+                            </span>
+                        </Link>
                     </div>
-                </form>
-            </AppCard>
+                </section>
+                <AppCard v-if="!cardGroups.length">
+                    <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد مواد في هذا الفصل بعد. ابدأ بإضافة مادة.', 'No subjects in this semester yet. Start by adding one.') }}</p>
+                </AppCard>
+            </template>
+        </template>
 
-            <p v-if="semesters.length && !place.grade_id" class="text-sm text-ink-secondary text-center py-8">
-                {{ t('اختر الصف ثم المادة لعرض الدروس وملفاتها.', 'Choose a grade, then a subject, to see its lessons and files.') }}
-            </p>
+        <!-- Subject page -->
+        <template v-else>
+            <template v-if="openType">
+                <StaffFile v-for="file in typeFiles" :key="file.id" :file="file" hide-type />
+            </template>
 
-            <!-- Subject page -->
-            <template v-if="curriculum">
+            <template v-else>
                 <div v-if="justAdded" class="rounded-[5px] border border-border bg-surface px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-sm text-ink">
                         {{ savedLesson ? t(`حُفظ الملف في درس «${titleOf(savedLesson)}».`, `Saved in "${titleOf(savedLesson)}".`) : t('حُفظ الملف في هذه المادة.', 'Saved in this subject.') }}
@@ -222,25 +320,9 @@ const removeWeek = (week) => {
                     <Link :href="addUrl(null, savedLesson)" :class="addButton">+ {{ t('إضافة ملف آخر', 'Add another file') }}</Link>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg font-bold text-ink">{{ subjectName(curriculum) }}</h2>
-                        <p class="text-sm text-ink-secondary">{{ nameOf(curriculum.grade) }} · {{ nameOf(curriculum.semester) }}</p>
-                    </div>
-                    <div class="flex rounded-[5px] border border-border overflow-hidden" role="tablist">
-                        <button
-                            v-for="[key, label] in [['lessons', t('الدروس والملفات', 'Lessons & files')], ['plan', t('توزيع المنهج', 'Weekly plan')]]"
-                            :key="key"
-                            type="button"
-                            role="tab"
-                            :aria-selected="tab === key"
-                            :class="['min-h-[42px] px-4 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
-                            @click="tab = key"
-                        >{{ label }}</button>
-                    </div>
-                </div>
+                <FileTypeCards v-if="tab === 'types'" :types="usedTypes" :files="files" :url="typeUrl" />
 
-                <template v-if="tab === 'lessons'">
+                <template v-else-if="tab === 'lessons'">
                     <AppCard v-if="!units.length && editing !== 'unit-new'">
                         <div class="text-center py-6 space-y-3">
                             <p class="text-sm text-ink">{{ t('أضف أول وحدة في المادة، ثم دروسها، ثم ملفات كل درس.', 'Add the first unit, then its lessons, then the files of each lesson.') }}</p>
@@ -332,10 +414,7 @@ const removeWeek = (week) => {
                             :placeholder="t('مثال: البرمجة مع بايثون', 'e.g. Programming with Python')"
                             @close="editing = ''"
                         />
-                        <div v-else class="flex flex-wrap gap-2">
-                            <AppButton variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
-                            <Link v-if="can('content.create')" :href="addUrl()"><AppButton variant="ghost">+ {{ t('إضافة ملف عام للمادة', 'Add a file for the whole subject') }}</AppButton></Link>
-                        </div>
+                        <AppButton v-else variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
                     </div>
                 </template>
 
@@ -345,7 +424,7 @@ const removeWeek = (week) => {
                         <AppButton size="sm" @click="openWeekForm">+ {{ t('إضافة أسبوع', 'Add week') }}</AppButton>
                     </template>
                     <form v-if="addingWeek" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 mb-4 border-b border-border-subtle" @submit.prevent="saveWeek">
-                        <AppInput v-model="weekForm.week_number" type="number" :label="t('رقم الأسبوع', 'Week number')" :error="weekForm.errors.week_number" required />
+                        <AppInput v-model="weekForm.week_number" type="number" :placeholder="t('مثال: 3', 'e.g. 3')" :label="t('رقم الأسبوع', 'Week number')" :error="weekForm.errors.week_number" required />
                         <label class="space-y-1.5 block">
                             <span class="block text-sm font-medium text-ink">{{ t('الدرس (اختياري)', 'Lesson (optional)') }}</span>
                             <select v-model="weekForm.curriculum_lesson_id" :class="selectClass" @change="fillWeekTitle">
@@ -355,7 +434,7 @@ const removeWeek = (week) => {
                                 </optgroup>
                             </select>
                         </label>
-                        <AppInput v-model="weekForm.title_ar" :label="t('عنوان الأسبوع', 'Title')" :error="weekForm.errors.title_ar" required />
+                        <AppInput v-model="weekForm.title_ar" :placeholder="t('مثال: الأسبوع الثالث: الجمل الشرطية', 'e.g. Week 3: Conditions')" :label="t('عنوان الأسبوع', 'Title')" :error="weekForm.errors.title_ar" required />
                         <AppInput v-model="weekForm.notes" :label="t('ملاحظات (اختياري)', 'Notes (optional)')" :placeholder="t('مثال: اختبار قصير', 'e.g. Short quiz')" />
                         <div class="flex gap-2 sm:col-span-2">
                             <AppButton type="submit" :disabled="weekForm.processing">{{ t('حفظ الأسبوع', 'Save week') }}</AppButton>

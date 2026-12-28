@@ -7,6 +7,7 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AppIcon from '../../Components/UI/AppIcon.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { compressVideo } from '../../utils/compressVideo';
@@ -21,7 +22,7 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
 
 const showAddCourse = ref(false);
-const expandedCourseId = ref(props.courses?.[0]?.id || null);
+const expandedCourseId = ref(null);
 const addingLessonForCourseId = ref(null);
 
 const courseForm = useForm({
@@ -215,6 +216,9 @@ const togglePublish = (courseId) => {
     router.patch(`/courses-management/${courseId}/toggle`, {}, { preserveScroll: true });
 };
 
+const toggleFree = (courseId) => router.patch(`/courses-management/${courseId}/free`, {}, { preserveScroll: true });
+const toggleLessonFree = (lessonId) => router.patch(`/courses-management/lessons/${lessonId}/free`, {}, { preserveScroll: true });
+
 const deleteCourse = (courseId) => {
     if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذه الدورة وكافة دروسها؟' : 'Delete this course and all its lessons?')) {
         router.delete(`/courses-management/${courseId}`, { preserveScroll: true });
@@ -229,9 +233,12 @@ const deleteLesson = (lessonId) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة دورات التطوير المهني' : 'Manage Professional Courses'" />
+    <Head :title="locale === 'ar' ? 'الدورات' : 'Courses'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة دورات التطوير المهني' : 'Manage Professional Courses'">
+    <AppLayout
+        :title="locale === 'ar' ? 'الدورات' : 'Courses'"
+        :intro="locale === 'ar' ? 'أضف دورة، ثم ارفع دروسها، ثم انشرها للمعلمين.' : 'Add a course, upload its lessons, then publish it.'"
+    >
         <template #actions>
             <AppButton variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddCourse = !showAddCourse">
                 {{ showAddCourse
@@ -271,7 +278,7 @@ const deleteLesson = (lessonId) => {
                 <AppTextarea
                     v-model="courseForm.description_ar"
                     :label="locale === 'ar' ? 'نبذة عن الدورة' : 'Course Description'"
-                    :placeholder="locale === 'ar' ? 'اكتب وصفاً مختصراً لمحاور وأهداف الدورة...' : 'Write a brief summary of the course topics...'"
+                    :placeholder="locale === 'ar' ? 'مثال: دورة تجهّز معلم الحاسب لاختبار الرخصة المهنية' : 'e.g. Prepares computer teachers for the licence exam'"
                     :error="courseForm.errors.description_ar"
                     :rows="3"
                 />
@@ -294,34 +301,28 @@ const deleteLesson = (lessonId) => {
 
         <!-- Courses List -->
         <div v-if="courses.length" class="space-y-4">
-            <AppCard
-                v-for="course in courses"
-                :key="course.id"
-                :title="nameOf(course)"
-                :subtitle="course.instructor_name ? (locale === 'ar' ? `المدرب: ${course.instructor_name}` : `Instructor: ${course.instructor_name}`) : ''"
-            >
-                <template #header>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <AppBadge :variant="course.is_published ? 'success' : 'neutral'" class="h-8 px-2.5 inline-flex items-center">
-                            {{ course.is_published ? (locale === 'ar' ? 'منشورة' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}
-                        </AppBadge>
-                        <AppBadge variant="primary" class="h-8 px-2.5 inline-flex items-center">
-                            {{ course.lessons_count || 0 }} {{ locale === 'ar' ? 'دروس' : 'lessons' }}
-                        </AppBadge>
-                        <AppButton size="sm" variant="accent" class="h-9 sm:h-8" @click="openLessonForm(course.id)">
-                            {{ locale === 'ar' ? '+ رفع درس' : '+ Add Lesson' }}
-                        </AppButton>
-                        <AppButton size="sm" variant="secondary" class="h-9 sm:h-8" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
-                            {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إخفاء الدروس' : 'Hide') : (locale === 'ar' ? 'عرض الدروس' : 'Lessons') }}
-                        </AppButton>
-                        <AppButton size="sm" variant="soft" class="h-9 sm:h-8" @click="togglePublish(course.id)">
-                            {{ course.is_published ? (locale === 'ar' ? 'إخفاء' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}
-                        </AppButton>
-                        <AppButton size="sm" variant="danger" class="h-9 sm:h-8" @click="deleteCourse(course.id)">
-                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </AppButton>
+            <section v-for="course in courses" :key="course.id" class="p-4 space-y-4 rounded-[5px] border border-border bg-surface">
+                <div class="flex items-start gap-3">
+                    <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon name="course" size="w-5 h-5" /></span>
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <h2 class="text-base font-bold text-ink leading-relaxed">{{ nameOf(course) }}</h2>
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                            <AppBadge :variant="course.is_published ? 'success' : 'neutral'">{{ course.is_published ? (locale === 'ar' ? 'منشورة' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}</AppBadge>
+                            <AppBadge :variant="course.is_free ? 'success' : 'accent'">{{ course.is_free ? (locale === 'ar' ? 'مجانية للمعلمين' : 'Free') : (locale === 'ar' ? 'للمشتركين' : 'Subscribers') }}</AppBadge>
+                            <span>{{ locale === 'ar' ? `عدد الدروس: ${course.lessons_count || 0}` : `Lessons: ${course.lessons_count || 0}` }}</span>
+                            <span v-if="course.instructor_name">{{ course.instructor_name }}</span>
+                        </div>
                     </div>
-                </template>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <AppButton size="sm" class="min-h-[40px] sm:min-h-[34px]" :aria-expanded="expandedCourseId === course.id" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
+                        {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إخفاء الدروس' : 'Hide lessons') : (locale === 'ar' ? 'عرض الدروس' : 'Show lessons') }}
+                    </AppButton>
+                    <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="openLessonForm(course.id)">{{ locale === 'ar' ? '+ رفع درس' : '+ Add lesson' }}</AppButton>
+                    <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="togglePublish(course.id)">{{ course.is_published ? (locale === 'ar' ? 'إخفاء عن المعلمين' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}</AppButton>
+                    <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="toggleFree(course.id)">{{ course.is_free ? (locale === 'ar' ? 'اجعلها للمشتركين' : 'Subscribers only') : (locale === 'ar' ? 'اجعلها مجانية' : 'Make free') }}</AppButton>
+                    <AppButton size="sm" variant="ghost" class="min-h-[40px] sm:min-h-[34px] sm:ms-auto" @click="deleteCourse(course.id)"><span class="text-danger">{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span></AppButton>
+                </div>
 
                 <!-- Add Lesson Form (Inline inside Course) -->
                 <div
@@ -344,6 +345,7 @@ const deleteLesson = (lessonId) => {
                                 v-model="lessonForm.sort_order"
                                 type="number"
                                 min="1"
+                                :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'"
                                 :label="locale === 'ar' ? 'ترتيب الدرس (اختياري)' : 'Order'"
                             />
                         </div>
@@ -351,7 +353,7 @@ const deleteLesson = (lessonId) => {
                         <AppInput
                             v-model="lessonForm.video_url"
                             :label="locale === 'ar' ? 'رابط فيديو (YouTube / Vimeo / رابط مباشر — اختياري)' : 'Video URL (YouTube / Vimeo / Direct)'"
-                            placeholder="https://www.youtube.com/watch?v=..."
+                            placeholder="https://youtu.be/..."
                             :error="lessonForm.errors.video_url"
                         />
 
@@ -394,6 +396,7 @@ const deleteLesson = (lessonId) => {
 
                         <AppTextarea
                             v-model="lessonForm.description"
+                            :placeholder="locale === 'ar' ? 'مثال: شرح مكونات الشبكة مع مثال تطبيقي من المعمل' : 'e.g. Network parts, with a lab example'"
                             :label="locale === 'ar' ? 'وصف أو ملخص الدرس (اختياري)' : 'Lesson Summary'"
                             :rows="2"
                         />
@@ -445,6 +448,9 @@ const deleteLesson = (lessonId) => {
                                     </div>
                                 </div>
                             </div>
+                            <AppButton v-if="!course.is_free" size="sm" :variant="lesson.is_free ? 'primary' : 'secondary'" class="shrink-0 ms-auto" :aria-pressed="Boolean(lesson.is_free)" @click="toggleLessonFree(lesson.id)">
+                                {{ lesson.is_free ? (locale === 'ar' ? '✓ مجاني' : '✓ Free') : (locale === 'ar' ? 'اجعله مجانيًا' : 'Make free') }}
+                            </AppButton>
                             <AppButton size="sm" variant="danger" class="shrink-0" @click="deleteLesson(lesson.id)">
                                 {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                             </AppButton>
@@ -454,7 +460,7 @@ const deleteLesson = (lessonId) => {
                         {{ locale === 'ar' ? 'لا توجد دروس مرفوعة لهذه الدورة بعد. اضغط «+ رفع درس» بالأعلى.' : 'No lessons uploaded yet.' }}
                     </p>
                 </div>
-            </AppCard>
+            </section>
         </div>
 
         <AppCard v-else>

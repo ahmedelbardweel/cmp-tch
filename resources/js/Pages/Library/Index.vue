@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { placeFiles } from '../../utils/placeFiles';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -8,7 +8,9 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
+import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import PlacePicker from '../../Components/Content/PlacePicker.vue';
+import SubjectCard from '../../Components/Content/SubjectCard.vue';
 import SubjectChooser from '../../Components/Content/SubjectChooser.vue';
 import TeacherFile from '../../Components/Content/TeacherFile.vue';
 
@@ -30,7 +32,7 @@ const props = defineProps({
     hasActiveSubscription: Boolean,
 });
 
-const { t, nameOf, titleOf, subjectName, filesCount } = useNames();
+const { t, locale, nameOf, titleOf, subjectName, filesCount } = useNames();
 
 const words = ref(props.search || '');
 const runSearch = () => router.get('/library', words.value.trim() ? { search: words.value.trim() } : {});
@@ -41,71 +43,111 @@ const browsing = ref(Boolean(props.place.grade_id && !props.curriculum));
 watch(() => props.place.grade_id, (id) => { if (id && !props.curriculum) browsing.value = true; });
 
 // Subject page
-const type = ref('');
-const tab = ref('lessons');
+// The open type is in the address, so the back button returns to the cards
+const page = usePage();
+const tab = ref('types');
 const openUnits = ref(new Set());
 const units = computed(() => props.curriculum?.units || []);
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.files.some((f) => f.content_type_id === ct.id)));
+const openType = computed(() => {
+    const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
+    return usedTypes.value.find((ct) => ct.slug === slug);
+});
+const type = computed(() => openType.value?.id);
+const typeUrl = (ct) => `/library?curriculum_id=${props.curriculum.id}${ct ? `&type=${ct.slug}` : ''}`;
 const shown = computed(() => (type.value ? props.files.filter((f) => f.content_type_id === type.value) : props.files));
 const placed = computed(() => placeFiles(props.curriculum, shown.value));
 const filesInUnit = (unit) =>
     (placed.value.byUnit[unit.id]?.length || 0) + (unit.lessons || []).reduce((n, l) => n + (placed.value.byLesson[l.id]?.length || 0), 0);
-// With a type chosen, only the lessons that have it
-const visibleUnits = computed(() => (type.value ? units.value.filter(filesInUnit) : units.value));
-const visibleLessons = (unit) => (type.value ? unit.lessons.filter((l) => placed.value.byLesson[l.id]) : unit.lessons || []);
+// Units and lessons with files come first; the others are only named, so they do not hide them
+const visibleUnits = computed(() => units.value.filter(filesInUnit));
+const visibleLessons = (unit) => (unit.lessons || []).filter((l) => placed.value.byLesson[l.id]);
+const emptyLessons = (unit) => (type.value ? [] : (unit.lessons || []).filter((l) => !placed.value.byLesson[l.id]));
+const emptyUnits = computed(() => (type.value ? [] : units.value.filter((u) => !filesInUnit(u))));
+const names = (list) => list.map(titleOf).filter(Boolean).join(t('، ', ', '));
 
 const toggleUnit = (id) => {
     const next = new Set(openUnits.value);
     next.has(id) ? next.delete(id) : next.add(id);
     openUnits.value = next;
 };
-watch(() => props.curriculum?.id, () => {
-    type.value = '';
-    tab.value = 'lessons';
-    const first = units.value.find(filesInUnit) || units.value[0];
-    openUnits.value = new Set(units.value.length <= 3 ? units.value.map((u) => u.id) : [first.id]);
+watch(() => props.curriculum?.id, () => { tab.value = props.files?.length ? 'types' : 'lessons'; }, { immediate: true });
+watch(() => [props.curriculum?.id, type.value], () => {
+    const withFiles = units.value.filter(filesInUnit);
+    openUnits.value = new Set((type.value || withFiles.length <= 3 ? withFiles : withFiles.slice(0, 1)).map((u) => u.id));
 }, { immediate: true });
-const pickType = (id) => {
-    type.value = id;
-    if (id) openUnits.value = new Set(visibleUnits.value.map((u) => u.id));
-};
 
 const weeks = computed(() => props.curriculum?.weekly_distributions || []);
-const chip = (on) => [
-    'min-h-[40px] px-3.5 rounded-[5px] border text-sm font-medium transition-colors cursor-pointer',
-    on ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink-secondary hover:text-ink hover:border-primary',
-];
-const openMine = (row) => row.curriculum_id && router.get('/library', { curriculum_id: row.curriculum_id });
+const tabs = computed(() => [
+    ...(props.files?.length ? [['types', t('أنواع الملفات', 'File types')]] : []),
+    ['lessons', t('الدروس', 'Lessons')],
+    ...(weeks.value.length ? [['plan', t('توزيع المنهج', 'Weekly plan')]] : []),
+]);
+const ready = computed(() => props.mySubjects.filter((row) => row.curriculum_id && row.files_count));
+const waiting = computed(() => props.mySubjects.filter((row) => !row.curriculum_id || !row.files_count));
+
+// What the page is, in one line, for each thing it shows
+const view = computed(() => {
+    const back = { href: '/library', label: t('موادي', 'My subjects') };
+    if (props.search) return { title: t('نتائج البحث', 'Search results'), intro: t(`«${props.search}»: ${props.results.length ? filesCount(props.results.length) : 'لا توجد ملفات بهذا الاسم'}`, `"${props.search}": ${filesCount(props.results.length)}`), back };
+    if (props.choosing) return { title: t('اختر المواد التي تدرّسها', 'Choose the subjects you teach'), intro: t('اضغط على كل مادة تدرّسها ثم احفظ. تظهر لك بعدها مباشرة، ويمكنك تغييرها متى شئت.', 'Tap every subject you teach, then save. You can change them whenever you like.'), back: props.mySubjects.length ? back : null };
+    if (props.curriculum && openType.value) return { title: nameOf(openType.value), intro: [`${subjectName(props.curriculum)}${t('، ', ', ')}${nameOf(props.curriculum.grade)}`, filesCount(shown.value.length)].join(' · '), back: { href: typeUrl(), label: t('كل أنواع الملفات', 'All file types') } };
+    if (props.curriculum) return { title: `${subjectName(props.curriculum)}${locale.value === 'ar' ? '، ' : ', '}${nameOf(props.curriculum.grade)}`, intro: [nameOf(props.curriculum.semester), filesCount(props.files.length)].join(' · ') + t('. اختر نوع الملف أو الدرس.', '. Pick a file type or a lesson.'), back };
+    return { title: t('موادي', 'My Subjects'), intro: t('افتح مادة لتجد ملفاتها مرتبة حسب الوحدة والدرس.', 'Open a subject to find its files by unit and lesson.'), back: null };
+});
 </script>
 
 <template>
-    <Head :title="t('موادي', 'My Subjects')" />
+    <Head :title="view.title" />
 
-    <AppLayout :title="t('موادي', 'My Subjects')">
-        <template #actions>
-            <form class="flex gap-2 w-full sm:w-80" role="search" @submit.prevent="runSearch">
+    <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
+        <!-- Everything that can be done on the page -->
+        <template v-if="curriculum && !search && !choosing && !openType && tabs.length > 1" #toolbar>
+            <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
+                <button
+                    v-for="[key, label] in tabs"
+                    :key="key"
+                    type="button"
+                    role="tab"
+                    :aria-selected="tab === key"
+                    :class="['min-h-[42px] px-4 max-sm:px-2 max-sm:flex-1 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
+                    @click="tab = key"
+                >{{ label }}</button>
+            </div>
+        </template>
+        <template v-else-if="!choosing && !curriculum" #toolbar>
+            <form class="flex gap-2 flex-1 min-w-0 sm:min-w-64" role="search" @submit.prevent="runSearch">
                 <input
                     v-model="words"
                     type="search"
                     :aria-label="t('ابحث باسم الملف', 'Search files')"
-                    :placeholder="t('ابحث باسم الملف', 'Search files')"
+                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
                     class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
                 />
-                <AppButton type="submit" variant="secondary">{{ t('بحث', 'Search') }}</AppButton>
+                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
             </form>
+            <select
+                v-if="!search && semesters.length > 1"
+                :value="place.semester_id"
+                :aria-label="t('الفصل الدراسي', 'Semester')"
+                class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                @change="router.get('/library', { year_id: place.year_id, semester_id: $event.target.value })"
+            >
+                <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+            </select>
+            <div v-if="!search" class="flex gap-2 max-sm:[&>*]:flex-1">
+                <Link href="/library?choose=1"><AppButton variant="secondary" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
+                <AppButton variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
+            </div>
         </template>
 
         <!-- Search -->
         <template v-if="search">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-base font-bold text-ink">{{ t(`نتائج البحث عن «${search}»`, `Results for "${search}"`) }}</h2>
-                <Link href="/library" class="text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('العودة إلى موادي', 'Back to my subjects') }}</Link>
-            </div>
             <div v-if="results.length" class="space-y-3">
                 <TeacherFile v-for="file in results" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" show-place />
             </div>
             <AppCard v-else>
-                <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد ملفات بهذا الاسم.', 'No files match.') }}</p>
+                <p class="text-sm text-ink-secondary text-center py-6">{{ t('جرّب كلمة أقصر، مثل اسم الدرس فقط.', 'Try a shorter word, such as the lesson name.') }}</p>
             </AppCard>
         </template>
 
@@ -120,32 +162,11 @@ const openMine = (row) => row.curriculum_id && router.get('/library', { curricul
 
         <!-- Subject page -->
         <template v-else-if="curriculum">
-            <Link href="/library" class="inline-block text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('→ جميع موادي', '← All my subjects') }}</Link>
+            <template v-if="tab === 'types' && !openType">
+                <FileTypeCards :types="usedTypes" :files="files" :url="typeUrl" />
+            </template>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-lg font-bold text-ink">{{ subjectName(curriculum) }}</h2>
-                    <p class="text-sm text-ink-secondary">{{ nameOf(curriculum.grade) }} · {{ nameOf(curriculum.semester) }} · {{ filesCount(files.length) }}</p>
-                </div>
-                <div v-if="weeks.length" class="flex rounded-[5px] border border-border overflow-hidden" role="tablist">
-                    <button
-                        v-for="[key, label] in [['lessons', t('الدروس والملفات', 'Lessons & files')], ['plan', t('توزيع المنهج', 'Weekly plan')]]"
-                        :key="key"
-                        type="button"
-                        role="tab"
-                        :aria-selected="tab === key"
-                        :class="['min-h-[42px] px-4 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
-                        @click="tab = key"
-                    >{{ label }}</button>
-                </div>
-            </div>
-
-            <template v-if="tab === 'lessons'">
-                <div v-if="usedTypes.length > 1" class="flex flex-wrap gap-2" role="group" :aria-label="t('نوع الملف', 'File type')">
-                    <button type="button" :aria-pressed="!type" :class="chip(!type)" @click="pickType('')">{{ t('جميع الأنواع', 'All types') }}</button>
-                    <button v-for="ct in usedTypes" :key="ct.id" type="button" :aria-pressed="type === ct.id" :class="chip(type === ct.id)" @click="pickType(ct.id)">{{ nameOf(ct) }}</button>
-                </div>
-
+            <template v-else-if="openType || tab === 'lessons'">
                 <section v-for="unit in visibleUnits" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
                     <button type="button" :aria-expanded="openUnits.has(unit.id)" class="w-full min-h-[52px] px-4 py-3 flex items-center gap-2.5 text-start cursor-pointer" @click="toggleUnit(unit.id)">
                         <AppIcon name="chevronDown" size="w-4 h-4" :class="['shrink-0 text-ink-muted transition-transform', openUnits.has(unit.id) ? 'rotate-180' : '']" />
@@ -156,13 +177,12 @@ const openMine = (row) => row.curriculum_id && router.get('/library', { curricul
                         <div v-for="lesson in visibleLessons(unit)" :key="lesson.id" class="p-3 sm:p-4 space-y-3">
                             <h3 class="font-semibold text-ink">{{ titleOf(lesson) }}</h3>
                             <TeacherFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
-                            <p v-if="!placed.byLesson[lesson.id]" class="text-xs text-ink-muted">{{ t('لا توجد ملفات بعد.', 'No files yet.') }}</p>
                         </div>
                         <div v-if="placed.byUnit[unit.id]" class="p-3 sm:p-4 space-y-3">
                             <h3 class="font-semibold text-ink">{{ t('ملفات عامة للوحدة', 'Files for the whole unit') }}</h3>
                             <TeacherFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
                         </div>
-                        <p v-if="!unit.lessons?.length && !placed.byUnit[unit.id]" class="p-4 text-xs text-ink-muted">{{ t('لا توجد دروس بعد.', 'No lessons yet.') }}</p>
+                        <p v-if="emptyLessons(unit).length" class="px-4 py-3 text-xs text-ink-secondary leading-relaxed">{{ t('دروس تُضاف ملفاتها لاحقًا:', 'Lessons without files yet:') }} {{ names(emptyLessons(unit)) }}</p>
                     </div>
                 </section>
 
@@ -171,6 +191,10 @@ const openMine = (row) => row.curriculum_id && router.get('/library', { curricul
                         <TeacherFile v-for="file in placed.general" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
                     </div>
                 </AppCard>
+
+                <div v-if="emptyUnits.length" class="rounded-[5px] border border-dashed border-border-strong px-4 py-3 text-sm text-ink-secondary leading-relaxed">
+                    <span class="font-semibold text-ink">{{ t('وحدات تُضاف ملفاتها لاحقًا:', 'Units without files yet:') }}</span> {{ names(emptyUnits) }}
+                </div>
 
                 <AppCard v-if="!units.length && !files.length">
                     <p class="text-sm text-ink-secondary text-center py-6">{{ t('لم تُضف دروس هذه المادة بعد.', 'This subject has no lessons yet.') }}</p>
@@ -192,33 +216,23 @@ const openMine = (row) => row.curriculum_id && router.get('/library', { curricul
 
         <!-- My subjects -->
         <template v-else>
-            <div v-if="mySubjects.length" class="space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div v-if="semesters.length > 1" class="flex flex-wrap gap-2" role="group" :aria-label="t('الفصل الدراسي', 'Semester')">
-                        <button v-for="s in semesters" :key="s.id" type="button" :aria-pressed="place.semester_id === s.id" :class="chip(place.semester_id === s.id)" @click="router.get('/library', { year_id: place.year_id, semester_id: s.id })">{{ nameOf(s) }}</button>
-                    </div>
-                    <Link href="/library?choose=1"><AppButton size="sm" variant="secondary">{{ t('تغيير موادي', 'Change my subjects') }}</AppButton></Link>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                        v-for="row in mySubjects"
-                        :key="row.id"
-                        type="button"
-                        :disabled="!row.curriculum_id"
-                        class="text-start rounded-[5px] border border-border bg-surface p-4 enabled:hover:border-primary enabled:cursor-pointer transition-colors"
-                        @click="openMine(row)"
-                    >
-                        <span class="block text-base font-bold text-ink">{{ subjectName(row) }}</span>
-                        <span class="block text-sm text-ink-secondary mt-0.5">{{ nameOf(row.grade) }}</span>
-                        <span class="block text-xs text-ink-muted mt-3">{{ row.curriculum_id ? filesCount(row.files_count) : t('لم تُضف لهذا الفصل بعد', 'Not added for this semester yet') }}</span>
-                    </button>
-                </div>
-            </div>
-
-            <AppCard v-if="browsing || !mySubjects.length" :title="t('تصفح مادة أخرى', 'Browse another subject')">
+            <AppCard v-if="browsing || !mySubjects.length" :title="t('اختر الصف ثم المادة', 'Choose a grade, then a subject')">
                 <PlacePicker base="/library" :years="years" :semesters="semesters" :stages="stages" :place="place" :subjects="subjects" :curriculum="curriculum" />
             </AppCard>
-            <AppButton v-else variant="secondary" @click="browsing = true">{{ t('تصفح مادة أخرى', 'Browse another subject') }}</AppButton>
+
+            <section v-if="ready.length" class="space-y-3">
+                <h2 class="text-base font-bold text-ink">{{ t('مواد فيها ملفات', 'Subjects with files') }}</h2>
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                    <SubjectCard v-for="row in ready" :key="row.id" :row="row" />
+                </div>
+            </section>
+
+            <section v-if="waiting.length" class="space-y-3">
+                <h2 class="text-base font-bold text-ink">{{ t('مواد تُضاف ملفاتها لاحقًا', 'Subjects without files yet') }}</h2>
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                    <SubjectCard v-for="row in waiting" :key="row.id" :row="row" />
+                </div>
+            </section>
         </template>
     </AppLayout>
 </template>

@@ -3,29 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
-use App\Models\ContentAttachment;
+use App\Models\ContactMessage;
 use App\Models\ContentItem;
-use App\Models\Coupon;
-use App\Models\CouponRedemption;
-use App\Models\Curriculum;
-use App\Models\CurriculumLesson;
-use App\Models\CurriculumUnit;
+use App\Models\Role;
 use App\Models\Subscription;
+use App\Models\TeacherReview;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\DatabaseUpdater;
 use App\Services\FinanceService;
+use App\Services\SubjectBrowser;
+use App\Services\TeacherSubjectList;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly FinanceService $finance) {}
+    public function __construct(
+        private readonly FinanceService $finance,
+        private readonly SubjectBrowser $browser,
+        private readonly TeacherSubjectList $subjects,
+    ) {}
 
     public function index(Request $request): Response
     {
         $user = $request->user();
+        if ($user->hasRole(Role::TEACHER) && ! $user->hasPermission('content.view')) {
+            return $this->teacherHome($user);
+        }
+
         $canViewFinance = $user->hasPermission('finance.view');
         $financeSummary = $canViewFinance ? $this->finance->summary() : null;
 
@@ -37,17 +45,22 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
+        $canManageSite = $user->hasPermission('landing.manage');
+
+        // null means the person may not see it
         $stats = [
-            'total_users' => $canViewUsers ? User::count() : null,
-            'active_users' => $canViewUsers ? User::where('is_active', true)->count() : null,
+            // Waiting for a decision
+            'in_review_content' => $user->hasPermission('content.review') ? (int) $contentByStatus->get(ContentItem::STATUS_IN_REVIEW, 0) : null,
             'pending_devices' => $user->hasPermission('devices.view')
                 ? UserDevice::where('status', UserDevice::STATUS_PENDING)->count()
                 : null,
-            'my_devices' => $user->devices()->where('status', UserDevice::STATUS_APPROVED)->count(),
-            'max_devices' => $user->max_devices,
-            'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
+            'new_messages' => $canManageSite ? ContactMessage::where('status', ContactMessage::STATUS_NEW)->count() : null,
+            'pending_reviews' => $canManageSite ? TeacherReview::where('status', TeacherReview::STATUS_PENDING)->count() : null,
+            'pending_invoices' => $financeSummary ? $financeSummary['pending_invoices'] : null,
 
-            // Subscriptions & Finance Row
+            // Site numbers
+            'total_users' => $canViewUsers ? User::count() : null,
+            'active_users' => $canViewUsers ? User::where('is_active', true)->count() : null,
             'active_subscriptions' => $canViewSubscriptions
                 ? Subscription::where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->count()
                 : null,
@@ -56,35 +69,39 @@ class DashboardController extends Controller
                 : null,
             'net_revenue' => $financeSummary ? $financeSummary['net_revenue'] : null,
             'monthly_revenue' => $financeSummary ? $financeSummary['monthly_revenue'] : null,
-            'pending_invoices' => $financeSummary ? $financeSummary['pending_invoices'] : null,
-            'paid_invoices' => $financeSummary ? $financeSummary['paid_invoices'] : null,
-            'active_coupons' => $user->hasPermission('coupons.view')
-                ? Coupon::where('is_active', true)->count()
-                : null,
-            'coupon_redemptions' => $user->hasPermission('coupons.view')
-                ? CouponRedemption::count()
-                : null,
-
-            // Educational Content Row
             'total_content' => $canViewContent ? (int) $contentByStatus->sum() : null,
             'published_content' => (int) $contentByStatus->get(ContentItem::STATUS_PUBLISHED, 0),
-            'in_review_content' => $canViewContent ? (int) $contentByStatus->get(ContentItem::STATUS_IN_REVIEW, 0) : null,
             'draft_content' => $canViewContent ? (int) $contentByStatus->get(ContentItem::STATUS_DRAFT, 0) : null,
-            'total_curricula' => $canViewContent ? Curriculum::count() : null,
-            'total_units' => $canViewContent ? CurriculumUnit::count() : null,
-            'total_lessons' => $canViewContent ? CurriculumLesson::count() : null,
-            'total_attachments' => $canViewContent ? ContentAttachment::count() : null,
-            'my_bookmarks' => $user->bookmarkedContents()->count(),
         ];
 
         $recentLogs = $user->hasPermission('activity_logs.view')
-            ? ActivityLog::with('actor:id,name,email')->latest('created_at')->limit(15)->get()
-            : ActivityLog::where('actor_id', $user->id)->latest('created_at')->limit(10)->get();
+            ? ActivityLog::with('actor:id,name,email')->latest('created_at')->limit(6)->get()
+            : ActivityLog::where('actor_id', $user->id)->latest('created_at')->limit(6)->get();
 
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'recentLogs' => $recentLogs,
             'needsUpdate' => $user->isAdmin() && app(DatabaseUpdater::class)->pending() !== [],
+        ]);
+    }
+
+    /** The teacher's first page: subscription, subjects, then what is new. */
+    private function teacherHome(User $user): Response
+    {
+        // An admin updates the database after a new version is live; sign-in must work until then
+        $hasSubjects = Schema::hasTable('teacher_subjects') && $user->teacherSubjects()->exists();
+        $year = $hasSubjects ? $this->browser->currentYear() : null;
+        $semester = $year ? $this->browser->currentSemester($this->browser->semesters($year->id)) : null;
+
+        $subjects = $hasSubjects ? $this->subjects->cards($user, $year?->id, $semester?->id) : collect();
+        $newest = $this->subjects->newest($user, $subjects);
+
+        return Inertia::render('TeacherHome', [
+            'subjects' => $subjects,
+            'semester' => $semester,
+            'newest' => $newest,
+            'bookmarkedIds' => $newest->isEmpty() ? [] : $user->bookmarkedContents()->pluck('content_items.id')->all(),
+            'subscriptions' => $user->activeSubscriptions(),
         ]);
     }
 }

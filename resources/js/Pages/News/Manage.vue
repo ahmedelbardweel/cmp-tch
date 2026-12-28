@@ -94,9 +94,12 @@ const remove = (id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة أخبار الموقع' : 'Manage Site News'" />
+    <Head :title="locale === 'ar' ? 'أخبار الموقع' : 'Site News'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة أخبار الموقع' : 'Manage Site News'">
+    <AppLayout
+        :title="locale === 'ar' ? 'أخبار الموقع' : 'Site News'"
+        :intro="locale === 'ar' ? 'الأخبار التي يقرأها الزوار في صفحة الأخبار.' : 'What visitors read on the news page.'"
+    >
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <a href="/news" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
@@ -109,6 +112,19 @@ const remove = (id) => {
                     {{ showForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة خبر' : '+ Add News') }}
                 </AppButton>
             </div>
+        </template>
+        <template #toolbar>
+            <form @submit.prevent="applySearch" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only">
+                <div class="flex-1 min-w-0">
+                    <AppInput v-model="search" :label="locale === 'ar' ? 'بحث في الأخبار' : 'Search News'" :placeholder="locale === 'ar' ? 'ابحث بعنوان الخبر، مثال: بايثون' : 'Search titles, e.g. Python'" />
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <AppButton type="submit" variant="primary" class="flex-1 sm:flex-initial min-h-[42px]">{{ locale === 'ar' ? 'بحث' : 'Search' }}</AppButton>
+                    <AppButton v-if="search || filters?.search" type="button" variant="secondary" class="min-h-[42px]" @click="clearSearch">
+                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+                    </AppButton>
+                </div>
+            </form>
         </template>
 
         <!-- Create / Edit News Form -->
@@ -127,6 +143,7 @@ const remove = (id) => {
                         <AppInput
                             v-model="form.title_ar"
                             dir="rtl"
+                            placeholder="مثال: أوراق عمل بايثون جديدة"
                             :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'"
                             :error="form.errors.title_ar"
                             required
@@ -134,6 +151,7 @@ const remove = (id) => {
                         <AppInput
                             v-model="form.excerpt_ar"
                             dir="rtl"
+                            placeholder="مثال: عشر أوراق مع نماذج الإجابة"
                             :label="locale === 'ar' ? 'ملخص قصير (عربي — اختياري)' : 'Short Excerpt (AR — optional)'"
                             :error="form.errors.excerpt_ar"
                         />
@@ -142,6 +160,7 @@ const remove = (id) => {
                         v-model="form.body_ar"
                         dir="rtl"
                         :rows="5"
+                        placeholder="مثال: أضفنا اليوم أوراق عمل لوحدة البرمجة بلغة بايثون، وتجدها في صفحة موادي"
                         :label="locale === 'ar' ? 'محتوى الخبر (عربي) *' : 'Article Content (AR) *'"
                         :error="form.errors.body_ar"
                     />
@@ -156,12 +175,14 @@ const remove = (id) => {
                         <AppInput
                             v-model="form.title_en"
                             dir="ltr"
+                            placeholder="e.g. New Python worksheets"
                             :label="locale === 'ar' ? 'العنوان (إنجليزي — اختياري)' : 'Title (EN — optional)'"
                             :error="form.errors.title_en"
                         />
                         <AppInput
                             v-model="form.excerpt_en"
                             dir="ltr"
+                            placeholder="e.g. Ten new worksheets"
                             :label="locale === 'ar' ? 'ملخص قصير (إنجليزي — اختياري)' : 'Short Excerpt (EN — optional)'"
                             :error="form.errors.excerpt_en"
                         />
@@ -170,6 +191,7 @@ const remove = (id) => {
                         v-model="form.body_en"
                         dir="ltr"
                         :rows="4"
+                        placeholder="e.g. Today we added worksheets for the Python unit"
                         :label="locale === 'ar' ? 'محتوى الخبر (إنجليزي — اختياري)' : 'Article Content (EN — optional)'"
                         :error="form.errors.body_en"
                     />
@@ -236,21 +258,6 @@ const remove = (id) => {
                     </AppButton>
                     <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[44px]" @click="showForm = false">
                         {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-                    </AppButton>
-                </div>
-            </form>
-        </AppCard>
-
-        <!-- Search -->
-        <AppCard>
-            <form @submit.prevent="applySearch" class="flex flex-col sm:flex-row sm:items-end gap-2.5">
-                <div class="flex-1 min-w-0">
-                    <AppInput v-model="search" :label="locale === 'ar' ? 'بحث في الأخبار' : 'Search News'" :placeholder="locale === 'ar' ? 'عنوان الخبر...' : 'Article title...'" />
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <AppButton type="submit" variant="primary" class="flex-1 sm:flex-initial min-h-[42px]">{{ locale === 'ar' ? 'بحث' : 'Search' }}</AppButton>
-                    <AppButton v-if="search || filters?.search" type="button" variant="secondary" class="min-h-[42px]" @click="clearSearch">
-                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
                     </AppButton>
                 </div>
             </form>

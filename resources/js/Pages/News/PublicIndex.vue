@@ -3,8 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, Calendar, Newspaper, Search, X } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
-import BrandLogo from '../../Components/UI/BrandLogo.vue';
-import ThemeLocaleControls from '../../Components/UI/ThemeLocaleControls.vue';
+import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -76,29 +75,7 @@ const formatDate = (value) => {
 
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Header (320px-safe, no wrapping on Dashboard/Login button) -->
-        <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
-            <div class="max-w-6xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <Link href="/" class="min-w-0 shrink">
-                    <BrandLogo size="sm" />
-                </Link>
-
-                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    <ThemeLocaleControls />
-                    <Link
-                        href="/"
-                        class="hidden sm:inline-flex h-8 px-3 items-center justify-center text-xs font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap"
-                    >
-                        {{ t('nav.home') }}
-                    </Link>
-                    <Link
-                        :href="$page.props.auth?.user ? '/dashboard' : '/login'"
-                        class="h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap shrink-0"
-                    >
-                        {{ $page.props.auth?.user ? t('nav.dashboard') : t('nav.login') }}
-                    </Link>
-                </div>
-            </div>
-        </header>
+        <SiteHeader class="sticky top-0 z-30" />
 
         <!-- Content -->
         <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8">
@@ -122,7 +99,7 @@ const formatDate = (value) => {
                                 id="public-news-search"
                                 v-model="search"
                                 type="search"
-                                :placeholder="locale === 'ar' ? 'اكتب كلمة للبحث...' : 'Search articles...'"
+                                :placeholder="locale === 'ar' ? 'ابحث في الأخبار، مثال: بايثون' : 'Search news, e.g. Python'"
                                 class="w-full min-h-[44px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                             />
                         </div>

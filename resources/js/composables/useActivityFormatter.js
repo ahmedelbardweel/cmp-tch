@@ -50,6 +50,7 @@ export function useActivityFormatter() {
             [/^Deleted coupon\s+(.+)$/i, (_, v) => `تم حذف كوبون الخصم (${v})`],
             [/^Applied (\d+) database updates?$/i, () => 'تم تحديث قاعدة بيانات الموقع'],
             [/^Updated Landing Page content & visibility settings$/i, () => 'تم تحديث إعدادات ومحتوى الصفحة الرئيسية'],
+            [/^Registered device\s+(.+?)(?: \(\w+\))?$/i, (_, v) => `تم تسجيل جهاز: ${v.replace(' on ', ' على ')}`],
             [/^Replaced device\s+(.+) with (.+)$/i, (_, a, b) => `تم استبدال الجهاز ${a} بالجهاز ${b}`],
             [/^Removed own device\s+(.+)$/i, (_, v) => `أزال المستخدم جهازه: ${v}`],
             [/^Signed out all other devices\s+(.+)$/i, (_, v) => `تم الخروج من كل الأجهزة الأخرى ${v}`],

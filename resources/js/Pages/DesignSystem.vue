@@ -346,6 +346,7 @@ const scrollTo = (key) => {
                         />
                         <AppInput
                             :model-value="t('ds.inputs.errorValue')"
+                            placeholder="مثال: ورقة عمل بايثون"
                             :label="t('ds.inputs.errorField')"
                             :error="t('ds.inputs.errorMessage')"
                         />

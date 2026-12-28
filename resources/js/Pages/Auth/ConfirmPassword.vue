@@ -23,6 +23,7 @@ const submit = () => form.post('/user/confirm-password', { onFinish: () => form.
                 v-model="form.password"
                 type="password"
                 autocomplete="current-password"
+                :placeholder="locale === 'ar' ? 'كلمة المرور التي تدخل بها الآن' : 'The password you sign in with now'"
                 :label="locale === 'ar' ? 'كلمة المرور' : 'Password'"
                 :error="form.errors.password"
                 required

@@ -28,6 +28,7 @@ class CheckoutController extends Controller
             'plan_id' => ['required', 'exists:subscription_plans,id'],
             'gateway_code' => ['required', 'string', 'exists:payment_gateways,code'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
+            'subjects' => ['nullable', 'array', 'max:60'],
         ]);
 
         $plan = SubscriptionPlan::findOrFail($data['plan_id']);
@@ -37,6 +38,7 @@ class CheckoutController extends Controller
             gatewayCode: $data['gateway_code'],
             couponCode: $data['coupon_code'] ?? null,
             request: $request,
+            subjects: $data['subjects'] ?? [],
         );
 
         if (! $result['ok']) {

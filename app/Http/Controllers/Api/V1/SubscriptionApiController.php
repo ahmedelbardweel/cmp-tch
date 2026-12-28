@@ -25,6 +25,7 @@ class SubscriptionApiController extends Controller
     {
         return response()->json([
             'active_subscription' => $request->user()->activeSubscription(),
+            'active_subscriptions' => $request->user()->activeSubscriptions(),
             'history' => $request->user()->subscriptions()->with(['plan', 'coupon'])->latest()->get(),
         ]);
     }
@@ -41,10 +42,11 @@ class SubscriptionApiController extends Controller
         $data = $request->validate([
             'plan_id' => ['required', 'exists:subscription_plans,id'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
+            'subjects' => ['nullable', 'array', 'max:60'],
         ]);
 
         $plan = SubscriptionPlan::findOrFail($data['plan_id']);
-        $result = $this->service->subscribe($request->user(), $plan, $data['coupon_code'] ?? null, $request->user(), $request);
+        $result = $this->service->subscribe($request->user(), $plan, $data['coupon_code'] ?? null, $request->user(), $request, $data['subjects'] ?? []);
 
         return response()->json($result, $result['ok'] ? 201 : 422);
     }

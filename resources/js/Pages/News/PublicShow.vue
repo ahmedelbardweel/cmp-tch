@@ -1,8 +1,8 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import { ArrowRight } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
-import BrandLogo from '../../Components/UI/BrandLogo.vue';
-import ThemeLocaleControls from '../../Components/UI/ThemeLocaleControls.vue';
+import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 
@@ -19,24 +19,13 @@ const body = () => (locale.value === 'en' && props.post.body_en ? props.post.bod
     <Head :title="title()" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
-            <div class="max-w-4xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                <Link href="/" class="min-w-0">
-                    <BrandLogo size="sm" />
-                </Link>
-                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    <ThemeLocaleControls />
-                    <Link
-                        href="/news"
-                        class="h-9 sm:h-8 px-2.5 sm:px-3 inline-flex items-center justify-center text-xs font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap"
-                    >
-                        {{ locale === 'ar' ? 'الأخبار' : 'News' }}
-                    </Link>
-                </div>
-            </div>
-        </header>
+        <SiteHeader class="sticky top-0 z-30" />
 
-        <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-10">
+        <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-4">
+            <Link href="/news" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
+                <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
+                {{ locale === 'ar' ? 'كل الأخبار' : 'All news' }}
+            </Link>
             <article class="bg-surface border border-border rounded-[5px] overflow-hidden">
                 <img
                     v-if="post.image_url"

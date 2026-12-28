@@ -95,6 +95,11 @@ class FinanceService
 
             if ($transaction->invoice) {
                 $transaction->invoice->update(['status' => Invoice::STATUS_REFUNDED]);
+                // Money returned, so only this subscription ends
+                $transaction->invoice->subscription?->update([
+                    'status' => Subscription::STATUS_CANCELLED,
+                    'cancelled_at' => now(),
+                ]);
             }
 
             return Transaction::create([
@@ -165,24 +170,7 @@ class FinanceService
             }
 
             if ($invoice->subscription && $invoice->subscription->status === Subscription::STATUS_PENDING) {
-                $sub = $invoice->subscription;
-                $user = $invoice->user;
-                $plan = $sub->plan;
-
-                $user->subscriptions()
-                    ->where('id', '!=', $sub->id)
-                    ->where('status', Subscription::STATUS_ACTIVE)
-                    ->update(['status' => Subscription::STATUS_CANCELLED, 'cancelled_at' => now()]);
-
-                $sub->update([
-                    'status' => Subscription::STATUS_ACTIVE,
-                    'starts_at' => now(),
-                    'ends_at' => now()->addDays($plan?->duration_days ?? 30),
-                ]);
-
-                if ($plan && $plan->max_devices > $user->max_devices) {
-                    $user->update(['max_devices' => $plan->max_devices]);
-                }
+                app(SubscriptionService::class)->activate($invoice->subscription);
             }
         });
 

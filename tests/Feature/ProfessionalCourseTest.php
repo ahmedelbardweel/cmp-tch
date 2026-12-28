@@ -6,8 +6,11 @@ use App\Models\CourseLesson;
 use App\Models\CourseLessonProgress;
 use App\Models\ProfessionalCourse;
 use App\Models\Role;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\SubscriptionService;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Database\Seeders\SubscriptionPlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -62,6 +65,11 @@ class ProfessionalCourseTest extends TestCase
 
         $lessons = CourseLesson::where('professional_course_id', $course->id)->orderBy('sort_order')->get();
         $this->assertCount(2, $lessons);
+
+        // The course is for subscribers
+        $this->actingAs($teacher)->withHeaders($teacherHeaders)->get("/courses/{$course->id}")->assertRedirect('/subscriptions');
+        $this->seed(SubscriptionPlansSeeder::class);
+        app(SubscriptionService::class)->subscribe($teacher, SubscriptionPlan::firstOrFail(), null, $admin, request());
 
         // Teacher views courses list & course player
         $this->actingAs($teacher)->withHeaders($teacherHeaders)->get('/courses')->assertOk();

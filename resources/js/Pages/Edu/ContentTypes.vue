@@ -1,6 +1,7 @@
 <script setup>
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
+import { groupTypes } from '../../utils/fileTypeGroups';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -35,7 +36,11 @@ const destroy = (kind, id) => {
 <template>
     <Head :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'" />
 
-    <AppLayout :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'">
+    <AppLayout
+        :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'"
+        :intro="locale === 'ar' ? 'القوائم التي تظهر عند إضافة ملف.' : 'Lists shown when a file is added.'"
+        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف وأنواع الملفات' : 'Grades & file types' }"
+    >
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <!-- Content Types -->
             <AppCard :title="locale === 'ar' ? 'أنواع الملفات' : 'Content Types'">
@@ -47,16 +52,17 @@ const destroy = (kind, id) => {
                     />
                     <AppInput
                         v-model="contentForm.name_en"
-                        :placeholder="locale === 'ar' ? 'الاسم بالإنجليزية (اختياري)' : 'Name (EN)'"
+                        :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Worksheet' : 'e.g. Worksheet'"
                     />
                     <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="contentForm.processing">
                         {{ locale === 'ar' ? 'إضافة نوع ملف' : 'Add Content Type' }}
                     </AppButton>
                 </form>
 
-                <div class="space-y-1.5">
+                <div v-for="group in groupTypes(contentTypes, locale)" :key="group.key" class="space-y-1.5 mb-4">
+                    <p class="text-xs font-semibold text-ink-secondary">{{ group.name }}</p>
                     <div
-                        v-for="item in contentTypes"
+                        v-for="item in group.types"
                         :key="item.id"
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
@@ -78,7 +84,7 @@ const destroy = (kind, id) => {
                     />
                     <AppInput
                         v-model="questionForm.name_en"
-                        :placeholder="locale === 'ar' ? 'الاسم بالإنجليزية (اختياري)' : 'Name (EN)'"
+                        :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Multiple choice' : 'e.g. Multiple choice'"
                     />
                     <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="questionForm.processing">
                         {{ locale === 'ar' ? 'إضافة نوع سؤال' : 'Add Question Type' }}
@@ -109,7 +115,7 @@ const destroy = (kind, id) => {
                     />
                     <AppInput
                         v-model="diffForm.name_en"
-                        :placeholder="locale === 'ar' ? 'الاسم بالإنجليزية (اختياري)' : 'Name (EN)'"
+                        :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Easy' : 'e.g. Easy'"
                     />
                     <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="diffForm.processing">
                         {{ locale === 'ar' ? 'إضافة مستوى صعوبة' : 'Add Difficulty Level' }}

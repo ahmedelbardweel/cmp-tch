@@ -3,7 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\ContentItem;
+use App\Models\Role;
+use App\Models\Subscription;
 use App\Services\MailOutbox;
+use App\Support\SiteNav;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,6 +40,11 @@ class HandleInertiaRequests extends Middleware
             'pendingReview' => fn () => $user?->hasPermission('content.review')
                 ? ContentItem::where('status', ContentItem::STATUS_IN_REVIEW)->count()
                 : 0,
+            // A teacher without a subscription sees where they stand at the top of every page
+            'freeAccount' => fn () => (bool) $user?->hasRole(Role::TEACHER)
+                && ! $user->hasPermission('content.view')
+                && ! $user->subscriptions()->where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->exists(),
+            'siteNav' => fn () => $request->routeIs('home', 'students.*', 'store.index', 'store.show', 'store.orders.show', 'news.index', 'news.show') ? SiteNav::get() : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

@@ -276,6 +276,7 @@ const verifyAndRegister = () => {
                         :aria-label="locale === 'ar' ? `الرقم ${idx + 1} من 6` : `Digit ${idx + 1} of 6`"
                         :ref="(el) => (otpInputs[idx] = el)"
                         :value="otpDigits[idx]"
+                                :placeholder="idx + 1"
                         type="text"
                         inputmode="numeric"
                         maxlength="6"

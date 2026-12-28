@@ -1,0 +1,83 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { useNames } from '../composables/useNames';
+import AppLayout from '../Layouts/AppLayout.vue';
+import AppCard from '../Components/UI/AppCard.vue';
+import AppButton from '../Components/UI/AppButton.vue';
+import AppIcon from '../Components/UI/AppIcon.vue';
+import SubjectCard from '../Components/Content/SubjectCard.vue';
+import TeacherFile from '../Components/Content/TeacherFile.vue';
+
+const props = defineProps({
+    subjects: Array,
+    semester: Object,
+    newest: Array,
+    bookmarkedIds: Array,
+    subscriptions: Array,
+});
+
+const { t, locale, nameOf } = useNames();
+const firstName = computed(() => (usePage().props.auth?.user?.name || '').trim().split(/\s+/)[0]);
+const words = ref('');
+const runSearch = () => words.value.trim() && router.get('/library', { search: words.value.trim() });
+
+const open = computed(() => props.subjects.filter((row) => row.curriculum_id && row.files_count));
+const plan = computed(() => props.subscriptions[0]);
+const planNames = computed(() => [...new Set(props.subscriptions.map((s) => nameOf(s.plan)))].join(t('، ', ', ')));
+const hasContentPlan = computed(() => props.subscriptions.some((s) => s.plan?.covers_content !== false));
+const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) => new Date(s.ends_at))))
+    .toLocaleDateString(locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+</script>
+
+<template>
+    <Head :title="t('الرئيسية', 'Home')" />
+
+    <AppLayout
+        :title="t(`أهلًا ${firstName}`, `Hello ${firstName}`)"
+        :intro="t('ابحث عن ملف، أو افتح مادتك لتجد دروسها وملفاتها.', 'Search for a file, or open a subject to find its lessons and files.')"
+    >
+        <template #toolbar>
+            <form class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
+                <input
+                    v-model="words"
+                    type="search"
+                    :aria-label="t('ابحث باسم الملف', 'Search files')"
+                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
+                    class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
+                />
+                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
+            </form>
+        </template>
+
+        <div v-if="plan" class="rounded-[5px] border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-ink">
+                <span class="text-success font-semibold">{{ t('اشتراكك نشط:', 'Active subscription:') }}</span>
+                {{ planNames }} <span class="text-ink-secondary">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
+            </p>
+            <Link href="/subscriptions" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('تفاصيل اشتراكي', 'Subscription details') }}</Link>
+        </div>
+
+        <section class="space-y-3">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-base font-bold text-ink">{{ t('موادي', 'My subjects') }} <span v-if="semester" class="text-sm font-normal text-ink-secondary">{{ nameOf(semester) }}</span></h2>
+                <Link v-if="subjects.length" href="/library" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('عرض الكل', 'See all') }}</Link>
+            </div>
+            <div v-if="open.length" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                <SubjectCard v-for="row in open.slice(0, 6)" :key="row.id" :row="row" />
+            </div>
+            <AppCard v-else>
+                <div class="py-6 text-center space-y-3">
+                    <span class="inline-flex w-11 h-11 rounded-[5px] bg-primary-soft text-primary-dark items-center justify-center"><AppIcon name="library" size="w-5 h-5" /></span>
+                    <p class="text-sm text-ink">{{ subjects.length ? t('لم تُضف ملفات لموادك في هذا الفصل بعد.', 'Your subjects have no files this semester yet.') : t('ابدأ باختيار المواد التي تدرّسها، فتظهر لك هنا كل مرة.', 'Start by choosing the subjects you teach. They will appear here every time.') }}</p>
+                    <Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton>{{ subjects.length ? t('فتح موادي', 'Open my subjects') : t('اختيار موادي', 'Choose my subjects') }}</AppButton></Link>
+                </div>
+            </AppCard>
+        </section>
+
+        <section v-if="newest.length" class="space-y-3">
+            <h2 class="text-base font-bold text-ink">{{ t('أحدث الملفات في موادك', 'Newest files in your subjects') }}</h2>
+            <TeacherFile v-for="file in newest" :key="file.id" :file="file" :favorite="bookmarkedIds.includes(file.id)" :has-plan="hasContentPlan" show-place />
+        </section>
+    </AppLayout>
+</template>

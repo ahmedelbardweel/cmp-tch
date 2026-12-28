@@ -27,6 +27,7 @@ const semesterForm = useForm({
     sort_order: 1,
 });
 
+const adding = ref(''); // '' | 'year' | 'semester'
 const cloneSourceId = ref(null);
 const cloneForm = useForm({
     name_ar: '',
@@ -36,14 +37,14 @@ const cloneForm = useForm({
 const submitYear = () => {
     yearForm.post('/curriculum/years', {
         preserveScroll: true,
-        onSuccess: () => yearForm.reset(),
+        onSuccess: () => { yearForm.reset(); adding.value = ''; },
     });
 };
 
 const submitSemester = () => {
     semesterForm.post('/curriculum/semesters', {
         preserveScroll: true,
-        onSuccess: () => semesterForm.reset('name_ar', 'name_en'),
+        onSuccess: () => { semesterForm.reset('name_ar', 'name_en'); adding.value = ''; },
     });
 };
 
@@ -82,10 +83,18 @@ const deleteSemester = (id) => {
 <template>
     <Head :title="locale === 'ar' ? 'الأعوام والفصول' : 'Years & Semesters'" />
 
-    <AppLayout :title="locale === 'ar' ? 'الأعوام والفصول' : 'Years & Semesters'">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <AppLayout
+        :title="locale === 'ar' ? 'الأعوام والفصول' : 'Years & Semesters'"
+        :intro="locale === 'ar' ? 'العام والفصل الحاليان هما ما يفتح للمعلم أولًا.' : 'Teachers see the current year and semester first.'"
+    >
+        <template #actions>
+            <AppButton :aria-expanded="adding === 'year'" @click="adding = adding === 'year' ? '' : 'year'">{{ locale === 'ar' ? '+ إضافة عام' : '+ Add year' }}</AppButton>
+            <AppButton v-if="years.length" variant="secondary" :aria-expanded="adding === 'semester'" @click="adding = adding === 'semester' ? '' : 'semester'">{{ locale === 'ar' ? '+ إضافة فصل' : '+ Add semester' }}</AppButton>
+        </template>
+
+        <div v-if="adding">
             <!-- Create Academic Year -->
-            <AppCard :title="locale === 'ar' ? 'إنشاء عام دراسي جديد' : 'Create Academic Year'">
+            <AppCard v-if="adding === 'year'" :title="locale === 'ar' ? 'إنشاء عام دراسي جديد' : 'Create Academic Year'">
                 <form @submit.prevent="submitYear" class="space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <AppInput
@@ -112,7 +121,7 @@ const deleteSemester = (id) => {
             </AppCard>
 
             <!-- Add Semester -->
-            <AppCard :title="locale === 'ar' ? 'إضافة فصل دراسي' : 'Add Semester'">
+            <AppCard v-else :title="locale === 'ar' ? 'إضافة فصل دراسي' : 'Add Semester'">
                 <form @submit.prevent="submitSemester" class="space-y-3">
                     <div class="space-y-1.5">
                         <label class="block text-sm font-medium text-ink">
@@ -144,6 +153,7 @@ const deleteSemester = (id) => {
                         <AppInput
                             v-model="semesterForm.sort_order"
                             type="number"
+                            :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'"
                             :label="locale === 'ar' ? 'الترتيب' : 'Order'"
                         />
                     </div>
@@ -206,8 +216,8 @@ const deleteSemester = (id) => {
                         <AppButton v-if="!year.is_current" size="sm" variant="secondary" @click="setCurrent(year.id)">
                             {{ locale === 'ar' ? 'تعيين كعام حالي' : 'Set current' }}
                         </AppButton>
-                        <AppButton size="sm" variant="accent" @click="openClone(year)">
-                            {{ locale === 'ar' ? 'تجهيز عام دراسي جديد' : 'Prepare a new year' }}
+                        <AppButton size="sm" variant="secondary" @click="openClone(year)">
+                            {{ locale === 'ar' ? 'نسخ إلى عام جديد' : 'Copy to a new year' }}
                         </AppButton>
                     </div>
                 </template>

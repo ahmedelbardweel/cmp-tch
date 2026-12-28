@@ -207,9 +207,12 @@ const submit = async () => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'إدارة الصفحة الرئيسية' : 'Landing Page Management'" />
+    <Head :title="locale === 'ar' ? 'الصفحة الرئيسية' : 'Home Page'" />
 
-    <AppLayout :title="locale === 'ar' ? 'إدارة الصفحة الرئيسية' : 'Landing Page Management'">
+    <AppLayout
+        :title="locale === 'ar' ? 'الصفحة الرئيسية' : 'Home Page'"
+        :intro="locale === 'ar' ? 'افتح القسم الذي تريد تعديله، ثم اضغط «حفظ التغييرات».' : 'Open a section, edit it, then press Save Changes.'"
+    >
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <a href="/" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
@@ -290,16 +293,16 @@ const submit = async () => {
                 </button>
                 <div v-show="openSections.hero" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.hero_badge_ar" dir="rtl" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.hero_badge_ar" />
-                        <AppInput v-model="form.hero_badge_en" dir="ltr" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.hero_badge_en" />
-                        <AppInput v-model="form.hero_title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Hero Title (AR)'" :error="form.errors.hero_title_ar" required />
-                        <AppInput v-model="form.hero_title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Hero Title (EN)'" :error="form.errors.hero_title_en" required />
-                        <AppTextarea v-model="form.hero_subtitle_ar" dir="rtl" :rows="3" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Subtitle (AR)'" :error="form.errors.hero_subtitle_ar" />
-                        <AppTextarea v-model="form.hero_subtitle_en" dir="ltr" :rows="3" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.hero_subtitle_en" />
-                        <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="locale === 'ar' ? 'الزر الأساسي (عربي)' : 'Primary CTA (AR)'" :error="form.errors.hero_cta_primary_ar" />
-                        <AppInput v-model="form.hero_cta_primary_en" dir="ltr" :label="locale === 'ar' ? 'الزر الأساسي (إنجليزي)' : 'Primary CTA (EN)'" :error="form.errors.hero_cta_primary_en" />
-                        <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="locale === 'ar' ? 'الزر الثانوي (عربي)' : 'Secondary CTA (AR)'" :error="form.errors.hero_cta_secondary_ar" />
-                        <AppInput v-model="form.hero_cta_secondary_en" dir="ltr" :label="locale === 'ar' ? 'الزر الثانوي (إنجليزي)' : 'Secondary CTA (EN)'" :error="form.errors.hero_cta_secondary_en" />
+                        <AppInput v-model="form.hero_badge_ar" dir="rtl" placeholder="مثال: منصة معلمي الحاسب" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.hero_badge_ar" />
+                        <AppInput v-model="form.hero_badge_en" dir="ltr" placeholder="e.g. For computer teachers" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.hero_badge_en" />
+                        <AppInput v-model="form.hero_title_ar" dir="rtl" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Hero Title (AR)'" :error="form.errors.hero_title_ar" required />
+                        <AppInput v-model="form.hero_title_en" dir="ltr" placeholder="e.g. All a teacher needs" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Hero Title (EN)'" :error="form.errors.hero_title_en" required />
+                        <AppTextarea v-model="form.hero_subtitle_ar" dir="rtl" :rows="3" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Subtitle (AR)'" :error="form.errors.hero_subtitle_ar" />
+                        <AppTextarea v-model="form.hero_subtitle_en" dir="ltr" :rows="3" placeholder="e.g. Ready lesson plans, exams and worksheets for Digital Skills" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.hero_subtitle_en" />
+                        <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" placeholder="مثال: الاشتراكات" :label="locale === 'ar' ? 'الزر الأساسي (عربي)' : 'Primary CTA (AR)'" :error="form.errors.hero_cta_primary_ar" />
+                        <AppInput v-model="form.hero_cta_primary_en" dir="ltr" placeholder="e.g. Subscriptions" :label="locale === 'ar' ? 'الزر الأساسي (إنجليزي)' : 'Primary CTA (EN)'" :error="form.errors.hero_cta_primary_en" />
+                        <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" placeholder="مثال: تسجيل الدخول" :label="locale === 'ar' ? 'الزر الثانوي (عربي)' : 'Secondary CTA (AR)'" :error="form.errors.hero_cta_secondary_ar" />
+                        <AppInput v-model="form.hero_cta_secondary_en" dir="ltr" placeholder="e.g. Login" :label="locale === 'ar' ? 'الزر الثانوي (إنجليزي)' : 'Secondary CTA (EN)'" :error="form.errors.hero_cta_secondary_en" />
                         <AppInput
                             v-model="form.hero_video_url"
                             dir="ltr"
@@ -342,12 +345,12 @@ const submit = async () => {
                 </button>
                 <div v-show="openSections.about" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.about_badge_ar" dir="rtl" :label="locale === 'ar' ? 'الشارة (عربي)' : 'Badge (AR)'" :error="form.errors.about_badge_ar" />
-                        <AppInput v-model="form.about_badge_en" dir="ltr" :label="locale === 'ar' ? 'الشارة (إنجليزي)' : 'Badge (EN)'" :error="form.errors.about_badge_en" />
-                        <AppInput v-model="form.about_title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.about_title_ar" />
-                        <AppInput v-model="form.about_title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.about_title_en" />
-                        <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" :label="locale === 'ar' ? 'النص التعريفي (عربي)' : 'About Body (AR)'" :error="form.errors.about_body_ar" />
-                        <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" :label="locale === 'ar' ? 'النص التعريفي (إنجليزي)' : 'About Body (EN)'" :error="form.errors.about_body_en" />
+                        <AppInput v-model="form.about_badge_ar" dir="rtl" placeholder="مثال: من نحن" :label="locale === 'ar' ? 'الشارة (عربي)' : 'Badge (AR)'" :error="form.errors.about_badge_ar" />
+                        <AppInput v-model="form.about_badge_en" dir="ltr" placeholder="e.g. About us" :label="locale === 'ar' ? 'الشارة (إنجليزي)' : 'Badge (EN)'" :error="form.errors.about_badge_en" />
+                        <AppInput v-model="form.about_title_ar" dir="rtl" placeholder="مثال: منصة لمعلمي الحاسب" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.about_title_ar" />
+                        <AppInput v-model="form.about_title_en" dir="ltr" placeholder="e.g. Built by computer teachers" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.about_title_en" />
+                        <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والوحدة والدرس لتوفير وقت المعلم" :label="locale === 'ar' ? 'النص التعريفي (عربي)' : 'About Body (AR)'" :error="form.errors.about_body_ar" />
+                        <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" placeholder="e.g. Ready computing files, arranged by grade, unit and lesson" :label="locale === 'ar' ? 'النص التعريفي (إنجليزي)' : 'About Body (EN)'" :error="form.errors.about_body_en" />
                     </div>
 
                     <div class="space-y-3 pt-2 border-t border-border-subtle">
@@ -371,10 +374,10 @@ const submit = async () => {
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <AppInput v-model="point.title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors[`about_points.${idx}.title_ar`]" required />
-                                <AppInput v-model="point.title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors[`about_points.${idx}.title_en`]" required />
-                                <AppTextarea v-model="point.desc_ar" dir="rtl" :rows="3" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Description (AR)'" :error="form.errors[`about_points.${idx}.desc_ar`]" />
-                                <AppTextarea v-model="point.desc_en" dir="ltr" :rows="3" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Description (EN)'" :error="form.errors[`about_points.${idx}.desc_en`]" />
+                                <AppInput v-model="point.title_ar" dir="rtl" placeholder="مثال: ملفات جاهزة للطباعة" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors[`about_points.${idx}.title_ar`]" required />
+                                <AppInput v-model="point.title_en" dir="ltr" placeholder="e.g. Ready to print" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors[`about_points.${idx}.title_en`]" required />
+                                <AppTextarea v-model="point.desc_ar" dir="rtl" :rows="3" placeholder="مثال: أوراق عمل واختبارات بايثون مع نماذج الإجابة" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Description (AR)'" :error="form.errors[`about_points.${idx}.desc_ar`]" />
+                                <AppTextarea v-model="point.desc_en" dir="ltr" :rows="3" placeholder="e.g. Python worksheets and exams with answer keys" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Description (EN)'" :error="form.errors[`about_points.${idx}.desc_en`]" />
                             </div>
                         </div>
 
@@ -409,10 +412,10 @@ const submit = async () => {
                 </button>
                 <div v-show="openSections.pricing" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.pricing_title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.pricing_title_ar" />
-                        <AppInput v-model="form.pricing_title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.pricing_title_en" />
-                        <AppInput v-model="form.pricing_subtitle_ar" dir="rtl" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Subtitle (AR)'" :error="form.errors.pricing_subtitle_ar" />
-                        <AppInput v-model="form.pricing_subtitle_en" dir="ltr" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.pricing_subtitle_en" />
+                        <AppInput v-model="form.pricing_title_ar" dir="rtl" placeholder="مثال: باقات الاشتراك" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.pricing_title_ar" />
+                        <AppInput v-model="form.pricing_title_en" dir="ltr" placeholder="e.g. Subscription plans" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.pricing_title_en" />
+                        <AppInput v-model="form.pricing_subtitle_ar" dir="rtl" placeholder="مثال: اختر الباقة المناسبة لمقرراتك" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Subtitle (AR)'" :error="form.errors.pricing_subtitle_ar" />
+                        <AppInput v-model="form.pricing_subtitle_en" dir="ltr" placeholder="e.g. Choose the plan for your subjects" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.pricing_subtitle_en" />
                     </div>
                 </div>
             </section>
@@ -436,8 +439,8 @@ const submit = async () => {
                 </button>
                 <div v-show="openSections.faq" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.faq_title_ar" dir="rtl" :label="locale === 'ar' ? 'عنوان القسم (عربي)' : 'Section Title (AR)'" :error="form.errors.faq_title_ar" />
-                        <AppInput v-model="form.faq_title_en" dir="ltr" :label="locale === 'ar' ? 'عنوان القسم (إنجليزي)' : 'Section Title (EN)'" :error="form.errors.faq_title_en" />
+                        <AppInput v-model="form.faq_title_ar" dir="rtl" placeholder="مثال: الأسئلة الشائعة" :label="locale === 'ar' ? 'عنوان القسم (عربي)' : 'Section Title (AR)'" :error="form.errors.faq_title_ar" />
+                        <AppInput v-model="form.faq_title_en" dir="ltr" placeholder="e.g. FAQ" :label="locale === 'ar' ? 'عنوان القسم (إنجليزي)' : 'Section Title (EN)'" :error="form.errors.faq_title_en" />
                     </div>
 
                     <div
@@ -460,6 +463,7 @@ const submit = async () => {
                                 <AppInput
                                     v-model="faq.q_ar"
                                     dir="rtl"
+                                    placeholder="مثال: هل توجد ملفات مجانية؟"
                                     :label="locale === 'ar' ? 'السؤال (عربي)' : 'Question (AR)'"
                                     :error="form.errors[`faqs.${idx}.q_ar`]"
                                     required
@@ -467,6 +471,7 @@ const submit = async () => {
                                 <AppInput
                                     v-model="faq.q_en"
                                     dir="ltr"
+                                    placeholder="e.g. Is there a free plan?"
                                     :label="locale === 'ar' ? 'السؤال (إنجليزي)' : 'Question (EN)'"
                                     :error="form.errors[`faqs.${idx}.q_en`]"
                                     required
@@ -476,6 +481,7 @@ const submit = async () => {
                                 v-model="faq.a_ar"
                                 dir="rtl"
                                 :rows="4"
+                                placeholder="مثال: نعم، الدرس الأول من كل مادة مجاني"
                                 :label="locale === 'ar' ? 'الإجابة (عربي)' : 'Answer (AR)'"
                                 :error="form.errors[`faqs.${idx}.a_ar`]"
                             />
@@ -483,6 +489,7 @@ const submit = async () => {
                                 v-model="faq.a_en"
                                 dir="ltr"
                                 :rows="4"
+                                placeholder="e.g. Yes, the first lesson is free"
                                 :label="locale === 'ar' ? 'الإجابة (إنجليزي)' : 'Answer (EN)'"
                                 :error="form.errors[`faqs.${idx}.a_en`]"
                             />
@@ -519,14 +526,14 @@ const submit = async () => {
                 </button>
                 <div v-show="openSections.contact" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.contact_badge_ar" dir="rtl" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.contact_badge_ar" />
-                        <AppInput v-model="form.contact_badge_en" dir="ltr" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.contact_badge_en" />
-                        <AppInput v-model="form.contact_title_ar" dir="rtl" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Title (AR)'" :error="form.errors.contact_title_ar" />
-                        <AppInput v-model="form.contact_title_en" dir="ltr" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Title (EN)'" :error="form.errors.contact_title_en" />
-                        <AppInput v-model="form.contact_subtitle_ar" dir="rtl" :label="locale === 'ar' ? 'الوصف المختصر (عربي)' : 'Subtitle (AR)'" :error="form.errors.contact_subtitle_ar" />
-                        <AppInput v-model="form.contact_subtitle_en" dir="ltr" :label="locale === 'ar' ? 'الوصف المختصر (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.contact_subtitle_en" />
-                        <AppInput v-model="form.contact_location_ar" dir="rtl" :label="locale === 'ar' ? 'الموقع (عربي)' : 'Location (AR)'" :error="form.errors.contact_location_ar" />
-                        <AppInput v-model="form.contact_location_en" dir="ltr" :label="locale === 'ar' ? 'الموقع (إنجليزي)' : 'Location (EN)'" :error="form.errors.contact_location_en" />
+                        <AppInput v-model="form.contact_badge_ar" dir="rtl" placeholder="مثال: تواصل معنا" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.contact_badge_ar" />
+                        <AppInput v-model="form.contact_badge_en" dir="ltr" placeholder="e.g. Contact us" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.contact_badge_en" />
+                        <AppInput v-model="form.contact_title_ar" dir="rtl" placeholder="مثال: يسعدنا سماع رأيك" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Title (AR)'" :error="form.errors.contact_title_ar" />
+                        <AppInput v-model="form.contact_title_en" dir="ltr" placeholder="e.g. We would love to hear from you" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Title (EN)'" :error="form.errors.contact_title_en" />
+                        <AppInput v-model="form.contact_subtitle_ar" dir="rtl" placeholder="مثال: نرد على رسالتك خلال يوم عمل" :label="locale === 'ar' ? 'الوصف المختصر (عربي)' : 'Subtitle (AR)'" :error="form.errors.contact_subtitle_ar" />
+                        <AppInput v-model="form.contact_subtitle_en" dir="ltr" placeholder="e.g. We reply within one working day" :label="locale === 'ar' ? 'الوصف المختصر (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.contact_subtitle_en" />
+                        <AppInput v-model="form.contact_location_ar" dir="rtl" placeholder="مثال: الرياض، المملكة العربية السعودية" :label="locale === 'ar' ? 'الموقع (عربي)' : 'Location (AR)'" :error="form.errors.contact_location_ar" />
+                        <AppInput v-model="form.contact_location_en" dir="ltr" placeholder="e.g. Riyadh, Saudi Arabia" :label="locale === 'ar' ? 'الموقع (إنجليزي)' : 'Location (EN)'" :error="form.errors.contact_location_en" />
                         <AppInput v-model="form.contact_email" type="email" dir="ltr" :label="locale === 'ar' ? 'البريد الإلكتروني للتواصل' : 'Contact Email'" placeholder="support@cmp-tch.com" :error="form.errors.contact_email" />
                         <AppInput v-model="form.contact_phone" type="tel" dir="ltr" :label="locale === 'ar' ? 'رقم الجوال للاتصال' : 'Phone Number'" placeholder="00966504883472" :error="form.errors.contact_phone" />
                         <AppInput v-model="form.contact_whatsapp" type="tel" dir="ltr" :label="locale === 'ar' ? 'رقم الواتساب (بصيغة دولية بدون +)' : 'WhatsApp Number (international digits)'" placeholder="966504883472" :error="form.errors.contact_whatsapp" />
@@ -624,8 +631,8 @@ const submit = async () => {
                 </button>
                 <div v-show="openSections.footer" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.footer_text_ar" dir="rtl" :label="locale === 'ar' ? 'نص التذييل (عربي)' : 'Footer Text (AR)'" :error="form.errors.footer_text_ar" />
-                        <AppInput v-model="form.footer_text_en" dir="ltr" :label="locale === 'ar' ? 'نص التذييل (إنجليزي)' : 'Footer Text (EN)'" :error="form.errors.footer_text_en" />
+                        <AppInput v-model="form.footer_text_ar" dir="rtl" placeholder="مثال: جميع الحقوق محفوظة لمعلم الحاسب" :label="locale === 'ar' ? 'نص التذييل (عربي)' : 'Footer Text (AR)'" :error="form.errors.footer_text_ar" />
+                        <AppInput v-model="form.footer_text_en" dir="ltr" placeholder="e.g. All rights reserved" :label="locale === 'ar' ? 'نص التذييل (إنجليزي)' : 'Footer Text (EN)'" :error="form.errors.footer_text_en" />
                     </div>
                 </div>
             </section>

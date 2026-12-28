@@ -6,10 +6,10 @@ use App\Models\ActivityLog;
 use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\ContentType;
-use App\Models\Coupon;
 use App\Models\CourseLesson;
 use App\Models\NewsPost;
 use App\Models\PaymentGateway;
+use App\Models\ProfessionalCourse;
 use App\Models\Role;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
@@ -18,11 +18,14 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\UserDevice;
+use App\Services\ContentReset;
+use App\Services\FreeContent;
 use App\Services\PrivateFileStorage;
 use Database\Seeders\ComputerTeacherSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
 
@@ -30,7 +33,13 @@ class ContentResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const KEPT = ['users', 'roles', 'permissions', 'role_permission', 'user_permission', 'user_devices', 'passkeys', 'api_tokens', 'payment_gateways', 'landing_settings', 'migrations'];
+    private const KEPT = ['roles', 'permissions', 'role_permission', 'payment_gateways', 'migrations'];
+
+    /** Tables that hold no data of the site */
+    private const SYSTEM = ['cache', 'cache_locks', 'sqlite_sequence'];
+
+    /** 18 lessons with 4 files each, and one example of 39 */
+    private const FILES = 18 * 4 + 39;
 
     protected function setUp(): void
     {
@@ -73,9 +82,8 @@ class ContentResetTest extends TestCase
     /** @return array<string, string> */
     private function kept(): array
     {
-        // Every request writes its own session and time on the device
         return collect(self::KEPT)->mapWithKeys(fn ($t) => [$t => DB::table($t)->get()
-            ->map(fn ($row) => collect($row)->except($t === 'user_devices' ? ['session_id', 'last_active_at', 'last_used_at', 'last_seen_at', 'updated_at'] : [])->all())->toJson()])->all();
+            ->map(fn ($row) => (array) $row)->toJson()])->all();
     }
 
     public function test_only_an_admin_can_open_or_run_it(): void
@@ -86,14 +94,17 @@ class ContentResetTest extends TestCase
             $this->get('/system/reset/backup')->assertForbidden();
             $this->post('/system/reset', ['word' => 'احذف'])->assertForbidden();
         }
-        $this->assertSame(68, ContentItem::count());
+        $this->assertSame(self::FILES, ContentItem::count());
     }
 
-    public function test_it_empties_the_site_once_and_keeps_accounts_and_sales(): void
+    public function test_it_empties_the_whole_site_once_and_keeps_admins(): void
     {
-        [$teacher, $plan, $subscription, $product] = $this->oldData();
-        $this->signIn(Role::ADMIN);
-        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->component('System/Reset')->where('done', false)->where('counts.files', 136)->where('counts.news', 4)->where('counts.sales', 3));
+        [$teacher] = $this->oldData();
+        $other = User::factory()->create(['role_id' => Role::where('slug', Role::ADMIN)->value('id')]);
+        $admin = $this->signIn(Role::ADMIN);
+        UserDevice::forceCreate(['user_id' => $teacher->id, 'device_uuid' => 'old', 'device_name' => 'old', 'status' => 'approved']);
+        $people = User::whereNotIn('id', User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))->select('id'))->count();
+        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->component('System/Reset')->where('done', false)->where('counts.accounts', $people)->where('counts.news', 4));
 
         $this->post('/system/reset', ['word' => 'نعم'])->assertSessionHasErrors('word');
         $this->assertTrue(NewsPost::where('slug', 'old')->exists());
@@ -105,39 +116,49 @@ class ContentResetTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertSame($kept, $this->kept());
+        $this->assertEqualsCanonicalizing([User::where('email', 'admin@cmptch.sa')->value('id'), $other->id, $admin->id], User::pluck('id')->all());
+        $this->assertSame(0, UserDevice::whereNotIn('user_id', User::select('id'))->count());
         $this->assertFalse(Subject::where('code', 'MATH')->exists());
         $this->assertFalse(NewsPost::where('slug', 'old')->exists());
-        $this->assertSame([7, 68, 3], [Subject::count(), ContentItem::count(), NewsPost::count()]);
+        foreach (['subscriptions', 'store_orders', 'invoices', 'transactions', 'contact_messages', 'teacher_reviews'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), $table);
+        }
+        $this->assertSame([7, self::FILES, 3, 57, 4], [Subject::count(), ContentItem::count(), NewsPost::count(), ContentType::count(), SubscriptionPlan::count()]);
+        $this->assertSame(0, StoreProduct::where('is_active', true)->count());
+        $this->assertSame('كل ما يحتاجه معلم الحاسب طوال العام', DB::table('landing_settings')->value('hero_title_ar'));
 
-        // Sales stay, and a product that was bought is hidden but still there
-        $this->assertSame('active', $subscription->fresh()->status);
-        $this->assertTrue(Coupon::exists());
-        $this->assertSame([1, false], [StoreOrder::count(), $product->fresh()->is_active]);
-        $this->assertSame(3, StoreProduct::count());
-        $this->get('/store/orders/token-1/download')->assertOk()->assertDownload();
-
-        // The plan still opens the same kind of file, and forgets a subject that is gone
-        $plan->refresh();
-        $this->assertSame([ContentType::where('slug', 'exam')->value('id')], $plan->allowed_content_type_ids);
-        $this->assertNull($plan->allowed_subject_ids);
-
-        $this->assertSame(1, ActivityLog::where('action', 'content.reset')->count());
+        $this->assertSame(1, ActivityLog::where('action', 'site.wiped')->count());
         $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('error');
         $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->where('done', true));
         $this->get('/system/update')->assertInertia(fn (Page $p) => $p->where('canReset', false));
     }
 
-    public function test_sales_are_deleted_only_when_asked(): void
+    public function test_no_table_is_forgotten(): void
     {
-        $this->oldData();
-        $this->signIn(Role::ADMIN);
-        $this->post('/system/reset', ['word' => 'احذف', 'with_sales' => true])->assertSessionHas('success');
+        $reset = new \ReflectionClass(ContentReset::class);
+        $known = [...array_merge(...array_values($reset->getConstant('GROUPS'))), ...array_keys($reset->getConstant('ACCOUNTS')), ...self::KEPT, ...self::SYSTEM];
 
-        foreach (['subscriptions', 'store_orders', 'invoices', 'transactions', 'coupons'] as $table) {
-            $this->assertSame(0, DB::table($table)->count(), $table);
-        }
-        $this->assertSame(3, SubscriptionPlan::count());
-        $this->assertSame(0, StoreProduct::where('is_active', true)->count());
+        $this->assertSame([], array_values(array_diff(Schema::getTableListing(schemaQualified: false), $known)));
+    }
+
+    public function test_the_free_side_follows_the_list_of_services(): void
+    {
+        $teacher = $this->signIn(Role::TEACHER);
+        $free = fn (string $title) => app(FreeContent::class)->isFree(ContentItem::where('title', $title)->firstOrFail());
+
+        // The first lesson, the first unit, one model only, everything, and nothing
+        $this->assertTrue($free('تحضير درس: وحدات قياس البيانات'));
+        $this->assertFalse($free('تحضير درس: مقدمة في لغة بايثون'));
+        $this->assertTrue($free('اختبار وحدة تعلم الأساسيات'));
+        $this->assertTrue($free('شهادة شكر: النموذج الأول'));
+        $this->assertFalse($free('شهادة شكر: مبرمج الشهر'));
+        $this->assertTrue($free('دليل البدائل للبرامج'));
+        $this->assertFalse($free('سجل متابعة الطلاب'));
+
+        $licence = ProfessionalCourse::where('title_en', 'like', 'Professional Licence%')->firstOrFail();
+        $this->assertSame(['كتاب الرخصة المهنية', 'المعيار 1: القيم المهنية والهوية الوطنية', 'أسئلة المعيار 1: القيم المهنية والهوية الوطنية'],
+            $licence->lessons()->where('is_free', true)->orderBy('sort_order')->pluck('title_ar')->all());
+        $this->actingAs($teacher)->get('/subscriptions')->assertInertia(fn (Page $p) => $p->has('contentTypes', 57)->where('contentTypes.0.slug', 'preparation')->has('plans', 3));
     }
 
     public function test_a_failure_brings_everything_back(): void
@@ -147,22 +168,23 @@ class ContentResetTest extends TestCase
         $before = [ContentItem::pluck('id')->all(), Subject::pluck('id')->all(), Subscription::count()];
         NewsPost::creating(fn () => throw new \RuntimeException('stop'));
 
-        $this->post('/system/reset', ['word' => 'احذف', 'with_sales' => true])->assertSessionHas('error');
+        $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('error');
         NewsPost::flushEventListeners();
 
         $this->assertSame($before, [ContentItem::pluck('id')->all(), Subject::pluck('id')->all(), Subscription::count()]);
         $this->assertFalse(ActivityLog::where('action', 'content.reset')->exists());
     }
 
-    public function test_backup_holds_the_deleted_rows_and_no_accounts(): void
+    public function test_backup_holds_the_deleted_rows_and_no_passwords(): void
     {
         $this->oldData();
         $this->signIn(Role::ADMIN);
         $data = json_decode(gzdecode($this->get('/system/reset/backup')->assertOk()->getContent()), true);
 
-        $this->assertCount(68, $data['tables']['content_items']);
+        $this->assertCount(self::FILES, $data['tables']['content_items']);
         $this->assertCount(1, $data['tables']['store_orders']);
-        $this->assertArrayNotHasKey('users', $data['tables']);
+        $this->assertCount(User::count(), $data['tables']['users']);
+        $this->assertArrayNotHasKey('password', $data['tables']['users'][0]);
         $this->assertArrayNotHasKey('payment_gateways', $data['tables']);
     }
 
@@ -170,7 +192,7 @@ class ContentResetTest extends TestCase
     {
         $files = app(PrivateFileStorage::class);
         $paths = [...ContentAttachment::pluck('file_path'), ...CourseLesson::whereNotNull('attachment_path')->pluck('attachment_path')];
-        $this->assertCount(73, $paths);
+        $this->assertCount(self::FILES + 5, $paths);
         foreach ($paths as $path) {
             $this->assertTrue($files->exists($path), $path);
         }

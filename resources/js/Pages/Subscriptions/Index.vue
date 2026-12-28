@@ -3,16 +3,22 @@ import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { useLocale } from '../../composables/useLocale';
+import { groupTypes } from '../../utils/fileTypeGroups';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vue';
+import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import AppIcon from '../../Components/UI/AppIcon.vue';
 
 const props = defineProps({
     plans: Array,
     activeGateways: Array,
-    activeSubscription: Object,
+    activeSubscriptions: { type: Array, default: () => [] },
+    available: { type: Array, default: () => [] },
+    courses: { type: Array, default: () => [] },
     stages: { type: Array, default: () => [] },
     subjects: { type: Array, default: () => [] },
     contentTypes: { type: Array, default: () => [] },
@@ -24,6 +30,58 @@ const perms = computed(() => page.props.auth?.user?.permissions || []);
 const canManagePlans = computed(() => perms.value.includes('subscriptions.manage'));
 
 const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_en || obj.name_ar)) : '');
+
+const grades = computed(() => props.stages.flatMap((s) => s.grades || []));
+const scopeChip = (on) => [
+    'min-h-[40px] px-3.5 py-2 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer',
+    on ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+];
+
+const planSubjects = reactive({});
+const needsSubjects = (plan) => Boolean(plan.subjects_limit && plan.covers_content !== false);
+const pickingPlanId = ref(null);
+const couponPlanId = ref(null);
+
+const pageTitle = computed(() => (canManagePlans.value
+    ? (locale.value === 'ar' ? 'الباقات' : 'Plans')
+    : (locale.value === 'ar' ? 'اشتراكي' : 'My Subscription')));
+const pageIntro = computed(() => {
+    const ar = locale.value === 'ar';
+    if (canManagePlans.value) return ar ? 'أضف باقات الاشتراك وحدد سعر كل باقة وما تفتحه للمعلم.' : 'Add plans and set the price and what each one opens.';
+    if (props.activeSubscriptions.length) return ar ? 'هنا ما اشتركت فيه ومتى ينتهي، ويمكنك التجديد أو إضافة باقة.' : 'What you are subscribed to and when it ends. Renew or add a plan here.';
+    return ar ? 'قارن بين المجاني والاشتراك، ثم اختر الباقة المناسبة لك وادفع.' : 'Compare free and paid, then choose the plan that suits you.';
+});
+
+// Follows the rules the admin set for free content
+const comparison = computed(() => {
+    const ar = locale.value === 'ar';
+    const free = {
+        lesson: ar ? 'الدرس الأول' : 'First lesson',
+        unit: ar ? 'الوحدة الأولى' : 'First unit',
+        all: ar ? 'نعم' : 'Yes',
+    };
+    const paid = { lesson: ar ? 'جميع الدروس' : 'All lessons', unit: ar ? 'جميع الوحدات' : 'All units' };
+    const yes = ar ? 'نعم' : 'Yes';
+    const groups = groupTypes(props.contentTypes, locale.value).map((group) => ({
+        ...group,
+        rows: group.types.map((type) => ({
+            name: nameOf(type),
+            free: (ar && type.free_note_ar) || free[type.free_scope] || '—',
+            paid: (ar && type.paid_note_ar) || paid[type.free_scope] || yes,
+        })),
+    }));
+    if (props.courses.length) {
+        groups.push({ key: 'courses', name: ar ? 'الدورات والرخصة المهنية' : 'Courses and professional licence', rows: [{ name: ar ? 'الدورات' : 'Courses', free: ar ? 'دروس تجريبية' : 'Sample lessons', paid: ar ? 'حسب الباقة' : 'Depends on the plan' }] });
+    }
+    return groups;
+});
+
+const openGroups = ref(new Set(['lesson']));
+const toggleGroup = (key) => {
+    const next = new Set(openGroups.value);
+    next.has(key) ? next.delete(key) : next.add(key);
+    openGroups.value = next;
+};
 
 const selectedGateway = ref(props.activeGateways?.[0]?.code || '');
 const planCoupons = reactive({});
@@ -41,6 +99,11 @@ const planForm = useForm({
     price: 99,
     duration_days: 30,
     max_devices: 2,
+    covers_content: true,
+    subjects_limit: '',
+    allowed_grade_ids: [],
+    includes_courses: true,
+    allowed_course_ids: [],
     allowed_stage_ids: [],
     allowed_subject_ids: [],
     allowed_content_type_ids: [],
@@ -52,6 +115,8 @@ const planForm = useForm({
 const openCreatePlan = () => {
     editingPlanId.value = null;
     planForm.reset();
+    planForm.allowed_grade_ids = [];
+    planForm.allowed_course_ids = [];
     planForm.allowed_stage_ids = [];
     planForm.allowed_subject_ids = [];
     planForm.allowed_content_type_ids = [];
@@ -68,6 +133,11 @@ const openEditPlan = (plan) => {
     planForm.price = plan.price;
     planForm.duration_days = plan.duration_days;
     planForm.max_devices = plan.max_devices;
+    planForm.covers_content = plan.covers_content !== false;
+    planForm.subjects_limit = plan.subjects_limit ?? '';
+    planForm.allowed_grade_ids = (plan.allowed_grade_ids || []).map(Number);
+    planForm.includes_courses = plan.includes_courses !== false;
+    planForm.allowed_course_ids = (plan.allowed_course_ids || []).map(Number);
     planForm.allowed_stage_ids = (plan.allowed_stage_ids || []).map(Number);
     planForm.allowed_subject_ids = (plan.allowed_subject_ids || []).map(Number);
     planForm.allowed_content_type_ids = (plan.allowed_content_type_ids || []).map(Number);
@@ -126,11 +196,17 @@ const applyCouponForPlan = async (planId) => {
     }
 };
 
-const subscribeToPlan = (planId) => {
+const subscribeToPlan = (plan) => {
+    const planId = plan.id;
     if (!selectedGateway.value) return;
+    if (needsSubjects(plan) && !planSubjects[planId]?.length) {
+        pickingPlanId.value = planId;
+        return;
+    }
     router.post('/subscriptions/checkout', {
         plan_id: planId,
         gateway_code: selectedGateway.value,
+        subjects: needsSubjects(plan) ? planSubjects[planId] : [],
         coupon_code: (planCoupons[planId] || '').trim() || null,
     });
 };
@@ -151,6 +227,15 @@ const stageLabelsFor = (ids) => {
         .join(' · ');
 };
 
+const gradeLabelsFor = (plan) => (plan.allowed_grade_ids?.length
+    ? grades.value.filter((g) => plan.allowed_grade_ids.map(Number).includes(g.id)).map(nameOf).join(' · ')
+    : stageLabelsFor(plan.allowed_stage_ids));
+
+const courseLabelsFor = (plan) => {
+    if (!plan.allowed_course_ids?.length) return locale.value === 'ar' ? 'جميع الدورات' : 'All courses';
+    return props.courses.filter((c) => plan.allowed_course_ids.map(Number).includes(c.id)).map((c) => (locale.value === 'ar' ? c.title_ar : (c.title_en || c.title_ar))).join(' · ');
+};
+
 const contentTypeLabelsFor = (ids) => {
     if (!ids?.length) return locale.value === 'ar' ? 'جميع أنواع الملفات' : 'All content types';
     return props.contentTypes
@@ -161,14 +246,14 @@ const contentTypeLabelsFor = (ids) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الاشتراكات والباقات' : 'Subscriptions & Plans'" />
+    <Head :title="pageTitle" />
 
-    <AppLayout :title="locale === 'ar' ? 'الاشتراكات والباقات' : 'Subscriptions & Plans'">
+    <AppLayout :title="pageTitle" :intro="pageIntro">
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <Link href="/subscriptions/history" class="flex-1 sm:flex-initial">
                     <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
-                        {{ locale === 'ar' ? 'سجل الاشتراكات' : 'History' }}
+                        {{ canManagePlans ? (locale === 'ar' ? 'المشتركون' : 'Subscribers') : (locale === 'ar' ? 'اشتراكاتي السابقة' : 'Past subscriptions') }}
                     </AppButton>
                 </Link>
                 <AppButton v-if="canManagePlans" variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">
@@ -192,12 +277,12 @@ const contentTypeLabelsFor = (ids) => {
                         {{ locale === 'ar' ? '1. البيانات الأساسية والسعر والمدة' : '1. Basic Details, Price & Duration' }}
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                        <AppInput v-model="planForm.name_ar" :label="locale === 'ar' ? 'اسم الباقة (عربي)' : 'Plan Name (AR)'" :error="planForm.errors.name_ar" required />
-                        <AppInput v-model="planForm.name_en" :label="locale === 'ar' ? 'اسم الباقة (إنجليزي)' : 'Plan Name (EN)'" :error="planForm.errors.name_en" required />
-                        <AppInput v-model="planForm.price" type="number" step="0.01" :label="locale === 'ar' ? 'السعر (SAR)' : 'Price (SAR)'" :error="planForm.errors.price" required />
-                        <AppInput v-model="planForm.duration_days" type="number" :label="locale === 'ar' ? 'المدة (بالأيام)' : 'Duration (days)'" :error="planForm.errors.duration_days" required />
-                        <AppInput v-model="planForm.max_devices" type="number" :label="locale === 'ar' ? 'الأجهزة المسموحة' : 'Max Devices'" :error="planForm.errors.max_devices" required />
-                        <AppInput v-model="planForm.description_ar" :label="locale === 'ar' ? 'الوصف المختصر' : 'Short Description'" :error="planForm.errors.description_ar" />
+                        <AppInput v-model="planForm.name_ar" placeholder="مثال: باقة المهارات الرقمية" :label="locale === 'ar' ? 'اسم الباقة (عربي)' : 'Plan Name (AR)'" :error="planForm.errors.name_ar" required />
+                        <AppInput v-model="planForm.name_en" placeholder="e.g. Digital Skills plan" :label="locale === 'ar' ? 'اسم الباقة (إنجليزي)' : 'Plan Name (EN)'" :error="planForm.errors.name_en" required />
+                        <AppInput v-model="planForm.price" type="number" step="0.01" :placeholder="locale === 'ar' ? 'مثال: 99' : 'e.g. 99'" :label="locale === 'ar' ? 'السعر (SAR)' : 'Price (SAR)'" :error="planForm.errors.price" required />
+                        <AppInput v-model="planForm.duration_days" type="number" :placeholder="locale === 'ar' ? 'مثال: 120' : 'e.g. 120'" :label="locale === 'ar' ? 'المدة (بالأيام)' : 'Duration (days)'" :error="planForm.errors.duration_days" required />
+                        <AppInput v-model="planForm.max_devices" type="number" :placeholder="locale === 'ar' ? 'مثال: 2' : 'e.g. 2'" :label="locale === 'ar' ? 'الأجهزة المسموحة' : 'Max Devices'" :error="planForm.errors.max_devices" required />
+                        <AppInput v-model="planForm.description_ar" placeholder="مثال: ملفات مقرر واحد لفصل دراسي كامل" :label="locale === 'ar' ? 'الوصف المختصر' : 'Short Description'" :error="planForm.errors.description_ar" />
                     </div>
                 </div>
 
@@ -211,6 +296,7 @@ const contentTypeLabelsFor = (ids) => {
                             v-model="planForm.daily_download_limit"
                             type="number"
                             min="1"
+                            :placeholder="locale === 'ar' ? 'مثال: 20' : 'e.g. 20'"
                             :label="locale === 'ar' ? 'الحد اليومي للتحميل (اتركه فارغاً = غير محدود)' : 'Daily Download Limit (blank = unlimited)'"
                             :error="planForm.errors.daily_download_limit"
                         />
@@ -218,6 +304,7 @@ const contentTypeLabelsFor = (ids) => {
                             v-model="planForm.monthly_download_limit"
                             type="number"
                             min="1"
+                            :placeholder="locale === 'ar' ? 'مثال: 200' : 'e.g. 200'"
                             :label="locale === 'ar' ? 'الحد الشهري للتحميل (اتركه فارغاً = غير محدود)' : 'Monthly Download Limit (blank = unlimited)'"
                             :error="planForm.errors.monthly_download_limit"
                         />
@@ -231,8 +318,53 @@ const contentTypeLabelsFor = (ids) => {
                 <!-- Group 3: Content Access Scope -->
                 <div class="space-y-4 pt-4 border-t border-border-subtle">
                     <h3 class="text-sm font-semibold text-primary-dark">
-                        {{ locale === 'ar' ? '3. الملفات المشمولة في الباقة' : '3. Content Access Scope' }}
+                        {{ locale === 'ar' ? '3. ما تشمله الباقة' : '3. What the plan includes' }}
                     </h3>
+
+                    <!-- What the plan sells -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
+                            <input v-model="planForm.covers_content" type="checkbox" class="w-4 h-4 shrink-0" />
+                            <span>{{ locale === 'ar' ? 'تشمل ملفات المواد' : 'Includes subject files' }}</span>
+                        </label>
+                        <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
+                            <input v-model="planForm.includes_courses" type="checkbox" class="w-4 h-4 shrink-0" />
+                            <span>{{ locale === 'ar' ? 'تشمل الدورات' : 'Includes courses' }}</span>
+                        </label>
+                    </div>
+                    <p class="text-xs text-ink-secondary">
+                        {{ locale === 'ar'
+                            ? 'لبيع الدورة لوحدها ألغِ «ملفات المواد». ولفصل الدورة عن المشتركين الجدد ألغِ «الدورات»، ويحتفظ بها من اشترك قبل ذلك.'
+                            : 'To sell a course alone, untick subject files. Unticking courses affects new subscribers only.' }}
+                    </p>
+                    <p v-if="planForm.errors.covers_content" class="text-xs text-danger">{{ planForm.errors.covers_content }}</p>
+
+                    <div v-if="planForm.includes_courses && courses.length" class="space-y-2">
+                        <p class="text-xs sm:text-sm font-medium text-ink">
+                            {{ locale === 'ar' ? 'الدورات المشمولة (بدون اختيار = جميع الدورات)' : 'Included courses (none selected = all)' }}
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <button v-for="c in courses" :key="c.id" type="button" :aria-pressed="planForm.allowed_course_ids.includes(c.id)" :class="scopeChip(planForm.allowed_course_ids.includes(c.id))" @click="toggleIdInList(planForm.allowed_course_ids, c.id)">
+                                {{ planForm.allowed_course_ids.includes(c.id) ? '✓ ' : '' }}{{ locale === 'ar' ? c.title_ar : (c.title_en || c.title_ar) }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <template v-if="planForm.covers_content">
+                    <div class="sm:max-w-md">
+                        <AppInput v-model="planForm.subjects_limit" type="number" min="1" :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'" :label="locale === 'ar' ? 'عدد المقررات التي يختارها المعلم (فارغ = جميع المقررات المشمولة)' : 'Subjects the teacher picks (blank = everything included)'" :error="planForm.errors.subjects_limit" />
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-xs sm:text-sm font-medium text-ink">
+                            {{ locale === 'ar' ? 'الصفوف المشمولة (بدون اختيار = جميع الصفوف)' : 'Included grades (none selected = all)' }}
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <button v-for="g in grades" :key="g.id" type="button" :aria-pressed="planForm.allowed_grade_ids.includes(g.id)" :class="scopeChip(planForm.allowed_grade_ids.includes(g.id))" @click="toggleIdInList(planForm.allowed_grade_ids, g.id)">
+                                {{ planForm.allowed_grade_ids.includes(g.id) ? '✓ ' : '' }}{{ nameOf(g) }}
+                            </button>
+                        </div>
+                    </div>
 
                     <!-- Scope: Stages -->
                     <div class="space-y-2">
@@ -278,23 +410,26 @@ const contentTypeLabelsFor = (ids) => {
                                     : (locale === 'ar' ? 'جميع الأنواع (افتراضي)' : 'All types (default)') }}
                             </span>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button
-                                v-for="ct in contentTypes"
-                                :key="ct.id"
-                                type="button"
-                                :aria-pressed="planForm.allowed_content_type_ids.includes(Number(ct.id))"
-                                @click="toggleIdInList(planForm.allowed_content_type_ids, ct.id)"
-                                :class="[
-                                    'min-h-[40px] px-3.5 py-2 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer inline-flex items-center gap-1.5',
-                                    planForm.allowed_content_type_ids.includes(Number(ct.id))
-                                        ? 'bg-accent text-white border-accent font-semibold'
-                                        : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-                                ]"
-                            >
-                                <span v-if="planForm.allowed_content_type_ids.includes(Number(ct.id))">✓</span>
-                                <span>{{ nameOf(ct) }}</span>
-                            </button>
+                        <div v-for="group in groupTypes(contentTypes, locale)" :key="group.key" class="space-y-1.5">
+                            <p class="text-xs text-ink-secondary">{{ group.name }}</p>
+                            <div class="flex flex-wrap gap-2">
+                                <button
+                                    v-for="ct in group.types"
+                                    :key="ct.id"
+                                    type="button"
+                                    :aria-pressed="planForm.allowed_content_type_ids.includes(Number(ct.id))"
+                                    @click="toggleIdInList(planForm.allowed_content_type_ids, ct.id)"
+                                    :class="[
+                                        'min-h-[40px] px-3.5 py-2 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer inline-flex items-center gap-1.5',
+                                        planForm.allowed_content_type_ids.includes(Number(ct.id))
+                                            ? 'bg-accent text-white border-accent font-semibold'
+                                            : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                                    ]"
+                                >
+                                    <span v-if="planForm.allowed_content_type_ids.includes(Number(ct.id))">✓</span>
+                                    <span>{{ nameOf(ct) }}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -329,6 +464,7 @@ const contentTypeLabelsFor = (ids) => {
                             </button>
                         </div>
                     </div>
+                    </template>
                 </div>
 
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-border-subtle">
@@ -342,39 +478,52 @@ const contentTypeLabelsFor = (ids) => {
             </form>
         </AppCard>
 
-        <!-- Active Subscription -->
-        <AppCard
-            v-if="activeSubscription"
-            :title="locale === 'ar' ? 'اشتراكك الحالي' : 'Your Active Subscription'"
-        >
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="space-y-1">
-                    <div class="flex items-center gap-2">
-                        <span class="font-semibold text-ink">
-                            {{ locale === 'ar' ? activeSubscription.plan?.name_ar : activeSubscription.plan?.name_en }}
-                        </span>
-                        <AppBadge variant="success">{{ locale === 'ar' ? 'نشط' : 'Active' }}</AppBadge>
-                        <AppBadge v-if="activeSubscription.coupon" variant="accent">
-                            {{ activeSubscription.coupon.code }}
-                        </AppBadge>
-                    </div>
-                    <p class="text-xs text-ink-muted">
-                        {{ locale === 'ar' ? 'ينتهي في:' : 'Expires:' }}
-                        {{ new Date(activeSubscription.ends_at).toLocaleDateString() }}
-                        — {{ activeSubscription.final_price }} {{ activeSubscription.currency }}
-                    </p>
-                </div>
+        <AppCard v-if="activeSubscriptions.length" :title="locale === 'ar' ? 'اشتراكاتك الحالية' : 'Your active subscriptions'">
+            <ActiveSubscriptions :subscriptions="activeSubscriptions" :stages="stages" :available="available" @cancel="cancelSub" />
+            <p class="text-xs text-ink-secondary mt-3">{{ locale === 'ar' ? 'يمكنك إضافة اشتراك آخر دون أن يتأثر الحالي، وتجديد الباقة نفسها يضيف مدتها بعد انتهاء الحالية.' : 'Adding another subscription keeps the current one. Renewing the same plan adds its days at the end.' }}</p>
+        </AppCard>
 
-                <AppButton variant="secondary" size="sm" @click="cancelSub(activeSubscription.id)">
-                    {{ locale === 'ar' ? 'إلغاء الاشتراك' : 'Cancel Subscription' }}
-                </AppButton>
-            </div>
+        <!-- Where a teacher without a subscription stands, and what one adds -->
+        <AppCard
+            v-else-if="!canManagePlans"
+            :title="locale === 'ar' ? 'وضعك الآن: حساب مجاني' : 'You are on a free account'"
+            :subtitle="locale === 'ar' ? 'هذا ما تحمّله الآن في كل مادة، وما يفتحه لك الاشتراك.' : 'What you can download now in each subject, and what a subscription opens.'"
+            :padding="false"
+        >
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-xs text-ink-secondary border-b border-border-subtle">
+                        <th scope="col" class="px-4 sm:px-5 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المحتوى' : 'Content' }}</th>
+                        <th scope="col" class="px-2 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المجاني' : 'Free' }}</th>
+                        <th scope="col" class="px-4 sm:px-5 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المشترك' : 'Subscriber' }}</th>
+                    </tr>
+                </thead>
+                <tbody v-for="group in comparison" :key="group.key" class="divide-y divide-border-subtle border-b border-border-subtle">
+                    <tr>
+                        <th colspan="3" scope="colgroup" class="p-0">
+                            <button type="button" :aria-expanded="openGroups.has(group.key)" class="w-full min-h-[48px] px-4 sm:px-5 flex items-center gap-2.5 text-start font-bold text-ink cursor-pointer" @click="toggleGroup(group.key)">
+                                <AppIcon name="chevronDown" size="w-4 h-4" :class="['shrink-0 text-ink-muted transition-transform', openGroups.has(group.key) ? 'rotate-180' : '']" />
+                                <span class="flex-1">{{ group.name }}</span>
+                                <span class="text-xs font-normal text-ink-muted tabular-nums">{{ group.rows.length }}</span>
+                            </button>
+                        </th>
+                    </tr>
+                    <template v-if="openGroups.has(group.key)">
+                        <tr v-for="row in group.rows" :key="row.name" class="bg-surface-subtle">
+                            <th scope="row" class="px-4 sm:px-5 py-2.5 text-start font-medium text-ink">{{ row.name }}</th>
+                            <td class="px-2 py-2.5 text-ink-secondary">{{ row.free }}</td>
+                            <td class="px-4 sm:px-5 py-2.5 font-medium text-success">{{ row.paid }}</td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
         </AppCard>
 
         <!-- Plans Grid -->
+        <h2 v-if="!canManagePlans && plans.length" class="text-base font-bold text-ink">{{ activeSubscriptions.length ? (locale === 'ar' ? 'أضف باقة أو جدّد' : 'Add a plan or renew') : (locale === 'ar' ? 'اختر باقتك' : 'Choose your plan') }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <AppCard v-for="plan in plans" :key="plan.id">
-                <div class="space-y-4 flex flex-col h-full justify-between">
+            <AppCard v-for="plan in plans" :key="plan.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
+                <div class="space-y-4 flex flex-col flex-1 justify-between">
                     <div class="space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
@@ -415,9 +564,16 @@ const contentTypeLabelsFor = (ids) => {
 
                         <!-- Dynamic Content Scope & Download Quota Summary -->
                         <div class="space-y-2 text-xs sm:text-sm text-ink-secondary">
+                            <div v-if="plan.includes_courses !== false" class="flex items-start gap-2">
+                                <span class="text-accent font-bold shrink-0">✓</span>
+                                <span><strong class="text-ink">{{ locale === 'ar' ? 'الدورات:' : 'Courses:' }}</strong> {{ courseLabelsFor(plan) }}</span>
+                            </div>
+                            <template v-if="plan.covers_content !== false">
                             <div class="flex items-start gap-2">
                                 <span class="text-accent font-bold shrink-0">✓</span>
-                                <span><strong class="text-ink">{{ locale === 'ar' ? 'المراحل:' : 'Stages:' }}</strong> {{ stageLabelsFor(plan.allowed_stage_ids) }}</span>
+                                <span v-if="plan.subjects_limit"><strong class="text-ink">{{ locale === 'ar' ? 'المقررات:' : 'Subjects:' }}</strong> {{ locale === 'ar' ? `تختار حتى ${plan.subjects_limit}` : `you pick up to ${plan.subjects_limit}` }} — {{ gradeLabelsFor(plan) }}</span>
+                                <span v-else-if="plan.allowed_grade_ids?.length"><strong class="text-ink">{{ locale === 'ar' ? 'الصفوف:' : 'Grades:' }}</strong> {{ gradeLabelsFor(plan) }}</span>
+                                <span v-else><strong class="text-ink">{{ locale === 'ar' ? 'المراحل:' : 'Stages:' }}</strong> {{ stageLabelsFor(plan.allowed_stage_ids) }}</span>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-accent font-bold shrink-0">✓</span>
@@ -437,6 +593,7 @@ const contentTypeLabelsFor = (ids) => {
                                     </template>
                                 </span>
                             </div>
+                            </template>
                         </div>
 
                         <ul v-if="(locale === 'ar' ? plan.features_ar : plan.features_en)?.length" class="space-y-2 text-xs sm:text-sm text-ink-secondary pt-2 border-t border-border-subtle">
@@ -448,13 +605,16 @@ const contentTypeLabelsFor = (ids) => {
                     </div>
 
                     <div class="space-y-2.5 pt-2 border-t border-border-subtle">
+                        <SubjectPicks v-if="pickingPlanId === plan.id" :model-value="planSubjects[plan.id] || []" :plan="plan" :stages="stages" :available="available" @update:model-value="planSubjects[plan.id] = $event" />
+
                         <!-- Per-Card Coupon Input Right Above Subscribe Button -->
-                        <div class="space-y-1">
+                        <button v-if="couponPlanId !== plan.id && !couponPreview[plan.id]" type="button" class="max-sm:min-h-10 text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="couponPlanId = plan.id">{{ locale === 'ar' ? 'لديك كود خصم؟' : 'Have a discount code?' }}</button>
+                        <div v-else class="space-y-1">
                             <form @submit.prevent="applyCouponForPlan(plan.id)" class="flex items-stretch gap-1.5 min-w-0">
                                 <input
                                     v-model="planCoupons[plan.id]"
                                     type="text"
-                                    :placeholder="locale === 'ar' ? 'كود الخصم (اختياري)' : 'Coupon code (optional)'"
+                                    :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
                                     class="flex-1 min-w-0 rounded-[5px] border border-border bg-canvas px-2.5 py-1.5 text-[16px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                                 />
                                 <AppButton
@@ -478,10 +638,12 @@ const contentTypeLabelsFor = (ids) => {
                         <AppButton
                             variant="primary"
                             class="w-full"
-                            :disabled="!plan.is_active || !selectedGateway"
-                            @click="subscribeToPlan(plan.id)"
+                            :disabled="!plan.is_active || !selectedGateway || (pickingPlanId === plan.id && !planSubjects[plan.id]?.length)"
+                            @click="subscribeToPlan(plan)"
                         >
-                            {{ locale === 'ar' ? 'اشترك وادفع الآن' : 'Subscribe & Pay' }}
+                            {{ needsSubjects(plan) && !planSubjects[plan.id]?.length
+                                ? (locale === 'ar' ? 'اختر مقرراتك واشترك' : 'Choose subjects & subscribe')
+                                : (locale === 'ar' ? 'اشترك وادفع الآن' : 'Subscribe & Pay') }}
                         </AppButton>
 
                         <div v-if="canManagePlans" class="pt-3 border-t border-dashed border-border space-y-2">
