@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { groupTypes } from '../../utils/fileTypeGroups';
@@ -21,6 +22,7 @@ const props = defineProps({
     contentTypes: Array,
     questionTypes: Array,
     difficultyLevels: Array,
+    allSubjects: Array,
 });
 
 const page = usePage();
@@ -59,7 +61,7 @@ const form = useForm({
 });
 
 // ---- Where the file goes
-const cascade = reactive({ semesters: [], grades: [], tracks: [], subjects: [], units: [], lessons: [] });
+const cascade = reactive({ curriculum_id: null, semesters: [], grades: [], tracks: [], subjects: [], units: [], lessons: [] });
 const cascadeKeys = ['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id', 'curriculum_unit_id'];
 const loadedPlace = ref(false);
 let request = 0;
@@ -88,6 +90,14 @@ const changed = (key) => {
     dependents[key].forEach((k) => { form[k] = ''; });
     fetchCascade();
 };
+
+// Added from inside a list: it is chosen, and what depends on it is asked again
+const choose = (key, id) => {
+    form[key] = id;
+    if (dependents[key]) changed(key);
+    else fetchCascade();
+};
+const otherSubjects = computed(() => (props.allSubjects || []).filter((s) => !byId(cascade.subjects, s.id)).map((s) => s.name_ar));
 
 const placeKnown = computed(() => Boolean(form.semester_id && form.grade_id && form.subject_id));
 const editingPlace = ref(!placeKnown.value);
@@ -208,12 +218,14 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <label v-if="years.length > 1" class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('العام الدراسي', 'Academic year') }}</span>
                         <select v-model="form.academic_year_id" :class="selectClass" @change="changed('academic_year_id')">
+                            <AddOption kind="year" @added="choose('academic_year_id', $event)" />
                             <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
                         </select>
                     </label>
                     <label class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('الفصل الدراسي', 'Semester') }}</span>
                         <select v-model="form.semester_id" :class="selectClass" @change="changed('semester_id')">
+                            <AddOption kind="semester" :extra="{ academic_year_id: form.academic_year_id }" @added="choose('semester_id', $event)" />
                             <option value="" disabled>{{ t('اختر الفصل', 'Choose') }}</option>
                             <option v-for="s in cascade.semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                         </select>
@@ -221,13 +233,15 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <label class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</span>
                         <select v-model="form.educational_stage_id" :class="selectClass" @change="changed('educational_stage_id')">
+                            <AddOption kind="stage" @added="choose('educational_stage_id', $event)" />
                             <option value="" disabled>{{ t('اختر المرحلة', 'Choose') }}</option>
                             <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                         </select>
                     </label>
                     <label class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
-                        <select v-model="form.grade_id" :class="selectClass" :disabled="!cascade.grades.length" @change="changed('grade_id')">
+                        <select v-model="form.grade_id" :class="selectClass" :disabled="!form.educational_stage_id" @change="changed('grade_id')">
+                            <AddOption kind="grade" :extra="{ educational_stage_id: form.educational_stage_id }" @added="choose('grade_id', $event)" />
                             <option value="" disabled>{{ t('اختر الصف', 'Choose') }}</option>
                             <option v-for="g in cascade.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
                         </select>
@@ -235,13 +249,20 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <label v-if="cascade.tracks.length" class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
                         <select v-model="form.academic_track_id" :class="selectClass" @change="changed('academic_track_id')">
+                            <AddOption kind="track" :extra="{ educational_stage_id: form.educational_stage_id }" @added="choose('academic_track_id', $event)" />
                             <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
                             <option v-for="tr in cascade.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
                         </select>
                     </label>
                     <label class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('المادة', 'Subject') }}</span>
-                        <select v-model="form.subject_id" :class="selectClass" :disabled="!cascade.subjects.length" @change="changed('subject_id')">
+                        <select v-model="form.subject_id" :class="selectClass" :disabled="!form.grade_id || !form.semester_id" @change="changed('subject_id')">
+                            <AddOption
+                                kind="gradeSubject"
+                                :names="otherSubjects"
+                                :extra="{ academic_year_id: form.academic_year_id, semester_id: form.semester_id, educational_stage_id: form.educational_stage_id, grade_id: form.grade_id, academic_track_id: form.academic_track_id }"
+                                @added="choose('subject_id', $event)"
+                            />
                             <option value="" disabled>
                                 {{ form.grade_id && form.semester_id && !cascade.subjects.length ? t('لا توجد مواد لهذا الصف', 'No subjects for this grade') : t('اختر المادة', 'Choose') }}
                             </option>
@@ -250,14 +271,16 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     </label>
                     <label class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('الوحدة', 'Unit') }}</span>
-                        <select v-model="form.curriculum_unit_id" :class="selectClass" :disabled="!cascade.units.length" @change="changed('curriculum_unit_id')">
+                        <select v-model="form.curriculum_unit_id" :class="selectClass" :disabled="!cascade.curriculum_id" @change="changed('curriculum_unit_id')">
+                            <AddOption kind="unit" :extra="{ curriculum_id: cascade.curriculum_id }" @added="choose('curriculum_unit_id', $event)" />
                             <option value="">{{ t('المادة كاملة', 'Whole subject') }}</option>
                             <option v-for="u in cascade.units" :key="u.id" :value="u.id">{{ titleOf(u) }}</option>
                         </select>
                     </label>
                     <label v-if="form.curriculum_unit_id" class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('الدرس', 'Lesson') }}</span>
-                        <select v-model="form.curriculum_lesson_id" :class="selectClass" :disabled="!cascade.lessons.length">
+                        <select v-model="form.curriculum_lesson_id" :class="selectClass">
+                            <AddOption kind="lesson" :extra="{ curriculum_unit_id: form.curriculum_unit_id }" @added="choose('curriculum_lesson_id', $event)" />
                             <option value="">{{ t('الوحدة كاملة', 'Whole unit') }}</option>
                             <option v-for="l in cascade.lessons" :key="l.id" :value="l.id">{{ titleOf(l) }}</option>
                         </select>
@@ -306,6 +329,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <fieldset class="space-y-2">
                         <legend class="text-sm font-semibold text-ink">{{ t('نوع الملف', 'File type') }}</legend>
                         <select v-model="form.content_type_id" :aria-label="t('نوع الملف', 'File type')" :class="selectClass">
+                            <AddOption kind="contentType" @added="form.content_type_id = $event" />
                             <option value="" disabled>{{ t('اختر النوع', 'Choose a type') }}</option>
                             <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
                                 <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
@@ -341,6 +365,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                                 <label class="space-y-1.5 block">
                                     <span class="block text-sm font-medium text-ink">{{ t('نوع الأسئلة', 'Question type') }}</span>
                                     <select v-model="form.question_type_id" :class="selectClass">
+                                        <AddOption kind="questionType" @added="form.question_type_id = $event" />
                                         <option value="">{{ t('بدون تحديد', 'Not set') }}</option>
                                         <option v-for="q in questionTypes" :key="q.id" :value="q.id">{{ nameOf(q) }}</option>
                                     </select>
@@ -348,6 +373,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                                 <label class="space-y-1.5 block">
                                     <span class="block text-sm font-medium text-ink">{{ t('مستوى الصعوبة', 'Difficulty') }}</span>
                                     <select v-model="form.difficulty_level_id" :class="selectClass">
+                                        <AddOption kind="difficulty" @added="form.difficulty_level_id = $event" />
                                         <option value="">{{ t('بدون تحديد', 'Not set') }}</option>
                                         <option v-for="d in difficultyLevels" :key="d.id" :value="d.id">{{ nameOf(d) }}</option>
                                     </select>

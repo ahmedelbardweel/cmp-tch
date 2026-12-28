@@ -5,6 +5,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -77,6 +78,7 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
                 v-model="selectedCurriculumId"
                 class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
             >
+                <AddOption kind="curriculum" />
                 <option value="">{{ locale === 'ar' ? 'اختر المنهج...' : 'Select curriculum...' }}</option>
                 <option v-for="c in curricula" :key="c.id" :value="c.id">
                     {{ `${nameOf(c.subject)} — ${nameOf(c.stage)} / ${nameOf(c.grade)} (${nameOf(c.academic_year)} - ${nameOf(c.semester)})` }}
@@ -111,6 +113,12 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
                             v-model="form.curriculum_lesson_id"
                             class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                         >
+                            <AddOption
+                                v-if="selectedCurriculum.units?.length"
+                                kind="lesson"
+                                :choices="{ field: 'curriculum_unit_id', label: locale === 'ar' ? 'الوحدة' : 'Unit', options: selectedCurriculum.units.map((u) => ({ id: u.id, label: locale === 'ar' ? u.title_ar : (u.title_en || u.title_ar) })) }"
+                                @added="form.curriculum_lesson_id = $event"
+                            />
                             <option value="">{{ locale === 'ar' ? '— اختياري —' : '— Optional —' }}</option>
                             <option v-for="l in allLessons" :key="l.id" :value="l.id">{{ l.label }}</option>
                         </select>

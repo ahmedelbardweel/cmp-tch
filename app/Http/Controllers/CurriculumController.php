@@ -42,13 +42,13 @@ class CurriculumController extends Controller
             AcademicYear::query()->update(['is_current' => false]);
         }
 
-        AcademicYear::create([
+        $added = AcademicYear::create([
             'name_ar' => $data['name_ar'],
             'name_en' => ($data['name_en'] ?? null) ?: null,
             'is_current' => (bool) ($data['is_current'] ?? false),
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم إنشاء العام الدراسي.' : 'Academic year created.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تم إنشاء العام الدراسي.' : 'Academic year created.');
     }
 
     public function setCurrentYear(AcademicYear $year): RedirectResponse
@@ -157,14 +157,14 @@ class CurriculumController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        Semester::create([
+        $added = Semester::create([
             'academic_year_id' => $data['academic_year_id'],
             'name_ar' => $data['name_ar'],
             'name_en' => ($data['name_en'] ?? null) ?: null,
-            'sort_order' => $data['sort_order'] ?? 1,
+            'sort_order' => $data['sort_order'] ?? Semester::where('academic_year_id', $data['academic_year_id'])->max('sort_order') + 1,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الفصل الدراسي.' : 'Semester added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الفصل الدراسي.' : 'Semester added.');
     }
 
     /** Pages open on this semester until another one is chosen. */
@@ -225,8 +225,12 @@ class CurriculumController extends Controller
             'grade_id' => ['required', 'exists:grades,id'],
             'academic_track_id' => ['nullable', 'exists:academic_tracks,id'],
             'semester_id' => ['required', 'exists:semesters,id'],
-            'subject_id' => ['required', 'exists:subjects,id'],
+            'subject_id' => ['required_without:subject_name', 'nullable', 'exists:subjects,id'],
+            // A name typed inside a list of subjects: an existing subject, or a new one
+            'subject_name' => ['nullable', 'string', 'max:140'],
         ]);
+
+        $data['subject_id'] ??= $this->subjectNamed($request, $data['subject_name']);
 
         Curriculum::firstOrCreate([
             'academic_year_id' => $data['academic_year_id'],
@@ -237,7 +241,18 @@ class CurriculumController extends Controller
             'subject_id' => $data['subject_id'],
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المادة للصف.' : 'Subject added to the grade.');
+        return back()->with('added', (int) $data['subject_id'])->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المادة للصف.' : 'Subject added to the grade.');
+    }
+
+    private function subjectNamed(Request $request, string $name): int
+    {
+        $subject = Subject::where('name_ar', $name)->orWhere('name_en', $name)->first();
+        if (! $subject) {
+            abort_unless($request->user()->hasPermission('edu_settings.manage'), 403);
+            $subject = Subject::create(['name_ar' => $name]);
+        }
+
+        return $subject->id;
     }
 
     public function storeUnit(Request $request): RedirectResponse
@@ -249,14 +264,14 @@ class CurriculumController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        CurriculumUnit::create([
+        $added = CurriculumUnit::create([
             'curriculum_id' => $data['curriculum_id'],
             'title_ar' => $data['title_ar'],
             'title_en' => ($data['title_en'] ?? null) ?: null,
             'sort_order' => $data['sort_order'] ?? CurriculumUnit::where('curriculum_id', $data['curriculum_id'])->max('sort_order') + 1,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الوحدة الدراسية.' : 'Unit added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الوحدة الدراسية.' : 'Unit added.');
     }
 
     public function updateUnit(Request $request, CurriculumUnit $unit): RedirectResponse
@@ -292,14 +307,14 @@ class CurriculumController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        CurriculumLesson::create([
+        $added = CurriculumLesson::create([
             'curriculum_unit_id' => $data['curriculum_unit_id'],
             'title_ar' => $data['title_ar'],
             'title_en' => ($data['title_en'] ?? null) ?: null,
             'sort_order' => $data['sort_order'] ?? CurriculumLesson::where('curriculum_unit_id', $data['curriculum_unit_id'])->max('sort_order') + 1,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الدرس.' : 'Lesson added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الدرس.' : 'Lesson added.');
     }
 
     public function updateLesson(Request $request, CurriculumLesson $lesson): RedirectResponse
@@ -423,6 +438,7 @@ class CurriculumController extends Controller
 
         $subjects = collect();
         $units = collect();
+        $curriculum = null;
 
         if ($yearId && $stageId && $gradeId && $semesterId) {
             $curQuery = Curriculum::with('subject:id,name_ar,name_en,code')
@@ -456,6 +472,7 @@ class CurriculumController extends Controller
             : collect();
 
         return response()->json([
+            'curriculum_id' => $curriculum?->id,
             'semesters' => $semesters,
             'grades' => $grades,
             'tracks' => $tracks,

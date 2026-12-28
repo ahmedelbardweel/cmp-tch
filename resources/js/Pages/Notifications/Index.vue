@@ -98,6 +98,7 @@ const targetLabel = (b) => {
                     <AppSelect
                         v-if="form.target_type === 'user'"
                         v-model="form.target_user_id"
+                        add="user"
                         :label="locale === 'ar' ? 'اختر المستخدم' : 'Select User'"
                         :options="users.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))"
                         :error="form.errors.target_user_id"

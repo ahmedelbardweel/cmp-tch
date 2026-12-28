@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { wantsAdd } from '../../utils/quickAdd';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -21,7 +22,7 @@ const props = defineProps({
 });
 
 const { locale } = useLocale();
-const showCreate = ref(false);
+const showCreate = ref(wantsAdd(usePage().url));
 const subscribeTarget = ref(null);
 
 const subModalForm = useForm({
@@ -349,6 +350,7 @@ const deleteUser = (user) => {
                 <form @submit.prevent="submitSubscribeModal" class="space-y-4">
                     <AppSelect
                         v-model="subModalForm.plan_id"
+                        add="plan"
                         :label="locale === 'ar' ? 'اختر الباقة' : 'Select Plan'"
                         :options="(plans || []).map((p) => ({
                             value: p.id,

@@ -4,6 +4,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -53,6 +54,7 @@ const destroy = (id) => {
                         v-model="form.educational_stage_id"
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption kind="stage" @added="form.educational_stage_id = $event" />
                         <option value="">{{ locale === 'ar' ? 'عام (بدون تحديد)' : 'General' }}</option>
                         <option v-for="stage in stages" :key="stage.id" :value="stage.id">
                             {{ locale === 'ar' ? stage.name_ar : (stage.name_en || stage.name_ar) }}

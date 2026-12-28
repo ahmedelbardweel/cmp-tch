@@ -54,7 +54,7 @@ class StoreAdminController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
         ]);
 
-        $baseSlug = Str::slug($data['name_en'] ?: $data['name_ar']) ?: 'category';
+        $baseSlug = Str::slug(($data['name_en'] ?? null) ?: $data['name_ar']) ?: 'category';
         $slug = $baseSlug;
         $i = 1;
         while (StoreCategory::where('slug', $slug)->exists()) {
@@ -64,7 +64,7 @@ class StoreAdminController extends Controller
         $cat = StoreCategory::create([
             'slug' => $slug,
             'name_ar' => $data['name_ar'],
-            'name_en' => $data['name_en'] ?: $data['name_ar'],
+            'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'],
             'description_ar' => $data['description_ar'] ?? null,
             'sort_order' => (int) ($data['sort_order'] ?? 0),
             'is_active' => true,
@@ -79,7 +79,7 @@ class StoreAdminController extends Controller
             request: $request,
         );
 
-        return back()->with('success', app()->getLocale() === 'ar'
+        return back()->with('added', $cat->id)->with('success', app()->getLocale() === 'ar'
             ? 'تمت إضافة التصنيف بنجاح.'
             : 'Category created successfully.');
     }

@@ -11,6 +11,7 @@ import AppAlert from '../Components/UI/AppAlert.vue';
 import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
+import QuickAdd from '../Components/UI/QuickAdd.vue';
 
 defineProps({
     title: {
@@ -699,6 +700,8 @@ const logout = () => logoutForm.post('/logout');
                 </div>
             </div>
         </Teleport>
+
+        <QuickAdd v-if="!isTeacher" />
 
         <!-- Body -->
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">

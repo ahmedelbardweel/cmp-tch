@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import { useLocale } from '../../composables/useLocale';
 import { groupTypes } from '../../utils/fileTypeGroups';
+import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -88,7 +89,7 @@ const planCoupons = reactive({});
 const couponPreview = reactive({});
 const couponErrors = reactive({});
 const checkingPlanId = ref(null);
-const showPlanModal = ref(false);
+const showPlanModal = ref(wantsAdd(page.url));
 const editingPlanId = ref(null);
 
 const planForm = useForm({

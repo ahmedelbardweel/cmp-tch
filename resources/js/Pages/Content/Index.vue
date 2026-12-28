@@ -2,10 +2,12 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { wantsAdd } from '../../utils/quickAdd';
 import { placeFiles } from '../../utils/placeFiles';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
@@ -104,7 +106,7 @@ const removeLesson = (lesson) => {
 };
 
 // Add a subject to a grade
-const addingSubject = ref(false);
+const addingSubject = ref(wantsAdd(page.url));
 const subjectForm = useForm({ grade_id: '', subject_id: '', academic_track_id: '' });
 const stage = computed(() => props.stages.find((s) => s.grades?.some((g) => g.id === subjectForm.grade_id)));
 const addSubject = () => {
@@ -196,6 +198,7 @@ const removeWeek = (week) => {
                     class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                     @change="go({ year_id: $event.target.value })"
                 >
+                    <AddOption kind="year" @added="go({ year_id: $event })" />
                     <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
                 </select>
                 <select
@@ -204,6 +207,7 @@ const removeWeek = (week) => {
                     class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                     @change="go({ year_id: place.year_id, semester_id: $event.target.value })"
                 >
+                    <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
                     <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                 </select>
                 <AppButton v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
@@ -248,6 +252,11 @@ const removeWeek = (week) => {
                         <label class="space-y-1.5 block">
                             <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
                             <select v-model="subjectForm.grade_id" required :class="selectClass" @change="subjectForm.academic_track_id = ''">
+                                <AddOption
+                                    kind="grade"
+                                    :choices="{ field: 'educational_stage_id', label: t('المرحلة', 'Stage'), options: stages.map((s) => ({ id: s.id, label: nameOf(s) })) }"
+                                    @added="subjectForm.grade_id = $event; subjectForm.academic_track_id = ''"
+                                />
                                 <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>
                                 <optgroup v-for="s in stages" :key="s.id" :label="nameOf(s)">
                                     <option v-for="g in s.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
@@ -257,6 +266,7 @@ const removeWeek = (week) => {
                         <label class="space-y-1.5 block">
                             <span class="block text-sm font-medium text-ink">{{ t('المادة', 'Subject') }}</span>
                             <select v-model="subjectForm.subject_id" required :class="selectClass">
+                                <AddOption kind="subject" @added="subjectForm.subject_id = $event" />
                                 <option value="" disabled>{{ t('اختر المادة', 'Choose a subject') }}</option>
                                 <option v-for="s in allSubjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                             </select>
@@ -264,6 +274,7 @@ const removeWeek = (week) => {
                         <label v-if="stage?.tracks?.length" class="space-y-1.5 block">
                             <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
                             <select v-model="subjectForm.academic_track_id" :class="selectClass">
+                                <AddOption kind="track" :extra="{ educational_stage_id: stage.id }" @added="subjectForm.academic_track_id = $event" />
                                 <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
                                 <option v-for="tr in stage.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
                             </select>
@@ -428,6 +439,12 @@ const removeWeek = (week) => {
                         <label class="space-y-1.5 block">
                             <span class="block text-sm font-medium text-ink">{{ t('الدرس (اختياري)', 'Lesson (optional)') }}</span>
                             <select v-model="weekForm.curriculum_lesson_id" :class="selectClass" @change="fillWeekTitle">
+                                <AddOption
+                                    v-if="units.length"
+                                    kind="lesson"
+                                    :choices="{ field: 'curriculum_unit_id', label: t('الوحدة', 'Unit'), options: units.map((u) => ({ id: u.id, label: titleOf(u) })) }"
+                                    @added="weekForm.curriculum_lesson_id = $event; fillWeekTitle()"
+                                />
                                 <option value="">{{ t('بدون درس', 'No lesson') }}</option>
                                 <optgroup v-for="u in units" :key="u.id" :label="titleOf(u)">
                                     <option v-for="l in u.lessons" :key="l.id" :value="l.id">{{ titleOf(l) }}</option>

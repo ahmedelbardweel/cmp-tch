@@ -273,6 +273,7 @@ const deleteProduct = (p) => {
 
                         <AppSelect
                             v-model="productForm.category_id"
+                            add="category"
                             :label="locale === 'ar' ? 'التصنيف' : 'Category'"
                             :options="[
                                 { value: '', label: locale === 'ar' ? '— بدون تصنيف —' : '— No Category —' },

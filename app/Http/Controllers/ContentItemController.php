@@ -306,6 +306,7 @@ class ContentItemController extends Controller
         return [
             'years' => AcademicYear::where('is_active', true)->orderByDesc('is_current')->latest('id')->get(['id', 'name_ar', 'name_en', 'is_current']),
             'stages' => EducationalStage::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'has_tracks']),
+            'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
             'contentTypes' => ContentType::ordered(activeOnly: true),
             'questionTypes' => QuestionType::where('is_active', true)->get(['id', 'name_ar', 'name_en']),
             'difficultyLevels' => DifficultyLevel::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en']),

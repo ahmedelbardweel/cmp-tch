@@ -5,6 +5,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -132,6 +133,7 @@ const deleteSemester = (id) => {
                             required
                             class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                         >
+                            <AddOption kind="year" @added="semesterForm.academic_year_id = $event" />
                             <option value="">{{ locale === 'ar' ? 'اختر العام الدراسي...' : 'Select academic year...' }}</option>
                             <option v-for="y in years" :key="y.id" :value="y.id">
                                 {{ locale === 'ar' ? y.name_ar : (y.name_en || y.name_ar) }}

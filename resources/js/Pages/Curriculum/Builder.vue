@@ -5,6 +5,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -127,6 +128,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         required
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption kind="year" @added="assignForm.academic_year_id = $event; onYearChange()" />
                         <option value="">{{ locale === 'ar' ? 'اختر العام...' : 'Select year...' }}</option>
                         <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
                     </select>
@@ -139,6 +141,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         required
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption v-if="assignForm.academic_year_id" kind="semester" :extra="{ academic_year_id: assignForm.academic_year_id }" @added="assignForm.semester_id = $event" />
                         <option value="">{{ locale === 'ar' ? 'اختر الفصل...' : 'Select semester...' }}</option>
                         <option v-for="s in availableSemesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                     </select>
@@ -152,6 +155,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         required
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption kind="stage" @added="assignForm.educational_stage_id = $event; onStageChange()" />
                         <option value="">{{ locale === 'ar' ? 'اختر المرحلة...' : 'Select stage...' }}</option>
                         <option v-for="st in stages" :key="st.id" :value="st.id">{{ nameOf(st) }}</option>
                     </select>
@@ -164,6 +168,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         required
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption v-if="assignForm.educational_stage_id" kind="grade" :extra="{ educational_stage_id: assignForm.educational_stage_id }" @added="assignForm.grade_id = $event" />
                         <option value="">{{ locale === 'ar' ? 'اختر الصف...' : 'Select grade...' }}</option>
                         <option v-for="g in availableGrades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
                     </select>
@@ -175,6 +180,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         v-model="assignForm.academic_track_id"
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption kind="track" :extra="{ educational_stage_id: assignForm.educational_stage_id }" @added="assignForm.academic_track_id = $event" />
                         <option value="">{{ locale === 'ar' ? 'بدون مسار محدد' : 'No specific track' }}</option>
                         <option v-for="t in availableTracks" :key="t.id" :value="t.id">{{ nameOf(t) }}</option>
                     </select>
@@ -187,6 +193,7 @@ const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') => {
                         required
                         class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
+                        <AddOption kind="subject" @added="assignForm.subject_id = $event" />
                         <option value="">{{ locale === 'ar' ? 'اختر المادة...' : 'Select subject...' }}</option>
                         <option v-for="sub in subjects" :key="sub.id" :value="sub.id">{{ nameOf(sub) }}</option>
                     </select>

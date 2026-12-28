@@ -178,6 +178,7 @@ const deviceAction = (deviceId, action) => {
                 <form @submit.prevent="activateSubscription" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                     <AppSelect
                         v-model="subForm.plan_id"
+                        add="plan"
                         :label="locale === 'ar' ? 'اختر الباقة' : 'Select Plan'"
                         :options="(plans || []).map((p) => ({
                             value: p.id,

@@ -30,6 +30,8 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'status' => fn () => $request->session()->get('status'),
+                // Id of what was just added, so the list it was added from can choose it
+                'added' => fn () => $request->session()->get('added'),
                 'contact_success' => fn () => $request->session()->get('contact_success'),
             ],
             // Only the number; the bell loads its list when it is opened

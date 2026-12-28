@@ -1,4 +1,6 @@
 <script setup>
+import AddOption from './AddOption.vue';
+
 defineProps({
     modelValue: {
         type: [String, Number],
@@ -17,6 +19,11 @@ defineProps({
         default: 'اختر...',
     },
     error: {
+        type: String,
+        default: '',
+    },
+    // Kind of the «+ add» option (see utils/quickAdd.js); the new item is chosen when it is saved
+    add: {
         type: String,
         default: '',
     },
@@ -46,6 +53,7 @@ defineEmits(['update:modelValue']);
                     : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
             ]"
         >
+            <AddOption v-if="add" :kind="add" @added="$emit('update:modelValue', String($event))" />
             <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
             <option v-for="opt in options" :key="opt.value" :value="opt.value">
                 {{ opt.label }}

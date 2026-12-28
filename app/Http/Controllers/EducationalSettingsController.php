@@ -45,14 +45,14 @@ class EducationalSettingsController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        EducationalStage::create([
+        $added = EducationalStage::create([
             'name_ar' => $data['name_ar'],
             'name_en' => ($data['name_en'] ?? null) ?: null,
             'has_tracks' => (bool) ($data['has_tracks'] ?? false),
-            'sort_order' => $data['sort_order'] ?? 0,
+            'sort_order' => $data['sort_order'] ?? EducationalStage::max('sort_order') + 1,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المرحلة التعليمية.' : 'Educational stage added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المرحلة التعليمية.' : 'Educational stage added.');
     }
 
     public function destroyStage(EducationalStage $stage): RedirectResponse
@@ -71,14 +71,14 @@ class EducationalSettingsController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        Grade::create([
+        $added = Grade::create([
             'educational_stage_id' => $data['educational_stage_id'],
             'name_ar' => $data['name_ar'],
             'name_en' => ($data['name_en'] ?? null) ?: null,
-            'sort_order' => $data['sort_order'] ?? 0,
+            'sort_order' => $data['sort_order'] ?? Grade::where('educational_stage_id', $data['educational_stage_id'])->max('sort_order') + 1,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الصف الدراسي.' : 'Grade added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الصف الدراسي.' : 'Grade added.');
     }
 
     public function destroyGrade(Grade $grade): RedirectResponse
@@ -105,14 +105,14 @@ class EducationalSettingsController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        AcademicTrack::create([
+        $added = AcademicTrack::create([
             'educational_stage_id' => ($data['educational_stage_id'] ?? null) ?: null,
             'name_ar' => $data['name_ar'],
             'name_en' => ($data['name_en'] ?? null) ?: null,
-            'sort_order' => $data['sort_order'] ?? 0,
+            'sort_order' => $data['sort_order'] ?? AcademicTrack::max('sort_order') + 1,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المسار.' : 'Track added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المسار.' : 'Track added.');
     }
 
     public function destroyTrack(AcademicTrack $track): RedirectResponse
@@ -137,13 +137,13 @@ class EducationalSettingsController extends Controller
             'name_en' => ['nullable', 'string', 'max:140'],
         ]);
 
-        Subject::create([
+        $added = Subject::create([
             'code' => ($data['code'] ?? null) ? strtoupper(trim($data['code'])) : null,
             'name_ar' => $data['name_ar'],
             'name_en' => ($data['name_en'] ?? null) ?: null,
         ]);
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المادة الدراسية.' : 'Subject added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة المادة الدراسية.' : 'Subject added.');
     }
 
     public function destroySubject(Subject $subject): RedirectResponse
@@ -170,15 +170,15 @@ class EducationalSettingsController extends Controller
             'name_en' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $slug = (Str::slug($data['name_en'] ?: $data['name_ar']) ?: 'item').'-'.Str::lower(Str::random(4));
+        $slug = (Str::slug(($data['name_en'] ?? null) ?: $data['name_ar']) ?: 'item').'-'.Str::lower(Str::random(4));
 
-        match ($data['kind']) {
+        $added = match ($data['kind']) {
             'content_type' => ContentType::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null]),
             'question_type' => QuestionType::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null]),
-            'difficulty_level' => DifficultyLevel::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null]),
+            'difficulty_level' => DifficultyLevel::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null, 'sort_order' => DifficultyLevel::max('sort_order') + 1]),
         };
 
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت الإضافة بنجاح.' : 'Item added.');
+        return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت الإضافة بنجاح.' : 'Item added.');
     }
 
     public function destroyTaxonomy(string $kind, int $id): RedirectResponse
