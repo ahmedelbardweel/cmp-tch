@@ -292,7 +292,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
             <AppCard>
                 <div class="space-y-5">
                     <!-- 1. File -->
-                    <div class="space-y-2">
+                    <div data-tour="upload" class="space-y-2">
                         <p class="text-sm font-semibold text-ink">{{ t('الملف', 'File') }}</p>
                         <ul v-if="item?.attachments?.length" class="space-y-2">
                             <li v-for="att in item.attachments" :key="att.id" class="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">

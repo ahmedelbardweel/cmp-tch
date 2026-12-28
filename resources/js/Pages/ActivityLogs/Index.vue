@@ -48,7 +48,7 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
             </form>
         </template>
 
-        <AppCard :padding="false">
+        <AppCard data-tour="list" :padding="false">
             <ul class="divide-y divide-border-subtle">
                 <li v-for="log in logs.data" :key="log.id" class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
                     <div class="min-w-0">

@@ -202,6 +202,7 @@ const removeWeek = (week) => {
                     <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
                 </select>
                 <select
+                    data-tour="semester"
                     :value="place.semester_id"
                     :aria-label="t('الفصل الدراسي', 'Semester')"
                     class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
@@ -210,13 +211,14 @@ const removeWeek = (week) => {
                     <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
                     <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                 </select>
-                <AppButton v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
+                <AppButton data-tour="add" v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
             </template>
         </template>
         <template v-else-if="!openType" #toolbar>
             <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
+                    :data-tab="key"
                     :key="key"
                     type="button"
                     role="tab"
@@ -247,7 +249,7 @@ const removeWeek = (week) => {
                 </div>
             </AppCard>
             <template v-else>
-                <AppCard v-if="addingSubject" :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')">
+                <AppCard data-tour="form" v-if="addingSubject" :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')">
                     <form class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end" @submit.prevent="addSubject">
                         <label class="space-y-1.5 block">
                             <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
@@ -287,7 +289,7 @@ const removeWeek = (week) => {
                     </form>
                 </AppCard>
 
-                <section v-for="group in cardGroups" :key="group.id" class="space-y-3">
+                <section v-for="group in cardGroups" data-tour="stage" :key="group.id" class="space-y-3">
                     <h2 class="text-base font-bold text-ink">{{ nameOf(group) }}</h2>
                     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                         <Link
@@ -341,7 +343,7 @@ const removeWeek = (week) => {
                         </div>
                     </AppCard>
 
-                    <section v-for="unit in units" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
+                    <section v-for="unit in units" data-tour="unit" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
                         <div class="flex flex-wrap items-center gap-2 p-3 sm:px-4">
                             <InlineTitle
                                 v-if="editing === `unit-${unit.id}`"
@@ -425,12 +427,12 @@ const removeWeek = (week) => {
                             :placeholder="t('مثال: البرمجة مع بايثون', 'e.g. Programming with Python')"
                             @close="editing = ''"
                         />
-                        <AppButton v-else variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
+                        <AppButton v-else data-tour="add-unit" variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
                     </div>
                 </template>
 
                 <!-- Weekly plan -->
-                <AppCard v-else :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
+                <AppCard v-else data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
                     <template v-if="canPlan && !addingWeek" #header>
                         <AppButton size="sm" @click="openWeekForm">+ {{ t('إضافة أسبوع', 'Add week') }}</AppButton>
                     </template>

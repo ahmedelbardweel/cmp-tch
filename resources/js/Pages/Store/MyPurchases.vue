@@ -47,7 +47,7 @@ const statusLabel = (status) => {
 
         <div v-if="orders?.data?.length" class="space-y-3">
             <div
-                v-for="order in orders.data"
+                v-for="order in orders.data" data-tour="row"
                 :key="order.id"
                 class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >

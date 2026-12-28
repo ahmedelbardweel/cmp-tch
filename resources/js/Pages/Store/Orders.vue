@@ -118,7 +118,7 @@ const tabs = [
 
         <div class="space-y-5">
             <!-- Summary KPIs -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div data-tour="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي مبيعات المتجر' : 'Store Revenue' }}</p>
                     <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums">{{ stats?.revenue ?? 0 }} <span class="text-xs font-medium text-ink-muted">SAR</span></p>

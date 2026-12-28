@@ -214,7 +214,7 @@ const deleteProduct = (p) => {
                         <span>{{ locale === 'ar' ? 'طلبات المتجر' : 'Orders' }}</span>
                     </AppButton>
                 </Link>
-                <AppButton variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="openCreateProduct">
+                <AppButton data-tour="add" variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="openCreateProduct">
                     <Plus class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
                     <span>{{ locale === 'ar' ? 'إضافة منتج جديد' : 'Add Product' }}</span>
                 </AppButton>
@@ -223,7 +223,7 @@ const deleteProduct = (p) => {
 
         <div class="space-y-6">
             <!-- Categories Card -->
-            <AppCard :title="locale === 'ar' ? 'تصنيفات المتجر' : 'Store Categories'">
+            <AppCard data-tour="categories" :title="locale === 'ar' ? 'تصنيفات المتجر' : 'Store Categories'">
                 <div class="space-y-4">
                     <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="addCategory">
                         <div class="sm:col-span-5">
@@ -264,6 +264,7 @@ const deleteProduct = (p) => {
             <!-- Add / Edit Product Form -->
             <AppCard
                 v-if="showProductForm"
+                data-tour="form"
                 :title="editingProductId ? (locale === 'ar' ? 'تعديل منتج' : 'Edit Product') : (locale === 'ar' ? 'إضافة منتج جديد للمتجر' : 'Add New Store Product')"
             >
                 <form class="space-y-4" @submit.prevent="saveProduct">
@@ -409,7 +410,7 @@ const deleteProduct = (p) => {
             <!-- Products List -->
             <div v-if="products.length" class="space-y-3">
                 <div
-                    v-for="p in products"
+                    v-for="p in products" data-tour="row"
                     :key="p.id"
                     class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >

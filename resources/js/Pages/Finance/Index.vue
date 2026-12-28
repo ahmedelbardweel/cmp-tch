@@ -166,7 +166,7 @@ const typeLabel = (type) => {
         </template>
 
         <!-- Compact & Readable KPI Summary -->
-        <div class="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div data-tour="totals" class="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div class="bg-surface border border-border rounded-[5px] p-3.5 sm:p-4 flex flex-col justify-between gap-1.5">
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
@@ -217,7 +217,7 @@ const typeLabel = (type) => {
         <AppCard v-if="activeTab === 'invoices'" :padding="false">
             <!-- Mobile Cards -->
             <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="inv in invoices.data" :key="`m-inv-${inv.id}`" class="p-4 space-y-3">
+                <div v-for="inv in invoices.data" data-tour="row" :key="`m-inv-${inv.id}`" class="p-4 space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="font-mono text-sm font-bold text-primary-dark break-all" dir="ltr">{{ inv.invoice_number }}</p>
@@ -322,7 +322,7 @@ const typeLabel = (type) => {
         <AppCard v-else :padding="false">
             <!-- Mobile Cards -->
             <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="txn in transactions.data" :key="`m-txn-${txn.id}`" class="p-4 space-y-3">
+                <div v-for="txn in transactions.data" data-tour="row" :key="`m-txn-${txn.id}`" class="p-4 space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="font-mono text-xs font-semibold text-ink break-all" dir="ltr">{{ txn.reference }}</p>

@@ -86,7 +86,7 @@ const directVideoSrc = computed(() => {
 
         <div v-if="currentLesson" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Main Video Player & Controls -->
-            <div class="lg:col-span-8 space-y-4">
+            <div data-tour="lesson" class="lg:col-span-8 space-y-4">
                 <AppCard :padding="false">
                     <!-- Video Area -->
                     <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] rounded-t-[5px] overflow-hidden">
@@ -134,7 +134,7 @@ const directVideoSrc = computed(() => {
 
             <!-- Lessons Playlist & Progress Sidebar -->
             <div class="lg:col-span-4 space-y-4">
-                <AppCard :title="locale === 'ar' ? 'تقدمك في الدورة' : 'Course Progress'">
+                <AppCard data-tour="progress" :title="locale === 'ar' ? 'تقدمك في الدورة' : 'Course Progress'">
                     <div class="space-y-2">
                         <div class="flex items-center justify-between text-xs">
                             <span class="text-ink-secondary">
@@ -153,7 +153,7 @@ const directVideoSrc = computed(() => {
                     </div>
                 </AppCard>
 
-                <AppCard :title="locale === 'ar' ? 'دروس الدورة' : 'Course Lessons'" :padding="false">
+                <AppCard data-tour="lessons" :title="locale === 'ar' ? 'دروس الدورة' : 'Course Lessons'" :padding="false">
                     <div class="divide-y divide-border-subtle max-h-[540px] overflow-y-auto">
                         <div
                             v-for="(lesson, idx) in lessons"

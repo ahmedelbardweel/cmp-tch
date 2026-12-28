@@ -138,7 +138,7 @@ const formatDate = (value) => {
         <!-- Grouped By User -->
         <div v-if="users?.data?.length" class="space-y-3">
             <div
-                v-for="u in users.data"
+                v-for="u in users.data" data-tour="row"
                 :key="u.id"
                 class="rounded-[5px] border border-border bg-surface overflow-hidden"
             >

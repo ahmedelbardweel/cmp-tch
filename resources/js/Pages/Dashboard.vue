@@ -63,7 +63,7 @@ const sections = computed(() => {
 
     <AppLayout :title="t('لوحة التحكم', 'Dashboard')" :intro="t('ما ينتظر قرارك أولًا، ثم أرقام الموقع وأقسامه.', 'What waits for you first, then the numbers and the sections.')">
         <template v-if="can('content.view')" #toolbar>
-            <form class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
+            <form data-tour="search" class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
                 <input
                     v-model="words"
                     type="search"
@@ -73,7 +73,7 @@ const sections = computed(() => {
                 />
                 <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
             </form>
-            <Link v-if="can('content.create')" href="/content/create"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
+            <Link v-if="can('content.create')" href="/content/create" data-tour="new-file"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
         </template>
 
         <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -89,7 +89,7 @@ const sections = computed(() => {
         </section>
         <p v-else data-tour="waiting" class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك الآن.', 'Nothing is waiting for you.') }}</p>
 
-        <section v-if="numbers.length" class="space-y-3">
+        <section data-tour="numbers" v-if="numbers.length" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <Link
@@ -112,7 +112,7 @@ const sections = computed(() => {
             </div>
         </section>
 
-        <AppCard v-if="recentLogs?.length" :title="t('آخر العمليات', 'Recent activity')" :padding="false">
+        <AppCard data-tour="logs" v-if="recentLogs?.length" :title="t('آخر العمليات', 'Recent activity')" :padding="false">
             <template v-if="can('activity_logs.view')" #header>
                 <Link href="/activity-logs" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('السجل الكامل', 'Full log') }}</Link>
             </template>

@@ -257,7 +257,7 @@ const contentTypeLabelsFor = (ids) => {
                         {{ canManagePlans ? (locale === 'ar' ? 'المشتركون' : 'Subscribers') : (locale === 'ar' ? 'اشتراكاتي السابقة' : 'Past subscriptions') }}
                     </AppButton>
                 </Link>
-                <AppButton v-if="canManagePlans" variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">
+                <AppButton v-if="canManagePlans" data-tour="add" variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">
                     {{ showPlanModal ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة باقة' : '+ Add Plan') }}
                 </AppButton>
             </div>
@@ -266,6 +266,7 @@ const contentTypeLabelsFor = (ids) => {
         <!-- Admin Create / Edit Plan with Content Scope & Download Quotas -->
         <AppCard
             v-if="showPlanModal && canManagePlans"
+            data-tour="form"
             :title="editingPlanId
                 ? (locale === 'ar' ? 'تعديل خصائص وصلاحيات الباقة' : 'Edit Plan & Content Access')
                 : (locale === 'ar' ? 'إضافة باقة اشتراك مخصصة' : 'Add Custom Subscription Plan')"
@@ -479,7 +480,7 @@ const contentTypeLabelsFor = (ids) => {
             </form>
         </AppCard>
 
-        <AppCard v-if="activeSubscriptions.length" :title="locale === 'ar' ? 'اشتراكاتك الحالية' : 'Your active subscriptions'">
+        <AppCard data-tour="status" v-if="activeSubscriptions.length" :title="locale === 'ar' ? 'اشتراكاتك الحالية' : 'Your active subscriptions'">
             <ActiveSubscriptions :subscriptions="activeSubscriptions" :stages="stages" :available="available" @cancel="cancelSub" />
             <p class="text-xs text-ink-secondary mt-3">{{ locale === 'ar' ? 'يمكنك إضافة اشتراك آخر دون أن يتأثر الحالي، وتجديد الباقة نفسها يضيف مدتها بعد انتهاء الحالية.' : 'Adding another subscription keeps the current one. Renewing the same plan adds its days at the end.' }}</p>
         </AppCard>
@@ -487,6 +488,7 @@ const contentTypeLabelsFor = (ids) => {
         <!-- Where a teacher without a subscription stands, and what one adds -->
         <AppCard
             v-else-if="!canManagePlans"
+            data-tour="status"
             :title="locale === 'ar' ? 'وضعك الآن: حساب مجاني' : 'You are on a free account'"
             :subtitle="locale === 'ar' ? 'هذا ما تحمّله الآن في كل مادة، وما يفتحه لك الاشتراك.' : 'What you can download now in each subject, and what a subscription opens.'"
             :padding="false"
@@ -523,7 +525,7 @@ const contentTypeLabelsFor = (ids) => {
         <!-- Plans Grid -->
         <h2 v-if="!canManagePlans && plans.length" class="text-base font-bold text-ink">{{ activeSubscriptions.length ? (locale === 'ar' ? 'أضف باقة أو جدّد' : 'Add a plan or renew') : (locale === 'ar' ? 'اختر باقتك' : 'Choose your plan') }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <AppCard v-for="plan in plans" :key="plan.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
+            <AppCard v-for="plan in plans" data-tour="plan" :key="plan.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
                 <div class="space-y-4 flex flex-col flex-1 justify-between">
                     <div class="space-y-3">
                         <div class="flex items-start justify-between gap-2">

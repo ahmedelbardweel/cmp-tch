@@ -75,12 +75,12 @@ const statusBadge = (status) => {
     >
         <template #actions>
             <div class="flex flex-col min-[400px]:flex-row flex-wrap items-stretch min-[400px]:items-center gap-2 w-full sm:w-auto">
-                <AppButton size="sm" :variant="showReviewsSection ? 'secondary' : 'accent'" class="w-full min-[400px]:w-auto" @click="toggleSection">
+                <AppButton data-tour="toggle" size="sm" :variant="showReviewsSection ? 'secondary' : 'accent'" class="w-full min-[400px]:w-auto" @click="toggleSection">
                     {{ showReviewsSection
                         ? (locale === 'ar' ? 'إخفاء القسم من الرئيسية' : 'Hide from Homepage')
                         : (locale === 'ar' ? 'إظهار القسم في الرئيسية' : 'Show on Homepage') }}
                 </AppButton>
-                <AppButton size="sm" variant="primary" class="w-full min-[400px]:w-auto" @click="showAddForm = !showAddForm">
+                <AppButton data-tour="add" size="sm" variant="primary" class="w-full min-[400px]:w-auto" @click="showAddForm = !showAddForm">
                     {{ showAddForm
                         ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form')
                         : (locale === 'ar' ? '+ إضافة رأي يدوياً' : '+ Add Review') }}
@@ -147,6 +147,7 @@ const statusBadge = (status) => {
         <!-- Manual Add Review Form -->
         <AppCard
             v-if="showAddForm"
+            data-tour="form"
             :title="locale === 'ar' ? 'إضافة رأي معلم' : 'Add Teacher Review'"
             :subtitle="locale === 'ar' ? 'ملاحظة: يتم اعتماد الرأي المضاف يدوياً ونشره مباشرة في الصفحة الرئيسية.' : 'Note: Manually added reviews are approved and published directly to the homepage.'"
         >
@@ -206,7 +207,7 @@ const statusBadge = (status) => {
         <!-- Reviews Cards -->
         <div v-if="reviews.data?.length" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div
-                v-for="rev in reviews.data"
+                v-for="rev in reviews.data" data-tour="row"
                 :key="rev.id"
                 class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-4"
             >

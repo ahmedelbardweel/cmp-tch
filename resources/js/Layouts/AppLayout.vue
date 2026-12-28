@@ -12,9 +12,9 @@ import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import QuickAdd from '../Components/UI/QuickAdd.vue';
-import { tourOf } from '../utils/tours';
+import { canExplain, explainPage, isOffered, tour } from '../utils/tours';
 
-// Loaded only by someone who has not seen the tour of the page yet
+// Loaded only when the tour is open
 const PageTour = defineAsyncComponent(() => import('../Components/UI/PageTour.vue'));
 
 defineProps({
@@ -165,7 +165,7 @@ const teacherLinks = computed(() => {
     ];
 });
 
-const tour = computed(() => tourOf(page));
+const showTour = computed(() => Boolean(tour.mode) || isOffered(page));
 
 const sidebarGroups = computed(() => {
     if (isTeacher.value) return [];
@@ -440,8 +440,8 @@ const logout = () => logoutForm.post('/logout');
                 </div>
 
                 <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    <NotificationBell v-if="user" />
-                    <ThemeLocaleControls />
+                    <NotificationBell v-if="user" data-tour="bell" />
+                    <ThemeLocaleControls data-tour="looks" />
                     <Link
                         v-if="user"
                         href="/profile"
@@ -709,7 +709,7 @@ const logout = () => logoutForm.post('/logout');
         </Teleport>
 
         <QuickAdd v-if="!isTeacher" />
-        <PageTour v-if="tour" :key="tour" :name="tour" :teacher="isTeacher" />
+        <PageTour v-if="showTour" :key="tour.mode === 'page' ? 'page' : page.url" :teacher="isTeacher" />
 
         <!-- Body -->
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
@@ -738,7 +738,6 @@ const logout = () => logoutForm.post('/logout');
                         v-for="link in teacherLinks"
                         :key="link.href"
                         :href="link.href"
-                        :data-tour="link.href"
                         :aria-current="isActive(link.href) ? 'page' : undefined"
                         :class="[
                             'flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
@@ -788,7 +787,6 @@ const logout = () => logoutForm.post('/logout');
                     <div
                         v-for="(group, idx) in sidebarGroups"
                         :key="group.key"
-                        :data-tour="group.key"
                         :draggable="isEditingSidebar"
                         @dragstart="isEditingSidebar && onDragStart(group.key, $event)"
                         @dragover.prevent="isEditingSidebar && onDragOver(group.key)"
@@ -894,6 +892,7 @@ const logout = () => logoutForm.post('/logout');
                         v-if="!isEditingSidebar && sidebarGroups.length > 1"
                         type="button"
                         @click="startEditingSidebar"
+                        data-tour="reorder"
                         class="w-full pt-2.5 pb-1.5 flex items-center gap-2.5 px-3 border-t border-border-subtle text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer text-start"
                     >
                         <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
@@ -922,15 +921,18 @@ const logout = () => logoutForm.post('/logout');
                         {{ back.label }}
                     </Link>
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div class="min-w-0 space-y-1">
+                        <div data-tour="title" class="min-w-0 space-y-1">
                             <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
                             <p v-if="intro" class="text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
+                            <button v-if="canExplain(page.component)" type="button" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="explainPage">
+                                <AppIcon name="question" size="w-3.5 h-3.5" />{{ locale === 'ar' ? 'شرح الصفحة' : 'Explain this page' }}
+                            </button>
                         </div>
-                        <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2 shrink-0">
+                        <div v-if="$slots.actions" data-tour="actions" class="flex flex-wrap items-center gap-2 shrink-0">
                             <slot name="actions" />
                         </div>
                     </div>
-                    <div v-if="$slots.toolbar" class="rounded-[5px] border border-border bg-surface p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+                    <div v-if="$slots.toolbar" data-tour="toolbar" class="rounded-[5px] border border-border bg-surface p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
                         <slot name="toolbar" />
                     </div>
                 </div>

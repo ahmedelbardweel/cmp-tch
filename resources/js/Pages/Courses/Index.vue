@@ -30,7 +30,7 @@ const sections = computed(() => [
         <section v-for="section in sections" :key="section.key" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ section.title }}</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AppCard v-for="course in section.courses" :key="course.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
+            <AppCard v-for="course in section.courses" data-tour="course" :key="course.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
                 <div class="flex flex-col justify-between flex-1 gap-4">
                     <div class="space-y-2.5">
                         <div class="flex items-start justify-between gap-2">

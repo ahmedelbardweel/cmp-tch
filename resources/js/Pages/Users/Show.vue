@@ -117,7 +117,7 @@ const deviceAction = (deviceId, action) => {
     >
 
         <!-- Summary & Edit -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div data-tour="user-details" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <AppCard :title="locale === 'ar' ? 'تعديل البيانات والحد الأقصى للأجهزة' : 'Edit Profile & Device Limit'">
                 <form @submit.prevent="editForm.put(`/users/${managedUser.id}`, { preserveScroll: true })" class="space-y-4">
                     <AppInput v-model="editForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="editForm.errors.name" required />
@@ -167,6 +167,7 @@ const deviceAction = (deviceId, action) => {
 
         <!-- User Subscription Management -->
         <AppCard
+            data-tour="user-plan"
             :title="locale === 'ar' ? 'تفعيل وإدارة اشتراك المستخدم' : 'Activate & Manage User Subscription'"
             :subtitle="locale === 'ar' ? 'فعّل باقة لهذا المستخدم أو ألغِ أحد اشتراكاته. الاشتراك الجديد لا يلغي السابق.' : 'Activate a plan for this user or cancel one. A new plan does not cancel the others.'"
         >
@@ -199,6 +200,7 @@ const deviceAction = (deviceId, action) => {
 
         <!-- Dynamic Permissions -->
         <AppCard
+            data-tour="user-permissions"
             :title="locale === 'ar' ? 'منح وسحب الصلاحيات بشكل ديناميكي' : 'Dynamic User Permissions'"
             :subtitle="managedUser.role?.slug === 'admin' ? (locale === 'ar' ? 'مدير النظام يمتلك جميع الصلاحيات تلقائياً' : 'Admin automatically holds all permissions') : ''"
         >
@@ -226,7 +228,7 @@ const deviceAction = (deviceId, action) => {
         </AppCard>
 
         <!-- User Devices -->
-        <AppCard :title="locale === 'ar' ? 'أجهزة المستخدم' : 'User Devices'" :padding="false">
+        <AppCard data-tour="user-devices" :title="locale === 'ar' ? 'أجهزة المستخدم' : 'User Devices'" :padding="false">
             <div class="overflow-x-auto">
                 <table class="stack-table w-full max-sm:px-4 text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">

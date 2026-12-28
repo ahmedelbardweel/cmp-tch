@@ -21,8 +21,8 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
-    /** Pages that explain themselves on a first visit */
-    public const TOURS = ['home', 'subject', 'file'];
+    /** Shown on a first visit until it is finished or skipped */
+    public const TOURS = ['guide'];
 
     protected $fillable = [
         'role_id',

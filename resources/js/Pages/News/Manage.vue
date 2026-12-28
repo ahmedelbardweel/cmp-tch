@@ -108,7 +108,7 @@ const remove = (id) => {
                         <span>{{ locale === 'ar' ? 'عرض صفحة الأخبار' : 'View News Page' }}</span>
                     </AppButton>
                 </a>
-                <AppButton variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" @click="showForm ? (showForm = false) : openCreate()">
+                <AppButton data-tour="add" variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" @click="showForm ? (showForm = false) : openCreate()">
                     {{ showForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة خبر' : '+ Add News') }}
                 </AppButton>
             </div>
@@ -130,6 +130,7 @@ const remove = (id) => {
         <!-- Create / Edit News Form -->
         <AppCard
             v-if="showForm"
+            data-tour="form"
             :title="editingId ? (locale === 'ar' ? 'تعديل الخبر' : 'Edit News Article') : (locale === 'ar' ? 'إضافة خبر جديد' : 'Publish New Article')"
             :subtitle="locale === 'ar' ? 'الحقول المعلّمة بـ (*) مطلوبة، ويمكنك حفظ الخبر كمسودة أو نشره فوراً.' : 'Fields marked with (*) are required. You can save as draft or publish immediately.'"
         >
@@ -266,7 +267,7 @@ const remove = (id) => {
         <!-- News Mobile Cards + Desktop Table -->
         <AppCard :padding="false">
             <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="post in posts.data" :key="`m-${post.id}`" class="p-4 space-y-3">
+                <div v-for="post in posts.data" data-tour="row" :key="`m-${post.id}`" class="p-4 space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <Link :href="`/news/${post.slug}`" class="font-semibold text-base text-primary-dark hover:underline break-words">
                             {{ locale === 'en' && post.title_en ? post.title_en : post.title_ar }}

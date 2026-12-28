@@ -103,7 +103,7 @@ const statusLabel = (status) => {
         <!-- Subscriptions Log Cards (Mobile) + Table (Desktop) -->
         <AppCard :padding="false">
             <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="sub in subscriptions.data" :key="`m-${sub.id}`" class="p-4 space-y-3">
+                <div v-for="sub in subscriptions.data" data-tour="row" :key="`m-${sub.id}`" class="p-4 space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="font-semibold text-base text-ink">

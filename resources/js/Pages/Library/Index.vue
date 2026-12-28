@@ -106,6 +106,7 @@ const view = computed(() => {
             <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
+                    :data-tab="key"
                     :key="key"
                     type="button"
                     role="tab"
@@ -135,7 +136,7 @@ const view = computed(() => {
             >
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
-            <div v-if="!search" class="flex gap-2 max-sm:[&>*]:flex-1">
+            <div v-if="!search" data-tour="choose" class="flex gap-2 max-sm:[&>*]:flex-1">
                 <Link href="/library?choose=1"><AppButton variant="secondary" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
                 <AppButton variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
             </div>
@@ -153,7 +154,7 @@ const view = computed(() => {
 
         <!-- Choosing subjects -->
         <template v-else-if="choosing">
-            <SubjectChooser :stages="stages" :available="available" :chosen="mySubjects">
+            <SubjectChooser data-tour="chooser" :stages="stages" :available="available" :chosen="mySubjects">
                 <template #cancel>
                     <Link v-if="mySubjects.length" href="/library"><AppButton variant="secondary">{{ t('إلغاء', 'Cancel') }}</AppButton></Link>
                 </template>
@@ -167,7 +168,7 @@ const view = computed(() => {
             </template>
 
             <template v-else-if="openType || tab === 'lessons'">
-                <section v-for="unit in visibleUnits" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
+                <section v-for="unit in visibleUnits" data-tour="unit" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
                     <button type="button" :aria-expanded="openUnits.has(unit.id)" class="w-full min-h-[52px] px-4 py-3 flex items-center gap-2.5 text-start cursor-pointer" @click="toggleUnit(unit.id)">
                         <AppIcon name="chevronDown" size="w-4 h-4" :class="['shrink-0 text-ink-muted transition-transform', openUnits.has(unit.id) ? 'rotate-180' : '']" />
                         <span class="flex-1 font-bold text-ink">{{ titleOf(unit) }}</span>
@@ -201,7 +202,7 @@ const view = computed(() => {
                 </AppCard>
             </template>
 
-            <AppCard v-else :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
+            <AppCard v-else data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
                 <ul class="divide-y divide-border-subtle">
                     <li v-for="week in weeks" :key="week.id" class="py-3 flex items-center gap-3">
                         <AppBadge variant="primary" class="shrink-0">{{ t('الأسبوع', 'Week') }} {{ week.week_number }}</AppBadge>
@@ -220,14 +221,14 @@ const view = computed(() => {
                 <PlacePicker base="/library" :years="years" :semesters="semesters" :stages="stages" :place="place" :subjects="subjects" :curriculum="curriculum" />
             </AppCard>
 
-            <section v-if="ready.length" class="space-y-3">
+            <section data-tour="ready" v-if="ready.length" class="space-y-3">
                 <h2 class="text-base font-bold text-ink">{{ t('مواد فيها ملفات', 'Subjects with files') }}</h2>
                 <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                     <SubjectCard v-for="row in ready" :key="row.id" :row="row" />
                 </div>
             </section>
 
-            <section v-if="waiting.length" class="space-y-3">
+            <section data-tour="waiting-subjects" v-if="waiting.length" class="space-y-3">
                 <h2 class="text-base font-bold text-ink">{{ t('مواد تُضاف ملفاتها لاحقًا', 'Subjects without files yet') }}</h2>
                 <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
                     <SubjectCard v-for="row in waiting" :key="row.id" :row="row" />

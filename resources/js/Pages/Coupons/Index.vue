@@ -77,11 +77,12 @@ const remove = (couponOrId) => {
         :intro="locale === 'ar' ? 'أكواد يكتبها المعلم عند الاشتراك ليحصل على خصم.' : 'Codes teachers enter when subscribing to get a discount.'"
     >
         <template #actions>
-            <AppButton :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة كوبون' : '+ Add coupon') }}</AppButton>
+            <AppButton data-tour="add" :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة كوبون' : '+ Add coupon') }}</AppButton>
         </template>
 
         <AppCard
             v-if="adding"
+            data-tour="form"
             :title="locale === 'ar' ? 'إنشاء كوبون خصم جديد' : 'Create Discount Coupon'"
             :subtitle="locale === 'ar' ? 'حدّد كود الخصم وقيمته، ثم خصّص الحدود والباقات المشمولة اختيارياً.' : 'Set the coupon code and value, then optionally configure limits and target plans.'"
         >
@@ -202,7 +203,7 @@ const remove = (couponOrId) => {
         <AppCard :title="locale === 'ar' ? 'قائمة الكوبونات' : 'Coupons List'" :padding="false">
             <!-- Mobile Cards -->
             <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="c in coupons.data" :key="`m-${c.id}`" class="p-4 space-y-3">
+                <div v-for="c in coupons.data" data-tour="row" :key="`m-${c.id}`" class="p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-mono font-bold text-base text-primary-dark" dir="ltr">{{ c.code }}</span>
                         <AppBadge :variant="c.is_active ? 'success' : 'danger'">

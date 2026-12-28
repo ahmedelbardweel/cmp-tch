@@ -165,7 +165,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <template v-if="list" #actions>
-            <AppButton :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? t('إغلاق', 'Close') : `+ ${list.add}` }}</AppButton>
+            <AppButton data-tour="add" :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? t('إغلاق', 'Close') : `+ ${list.add}` }}</AppButton>
         </template>
 
         <div v-if="!list" class="grid grid-cols-2 gap-3">
@@ -173,7 +173,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
         </div>
 
         <template v-else>
-            <AppCard v-if="adding" :title="list.add">
+            <AppCard data-tour="form" v-if="adding" :title="list.add">
                 <form v-if="stage" @submit.prevent="submitGrade" class="space-y-3.5">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                         <AppInput v-model="gradeForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم الصف (عربي)' : 'Grade Name (AR)'" placeholder="السادس الابتدائي" :error="gradeForm.errors.name_ar" required />
@@ -245,7 +245,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                 </form>
             </AppCard>
 
-            <section v-for="group in groups" :key="group.key" class="space-y-3">
+            <section v-for="group in groups" data-tour="group" :key="group.key" class="space-y-3">
                 <h2 v-if="group.name" class="text-base font-bold text-ink">{{ group.name }}</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                     <div v-for="row in group.types" :key="row.id" class="relative p-3.5 flex items-center gap-3 rounded-[5px] border border-border bg-surface hover:border-primary transition-colors">

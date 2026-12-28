@@ -40,6 +40,7 @@ const saveRole = (roleId) => {
         <div class="space-y-5">
             <AppCard
                 v-for="role in roles"
+                data-tour="row"
                 :key="role.id"
                 :title="locale === 'ar' ? role.name_ar : role.name_en"
                 :subtitle="locale === 'ar' ? role.description_ar : role.description_en"

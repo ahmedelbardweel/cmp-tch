@@ -38,17 +38,13 @@ class TourTest extends TestCase
 
     public function test_a_tour_is_offered_until_it_is_finished_and_can_be_taken_again(): void
     {
-        $this->assertTours(['home', 'subject', 'file']);
+        $this->assertTours(['guide']);
 
-        $this->postJson('/tours', ['tour' => 'home'])->assertNoContent();
-        $this->assertTours(['subject', 'file']);
-
-        // Skipping ends them all
-        $this->postJson('/tours', ['tour' => 'all'])->assertNoContent();
+        $this->postJson('/tours', ['tour' => 'guide'])->assertNoContent();
         $this->assertTours([]);
 
         $this->delete('/tours')->assertRedirect('/dashboard');
-        $this->assertTours(['home', 'subject', 'file']);
+        $this->assertTours(['guide']);
 
         $this->postJson('/tours', ['tour' => 'other'])->assertUnprocessable();
     }
@@ -58,7 +54,7 @@ class TourTest extends TestCase
         Schema::table('users', fn ($t) => $t->dropColumn('tours_seen'));
 
         $this->assertTours(null);
-        $this->postJson('/tours', ['tour' => 'home'])->assertNoContent();
+        $this->postJson('/tours', ['tour' => 'guide'])->assertNoContent();
         $this->delete('/tours')->assertRedirect('/dashboard');
     }
 }

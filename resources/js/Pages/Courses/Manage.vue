@@ -240,7 +240,7 @@ const deleteLesson = (lessonId) => {
         :intro="locale === 'ar' ? 'أضف دورة، ثم ارفع دروسها، ثم انشرها للمعلمين.' : 'Add a course, upload its lessons, then publish it.'"
     >
         <template #actions>
-            <AppButton variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddCourse = !showAddCourse">
+            <AppButton data-tour="add" variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddCourse = !showAddCourse">
                 {{ showAddCourse
                     ? (locale === 'ar' ? 'إغلاق نموذج الإضافة' : 'Close Form')
                     : (locale === 'ar' ? '+ إضافة دورة' : '+ Add Course') }}
@@ -250,6 +250,7 @@ const deleteLesson = (lessonId) => {
         <!-- Add Course Form -->
         <AppCard
             v-if="showAddCourse"
+            data-tour="form"
             :title="locale === 'ar' ? 'إضافة دورة جديدة' : 'Create Professional Course'"
             :subtitle="locale === 'ar' ? 'أدخل بيانات الدورة الأساسية ثم يمكنك رفع دروس الفيديو والمرفقات بداخلها.' : 'Enter the course details, then upload video lessons and handouts inside it.'"
         >
@@ -301,7 +302,7 @@ const deleteLesson = (lessonId) => {
 
         <!-- Courses List -->
         <div v-if="courses.length" class="space-y-4">
-            <section v-for="course in courses" :key="course.id" class="p-4 space-y-4 rounded-[5px] border border-border bg-surface">
+            <section v-for="course in courses" data-tour="course" :key="course.id" class="p-4 space-y-4 rounded-[5px] border border-border bg-surface">
                 <div class="flex items-start gap-3">
                     <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon name="course" size="w-5 h-5" /></span>
                     <div class="flex-1 min-w-0 space-y-1.5">
@@ -315,7 +316,7 @@ const deleteLesson = (lessonId) => {
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <AppButton size="sm" class="min-h-[40px] sm:min-h-[34px]" :aria-expanded="expandedCourseId === course.id" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
+                    <AppButton data-tour="show-lessons" size="sm" class="min-h-[40px] sm:min-h-[34px]" :aria-expanded="expandedCourseId === course.id" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
                         {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إخفاء الدروس' : 'Hide lessons') : (locale === 'ar' ? 'عرض الدروس' : 'Show lessons') }}
                     </AppButton>
                     <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="openLessonForm(course.id)">{{ locale === 'ar' ? '+ رفع درس' : '+ Add lesson' }}</AppButton>
@@ -427,7 +428,7 @@ const deleteLesson = (lessonId) => {
                 </div>
 
                 <!-- Lessons List inside Course -->
-                <div v-if="expandedCourseId === course.id">
+                <div v-if="expandedCourseId === course.id" data-tour="lessons">
                     <div v-if="course.lessons?.length" class="space-y-2">
                         <div
                             v-for="(lesson, idx) in course.lessons"

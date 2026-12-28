@@ -118,7 +118,7 @@ const deleteUser = (user) => {
         :intro="locale === 'ar' ? 'ابحث عن معلم لتفعّل اشتراكه أو تعدّل حسابه.' : 'Find a teacher to give a plan or edit the account.'"
     >
         <template #actions>
-            <AppButton variant="primary" size="sm" @click="showCreate = !showCreate">
+            <AppButton data-tour="add" variant="primary" size="sm" @click="showCreate = !showCreate">
                 {{ showCreate ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة مستخدم' : '+ Add User') }}
             </AppButton>
         </template>
@@ -145,7 +145,7 @@ const deleteUser = (user) => {
         </template>
 
         <!-- Create User Panel -->
-        <AppCard v-if="showCreate" :title="locale === 'ar' ? 'إضافة مستخدم جديد' : 'Add New User'">
+        <AppCard data-tour="form" v-if="showCreate" :title="locale === 'ar' ? 'إضافة مستخدم جديد' : 'Add New User'">
             <form @submit.prevent="submitCreate" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <AppInput v-model="createForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="createForm.errors.name" required />
                 <AppInput v-model="createForm.email" type="email" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="createForm.errors.email" required />
@@ -170,7 +170,7 @@ const deleteUser = (user) => {
         <AppCard :padding="false">
             <!-- Mobile Cards -->
             <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="u in users.data" :key="`m-${u.id}`" class="p-4 space-y-3">
+                <div v-for="u in users.data" data-tour="row" :key="`m-${u.id}`" class="p-4 space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <Link :href="`/users/${u.id}`" class="font-semibold text-base text-primary-dark hover:underline block truncate">

@@ -5,7 +5,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import { useActivityFormatter } from '../../composables/useActivityFormatter';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
-import { restartTours } from '../../utils/tours';
+import { restartTour } from '../../utils/tours';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -118,7 +118,7 @@ const removeDevice = (dev) => {
 
     <AppLayout :title="locale === 'ar' ? 'حسابي' : 'My Account'" :intro="locale === 'ar' ? 'عدّل بياناتك وكلمة المرور، وتابع أجهزتك وحماية حسابك.' : 'Edit your details and password, and manage devices and security.'">
         <template v-if="page.props.tours" #actions>
-            <AppButton variant="secondary" @click="restartTours">{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</AppButton>
+            <AppButton variant="secondary" @click="restartTour">{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</AppButton>
         </template>
 
         <template #toolbar>

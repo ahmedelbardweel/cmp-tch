@@ -160,6 +160,7 @@ const targetLabel = (b) => {
 
         <!-- Broadcast History -->
         <AppCard
+            data-tour="list"
             :title="locale === 'ar' ? 'سجل الإشعارات المرسلة يدوياً' : 'Sent Notifications History'"
             :padding="false"
         >

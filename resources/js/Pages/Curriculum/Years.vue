@@ -89,11 +89,11 @@ const deleteSemester = (id) => {
         :intro="locale === 'ar' ? 'العام والفصل الحاليان هما ما يفتح للمعلم أولًا.' : 'Teachers see the current year and semester first.'"
     >
         <template #actions>
-            <AppButton :aria-expanded="adding === 'year'" @click="adding = adding === 'year' ? '' : 'year'">{{ locale === 'ar' ? '+ إضافة عام' : '+ Add year' }}</AppButton>
+            <AppButton data-tour="add" :aria-expanded="adding === 'year'" @click="adding = adding === 'year' ? '' : 'year'">{{ locale === 'ar' ? '+ إضافة عام' : '+ Add year' }}</AppButton>
             <AppButton v-if="years.length" variant="secondary" :aria-expanded="adding === 'semester'" @click="adding = adding === 'semester' ? '' : 'semester'">{{ locale === 'ar' ? '+ إضافة فصل' : '+ Add semester' }}</AppButton>
         </template>
 
-        <div v-if="adding">
+        <div data-tour="form" v-if="adding">
             <!-- Create Academic Year -->
             <AppCard v-if="adding === 'year'" :title="locale === 'ar' ? 'إنشاء عام دراسي جديد' : 'Create Academic Year'">
                 <form @submit.prevent="submitYear" class="space-y-3">
@@ -204,6 +204,7 @@ const deleteSemester = (id) => {
         <div class="space-y-4">
             <AppCard
                 v-for="year in years"
+                data-tour="year"
                 :key="year.id"
                 :title="locale === 'ar' ? year.name_ar : (year.name_en || year.name_ar)"
             >
