@@ -26,14 +26,14 @@ const sizeClasses = {
 </script>
 
 <template>
-    <div class="inline-flex items-center gap-1.5 select-none shrink-0">
+    <div class="flex w-fit items-center gap-1.5 select-none shrink-0">
         <img
             src="/images/logo.png"
             :alt="t('brand.name')"
             :class="[sizeClasses[size] || sizeClasses.md, 'object-contain shrink-0']"
         />
         <div v-if="showTitle" class="leading-none">
-            <span class="block font-semibold text-accent text-sm sm:text-base tracking-tight whitespace-nowrap pt-1">
+            <span class="block font-semibold text-accent text-sm sm:text-base tracking-tight whitespace-nowrap">
                 {{ t('brand.name') }}
             </span>
             <span v-if="subtitle" class="block text-xs text-ink-muted mt-0.5">
