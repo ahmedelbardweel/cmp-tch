@@ -13,6 +13,7 @@ use App\Models\Subject;
 use App\Services\ActivityLogger;
 use App\Services\DatabaseUpdater;
 use App\Support\SiteNav;
+use Database\Seeders\ServicesSeeder;
 use Database\Seeders\StarterSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,6 +46,7 @@ class SetupController extends Controller
             'years' => AcademicYear::with('semesters')->latest('id')->get(),
             'contentTypes' => ContentType::ordered(),
             'contact' => LandingSetting::current()->only(self::CONTACT),
+            'missingServices' => ServicesSeeder::missing(),
             'canFill' => StarterSeeder::canRun(),
             'used' => [
                 'grades' => $used('grade_id'),

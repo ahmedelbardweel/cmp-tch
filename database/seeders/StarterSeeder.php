@@ -72,25 +72,31 @@ class StarterSeeder extends Seeder
         $sixth = $link($primary, $skills);
         $second = $link($high, $data, $track);
 
-        // 5. Services: one of them is free for everyone and open to students
-        $plan = $this->service('preparation', 'تحضير الدرس', 'Lesson plans', 1);
-        $slides = $this->service('presentation', 'العرض التقديمي', 'Presentations', 2);
-        $sheet = $this->service('worksheet', 'أوراق العمل', 'Worksheets', 3, free: true);
-        $exam = $this->service('exam', 'الاختبارات والأسئلة', 'Exams and questions', 4);
+        // 5. The owner's whole list of services. A few of them get content.
+        $this->call(ServicesSeeder::class);
+        $services = ContentType::get()->keyBy('slug');
+        $list = fn (string $slug, string $name) => $services[$slug] ?? $services->firstWhere('name_ar', $name);
+        $plan = $list('preparation', 'تحضير الدرس');
+        $slides = $list('presentation', 'العرض التقديمي');
+        $sheet = $list('worksheet', 'أوراق العمل والمشاريع');
+        $exam = $list('exam', 'اختبار الوحدة');
+        $questions = $list('question-bank', 'بنك الأسئلة');
+        $goals = $list('goals', 'أهداف التعليم');
 
         // 6. Content. The middle school subject shows every case, the other two only show the place.
         $this->item($first, $plan, 'تحضير: مقدمة في لغة بايثون', 'مثال على ملف Word. للمشتركين فقط.', 'python-intro-plan.docx');
         $this->item($first, $slides, 'عرض: مقدمة في لغة بايثون', 'مثال على ملف PowerPoint للمشتركين.', 'python-intro-slides.pptx');
         $this->item($first, $slides, 'عرض: المتغيرات والإدخال', 'الخدمة للمشتركين، وهذا الملف وحده مجاني.', 'python-input-slides.pptx', ['free_access' => true]);
-        $this->item($first, $sheet, 'ورقة عمل: مقدمة في لغة بايثون', 'ملف PDF. هذه الخدمة مجانية وتظهر للطلاب.', 'python-intro-worksheet.pdf');
-        $this->item($first, $exam, 'أسئلة عن لغة بايثون', 'مثال على أسئلة مكتوبة داخل الموقع بلا ملف. وهي مجانية.', null, [
+        $this->item($first, $sheet, 'ورقة عمل: مقدمة في لغة بايثون', 'ملف PDF مجاني، ويظهر في صفحة الطلاب.', 'python-intro-worksheet.pdf', ['free_access' => true, 'for_students' => true]);
+        $this->item($first, $goals, 'أهداف درس وحدات قياس البيانات', 'هذه الخدمة كلها مجانية، فكل ملف فيها مجاني.', 'example-goals.docx');
+        $this->item($first, $questions, 'أسئلة عن لغة بايثون', 'مثال على أسئلة مكتوبة داخل الموقع بلا ملف. وهي مجانية.', null, [
             'free_access' => true,
             'body' => "1. ما ناتج print(4 + 6)؟\nالإجابة: 10\n\n2. ما ناتج print(\"4 + 6\")؟\nالإجابة: 4 + 6، لأن ما بين علامتي التنصيص نص.\n\n3. ماذا يفعل السطر الذي يبدأ بالرمز #؟\nالإجابة: هو ملاحظة للمبرمج ولا يُنفّذ.",
         ]);
         $this->item($first, $exam, 'اختبار قصير: مقدمة في لغة بايثون', 'مثال على مسودة: لا يراها المعلم حتى تضغط «اعتماد ونشر».', 'python-intro-quiz.pdf', ['status' => ContentItem::STATUS_DRAFT]);
 
         $this->item($sixth, $plan, 'تحضير: التخزين السحابي', 'مثال على مادة في مرحلة أخرى.', 'cloud-storage-plan.docx');
-        $this->item($sixth, $sheet, 'ورقة عمل: التخزين السحابي', 'مجانية، لأن خدمة أوراق العمل كلها مجانية.', 'cloud-storage-worksheet.pdf');
+        $this->item($sixth, $sheet, 'ورقة عمل: التخزين السحابي', 'ملف مجاني، ويظهر في صفحة الطلاب.', 'cloud-storage-worksheet.pdf', ['free_access' => true, 'for_students' => true]);
         $this->item($second, $plan, 'تحضير: تنظيف البيانات', 'مثال على مادة ثانوية مرتبطة بمسار.', 'data-cleaning-plan.docx');
 
         foreach (['مقدمة في لغة بايثون', 'المتغيرات والإدخال', 'مراجعة واختبار قصير'] as $i => $title) {
@@ -120,16 +126,6 @@ class StarterSeeder extends Seeder
     {
         return Subject::where('name_ar', $ar)->orWhere('code', $code)->first()
             ?? Subject::create(['name_ar' => $ar, 'name_en' => $en, 'code' => $code, 'is_active' => true]);
-    }
-
-    private function service(string $slug, string $ar, string $en, int $order, bool $free = false): ContentType
-    {
-        // One the owner already added keeps its own settings
-        return ContentType::where('slug', $slug)->orWhere('name_ar', $ar)->first()
-            ?? ContentType::create([
-                'slug' => $slug, 'name_ar' => $ar, 'name_en' => $en, 'sort_order' => $order, 'is_active' => true,
-                'free_scope' => $free ? ContentType::FREE_ALL : ContentType::FREE_NONE, 'for_students' => $free,
-            ]);
     }
 
     private function item(Curriculum $place, ContentType $service, string $title, string $about, ?string $file, array $extra = []): void

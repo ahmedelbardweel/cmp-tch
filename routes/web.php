@@ -240,6 +240,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // 1. Educational Settings (Master Data)
     Route::middleware('permission:edu_settings.manage')->prefix('edu')->group(function () {
         Route::get('/setup', [EducationalSettingsController::class, 'setup'])->name('edu.setup');
+        Route::post('/services', [EducationalSettingsController::class, 'addServices'])->middleware('throttle:6,1')->name('edu.services.add');
         Route::get('/stages-grades', [EducationalSettingsController::class, 'stagesAndGrades'])->name('edu.stages-grades');
         Route::post('/stages', [EducationalSettingsController::class, 'storeStage'])->name('edu.stages.store');
         Route::delete('/stages/{stage}', [EducationalSettingsController::class, 'destroyStage'])->name('edu.stages.destroy');

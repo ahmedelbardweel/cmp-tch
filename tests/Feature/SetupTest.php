@@ -81,7 +81,7 @@ class SetupTest extends TestCase
         $this->as($admin)->post('/setup/example')->assertRedirect('/content')->assertSessionHas('success');
         $this->as($admin)->post('/setup/example')->assertSessionHas('error');
 
-        $this->assertSame([3, 9, 4, 1], [Curriculum::count(), ContentItem::count(), ContentType::count(), AcademicYear::count()]);
+        $this->assertSame([3, 10, 58, 1], [Curriculum::count(), ContentItem::count(), ContentType::count(), AcademicYear::count()]);
         $this->assertSame(1, ContentItem::where('status', 'draft')->count());
         $this->assertFalse(SubscriptionPlan::firstOrFail()->is_active);
         $this->as($admin)->get('/dashboard')->assertInertia(fn (Page $p) => $p->component('Dashboard'));
@@ -90,8 +90,28 @@ class SetupTest extends TestCase
             $this->as($admin)->get("/content/attachments/{$file->id}/file")->assertOk();
         }
 
+        // The students see only what is marked for them
+        $this->assertSame(2, ContentItem::forStudents()->where('status', 'published')->count());
+
         // Emptying the site takes the example away and offers it again
         app(ContentReset::class)->run($admin->fresh(), request());
         $this->assertTrue(StarterSeeder::canRun());
+    }
+
+    public function test_the_list_of_services_completes_a_site_that_has_some(): void
+    {
+        $this->seed([RolesAndPermissionsSeeder::class, LandingSeeder::class]);
+        [$admin, $teacher] = [$this->person(Role::ADMIN), $this->person(Role::TEACHER)];
+        $old = ContentType::create(['slug' => 'worksheet', 'name_ar' => 'أوراق العمل', 'free_scope' => 'all', 'is_active' => true]);
+        $own = ContentType::create(['slug' => 'own', 'name_ar' => 'خدمة خاصة', 'free_scope' => 'all', 'is_active' => true]);
+
+        $this->as($teacher)->post('/edu/services')->assertForbidden();
+        $this->as($admin)->get('/edu/setup')->assertInertia(fn (Page $p) => $p->where('missingServices', 56));
+        $this->as($admin)->post('/edu/services')->assertSessionHas('success');
+        $this->as($admin)->post('/edu/services')->assertSessionHasNoErrors();
+
+        $this->assertSame(58, ContentType::count());
+        $this->assertSame(['أوراق العمل والمشاريع', 'booklets', 'all'], array_values($old->fresh()->only(['name_ar', 'category', 'free_scope'])));
+        $this->assertSame('خدمة خاصة', $own->fresh()->name_ar);
     }
 }

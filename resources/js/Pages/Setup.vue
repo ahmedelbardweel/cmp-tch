@@ -9,6 +9,7 @@ import ActionBar from '../Components/UI/ActionBar.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import AppInput from '../Components/UI/AppInput.vue';
+import AddServices from '../Components/Content/AddServices.vue';
 import SetupFrame from '../Components/Setup/SetupFrame.vue';
 import SetupAdd from '../Components/Setup/SetupAdd.vue';
 import SetupNames from '../Components/Setup/SetupNames.vue';
@@ -22,6 +23,7 @@ const props = defineProps({
     contact: Object,
     used: Object,
     canFill: Boolean,
+    missingServices: { type: Number, default: 0 },
 });
 
 const page = usePage();
@@ -145,7 +147,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <AppButton v-if="!done" variant="primary" class="min-h-[44px] sm:min-w-44" @click="next">{{ t('ابدأ التجهيز', 'Start') }}</AppButton>
                     <AppButton v-if="!done && canFill" variant="secondary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="send('/setup/example')">{{ finishing ? t('جارٍ الإضافة…', 'Adding…') : t('املأ الموقع بمثال', 'Fill with an example') }}</AppButton>
                 </div>
-                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('المثال صغير: ثلاث مواد وتسعة ملفات تشرح لك العملية من العام إلى النشر. تحذفه متى شئت.', 'The example is small: three subjects and nine items that show the way from the year to publishing. Delete it any time.') }}</p>
+                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('المثال صغير: ثلاث مواد وعشرة ملفات تشرح لك العملية من العام إلى النشر. تحذفه متى شئت.', 'The example is small: three subjects and ten items that show the way from the year to publishing. Delete it any time.') }}</p>
             </div>
 
             <div v-else class="space-y-4 sm:space-y-5">
@@ -220,6 +222,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                 </template>
 
                 <template v-else-if="step.key === 'types'">
+                    <AddServices v-if="missingServices" :count="missingServices" />
                     <section v-for="group in groups" :key="group.key" :class="[box, 'space-y-3']">
                         <h2 class="text-base font-bold text-ink">{{ groups.length > 1 ? group.name : t('الخدمات', 'Services') }}</h2>
                         <SetupNames :items="group.types" url="/edu/taxonomy/content_type" :used="used.types" />

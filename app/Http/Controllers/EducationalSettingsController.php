@@ -9,8 +9,11 @@ use App\Models\EducationalStage;
 use App\Models\Grade;
 use App\Models\QuestionType;
 use App\Models\Subject;
+use Database\Seeders\ServicesSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,9 +27,19 @@ class EducationalSettingsController extends Controller
             'tracks' => AcademicTrack::with('stage:id,name_ar,name_en')->orderBy('sort_order')->get(),
             'subjects' => Subject::latest()->get(),
             'contentTypes' => ContentType::ordered(),
+            'missingServices' => ServicesSeeder::missing(),
             'questionTypes' => QuestionType::orderBy('id')->get(),
             'difficultyLevels' => DifficultyLevel::orderBy('sort_order')->get(),
         ]);
+    }
+
+    /** Adds what the site does not have from the owner's list of services */
+    public function addServices(): RedirectResponse
+    {
+        $count = ServicesSeeder::missing();
+        Cache::lock('add-services', 30)->get(fn () => DB::transaction(fn () => app(ServicesSeeder::class)->run()));
+
+        return back()->with('success', app()->getLocale() === 'ar' ? "أُضيفت الخدمات الجاهزة، وعددها {$count}." : "{$count} services added.");
     }
 
     public function stagesAndGrades(): Response

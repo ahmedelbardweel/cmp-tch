@@ -12,6 +12,7 @@ import AppButton from '../../Components/UI/AppButton.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
 import IconCard from '../../Components/UI/IconCard.vue';
 import CardArrow from '../../Components/UI/CardArrow.vue';
+import AddServices from '../../Components/Content/AddServices.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 
 const props = defineProps({
@@ -19,6 +20,7 @@ const props = defineProps({
     tracks: Array,
     subjects: Array,
     contentTypes: Array,
+    missingServices: { type: Number, default: 0 },
     questionTypes: Array,
     difficultyLevels: Array,
 });
@@ -245,6 +247,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                 </form>
             </AppCard>
 
+            <AddServices v-if="kind === 'content_type' && missingServices" :count="missingServices" />
             <section v-for="group in groups" data-tour="group" :key="group.key" class="space-y-3">
                 <h2 v-if="group.name" class="text-base font-bold text-ink">{{ group.name }}</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
