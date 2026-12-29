@@ -32,6 +32,7 @@ class ContentResetController extends Controller
         return Inertia::render('System/Reset', [
             'done' => $done,
             'counts' => $done ? [] : $this->reset->counts(),
+            'admins' => $this->reset->admins(),
             'word' => self::WORD,
         ]);
     }
@@ -73,6 +74,6 @@ class ContentResetController extends Controller
             return back()->with('error', $isAr ? 'لم يكتمل الحذف، وبقيت بياناتك كما كانت. أعد المحاولة بعد دقائق.' : 'It did not finish and your data is unchanged. Try again in a few minutes.');
         }
 
-        return back()->with('success', $isAr ? 'اكتمل. الموقع الآن فارغ من البيانات القديمة ومعبأ بقائمة الخدمات.' : 'Done. The old data is gone and the site is filled from the list of services.');
+        return back()->with('success', $isAr ? 'اكتمل. الموقع الآن فارغ، وبقيت حسابات المديرين فقط.' : 'Done. The site is empty and only the admin accounts are left.');
     }
 }

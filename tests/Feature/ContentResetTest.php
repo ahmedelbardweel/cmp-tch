@@ -25,6 +25,7 @@ use Database\Seeders\ComputerTeacherSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
@@ -118,19 +119,36 @@ class ContentResetTest extends TestCase
         $this->assertSame($kept, $this->kept());
         $this->assertEqualsCanonicalizing([User::where('email', 'admin@cmptch.sa')->value('id'), $other->id, $admin->id], User::pluck('id')->all());
         $this->assertSame(0, UserDevice::whereNotIn('user_id', User::select('id'))->count());
-        $this->assertFalse(Subject::where('code', 'MATH')->exists());
-        $this->assertFalse(NewsPost::where('slug', 'old')->exists());
-        foreach (['subscriptions', 'store_orders', 'invoices', 'transactions', 'contact_messages', 'teacher_reviews'] as $table) {
-            $this->assertSame(0, DB::table($table)->count(), $table);
-        }
-        $this->assertSame([7, self::FILES, 3, 57, 4], [Subject::count(), ContentItem::count(), NewsPost::count(), ContentType::count(), SubscriptionPlan::count()]);
-        $this->assertSame(0, StoreProduct::where('is_active', true)->count());
+        $filled = collect((new \ReflectionClass(ContentReset::class))->getConstant('GROUPS'))->flatten()->filter(fn ($table) => DB::table($table)->exists());
+        $this->assertSame(['landing_settings', 'activity_logs'], $filled->values()->all());
         $this->assertSame('كل ما يحتاجه معلم الحاسب طوال العام', DB::table('landing_settings')->value('hero_title_ar'));
+        $this->assertSame(['site.wiped'], ActivityLog::pluck('action')->all());
+        $this->assertSame([], User::pluck('tours_seen')->filter()->all());
 
-        $this->assertSame(1, ActivityLog::where('action', 'site.wiped')->count());
         $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('error');
         $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->where('done', true));
         $this->get('/system/update')->assertInertia(fn (Page $p) => $p->where('canReset', false));
+    }
+
+    public function test_every_page_opens_on_the_empty_site(): void
+    {
+        $admin = $this->signIn(Role::ADMIN);
+        $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('success');
+        $this->actingAs($admin->fresh())->get('/dashboard')->assertRedirect('/setup');
+        $admin->refresh()->markSeen('setup');
+
+        $paths = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn ($r) => in_array('GET', $r->methods(), true) && in_array('web', $r->gatherMiddleware(), true) && ! str_contains($r->uri(), '{'))
+            ->map(fn ($r) => '/'.ltrim($r->uri(), '/'))->unique()->values();
+        $this->assertGreaterThan(30, $paths->count());
+
+        $teacher = User::factory()->create(['role_id' => Role::where('slug', Role::TEACHER)->value('id'), 'is_active' => true, 'email_verified_at' => now()]);
+        foreach ([null, $admin->fresh(), $teacher->fresh()] as $person) {
+            $person ? $this->actingAs($person)->withHeaders(['X-Device-ID' => "empty-{$person->id}"]) : auth()->logout();
+            foreach ($paths as $path) {
+                $this->assertLessThan(500, $this->get($path)->getStatusCode(), ($person?->role?->slug ?? 'guest')." {$path}");
+            }
+        }
     }
 
     public function test_no_table_is_forgotten(): void
@@ -166,10 +184,15 @@ class ContentResetTest extends TestCase
         $this->oldData();
         $this->signIn(Role::ADMIN);
         $before = [ContentItem::pluck('id')->all(), Subject::pluck('id')->all(), Subscription::count()];
-        NewsPost::creating(fn () => throw new \RuntimeException('stop'));
+        $stop = true;
+        DB::listen(function ($query) use (&$stop) {
+            if ($stop && str_starts_with($query->sql, 'delete from "users"')) {
+                throw new \RuntimeException('stop');
+            }
+        });
 
         $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('error');
-        NewsPost::flushEventListeners();
+        $stop = false;
 
         $this->assertSame($before, [ContentItem::pluck('id')->all(), Subject::pluck('id')->all(), Subscription::count()]);
         $this->assertFalse(ActivityLog::where('action', 'content.reset')->exists());

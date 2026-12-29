@@ -39,7 +39,7 @@ const run = () => form.post('/system/update', { preserveScroll: true });
 
         <AppCard data-tour="reset" v-if="canReset" class="mt-4" :title="t('بدء الموقع من جديد', 'Start over')">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('احذف كل بيانات الموقع ما عدا حسابات المديرين، واملأه من قائمة الخدمات. تعمل مرة واحدة.', 'Delete everything except admin accounts and fill the site from the list of services. Works once.') }}</p>
+                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('احذف كل بيانات الموقع ما عدا حسابات المديرين، وابدأ من موقع فارغ. تعمل مرة واحدة.', 'Delete everything except admin accounts and start from an empty site. Works once.') }}</p>
                 <Link href="/system/reset" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('اعرض ما سيُحذف', 'See what is deleted') }}</Link>
             </div>
         </AppCard>

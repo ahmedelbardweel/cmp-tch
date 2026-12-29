@@ -5,17 +5,16 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\ComputerTeacherSeeder;
 use Database\Seeders\LandingSeeder;
-use Database\Seeders\SubscriptionPlansSeeder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
- * Empties the whole site once and fills it from the owner's list of services.
+ * Empties the whole site once, so that the owner starts from nothing and adds everything.
  * Only what is needed to sign in and to be paid stays: admin accounts with their devices, permissions and payment keys.
  */
 class ContentReset
@@ -58,6 +57,12 @@ class ContentReset
         ];
     }
 
+    /** @return array<int, array{name: string, email: string}> the only accounts that stay */
+    public function admins(): array
+    {
+        return User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))->orderBy('id')->get(['name', 'email'])->map->only(['name', 'email'])->all();
+    }
+
     /** Every row that will be deleted, without passwords, compressed because the host limits the size of a response */
     public function backup(): string
     {
@@ -82,7 +87,7 @@ class ContentReset
         @set_time_limit(280);
 
         try {
-            // All or nothing: a failure while filling the site brings the old data back
+            // All or nothing: a failure brings the old data back
             DB::transaction(function () use ($admin, $request) {
                 if ($this->isDone()) {
                     throw new RuntimeException('done');
@@ -97,14 +102,18 @@ class ContentReset
                     $this->others($table, $column)->delete();
                 }
 
-                foreach ([SubscriptionPlansSeeder::class, LandingSeeder::class, ComputerTeacherSeeder::class] as $seeder) {
-                    app($seeder)->setContainer(app())->__invoke();
+                // The home page is never blank: it goes back to its first texts
+                app(LandingSeeder::class)->run();
+
+                // The first steps and the tour open again for the admins who stay
+                if (Schema::hasColumn('users', 'tours_seen')) {
+                    DB::table('users')->update(['tours_seen' => null]);
                 }
 
                 ActivityLogger::log(
                     category: 'settings',
                     action: self::DONE,
-                    description: 'Emptied the site and filled it from the list of services',
+                    description: 'Emptied the site',
                     actor: $admin,
                     metadata: ['deleted' => $before],
                     request: $request,

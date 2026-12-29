@@ -9,6 +9,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 
 const props = defineProps({
     done: { type: Boolean, default: false },
+    admins: { type: Array, default: () => [] },
     counts: { type: Object, default: () => ({}) },
     word: { type: String, required: true },
 });
@@ -37,8 +38,8 @@ const rows = computed(() => [
     <AppLayout :title="t('بدء الموقع من جديد', 'Start over')" :back="{ href: '/system/update', label: t('تحديث الموقع', 'Site update') }">
         <AppCard v-if="done">
             <div class="text-center py-6 space-y-3">
-                <p class="text-sm text-ink">{{ t('اكتمل الحذف، والموقع الآن معبأ بقائمة الخدمات. لا تعمل هذه الصفحة مرة ثانية.', 'Done. The site is filled from the list of services. This page does not run twice.') }}</p>
-                <Link href="/content" class="inline-block text-sm font-medium text-accent hover:underline">{{ t('افتح ملفات الدروس', 'Open lesson files') }}</Link>
+                <p class="text-sm text-ink">{{ t('اكتمل الحذف، والموقع الآن فارغ. لا تعمل هذه الصفحة مرة ثانية.', 'Done. The site is empty. This page does not run twice.') }}</p>
+                <Link href="/dashboard" class="inline-block text-sm font-medium text-accent hover:underline">{{ t('ابدأ تجهيز الموقع', 'Set up the site') }}</Link>
             </div>
         </AppCard>
 
@@ -55,8 +56,14 @@ const rows = computed(() => [
             </AppCard>
 
             <AppCard :title="t('ما سيبقى', 'What stays')">
-                <p class="text-sm text-ink-secondary leading-relaxed">
-                    {{ t('حسابات المديرين وكلمات مرورهم وأجهزتهم، والصلاحيات، ومفاتيح الدفع. بعد الحذف تُضاف مواد الحاسب ودروسها، وأنواع الملفات من قائمة الخدمات مع ما هو مجاني منها، وملفات أمثلة، ودورة الرخصة المهنية، والباقات.', 'Admin accounts with their passwords and devices, permissions and payment keys. Computing subjects and lessons, the file types of the service list with what is free, example files, the professional licence course and the plans are then added.') }}
+                <ul class="divide-y divide-border-subtle text-sm">
+                    <li v-for="admin in admins" :key="admin.email" class="py-2.5">
+                        <span class="block text-ink">{{ admin.name }}</span>
+                        <span class="block text-xs text-ink-secondary" dir="ltr">{{ admin.email }}</span>
+                    </li>
+                </ul>
+                <p class="mt-3 text-sm text-ink-secondary leading-relaxed">
+                    {{ t('حسابات المديرين هذه بكلمات مرورها وأجهزتها، والصلاحيات، ومفاتيح الدفع. وتعود نصوص الصفحة الرئيسية إلى نصوصها الأولى. ما عدا ذلك تبدأ من موقع فارغ وتضيف كل شيء بنفسك.', 'These admin accounts with their passwords and devices, permissions and payment keys. The home page goes back to its first texts. Apart from that you start from an empty site and add everything yourself.') }}
                 </p>
             </AppCard>
 
