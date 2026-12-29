@@ -40,7 +40,7 @@ const destroy = (id) => {
     <AppLayout
         :title="locale === 'ar' ? 'المواد الدراسية' : 'Subjects'"
         :intro="locale === 'ar' ? 'أسماء المواد التي تُضاف إلى الصفوف.' : 'Names that are added to grades.'"
-        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف وأنواع الملفات' : 'Grades & file types' }"
+        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
         <AppCard :title="locale === 'ar' ? 'إضافة مادة دراسية' : 'Add Subject'">
             <form @submit.prevent="submit" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">

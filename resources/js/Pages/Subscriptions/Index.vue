@@ -24,6 +24,7 @@ const props = defineProps({
     stages: { type: Array, default: () => [] },
     subjects: { type: Array, default: () => [] },
     contentTypes: { type: Array, default: () => [] },
+    partlyFree: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -57,19 +58,13 @@ const pageIntro = computed(() => {
 // Follows the rules the admin set for free content
 const comparison = computed(() => {
     const ar = locale.value === 'ar';
-    const free = {
-        lesson: ar ? 'الدرس الأول' : 'First lesson',
-        unit: ar ? 'الوحدة الأولى' : 'First unit',
-        all: ar ? 'نعم' : 'Yes',
-    };
-    const paid = { lesson: ar ? 'جميع الدروس' : 'All lessons', unit: ar ? 'جميع الوحدات' : 'All units' };
     const yes = ar ? 'نعم' : 'Yes';
     const groups = groupTypes(props.contentTypes, locale.value).map((group) => ({
         ...group,
         rows: group.types.map((type) => ({
             name: nameOf(type),
-            free: (ar && type.free_note_ar) || free[type.free_scope] || '—',
-            paid: (ar && type.paid_note_ar) || paid[type.free_scope] || yes,
+            free: (ar && type.free_note_ar) || (type.free_scope === 'all' ? yes : props.partlyFree.includes(type.id) ? (ar ? 'بعض الملفات' : 'Some files') : '—'),
+            paid: (ar && type.paid_note_ar) || yes,
         })),
     }));
     if (props.courses.length) {
@@ -239,7 +234,7 @@ const courseLabelsFor = (plan) => {
 };
 
 const contentTypeLabelsFor = (ids) => {
-    if (!ids?.length) return locale.value === 'ar' ? 'جميع أنواع الملفات' : 'All content types';
+    if (!ids?.length) return locale.value === 'ar' ? 'جميع الخدمات' : 'All services';
     return props.contentTypes
         .filter((c) => ids.map(Number).includes(Number(c.id)))
         .map((c) => nameOf(c))
@@ -271,7 +266,7 @@ const contentTypeLabelsFor = (ids) => {
             :title="editingPlanId
                 ? (locale === 'ar' ? 'تعديل خصائص وصلاحيات الباقة' : 'Edit Plan & Content Access')
                 : (locale === 'ar' ? 'إضافة باقة اشتراك مخصصة' : 'Add Custom Subscription Plan')"
-            :subtitle="locale === 'ar' ? 'حدّد السعر والمدة ثم خصّص حدود التحميل والمراحل وأنواع الملفات المشمولة.' : 'Set pricing and duration, then customize download quotas and allowed content scope.'"
+            :subtitle="locale === 'ar' ? 'حدّد السعر والمدة ثم خصّص حدود التحميل والمراحل والخدمات المشمولة.' : 'Set pricing and duration, then customize download quotas and allowed content scope.'"
         >
             <form @submit.prevent="savePlan" class="space-y-5">
                 <!-- Group 1: Basic Info & Pricing -->
@@ -405,12 +400,12 @@ const contentTypeLabelsFor = (ids) => {
                     <div class="space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <p class="text-xs sm:text-sm font-medium text-ink">
-                                {{ locale === 'ar' ? 'أنواع الملفات المسموح بتحميلها' : 'Allowed Content Types' }}
+                                {{ locale === 'ar' ? 'الخدمات المشمولة' : 'Included services' }}
                             </p>
                             <span class="text-xs text-ink-secondary">
                                 {{ planForm.allowed_content_type_ids.length
                                     ? (locale === 'ar' ? `محدد: ${planForm.allowed_content_type_ids.length}` : `Selected: ${planForm.allowed_content_type_ids.length}`)
-                                    : (locale === 'ar' ? 'جميع الأنواع (افتراضي)' : 'All types (default)') }}
+                                    : (locale === 'ar' ? 'جميع الخدمات (افتراضي)' : 'All services (default)') }}
                             </span>
                         </div>
                         <div v-for="group in groupTypes(contentTypes, locale)" :key="group.key" class="space-y-1.5">

@@ -1,4 +1,4 @@
-// The groups of file types, in the order of the owner's list of services (database/data/services.php)
+// The groups of services, in the order of the owner's list of services (database/data/services.php)
 const NAMES = {
     lesson: ['تحضير الدرس وشرحه', 'Preparing and explaining'],
     exams: ['الاختبارات والواجبات', 'Exams and homework'],
@@ -8,10 +8,10 @@ const NAMES = {
     books: ['الكتب والمراجع', 'Books and references'],
     lab: ['البرامج والمعمل', 'Programs and lab'],
     portfolio: ['ملف الإنجاز والشهادات', 'Portfolio and certificates'],
-    other: ['أنواع أخرى', 'Other types'],
+    other: ['خدمات أخرى', 'Other services'],
 };
 
-/** [{ key, name, types }] without empty groups. A type added from the site has no group and goes last. */
+/** [{ key, name, types }] without empty groups. A service added from the site has no group and goes last. */
 export const groupTypes = (types, locale) =>
     Object.entries(NAMES)
         .map(([key, [ar, en]]) => ({

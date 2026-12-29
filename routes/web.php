@@ -268,7 +268,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::patch('/semesters/{semester}/current', [CurriculumController::class, 'setCurrentSemester'])->name('curriculum.semesters.current');
         Route::delete('/semesters/{semester}', [CurriculumController::class, 'destroySemester'])->name('curriculum.semesters.destroy');
 
-        Route::get('/builder', [CurriculumController::class, 'builder'])->name('curriculum.builder');
+        // Older pages about units and lessons
+        Route::redirect('/builder', '/content');
+        Route::redirect('/distribution', '/content');
         Route::post('/assign', [CurriculumController::class, 'storeCurriculum'])->name('curriculum.assign');
         Route::post('/units', [CurriculumController::class, 'storeUnit'])->name('curriculum.units.store');
         Route::patch('/units/{unit}', [CurriculumController::class, 'updateUnit'])->name('curriculum.units.update');
@@ -278,7 +280,6 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::delete('/lessons/{lesson}', [CurriculumController::class, 'destroyLesson'])->name('curriculum.lessons.destroy');
         Route::post('/objectives', [CurriculumController::class, 'storeObjective'])->name('curriculum.objectives.store');
 
-        Route::get('/distribution', [CurriculumController::class, 'distribution'])->name('curriculum.distribution');
         Route::post('/distribution', [CurriculumController::class, 'storeDistribution'])->name('curriculum.distribution.store');
         Route::delete('/distribution/{distribution}', [CurriculumController::class, 'destroyDistribution'])->name('curriculum.distribution.destroy');
     });

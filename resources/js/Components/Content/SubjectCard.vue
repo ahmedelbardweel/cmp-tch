@@ -7,7 +7,7 @@ import AppBadge from '../UI/AppBadge.vue';
 import AppIcon from '../UI/AppIcon.vue';
 import CardArrow from '../UI/CardArrow.vue';
 
-// One of the teacher's subjects. Without files it is quieter, and opens only when it has lessons to show.
+// One of the teacher's subjects. Without files it is quieter, and opens only when it is set up.
 const props = defineProps({ row: { type: Object, required: true } });
 
 const { t, nameOf, subjectName } = useNames();
@@ -36,6 +36,6 @@ const hasFiles = computed(() => props.row.curriculum_id && props.row.files_count
             <span :class="['block text-sm sm:text-base font-bold', hasFiles ? 'text-ink' : 'text-ink-secondary']">{{ nameOf(row.grade) }}</span>
             <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
         </span>
-        <CardArrow v-if="row.curriculum_id" :text="hasFiles ? t('فتح المادة', 'Open') : t('عرض الدروس', 'See lessons')" />
+        <CardArrow v-if="row.curriculum_id" :text="t('فتح المادة', 'Open')" />
     </component>
 </template>

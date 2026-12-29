@@ -9,11 +9,12 @@ class ContentType extends Model
 {
     /** What a teacher without a subscription can download of this type */
     public const FREE_NONE = 'none';
+    /** From before content was arranged by service. The database update replaces them. */
     public const FREE_LESSON = 'lesson';
     public const FREE_UNIT = 'unit';
     public const FREE_ALL = 'all';
 
-    public const FREE_SCOPES = [self::FREE_NONE, self::FREE_LESSON, self::FREE_UNIT, self::FREE_ALL];
+    public const FREE_SCOPES = [self::FREE_NONE, self::FREE_ALL];
 
     protected $fillable = ['slug', 'name_ar', 'name_en', 'is_active', 'free_scope', 'for_students', 'category', 'sort_order', 'free_note_ar', 'paid_note_ar'];
 

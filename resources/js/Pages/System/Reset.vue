@@ -21,8 +21,8 @@ const run = () => form.post('/system/reset', { preserveScroll: true, onSuccess: 
 const rows = computed(() => [
     ['accounts', t('حسابات المعلمين والموظفين وأجهزتهم', 'Teacher and staff accounts with their devices')],
     ['sales', t('الباقات والاشتراكات والفواتير والمدفوعات والكوبونات وطلبات المتجر', 'Plans, subscriptions, invoices, payments, coupons and store orders')],
-    ['files', t('ملفات الدروس وتنزيلاتها ومفضلتها', 'Lesson files, downloads and favourites')],
-    ['subjects', t('المواد والوحدات والدروس وأنواع الملفات والتوزيع الأسبوعي', 'Subjects, units, lessons, file types and weekly plans')],
+    ['files', t('ملفات المواد وتنزيلاتها ومفضلتها', 'Subject files, downloads and favourites')],
+    ['subjects', t('المواد والصفوف والخدمات والتوزيع الأسبوعي', 'Subjects, grades, services and weekly plans')],
     ['courses', t('الدورات وتقدم المعلمين فيها', 'Courses and teachers’ progress')],
     ['store', t('منتجات المتجر وأقسامه', 'Store products and categories')],
     ['news', t('الأخبار', 'News')],

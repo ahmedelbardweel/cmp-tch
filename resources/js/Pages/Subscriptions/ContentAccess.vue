@@ -18,10 +18,8 @@ const form = useForm({
     types: props.types.map((type) => ({ id: type.id, free_scope: type.free_scope || 'none', for_students: Boolean(type.for_students) })),
 });
 const scopes = [
-    ['none', t('لا شيء، للمشتركين فقط', 'Nothing, subscribers only')],
-    ['lesson', t('الدرس الأول من الوحدة الأولى', 'First lesson of the first unit')],
-    ['unit', t('الوحدة الأولى كاملة', 'The whole first unit')],
-    ['all', t('جميع الملفات', 'All files')],
+    ['none', t('للمشتركين فقط', 'Subscribers only')],
+    ['all', t('مجانية للجميع', 'Free for everyone')],
 ];
 const save = () => form.put('/content-access', { preserveScroll: true });
 </script>
@@ -36,12 +34,12 @@ const save = () => form.put('/content-access', { preserveScroll: true });
         <AppCard
             v-else
             :title="t('ما يحصل عليه كل زائر', 'Who gets what')"
-            :subtitle="t('اختر لكل نوع ما يحمّله المعلم بدون اشتراك في كل مادة وفصل، وهل يظهر للطلاب. المشترك يحصل على ما تشمله باقته.', 'For each type, choose what teachers download for free in every subject and semester, and whether students see it.')"
+            :subtitle="t('اختر لكل خدمة: مجانية أم للمشتركين، وهل تظهر للطلاب. ولجعل محتوى واحد مجانيًا افتح «تعديل» في بطاقته.', 'For each service, choose free or subscribers only, and whether students see it. To make one item free, open Edit on its card.')"
         >
             <form class="space-y-4" @submit.prevent="save">
                 <details v-for="(group, g) in groups" :key="group.key" :open="g === 0" class="group rounded-[5px] border border-border">
                     <summary class="min-h-[48px] px-4 flex items-center justify-between gap-3 cursor-pointer font-bold text-sm text-ink">
-                        {{ group.name }}
+                        {{ groups.length > 1 ? group.name : t('الخدمات', 'Services') }}
                         <span class="text-xs font-normal text-ink-muted tabular-nums">{{ group.types.length }}</span>
                     </summary>
                     <div class="px-4 divide-y divide-border-subtle border-t border-border-subtle">

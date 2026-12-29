@@ -45,7 +45,7 @@ class TeacherLibraryController extends Controller
             'mySubjects' => $mine,
             'choosing' => $choosing,
             'available' => $choosing ? $this->browser->availableSubjects() : [],
-            'contentTypes' => ContentType::ordered(activeOnly: true),
+            'contentTypes' => ContentType::ordered(),
             'bookmarkedIds' => $user->bookmarkedContents()->pluck('content_items.id')->all(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
         ]);
@@ -97,22 +97,26 @@ class TeacherLibraryController extends Controller
             'track:id,name_ar,name_en',
             'semester:id,name_ar,name_en',
             'subject:id,name_ar,name_en,code',
-            'unit:id,curriculum_id,title_ar,title_en',
-            'lesson.objectives',
+            'unit:id,curriculum_id',
             'contentType:id,slug,name_ar,name_en',
             'questionType:id,name_ar,name_en',
             'difficultyLevel:id,name_ar,name_en',
             'attachments:id,content_item_id,original_name,extension,file_size,mime_type',
         ]);
 
+        $itemAccess = $this->access->checkContentScope($user, $contentItem);
+        if ($itemAccess['allowed']) {
+            $contentItem->makeVisible('body');
+        }
+
         return Inertia::render('Library/Show', [
             'item' => $contentItem,
             'backUrl' => ($id = $this->browser->curriculumIdFor($contentItem))
-                ? route('library.index', ['curriculum_id' => $id])
+                ? route('library.index', ['curriculum_id' => $id, 'type' => $contentItem->contentType?->slug])
                 : route('library.index'),
             'isBookmarked' => $user->bookmarkedContents()->where('content_items.id', $contentItem->id)->exists(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
-            'itemAccess' => $this->access->checkContentScope($user, $contentItem),
+            'itemAccess' => $itemAccess,
         ]);
     }
 
@@ -126,8 +130,6 @@ class TeacherLibraryController extends Controller
                 'grade:id,name_ar,name_en',
                 'semester:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
-                'unit:id,title_ar,title_en',
-                'lesson:id,title_ar,title_en',
                 'contentType:id,slug,name_ar,name_en',
                 'attachments:id,content_item_id,original_name,extension,file_size',
             ])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ContentAttachment;
 use App\Models\ContentItem;
+use App\Models\ContentType;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Support\AccessColumns;
@@ -28,11 +29,12 @@ class StudentController extends Controller
         }
 
         $browse = $this->browser->browse($request, publishedOnly: true, forStudents: true);
-        // The weekly plan and lesson goals are for teachers
+        // The weekly plan is for teachers
         $browse['curriculum']?->setRelation('weeklyDistributions', collect());
-        $browse['curriculum']?->units->each(fn ($unit) => $unit->lessons->each->unsetRelation('objectives'));
+        // Everything here is open to everyone, written text included
+        collect($browse['files'])->each->makeVisible('body');
 
-        return Inertia::render('Students/Index', $browse);
+        return Inertia::render('Students/Index', [...$browse, 'contentTypes' => ContentType::ordered()]);
     }
 
     public function download(ContentAttachment $attachment): SymfonyResponse

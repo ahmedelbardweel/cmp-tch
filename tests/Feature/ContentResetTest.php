@@ -177,10 +177,10 @@ class ContentResetTest extends TestCase
         $teacher = $this->signIn(Role::TEACHER);
         $free = fn (string $title) => app(FreeContent::class)->isFree(ContentItem::where('title', $title)->firstOrFail());
 
-        // The first lesson, the first unit, one model only, everything, and nothing
+        // Files marked free, one model only, everything of a service, and nothing
         $this->assertTrue($free('تحضير درس: وحدات قياس البيانات'));
         $this->assertFalse($free('تحضير درس: مقدمة في لغة بايثون'));
-        $this->assertTrue($free('اختبار وحدة تعلم الأساسيات'));
+        $this->assertFalse($free('اختبار وحدة تعلم الأساسيات'));
         $this->assertTrue($free('شهادة شكر: النموذج الأول'));
         $this->assertFalse($free('شهادة شكر: مبرمج الشهر'));
         $this->assertTrue($free('دليل البدائل للبرامج'));

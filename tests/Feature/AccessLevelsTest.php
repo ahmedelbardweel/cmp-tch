@@ -111,9 +111,11 @@ class AccessLevelsTest extends TestCase
         return app(SubscriptionAccessService::class)->checkAttachmentDownload($this->teacher, $attachment->fresh())['allowed'];
     }
 
-    public function test_free_teacher_gets_only_what_each_file_type_allows(): void
+    public function test_what_the_older_rules_made_free_stays_free_after_the_update(): void
     {
-        // Seeded rules: worksheets free in the first lesson, exams in the first unit
+        // The rules of before: worksheets free in the first lesson, exams in the first unit
+        ContentType::where('slug', 'worksheet')->update(['free_scope' => ContentType::FREE_LESSON]);
+        ContentType::where('slug', 'exam')->update(['free_scope' => ContentType::FREE_UNIT]);
         $cases = [
             [$this->file('worksheet', $this->first), true],
             [$this->file('worksheet', $this->first, 0, 1), false],
@@ -123,6 +125,10 @@ class AccessLevelsTest extends TestCase
             [$this->file('worksheet', $this->first, 1, 1, ['free_access' => true]), true],
             [$this->file('worksheet', $this->first, 0, 0, ['free_access' => false]), false],
         ];
+        $migration = require database_path('migrations/2026_12_30_010001_arrange_content_by_service.php');
+        $migration->up();
+        $migration->up();
+        $this->assertSame(['none', 'none'], ContentType::whereIn('slug', ['worksheet', 'exam'])->pluck('free_scope')->all());
         $this->actingAs($this->teacher);
         foreach ($cases as $i => [$attachment, $free]) {
             $response = $this->get("/library/attachments/{$attachment->id}/download");

@@ -349,7 +349,7 @@ const submit = async () => {
                         <AppInput v-model="form.about_badge_en" dir="ltr" placeholder="e.g. About us" :label="locale === 'ar' ? 'الشارة (إنجليزي)' : 'Badge (EN)'" :error="form.errors.about_badge_en" />
                         <AppInput v-model="form.about_title_ar" dir="rtl" placeholder="مثال: منصة لمعلمي الحاسب" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.about_title_ar" />
                         <AppInput v-model="form.about_title_en" dir="ltr" placeholder="e.g. Built by computer teachers" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.about_title_en" />
-                        <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والوحدة والدرس لتوفير وقت المعلم" :label="locale === 'ar' ? 'النص التعريفي (عربي)' : 'About Body (AR)'" :error="form.errors.about_body_ar" />
+                        <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :label="locale === 'ar' ? 'النص التعريفي (عربي)' : 'About Body (AR)'" :error="form.errors.about_body_ar" />
                         <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" placeholder="e.g. Ready computing files, arranged by grade, unit and lesson" :label="locale === 'ar' ? 'النص التعريفي (إنجليزي)' : 'About Body (EN)'" :error="form.errors.about_body_en" />
                     </div>
 
@@ -481,7 +481,7 @@ const submit = async () => {
                                 v-model="faq.a_ar"
                                 dir="rtl"
                                 :rows="4"
-                                placeholder="مثال: نعم، الدرس الأول من كل مادة مجاني"
+                                placeholder="مثال: نعم، كل ملف عليه علامة «مجاني»"
                                 :label="locale === 'ar' ? 'الإجابة (عربي)' : 'Answer (AR)'"
                                 :error="form.errors[`faqs.${idx}.a_ar`]"
                             />

@@ -14,6 +14,7 @@ use App\Models\User;
 use Database\Seeders\EducationalSystemSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
 
@@ -102,19 +103,63 @@ class ContentExperienceTest extends TestCase
         }
     }
 
-    public function test_file_cannot_be_saved_in_a_lesson_of_another_subject(): void
+    public function test_content_opens_on_its_service_and_an_older_file_keeps_its_lesson(): void
     {
-        $this->signIn(Role::CONTENT_MANAGER);
+        $this->signIn(Role::ADMIN);
+        $type = ContentType::firstOrFail();
         $payload = [
             ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
-            'curriculum_lesson_id' => $this->lesson->id,
-            'content_type_id' => ContentType::value('id'),
-            'title' => 'ملف',
+            'content_type_id' => $type->id,
+            'title' => 'مقدمة في التقنية',
         ];
 
-        $this->post('/content', [...$payload, 'subject_id' => $this->curriculum->subject_id + 1])->assertSessionHasErrors('curriculum_unit_id');
-        $this->post('/content', $payload)->assertSessionHasNoErrors();
-        $this->assertSame($this->lesson->curriculum_unit_id, ContentItem::firstOrFail()->curriculum_unit_id);
+        $page = route('content.index', ['curriculum_id' => $this->curriculum->id, 'type' => $type->slug]);
+        $this->post('/content', [...$payload, 'status' => 'published'])->assertSessionHasNoErrors()->assertRedirect($page);
+        $this->get($page)->assertInertia(fn (Page $page) => $page->has('files', 1));
+        $this->assertNull(ContentItem::firstOrFail()->curriculum_unit_id);
+
+        $old = $this->file('ملف قديم');
+        $this->put("/content/{$old->id}", $payload)->assertSessionHasNoErrors();
+        $this->assertSame($this->lesson->id, $old->refresh()->curriculum_lesson_id);
+        $this->put("/content/{$old->id}", [...$payload, 'subject_id' => $this->curriculum->subject_id + 1])->assertSessionHasNoErrors();
+        $this->assertNull($old->refresh()->curriculum_lesson_id);
+    }
+
+    public function test_written_text_is_only_sent_to_those_who_may_read_it(): void
+    {
+        $this->signIn(Role::ADMIN);
+        $this->post('/content', [
+            ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
+            'content_type_id' => ContentType::value('id'),
+            'title' => 'أسئلة', 'body' => 'ما وظيفة المعالج؟', 'status' => 'published', 'free_access' => false, 'for_students' => false,
+        ])->assertSessionHasNoErrors();
+        $item = ContentItem::firstOrFail();
+        $this->get("/content/{$item->id}/edit")->assertInertia(fn (Page $page) => $page->where('item.body', 'ما وظيفة المعالج؟'));
+
+        $this->signIn(Role::TEACHER);
+        $subject = "/library?curriculum_id={$this->curriculum->id}";
+        $this->get("/library/content/{$item->id}")->assertInertia(fn (Page $page) => $page->where('itemAccess.allowed', false)->where('item.has_text', true)->missing('item.body'));
+        $this->get($subject)->assertInertia(fn (Page $page) => $page->where('files.0.has_text', true)->missing('files.0.body'));
+        $this->get("/students?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->has('files', 0));
+
+        $item->update(['free_access' => true, 'for_students' => true]);
+        $this->get("/library/content/{$item->id}")->assertInertia(fn (Page $page) => $page->where('item.body', 'ما وظيفة المعالج؟'));
+        $this->get($subject)->assertInertia(fn (Page $page) => $page->where('files.0.can_download', true)->missing('files.0.body'));
+        $this->get("/students?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('files.0.body', 'ما وظيفة المعالج؟'));
+    }
+
+    public function test_the_site_works_before_the_database_is_updated(): void
+    {
+        Schema::table('content_items', fn ($table) => $table->dropColumn('body'));
+        $this->file('ملف');
+        $this->signIn(Role::ADMIN);
+        $this->get('/content/create')->assertInertia(fn (Page $page) => $page->where('canWrite', false));
+        $this->get('/content-access')->assertInertia(fn (Page $page) => $page->where('ready', false));
+        $this->post('/content', [
+            ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
+            'content_type_id' => ContentType::value('id'), 'title' => 'x', 'body' => 'y',
+        ])->assertSessionHasNoErrors();
+        $this->get("/content?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->has('files', 2));
     }
 
     public function test_reviewer_sends_a_file_back_with_a_note_and_the_creator_is_told(): void
@@ -181,7 +226,8 @@ class ContentExperienceTest extends TestCase
             ->where('mySubjects.0.curriculum_id', $this->curriculum->id)
             ->where('mySubjects.0.files_count', 1));
 
-        // Only published files. The first lesson is free, unless the file itself says otherwise
+        // Only published files. The service is free, unless the file itself says otherwise
+        ContentType::query()->update(['free_scope' => ContentType::FREE_ALL]);
         $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('files.0.can_download', true));
         ContentItem::where('title', 'منشور')->update(['free_access' => false]);
         $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page

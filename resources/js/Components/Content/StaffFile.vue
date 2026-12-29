@@ -18,13 +18,13 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { t, nameOf, titleOf, statusOf } = useNames();
+const { t, nameOf, statusOf } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const status = computed(() =>
     props.file.status === 'draft' && props.file.review_note ? { variant: 'accent', label: t('أُعيد للتعديل', 'Sent back') } : statusOf(props.file.status),
 );
 const place = computed(() =>
-    [nameOf(props.file.grade), nameOf(props.file.subject), nameOf(props.file.semester), titleOf(props.file.unit), titleOf(props.file.lesson)]
+    [nameOf(props.file.grade), nameOf(props.file.subject), nameOf(props.file.semester)]
         .filter(Boolean)
         .join(' · '),
 );
@@ -66,7 +66,8 @@ const remove = () => {
         <div class="flex-1 min-w-0 space-y-1">
             <h4 class="font-bold text-sm text-ink leading-relaxed break-words">{{ file.title }}</h4>
             <p class="text-xs text-ink-secondary leading-relaxed">{{ details }}</p>
-            <p v-if="!file.attachments?.length" class="text-xs text-danger">{{ t('لم يُرفع ملف هنا بعد.', 'No file uploaded here yet.') }}</p>
+            <p v-if="file.has_text" class="text-xs font-medium text-ink-secondary">{{ t('نص مكتوب', 'Written text') }}</p>
+            <p v-else-if="!file.attachments?.length" class="text-xs text-danger">{{ t('بلا ملف ولا نص بعد.', 'No file or text yet.') }}</p>
         </div>
 
         <p v-if="file.review_note" class="text-sm text-ink bg-accent-soft border border-accent/25 rounded-[5px] px-3 py-2 whitespace-pre-line">
@@ -88,6 +89,7 @@ const remove = () => {
                 :title="att.original_name"
                 :aria-label="`${t('معاينة', 'Preview')} ${att.original_name}`"
             ><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> <span dir="ltr">{{ att.extension?.toUpperCase() }}</span></a>
+            <Link v-if="file.has_text && !file.attachments?.length" :href="`/library/content/${file.id}`"><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ t('معاينة', 'Preview') }}</Link>
             <Link v-if="can('content.update')" :href="`/content/${file.id}/edit${from ? `?from=${from}` : ''}`">{{ t('تعديل', 'Edit') }}</Link>
             <button v-if="can('content.review') && file.status === 'published'" type="button" class="cursor-pointer" :disabled="busy" @click="setStatus('archived')">{{ t('إخفاء', 'Hide') }}</button>
             <button

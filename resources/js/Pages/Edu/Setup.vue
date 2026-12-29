@@ -31,7 +31,7 @@ const query = computed(() => new URLSearchParams(page.url.split('?')[1]));
 const section = computed(() => (['stages', 'tracks', 'subjects', 'taxonomies'].includes(query.value.get('section')) ? query.value.get('section') : ''));
 const stage = computed(() => (section.value === 'stages' && props.stages.find((s) => String(s.id) === query.value.get('stage'))) || null);
 const kinds = computed(() => ({
-    content_type: { icon: 'file', label: t('أنواع الملفات', 'File types'), items: props.contentTypes, placeholder: t('مثال: ورقة عمل', 'e.g. Worksheet') },
+    content_type: { icon: 'file', label: t('الخدمات', 'Services'), items: props.contentTypes, placeholder: t('مثال: تحضير درس', 'e.g. Lesson plan') },
     question_type: { icon: 'question', label: t('أنواع الأسئلة', 'Question types'), items: props.questionTypes, placeholder: t('مثال: اختيار من متعدد', 'e.g. Multiple choice') },
     difficulty_level: { icon: 'level', label: t('مستويات الصعوبة', 'Difficulty levels'), items: props.difficultyLevels, placeholder: t('مثال: متوسط', 'e.g. Medium') },
 }));
@@ -39,7 +39,7 @@ const kind = computed(() => (section.value === 'taxonomies' && kinds.value[query
 const taxonomyMeta = computed(() => kinds.value[kind.value]);
 
 const base = '/edu/setup';
-const home = computed(() => ({ href: base, label: t('الصفوف وأنواع الملفات', 'Grades & file types') }));
+const home = computed(() => ({ href: base, label: t('الصفوف والخدمات', 'Grades & services') }));
 const adding = ref(false);
 
 // Everything a list page needs: its words, its cards, and how each one is deleted
@@ -62,15 +62,15 @@ const list = computed(() => {
         warning: t('قد يؤثر حذف المسار على المواد المرتبطة به.', 'Deleting this track may affect linked subjects.'),
     };
     if (section.value === 'subjects') return {
-        title: t('المواد الدراسية', 'Subjects'), intro: t('أسماء المواد التي تُضاف إلى الصفوف من صفحة «المواد ودروسها».', 'Names that are added to grades from the subjects page.'),
+        title: t('المواد الدراسية', 'Subjects'), intro: t('أسماء المواد التي تُضاف إلى الصفوف من صفحة «المواد والمحتوى».', 'Names that are added to grades from the subjects page.'),
         back: home.value, add: t('إضافة مادة', 'Add subject'), icon: 'library', items: props.subjects, url: 'subjects',
         note: (row) => row.code || '',
-        warning: t('قد يؤثر حذف المادة على الوحدات والدروس المرتبطة بها.', 'Deleting this subject may affect linked units and lessons.'),
+        warning: t('قد يؤثر حذف المادة على المحتوى المرتبط بها.', 'Deleting this subject may affect its content.'),
     };
     if (kind.value) return {
-        title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('الأنواع التي يختار المعلم منها، مرتبة كما تظهر له.', 'The types teachers choose from, in the order they see.') : t('تظهر عند إضافة ملف.', 'Shown when a file is added.'),
-        back: { href: `${base}?section=taxonomies`, label: t('أنواع الملفات والأسئلة', 'File & question types') }, add: t('إضافة نوع', 'Add'), icon: taxonomyMeta.value.icon, items: taxonomyMeta.value.items, url: `taxonomy/${kind.value}`,
-        warning: t('سيُزال هذا النوع من القائمة.', 'This item will be removed from the list.'),
+        title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('الخدمات التي يختار المعلم منها، مرتبة كما تظهر له.', 'The services teachers choose from, in the order they see.') : t('تظهر عند إضافة محتوى.', 'Shown when content is added.'),
+        back: { href: `${base}?section=taxonomies`, label: t('الخدمات وأنواع الأسئلة', 'Services & question types') }, add: kind.value === 'content_type' ? t('إضافة خدمة', 'Add service') : t('إضافة نوع', 'Add'), icon: taxonomyMeta.value.icon, items: taxonomyMeta.value.items, url: `taxonomy/${kind.value}`,
+        warning: t('سيُزال من القائمة.', 'This item will be removed from the list.'),
     };
     return null;
 });
@@ -82,10 +82,10 @@ const menu = computed(() => (section.value === 'taxonomies'
         { href: `${base}?section=stages`, icon: 'edu', title: t('المراحل والصفوف', 'Stages & grades'), note: t(`المراحل: ${props.stages.length} · الصفوف: ${props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)}`, `${props.stages.length} stages`) },
         { href: `${base}?section=tracks`, icon: 'track', title: t('المسارات', 'Tracks'), note: t(`العدد: ${props.tracks.length}`, `${props.tracks.length} tracks`) },
         { href: `${base}?section=subjects`, icon: 'library', title: t('المواد الدراسية', 'Subjects'), note: t(`العدد: ${props.subjects.length}`, `${props.subjects.length} subjects`) },
-        { href: `${base}?section=taxonomies`, icon: 'file', title: t('أنواع الملفات والأسئلة', 'File & question types'), note: t(`أنواع الملفات: ${props.contentTypes.length}`, `${props.contentTypes.length} file types`) },
+        { href: `${base}?section=taxonomies`, icon: 'file', title: t('الخدمات وأنواع الأسئلة', 'Services & question types'), note: t(`الخدمات: ${props.contentTypes.length}`, `${props.contentTypes.length} services`) },
     ]));
 const view = computed(() => list.value || (section.value === 'taxonomies'
-    ? { title: t('أنواع الملفات والأسئلة', 'File & question types'), intro: t('اختر القائمة التي تريد تعديلها.', 'Choose a list to edit.'), back: home.value }
+    ? { title: t('الخدمات وأنواع الأسئلة', 'Services & question types'), intro: t('اختر القائمة التي تريد تعديلها.', 'Choose a list to edit.'), back: home.value }
     : { title: home.value.label, intro: t('القوائم الأساسية التي يُبنى عليها الموقع. تُعدّل مرة في بداية العام غالبًا.', 'The basic lists of the site, usually edited once a year.'), back: null }));
 
 // Forms

@@ -45,7 +45,7 @@ class EmailNotificationService
      */
     private const COPY = [
         'auth.registered' => [
-            'أهلًا بك في معلم الحاسب', 'حسابك جاهز. اختر صفوفك وموادك مرة واحدة، وستجد ملفاتها مرتبة حسب الدروس.',
+            'أهلًا بك في معلم الحاسب', 'حسابك جاهز. اختر صفوفك وموادك مرة واحدة، وستجد ملفاتها مرتبة حسب الخدمة.',
             'Welcome to Computer Teacher', 'Your account is ready. Pick your grades and subjects once, and their files will be arranged by lesson.',
         ],
         'auth.registered:admin' => [

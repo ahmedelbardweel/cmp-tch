@@ -144,7 +144,7 @@ class CurriculumController extends Controller
         });
 
         return back()->with('success', app()->getLocale() === 'ar'
-            ? 'تم تجهيز العام الدراسي الجديد بفصوله ومواده ووحداته ودروسه وتوزيع المنهج. الملفات لا تُنسخ.'
+            ? 'تم تجهيز العام الدراسي الجديد بفصوله ومواده وتوزيع المنهج. الملفات لا تُنسخ.'
             : 'Academic year cloned with all semesters, curricula, units, lessons, and weekly plans.');
     }
 
@@ -195,26 +195,6 @@ class CurriculumController extends Controller
         $semester->delete();
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الفصل الدراسي.' : 'Semester deleted.');
-    }
-
-    public function builder(Request $request): Response
-    {
-        $curricula = Curriculum::with([
-            'academicYear:id,name_ar,name_en',
-            'stage:id,name_ar,name_en',
-            'grade:id,name_ar,name_en',
-            'track:id,name_ar,name_en',
-            'semester:id,name_ar,name_en',
-            'subject:id,name_ar,name_en,code',
-            'units.lessons.objectives',
-        ])->latest('id')->get();
-
-        return Inertia::render('Curriculum/Builder', [
-            'years' => AcademicYear::with('semesters')->latest('id')->get(),
-            'stages' => EducationalStage::with(['grades', 'tracks'])->orderBy('sort_order')->get(),
-            'subjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(),
-            'curricula' => $curricula,
-        ]);
     }
 
     public function storeCurriculum(Request $request): RedirectResponse
@@ -354,21 +334,6 @@ class CurriculumController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الهدف التعليمي.' : 'Learning objective added.');
     }
 
-    public function distribution(): Response
-    {
-        return Inertia::render('Curriculum/Distribution', [
-            'curricula' => Curriculum::with([
-                'academicYear:id,name_ar,name_en',
-                'stage:id,name_ar,name_en',
-                'grade:id,name_ar,name_en',
-                'semester:id,name_ar,name_en',
-                'subject:id,name_ar,name_en',
-                'units.lessons',
-                'weeklyDistributions.lesson',
-            ])->latest('id')->get(),
-        ]);
-    }
-
     public function storeDistribution(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -412,7 +377,7 @@ class CurriculumController extends Controller
 
     /**
      * Smart Cascading Linking API:
-     * Stage -> Grades & Tracks; Year -> Semesters; Combination -> Subjects -> Units -> Lessons.
+     * Stage -> Grades & Tracks; Year -> Semesters; Combination -> Subjects.
      */
     public function cascadeOptions(Request $request): JsonResponse
     {
@@ -422,7 +387,6 @@ class CurriculumController extends Controller
         $trackId = $request->integer('academic_track_id') ?: null;
         $semesterId = $request->integer('semester_id') ?: null;
         $subjectId = $request->integer('subject_id') ?: null;
-        $unitId = $request->integer('curriculum_unit_id') ?: null;
 
         $semesters = $yearId
             ? Semester::where('academic_year_id', $yearId)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en'])
@@ -437,7 +401,6 @@ class CurriculumController extends Controller
             : collect();
 
         $subjects = collect();
-        $units = collect();
         $curriculum = null;
 
         if ($yearId && $stageId && $gradeId && $semesterId) {
@@ -459,17 +422,8 @@ class CurriculumController extends Controller
 
             if ($subjectId) {
                 $curriculum = $matchedCurricula->firstWhere('subject_id', $subjectId);
-                if ($curriculum) {
-                    $units = CurriculumUnit::where('curriculum_id', $curriculum->id)
-                        ->orderBy('sort_order')
-                        ->get(['id', 'title_ar', 'title_en']);
-                }
             }
         }
-
-        $lessons = $unitId
-            ? CurriculumLesson::where('curriculum_unit_id', $unitId)->orderBy('sort_order')->get(['id', 'title_ar', 'title_en'])
-            : collect();
 
         return response()->json([
             'curriculum_id' => $curriculum?->id,
@@ -477,8 +431,6 @@ class CurriculumController extends Controller
             'grades' => $grades,
             'tracks' => $tracks,
             'subjects' => $subjects,
-            'units' => $units,
-            'lessons' => $lessons,
         ]);
     }
 }

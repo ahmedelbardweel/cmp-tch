@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\EducationalStage;
 use App\Models\PaymentGateway;
@@ -51,6 +52,8 @@ class SubscriptionController extends Controller
                 ->orderBy('sort_order')->latest('id')->get(['id', 'title_ar', 'title_en']),
             'subjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
             'contentTypes' => ContentType::ordered(activeOnly: true),
+            // Services with some free files, for the comparison of free and paid
+            'partlyFree' => AccessColumns::ready() ? ContentItem::where('status', ContentItem::STATUS_PUBLISHED)->where('free_access', true)->distinct()->pluck('content_type_id') : [],
         ]);
     }
 

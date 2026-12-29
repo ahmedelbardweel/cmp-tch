@@ -80,7 +80,6 @@ class TeacherSubjectList
             ->with([
                 'grade:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
-                'lesson:id,title_ar,title_en',
                 'contentType:id,slug,name_ar,name_en',
                 'attachments:id,content_item_id,original_name,extension,file_size',
             ])

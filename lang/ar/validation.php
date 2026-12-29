@@ -49,7 +49,7 @@ return [
         'attachments.*' => 'الملف',
         'note' => 'الملاحظة',
         'week_number' => 'رقم الأسبوع',
-        'content_type_id' => 'نوع الملف',
+        'content_type_id' => 'الخدمة',
         'title_ar' => 'العنوان بالعربية',
         'title_en' => 'العنوان بالإنجليزية',
         'name_ar' => 'الاسم بالعربية',

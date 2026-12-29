@@ -119,7 +119,7 @@ const formatSize = (bytes) => {
                     {{
                         hasActiveFilters
                             ? (locale === 'ar' ? 'جرّب تعديل كلمة البحث أو اختيار «كل الصيغ» لعرض كافة الملفات المتاحة.' : 'Try adjusting your search term or selecting "All Formats" to view available files.')
-                            : (locale === 'ar' ? 'أي ملف تضيفه داخل درس يظهر هنا تلقائيًا.' : 'PDF, Word, PowerPoint, and Excel files uploaded inside educational content will appear here automatically.')
+                            : (locale === 'ar' ? 'أي ملف تضيفه إلى مادة يظهر هنا تلقائيًا.' : 'PDF, Word, PowerPoint, and Excel files uploaded inside educational content will appear here automatically.')
                     }}
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -128,7 +128,7 @@ const formatSize = (bytes) => {
                     </AppButton>
                     <Link href="/content">
                         <AppButton variant="primary" class="min-h-[42px]">
-                            {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects & lessons' }}
+                            {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects' }}
                         </AppButton>
                     </Link>
                 </div>

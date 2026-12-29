@@ -36,7 +36,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
 
     <AppLayout
         :title="t(`أهلًا ${firstName}`, `Hello ${firstName}`)"
-        :intro="t('افتح مادتك لتجد دروسها وملفاتها، أو ابحث من أعلى الصفحة.', 'Open a subject to find its lessons and files, or search at the top.')"
+        :intro="t('افتح مادتك لتجد خدماتها وملفاتها، أو ابحث من أعلى الصفحة.', 'Open a subject to find its services and files, or search at the top.')"
     >
 
         <div v-if="isMentioned(page)" class="rounded-[5px] border border-border bg-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

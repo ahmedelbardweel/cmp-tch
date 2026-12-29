@@ -6,8 +6,6 @@ use App\Models\AcademicYear;
 use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\Curriculum;
-use App\Models\CurriculumLesson;
-use App\Models\CurriculumUnit;
 use App\Models\DifficultyLevel;
 use App\Models\EducationalStage;
 use App\Models\InAppNotification;
@@ -22,7 +20,6 @@ use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,8 +45,6 @@ class ContentItemController extends Controller
             ...$browse,
             'search' => $search,
             'results' => $search !== '' ? $this->browser->search($search, publishedOnly: false) : [],
-            'lessonId' => $request->integer('lesson_id') ?: null,
-            'justAdded' => $request->boolean('added'),
             'subjectCards' => fn () => $search === '' && ! $browse['curriculum']
                 ? $this->browser->subjectsOf($browse['place']['year_id'], $browse['place']['semester_id'])
                 : [],
@@ -71,8 +66,6 @@ class ContentItemController extends Controller
             'grade:id,name_ar,name_en',
             'semester:id,name_ar,name_en',
             'subject:id,name_ar,name_en',
-            'unit:id,title_ar,title_en',
-            'lesson:id,title_ar,title_en',
             'contentType:id,slug,name_ar,name_en',
             'creator:id,name',
             'attachments:id,content_item_id,original_name,extension,file_size',
@@ -104,8 +97,6 @@ class ContentItemController extends Controller
             'grade_id',
             'academic_track_id',
             'subject_id',
-            'curriculum_unit_id',
-            'curriculum_lesson_id',
             'content_type_id',
         ]);
 
@@ -125,7 +116,7 @@ class ContentItemController extends Controller
             'item' => null,
             'prefill' => $prefill,
             'backUrl' => $curriculum
-                ? $this->subjectUrl($curriculum->id, $request->integer('curriculum_lesson_id') ?: null)
+                ? $this->subjectUrl($curriculum->id, ContentType::find($request->integer('content_type_id')))
                 : route('content.index'),
             'from' => null,
             ...$this->formOptions(),
@@ -160,17 +151,17 @@ class ContentItemController extends Controller
 
         $isAr = app()->getLocale() === 'ar';
         $message = match ($status) {
-            ContentItem::STATUS_PUBLISHED => $isAr ? 'تم نشر الملف، وهو ظاهر للمعلمين الآن.' : 'The file is published and teachers can see it.',
-            ContentItem::STATUS_IN_REVIEW => $isAr ? 'تم إرسال الملف للاعتماد.' : 'The file was sent for approval.',
-            default => $isAr ? 'تم حفظ الملف كمسودة.' : 'The file was saved as a draft.',
+            ContentItem::STATUS_PUBLISHED => $isAr ? 'تم نشر المحتوى، وهو ظاهر للمعلمين الآن.' : 'The file is published and teachers can see it.',
+            ContentItem::STATUS_IN_REVIEW => $isAr ? 'تم إرسال المحتوى للاعتماد.' : 'The file was sent for approval.',
+            default => $isAr ? 'تم حفظ المحتوى كمسودة.' : 'The file was saved as a draft.',
         };
 
-        return redirect($this->itemUrl($item, added: true))->with('success', $message);
+        return redirect($this->itemUrl($item))->with('success', $message);
     }
 
     public function edit(Request $request, ContentItem $contentItem): Response
     {
-        $contentItem->load('attachments');
+        $contentItem->load('attachments')->makeVisible('body');
 
         return Inertia::render('Content/Form', [
             'item' => $contentItem,
@@ -191,6 +182,10 @@ class ContentItemController extends Controller
         $attachments = $this->collectAttachments($request, $data);
 
         $contentItem->fill($this->attributes($data));
+        // Units and lessons are not shown any more; an older file keeps its own until it moves to another subject
+        if ($contentItem->isDirty(['academic_year_id', 'semester_id', 'grade_id', 'academic_track_id', 'subject_id'])) {
+            $contentItem->fill(['curriculum_unit_id' => null, 'curriculum_lesson_id' => null]);
+        }
 
         // Sent back to approval, or approved in the same step, after the changes
         $status = $data['status'] ?? null;
@@ -282,22 +277,21 @@ class ContentItemController extends Controller
         ]);
     }
 
-    /** Subject page opened on the lesson of this file. */
-    private function itemUrl(ContentItem $item, bool $added = false): string
+    /** Subject page opened on the service of this file. */
+    private function itemUrl(ContentItem $item): string
     {
         $curriculumId = $this->browser->curriculumIdFor($item);
 
         return $curriculumId
-            ? $this->subjectUrl($curriculumId, $item->curriculum_lesson_id, $added)
+            ? $this->subjectUrl($curriculumId, $item->contentType)
             : route('content.index');
     }
 
-    private function subjectUrl(int $curriculumId, ?int $lessonId, bool $added = false): string
+    private function subjectUrl(int $curriculumId, ?ContentType $type): string
     {
         return route('content.index', array_filter([
             'curriculum_id' => $curriculumId,
-            'lesson_id' => $lessonId,
-            'added' => $added ? 1 : null,
+            'type' => $type?->slug,
         ]));
     }
 
@@ -305,6 +299,7 @@ class ContentItemController extends Controller
     private function formOptions(): array
     {
         return [
+            'canWrite' => ContentItem::hasBody(),
             'years' => AcademicYear::where('is_active', true)->orderByDesc('is_current')->latest('id')->get(['id', 'name_ar', 'name_en', 'is_current']),
             'stages' => EducationalStage::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'has_tracks']),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
@@ -324,8 +319,6 @@ class ContentItemController extends Controller
             'academic_track_id' => ['nullable', 'exists:academic_tracks,id'],
             'semester_id' => ['required', 'exists:semesters,id'],
             'subject_id' => ['required', 'exists:subjects,id'],
-            'curriculum_unit_id' => ['nullable', 'exists:curriculum_units,id'],
-            'curriculum_lesson_id' => ['nullable', 'exists:curriculum_lessons,id'],
             'content_type_id' => ['required', 'exists:content_types,id'],
             'question_type_id' => ['nullable', 'exists:question_types,id'],
             'difficulty_level_id' => ['nullable', 'exists:difficulty_levels,id'],
@@ -333,6 +326,7 @@ class ContentItemController extends Controller
             'for_students' => ['nullable', 'boolean'],
             'title' => ['required', 'string', 'max:220'],
             'description' => ['nullable', 'string'],
+            'body' => ['nullable', 'string', 'max:100000'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,png,jpg,jpeg', 'max:25600'],
             // Files the browser already uploaded straight to R2
@@ -349,26 +343,8 @@ class ContentItemController extends Controller
      */
     private function attributes(array $data): array
     {
-        $unitId = ($data['curriculum_unit_id'] ?? null) ?: null;
-        $lessonId = ($data['curriculum_lesson_id'] ?? null) ?: null;
-
-        if ($lessonId) {
-            $unitId = CurriculumLesson::whereKey($lessonId)->value('curriculum_unit_id');
-        }
-
-        // A file saved in a unit of another subject would not show anywhere
-        $curriculum = $unitId ? CurriculumUnit::with('curriculum')->find($unitId)?->curriculum : null;
-        foreach ($curriculum ? ['academic_year_id', 'semester_id', 'grade_id', 'subject_id'] : [] as $field) {
-            if ((int) $curriculum->{$field} !== (int) $data[$field]) {
-                throw ValidationException::withMessages([
-                    'curriculum_unit_id' => app()->getLocale() === 'ar'
-                        ? 'الوحدة أو الدرس لا يتبع المادة المختارة.'
-                        : 'The unit or lesson does not belong to the chosen subject.',
-                ]);
-            }
-        }
-
         return [
+            ...(ContentItem::hasBody() ? ['body' => trim($data['body'] ?? '') ?: null] : []),
             ...(AccessColumns::ready() ? [
                 'free_access' => $data['free_access'] ?? null,
                 'for_students' => $data['for_students'] ?? null,
@@ -379,8 +355,6 @@ class ContentItemController extends Controller
             'academic_track_id' => ($data['academic_track_id'] ?? null) ?: null,
             'semester_id' => $data['semester_id'],
             'subject_id' => $data['subject_id'],
-            'curriculum_unit_id' => $unitId,
-            'curriculum_lesson_id' => $lessonId,
             'content_type_id' => $data['content_type_id'],
             'question_type_id' => ($data['question_type_id'] ?? null) ?: null,
             'difficulty_level_id' => ($data['difficulty_level_id'] ?? null) ?: null,

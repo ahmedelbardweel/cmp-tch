@@ -39,7 +39,7 @@ const numbers = computed(() => [
 
 const sections = computed(() => {
     const rows = [
-        { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والملفات', 'Subjects & files'), note: t('أضف الدروس وملفاتها', 'Add lessons and files') },
+        { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والمحتوى', 'Subjects & content'), note: t('أضف المحتوى حسب الخدمة', 'Add content by service') },
         { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الرخصة المهنية', 'Professional licence'), note: t('دوراتها ودروسها', 'Its courses and lessons') },
         { href: '/subscriptions', icon: 'billing', show: can('subscriptions.view'), title: t('الباقات', 'Plans'), note: t('الأسعار وما تفتحه كل باقة', 'Prices and what each plan opens') },
         { href: '/content-access', icon: 'key', show: can('subscriptions.manage'), title: t('المجاني والطلاب', 'Free & students'), note: t('ما يُفتح دون اشتراك', 'What opens without a plan') },
@@ -61,7 +61,7 @@ const sections = computed(() => {
 
     <AppLayout :title="t('لوحة التحكم', 'Dashboard')" :intro="t('ما ينتظر قرارك أولًا، ثم أرقام الموقع وأقسامه.', 'What waits for you first, then the numbers and the sections.')">
         <template v-if="can('content.create')" #actions>
-            <Link href="/content/create" data-tour="new-file"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
+            <Link href="/content/create" data-tour="new-file"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
         </template>
 
         <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

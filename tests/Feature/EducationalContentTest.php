@@ -6,8 +6,6 @@ use App\Models\AcademicYear;
 use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\Curriculum;
-use App\Models\CurriculumLesson;
-use App\Models\CurriculumUnit;
 use App\Models\EducationalStage;
 use App\Models\Grade;
 use App\Models\Role;
@@ -51,8 +49,8 @@ class EducationalContentTest extends TestCase
         $this->actingAs($cm)->withHeaders($headers)->get('/edu/subjects')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/edu/content-types')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/years')->assertOk();
-        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/builder')->assertOk();
-        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/distribution')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/builder')->assertRedirect('/content');
+        $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/distribution')->assertRedirect('/content');
         $this->actingAs($cm)->withHeaders($headers)->get('/content')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/content/create')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/content/attachments')->assertOk();
@@ -99,7 +97,6 @@ class EducationalContentTest extends TestCase
         $grade6 = Grade::where('educational_stage_id', $primary->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
         $sem1 = Semester::where('academic_year_id', $year->id)->firstOrFail();
         $digital = Subject::where('code', 'DIG')->firstOrFail();
-        $unit = CurriculumUnit::where('title_ar', 'البرمجة بسكراتش')->firstOrFail();
 
         $response = $this->actingAs($cm)->getJson('/edu/cascade/options?' . http_build_query([
             'academic_year_id' => $year->id,
@@ -107,15 +104,12 @@ class EducationalContentTest extends TestCase
             'grade_id' => $grade6->id,
             'semester_id' => $sem1->id,
             'subject_id' => $digital->id,
-            'curriculum_unit_id' => $unit->id,
         ]));
 
         $response->assertOk()
             ->assertJsonCount(2, 'semesters')
             ->assertJsonCount(6, 'grades')
-            ->assertJsonPath('subjects.0.name_ar', 'المهارات الرقمية')
-            ->assertJsonPath('units.2.title_ar', 'البرمجة بسكراتش')
-            ->assertJsonPath('lessons.0.title_ar', 'المتغيرات');
+            ->assertJsonPath('subjects.0.name_ar', 'المهارات الرقمية');
     }
 
     public function test_content_manager_can_create_review_and_publish_content_with_attachment(): void
@@ -127,8 +121,7 @@ class EducationalContentTest extends TestCase
         $grade6 = Grade::where('educational_stage_id', $primary->id)->where('name_ar', 'السادس الابتدائي')->firstOrFail();
         $sem1 = Semester::where('academic_year_id', $year->id)->firstOrFail();
         $digital = Subject::where('code', 'DIG')->firstOrFail();
-        $unit = CurriculumUnit::where('title_ar', 'البرمجة بسكراتش')->firstOrFail();
-        $lesson = CurriculumLesson::where('curriculum_unit_id', $unit->id)->firstOrFail();
+        $curriculum = Curriculum::where(['grade_id' => $grade6->id, 'semester_id' => $sem1->id, 'subject_id' => $digital->id])->firstOrFail();
         $worksheet = ContentType::where('slug', 'worksheet')->firstOrFail();
 
         $headers = ['X-Device-ID' => 'test-device-cm-content'];
@@ -141,17 +134,14 @@ class EducationalContentTest extends TestCase
             'grade_id' => $grade6->id,
             'semester_id' => $sem1->id,
             'subject_id' => $digital->id,
-            'curriculum_unit_id' => $unit->id,
-            'curriculum_lesson_id' => $lesson->id,
             'content_type_id' => $worksheet->id,
             'title' => 'ورقة عمل المتغيرات',
             'description' => 'تمارين تطبيقية للصف السادس',
             'status' => 'in_review',
             'attachments' => [$file],
         ])->assertRedirect(route('content.index', [
-            'curriculum_id' => $unit->curriculum_id,
-            'lesson_id' => $lesson->id,
-            'added' => 1,
+            'curriculum_id' => $curriculum->id,
+            'type' => 'worksheet',
         ]));
 
         $item = ContentItem::where('title', 'ورقة عمل المتغيرات')->firstOrFail();

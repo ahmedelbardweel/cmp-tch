@@ -72,7 +72,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['slug' => 'news.view', 'group' => 'news', 'name_ar' => 'عرض إدارة أخبار الموقع', 'name_en' => 'View News Management'],
             ['slug' => 'news.manage', 'group' => 'news', 'name_ar' => 'إضافة وتعديل وحذف أخبار الموقع', 'name_en' => 'Manage Site News'],
             ['slug' => 'edu_settings.manage', 'group' => 'education', 'name_ar' => 'إدارة الإعدادات التعليمية (البيانات الأساسية)', 'name_en' => 'Manage Educational Master Data'],
-            ['slug' => 'curriculum.manage', 'group' => 'education', 'name_ar' => 'إدارة المناهج والأعوام والوحدات والدروس', 'name_en' => 'Manage Curricula & Academic Years'],
+            ['slug' => 'curriculum.manage', 'group' => 'education', 'name_ar' => 'إدارة الأعوام والفصول ومواد الصفوف', 'name_en' => 'Manage Curricula & Academic Years'],
             ['slug' => 'content.view', 'group' => 'content', 'name_ar' => 'عرض إدارة المحتوى والمرفقات', 'name_en' => 'View Content Management'],
             ['slug' => 'content.create', 'group' => 'content', 'name_ar' => 'إضافة محتوى تعليمي جديد', 'name_en' => 'Create Educational Content'],
             ['slug' => 'content.update', 'group' => 'content', 'name_ar' => 'تعديل المحتوى التعليمي', 'name_en' => 'Update Educational Content'],

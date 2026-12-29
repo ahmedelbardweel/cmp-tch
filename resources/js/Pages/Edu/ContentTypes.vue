@@ -35,16 +35,16 @@ const destroy = (kind, id) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'" />
+    <Head :title="locale === 'ar' ? 'الخدمات وأنواع الأسئلة ومستويات الصعوبة' : 'Services, question types & difficulty'" />
 
     <AppLayout
-        :title="locale === 'ar' ? 'أنواع الملفات والأسئلة ومستويات الصعوبة' : 'Content Types & Taxonomies'"
-        :intro="locale === 'ar' ? 'القوائم التي تظهر عند إضافة ملف.' : 'Lists shown when a file is added.'"
-        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف وأنواع الملفات' : 'Grades & file types' }"
+        :title="locale === 'ar' ? 'الخدمات وأنواع الأسئلة ومستويات الصعوبة' : 'Services, question types & difficulty'"
+        :intro="locale === 'ar' ? 'القوائم التي تظهر عند إضافة محتوى.' : 'Lists shown when a file is added.'"
+        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <!-- Content Types -->
-            <AppCard :title="locale === 'ar' ? 'أنواع الملفات' : 'Content Types'">
+            <AppCard :title="locale === 'ar' ? 'الخدمات' : 'Services'">
                 <form @submit.prevent="submit(contentForm)" class="space-y-2.5 mb-4">
                     <AppInput
                         v-model="contentForm.name_ar"
@@ -56,7 +56,7 @@ const destroy = (kind, id) => {
                         :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Worksheet' : 'e.g. Worksheet'"
                     />
                     <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="contentForm.processing">
-                        {{ locale === 'ar' ? 'إضافة نوع ملف' : 'Add Content Type' }}
+                        {{ locale === 'ar' ? 'إضافة خدمة' : 'Add service' }}
                     </AppButton>
                 </form>
 

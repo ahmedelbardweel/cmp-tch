@@ -157,6 +157,9 @@ const open = (i, href) => {
 
 const explain = () => {
     cover.value = '';
+    // Kept now: a later step may open a tab that hides the link to the next page
+    const ahead = !single.value && find(stops.value[tour.at + 1]?.link)?.getAttribute('href');
+    if (ahead) tour.hrefs[tour.at + 1] = ahead;
     steps.value = [introOf(current.value), ...current.value.steps].filter((s) => targetOf(s) || (s[5] && find(s[5])));
     show(0);
 };

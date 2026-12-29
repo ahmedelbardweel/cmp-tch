@@ -34,8 +34,6 @@ const placeLine = computed(() => [nameOf(props.item.content_type), nameOf(props.
 const details = computed(() => {
     const ar = locale.value === 'ar';
     return [
-        [ar ? 'الوحدة' : 'Unit', nameOf(props.item.unit, 'title_ar', 'title_en')],
-        [ar ? 'الدرس' : 'Lesson', nameOf(props.item.lesson, 'title_ar', 'title_en')],
         [ar ? 'الفصل الدراسي' : 'Semester', nameOf(props.item.semester)],
         [ar ? 'العام الدراسي' : 'Academic year', nameOf(props.item.academic_year)],
         [ar ? 'المسار' : 'Track', nameOf(props.item.track)],
@@ -48,7 +46,7 @@ const details = computed(() => {
 <template>
     <Head :title="item.title" />
 
-    <AppLayout :title="item.title" :intro="placeLine" :back="{ href: backUrl, label: locale === 'ar' ? 'العودة إلى المادة' : 'Back to the subject' }">
+    <AppLayout :title="item.title" :intro="placeLine" :back="{ href: backUrl, label: locale === 'ar' ? 'العودة إلى الخدمة' : 'Back to the service' }">
         <template #actions>
             <AppButton variant="secondary" :aria-pressed="isBookmarked" @click="toggleBookmark">
                 <Star :class="['w-4 h-4', isBookmarked ? 'fill-accent text-accent' : 'text-ink-muted']" :stroke-width="1.75" aria-hidden="true" />
@@ -57,15 +55,15 @@ const details = computed(() => {
         </template>
 
         <!-- Download -->
-        <section class="rounded-[5px] border border-border bg-surface divide-y divide-border-subtle">
+        <section v-if="!itemAccess?.allowed || item.attachments?.length || !item.has_text" class="rounded-[5px] border border-border bg-surface divide-y divide-border-subtle">
             <div v-if="!itemAccess?.allowed" class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
-                    <p class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'هذا الملف للمشتركين' : 'This file is for subscribers' }}</p>
+                    <p class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'هذا المحتوى للمشتركين' : 'This is for subscribers' }}</p>
                     <p class="text-sm text-ink-secondary">{{ itemAccess.message }}</p>
                 </div>
                 <Link href="/subscriptions" class="shrink-0">
                     <AppButton variant="accent" class="max-sm:w-full">
-                        {{ hasActiveSubscription ? (locale === 'ar' ? 'شاهد الباقات الأخرى' : 'See other plans') : (locale === 'ar' ? 'اشترك للتحميل' : 'Subscribe to download') }}
+                        {{ hasActiveSubscription ? (locale === 'ar' ? 'شاهد الباقات الأخرى' : 'See other plans') : (locale === 'ar' ? 'اشترك لفتحه' : 'Subscribe to open it') }}
                     </AppButton>
                 </Link>
             </div>
@@ -83,20 +81,18 @@ const details = computed(() => {
                     class="inline-flex items-center justify-center min-h-[44px] px-6 shrink-0 rounded-[5px] bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
                 >{{ locale === 'ar' ? 'تحميل الملف' : 'Download file' }}</a>
             </div>
-            <p v-if="!item.attachments?.length" class="p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}</p>
+            <p v-if="itemAccess?.allowed && !item.attachments?.length" class="p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}</p>
         </section>
 
-        <AppCard v-if="item.description" :title="locale === 'ar' ? 'عن الملف' : 'About this file'">
+        <AppCard v-if="item.body" :title="nameOf(item.content_type)">
+            <p dir="auto" class="text-base text-ink leading-loose whitespace-pre-line break-words">{{ item.body }}</p>
+        </AppCard>
+
+        <AppCard v-if="item.description" :title="locale === 'ar' ? 'نبذة' : 'About'">
             <p class="text-sm text-ink leading-relaxed whitespace-pre-line">{{ item.description }}</p>
         </AppCard>
 
-        <AppCard v-if="item.lesson?.objectives?.length" :title="locale === 'ar' ? 'أهداف الدرس' : 'Lesson objectives'">
-            <ul class="list-disc list-inside space-y-1.5 text-sm text-ink-secondary">
-                <li v-for="obj in item.lesson.objectives" :key="obj.id">{{ nameOf(obj, 'objective_ar', 'objective_en') }}</li>
-            </ul>
-        </AppCard>
-
-        <AppCard :title="locale === 'ar' ? 'تفاصيل الملف' : 'File details'">
+        <AppCard :title="locale === 'ar' ? 'التفاصيل' : 'Details'">
             <dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
                 <div v-for="[label, value] in details" :key="label">
                     <dt class="text-xs text-ink-secondary">{{ label }}</dt>

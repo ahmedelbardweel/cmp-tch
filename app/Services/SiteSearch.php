@@ -9,8 +9,6 @@ use App\Models\Coupon;
 use App\Models\CourseLesson;
 use App\Models\CourseStandard;
 use App\Models\Curriculum;
-use App\Models\CurriculumLesson;
-use App\Models\CurriculumUnit;
 use App\Models\Invoice;
 use App\Models\NewsPost;
 use App\Models\ProfessionalCourse;
@@ -63,8 +61,6 @@ class SiteSearch
         return [
             $this->group('subjects', $this->t('المواد', 'Subjects'), 'library', $this->subjects($yearId),
                 fn (Curriculum $c) => [$this->subjectName($c), $this->name($c->semester), "/library?curriculum_id={$c->id}"]),
-            $this->group('lessons', $this->t('الدروس', 'Lessons'), 'edu', $this->lessons($yearId),
-                fn (CurriculumLesson $l) => [$this->title($l), $this->subjectName($l->unit->curriculum), "/library?curriculum_id={$l->unit->curriculum_id}&lesson={$l->id}"]),
             $this->group('files', $this->t('الملفات', 'Files'), 'file', $this->browser->search($this->words, publishedOnly: true, limit: self::LIMIT),
                 fn (ContentItem $f) => [$f->title, $this->filePlace($f), "/library/content/{$f->id}"], '/library'),
             ...$this->courses(staff: false),
@@ -82,10 +78,6 @@ class SiteSearch
         return [
             $this->group('subjects', $this->t('المواد', 'Subjects'), 'library', $this->subjects(),
                 fn (Curriculum $c) => [$this->subjectName($c), $this->when($c), "/content?curriculum_id={$c->id}"]),
-            $this->group('units', $this->t('الوحدات', 'Units'), 'content', $this->units(),
-                fn (CurriculumUnit $u) => [$this->title($u), $this->subjectName($u->curriculum), "/content?curriculum_id={$u->curriculum_id}&unit={$u->id}"]),
-            $this->group('lessons', $this->t('الدروس', 'Lessons'), 'edu', $this->lessons(),
-                fn (CurriculumLesson $l) => [$this->title($l), $this->subjectName($l->unit->curriculum), "/content?curriculum_id={$l->unit->curriculum_id}&lesson_id={$l->id}"]),
             $this->group('files', $this->t('الملفات', 'Files'), 'file', $this->browser->search($this->words, publishedOnly: false, limit: self::LIMIT),
                 fn (ContentItem $f) => [$f->title, $this->filePlace($f), $canEdit ? "/content/{$f->id}/edit" : "/library/content/{$f->id}"], '/content'),
             ...$this->courses(staff: true),
@@ -183,21 +175,6 @@ class SiteSearch
         }
 
         return $query;
-    }
-
-    private function units(): Builder
-    {
-        return CurriculumUnit::query()->whereHas('curriculum')->with(array_map(fn ($part) => "curriculum.{$part}", $this->subjectParts()))
-            ->where(fn ($q) => $this->match($q, ['title_ar', 'title_en']))->latest('id');
-    }
-
-    private function lessons(?int $yearId = null): Builder
-    {
-        return CurriculumLesson::query()
-            ->whereHas('unit.curriculum', fn ($q) => $yearId !== null ? $q->where('academic_year_id', $yearId) : $q)
-            ->with(array_map(fn ($part) => "unit.curriculum.{$part}", $this->subjectParts()))
-            ->where(fn ($q) => $this->match($q, ['title_ar', 'title_en']))
-            ->latest('id');
     }
 
     private function products(): Builder

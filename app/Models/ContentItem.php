@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class ContentItem extends Model
 {
@@ -28,6 +29,7 @@ class ContentItem extends Model
         'difficulty_level_id',
         'title',
         'description',
+        'body',
         'status',
         'review_note',
         'created_by',
@@ -37,6 +39,11 @@ class ContentItem extends Model
         'for_students',
     ];
 
+    /** The text is part of what a subscriber pays for: lists only say that there is one */
+    protected $hidden = ['body'];
+
+    protected $appends = ['has_text'];
+
     protected function casts(): array
     {
         return [
@@ -44,6 +51,17 @@ class ContentItem extends Model
             'free_access' => 'boolean',
             'for_students' => 'boolean',
         ];
+    }
+
+    public function getHasTextAttribute(): bool
+    {
+        return filled($this->attributes['body'] ?? null);
+    }
+
+    /** The column exists only after an admin updates the database from the site */
+    public static function hasBody(): bool
+    {
+        return Schema::hasColumn('content_items', 'body');
     }
 
     /** Published files on the students' page: chosen on the file, or through its type. */

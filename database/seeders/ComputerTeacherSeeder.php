@@ -102,6 +102,8 @@ class ComputerTeacherSeeder extends Seeder
                         'content_type_id' => $types[$type],
                         'question_type_id' => $question ? $mcq : null,
                         'difficulty_level_id' => $question ? $medium : null,
+                        // Two lessons show what a teacher without a subscription gets
+                        'free_access' => in_array($data['slug'], ['computer-parts', 'data-units'], true) ? true : null,
                         'status' => $status,
                         'review_note' => $note,
                         'created_by' => $adminId,

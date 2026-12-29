@@ -124,8 +124,8 @@ class LandingSetting extends Model
                 [
                     'title_ar' => 'محتوى منظّم ومحدّث',
                     'title_en' => 'Structured & Updated Content',
-                    'desc_ar' => 'مناهج ووحدات ودروس مصنّفة بدقة حسب المرحلة والصف والفصل الدراسي.',
-                    'desc_en' => 'Curricula, units, and lessons neatly organized by stage, grade, and semester.',
+                    'desc_ar' => 'محتوى مصنّف بدقة حسب المرحلة والصف والفصل الدراسي والخدمة.',
+                    'desc_en' => 'Content neatly organized by stage, grade, semester, and service.',
                 ],
                 [
                     'title_ar' => 'تطوير مهني مستمر',

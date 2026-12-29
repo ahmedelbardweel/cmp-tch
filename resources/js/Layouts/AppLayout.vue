@@ -194,12 +194,12 @@ const sidebarGroups = computed(() => {
         {
             key: 'contentMgmt',
             icon: 'content',
-            label: isAr ? 'المواد والملفات' : 'Subjects & Files',
+            label: isAr ? 'المواد والمحتوى' : 'Subjects & Content',
             items: [
-                { href: '/content', label: isAr ? 'المواد ودروسها' : 'Subjects & Lessons', show: can('content.view') },
+                { href: '/content', label: isAr ? 'المواد والمحتوى' : 'Subjects & Content', show: can('content.view') },
                 { href: '/content/review', label: isAr ? 'اعتماد الملفات' : 'File Approval', show: can('content.view'), badge: page.props.pendingReview || 0 },
                 { href: '/content/attachments', label: isAr ? 'كل الملفات' : 'All Files', show: can('content.view') },
-                { href: '/edu/setup', label: isAr ? 'الصفوف وأنواع الملفات' : 'Grades & File Types', show: can('edu_settings.manage') },
+                { href: '/edu/setup', label: isAr ? 'الصفوف والخدمات' : 'Grades & Services', show: can('edu_settings.manage') },
                 { href: '/curriculum/years', label: isAr ? 'الأعوام والفصول' : 'Years & Semesters', show: can('curriculum.manage') },
             ],
         },
@@ -734,7 +734,8 @@ const logout = () => logoutForm.post('/logout');
         </Teleport>
 
         <QuickAdd v-if="!isTeacher" />
-        <PageTour v-if="showTour" :key="tour.mode === 'page' ? 'page' : page.url" :teacher="isTeacher" />
+        <!-- The account page writes its open part in the address; that is not a new page -->
+        <PageTour v-if="showTour" :key="tour.mode === 'page' ? 'page' : page.component === 'Profile/Show' ? '/profile' : page.url" :teacher="isTeacher" />
 
         <!-- Body -->
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">

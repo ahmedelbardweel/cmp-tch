@@ -2,14 +2,12 @@
 
 /*
  * The services the site offers a computer teacher in 1448, one line each, numbered as in the owner's list.
- * Every line becomes a file type. To add, rename or change a service, edit its line here before seeding,
- * or later on the site: "أنواع الملفات" for the names and "المجاني والطلاب" for what is free.
+ * Every line becomes a service (content type). To add, rename or change a service, edit its line here before seeding,
+ * or later on the site: "الخدمات" for the names and "المجاني والطلاب" for what is free.
  *
  * [number, slug, Arabic name, English name, free, what a free teacher gets in words, what a subscriber gets in words]
  *
  * free:   none    subscribers only
- *         lesson  first lesson of the first unit
- *         unit    the whole first unit
  *         all     everything
  * The two last values are only filled when the rule above does not say it all.
  *
@@ -20,17 +18,17 @@
 return [
     // Preparing and explaining a lesson
     'lesson' => [
-        [16, 'preparation', 'تحضير الدرس', 'Lesson preparation', 'lesson'],
+        [16, 'preparation', 'تحضير الدرس', 'Lesson preparation', 'none'],
         [7, 'goals', 'أهداف التعليم', 'Learning goals', 'all'],
-        [32, 'presentation', 'العرض التقديمي', 'Presentation', 'lesson'],
-        [28, 'story', 'قصة نصية قصيرة', 'Short story', 'lesson'],
-        [57, 'story-video', 'فيديو قصة', 'Story video', 'lesson'],
-        [27, 'intro-video', 'فيديو مدخل الحصة', 'Lesson opening video', 'lesson', null, 'جميع المراحل الدراسية'],
-        [56, 'explain-video', 'فيديو شرح محتوى الكتاب', 'Book explanation video', 'lesson', null, 'المرحلة المتوسطة (نظري وعملي)'],
+        [32, 'presentation', 'العرض التقديمي', 'Presentation', 'none'],
+        [28, 'story', 'قصة نصية قصيرة', 'Short story', 'none'],
+        [57, 'story-video', 'فيديو قصة', 'Story video', 'none'],
+        [27, 'intro-video', 'فيديو مدخل الحصة', 'Lesson opening video', 'none', null, 'جميع المراحل الدراسية'],
+        [56, 'explain-video', 'فيديو شرح محتوى الكتاب', 'Book explanation video', 'none', null, 'المرحلة المتوسطة (نظري وعملي)'],
         [34, 'article', 'مقال الدرس مع شرح قناة عين', 'Lesson article with Ain channel', 'all'],
-        [29, 'homeland', 'الربط بالدين والوطن', 'Faith and homeland link', 'lesson'],
-        [33, 'concept-map', 'خريطة مفاهيمية', 'Concept map', 'lesson', null, 'كل درس ووحدة'],
-        [38, 'thinking-skills', 'مهارات التفكير', 'Thinking skills', 'lesson'],
+        [29, 'homeland', 'الربط بالدين والوطن', 'Faith and homeland link', 'none'],
+        [33, 'concept-map', 'خريطة مفاهيمية', 'Concept map', 'none', null, 'كل درس ووحدة'],
+        [38, 'thinking-skills', 'مهارات التفكير', 'Thinking skills', 'none'],
         [19, 'active-learning', 'التعلم النشط المنظم', 'Structured active learning', 'all'],
         [53, 'strategies', 'مذكرة الاستراتيجيات', 'Teaching strategies', 'none'],
         [54, 'vark', 'أنماط التعلم VARK', 'VARK learning styles', 'none'],
@@ -40,25 +38,25 @@ return [
 
     // Exams and homework
     'exams' => [
-        [1, 'exam', 'اختبار الوحدة', 'Unit exam', 'unit', null, 'نظري وعملي'],
+        [1, 'exam', 'اختبار الوحدة', 'Unit exam', 'none', null, 'نظري وعملي'],
         [2, 'periodic-exam', 'الاختبار الفتري', 'Periodic exam', 'none', null, 'نظري وعملي وبدون معمل'],
         [3, 'diagnostic-exam', 'الاختبار التشخيصي', 'Diagnostic exam', 'none'],
         [4, 'final-exam', 'الاختبار النهائي', 'Final exam', 'none', null, 'مع الدور الثاني'],
-        [14, 'question-bank', 'بنك الأسئلة', 'Question bank', 'unit'],
-        [26, 'paper-assessment', 'تقويم الدرس الورقي', 'Paper lesson assessment', 'lesson'],
-        [25, 'online-assessment', 'تقويم الدرس الإلكتروني', 'Online lesson assessment', 'lesson'],
-        [24, 'online-homework', 'الواجب الإلكتروني لكل حصة', 'Online homework', 'lesson'],
-        [35, 'homework-repeat', 'تكرار الواجب الإلكتروني', 'Repeated online homework', 'lesson'],
-        [36, 'competition', 'المسابقات', 'Competitions', 'unit'],
+        [14, 'question-bank', 'بنك الأسئلة', 'Question bank', 'none'],
+        [26, 'paper-assessment', 'تقويم الدرس الورقي', 'Paper lesson assessment', 'none'],
+        [25, 'online-assessment', 'تقويم الدرس الإلكتروني', 'Online lesson assessment', 'none'],
+        [24, 'online-homework', 'الواجب الإلكتروني لكل حصة', 'Online homework', 'none'],
+        [35, 'homework-repeat', 'تكرار الواجب الإلكتروني', 'Repeated online homework', 'none'],
+        [36, 'competition', 'المسابقات', 'Competitions', 'none'],
     ],
 
     // Printed booklets
     'booklets' => [
-        [45, 'worksheet', 'أوراق العمل والمشاريع', 'Worksheets and projects', 'lesson', null, 'جميع الدروس مع الحل'],
-        [46, 'class-activities', 'الأنشطة الصفية والواجبات', 'Class activities and homework', 'lesson'],
-        [47, 'summary', 'الملخصات', 'Summaries', 'lesson'],
-        [48, 'enrichment', 'الخطط الإثرائية', 'Enrichment plans', 'lesson'],
-        [49, 'enrichment-video', 'إثراءات فيديو', 'Enrichment videos', 'lesson'],
+        [45, 'worksheet', 'أوراق العمل والمشاريع', 'Worksheets and projects', 'none', null, 'جميع الدروس مع الحل'],
+        [46, 'class-activities', 'الأنشطة الصفية والواجبات', 'Class activities and homework', 'none'],
+        [47, 'summary', 'الملخصات', 'Summaries', 'none'],
+        [48, 'enrichment', 'الخطط الإثرائية', 'Enrichment plans', 'none'],
+        [49, 'enrichment-video', 'إثراءات فيديو', 'Enrichment videos', 'none'],
     ],
 
     // Plans, and helping students who fell behind
@@ -66,9 +64,9 @@ return [
         [13, 'content-plan', 'خطوط المحتوى', 'Content outline', 'all'],
         [15, 'curriculum-plan', 'توزيع المنهج', 'Curriculum plan', 'none'],
         [50, 'weekly-plan', 'الخطة الأسبوعية', 'Weekly plan', 'none', 'الأسبوع الأول', 'جميع الأسابيع'],
-        [51, 'remedial', 'الخطة العلاجية', 'Remedial plan', 'unit', null, 'جميع الوحدات مع الحل'],
-        [6, 'learning-loss-paper', 'الفاقد التعليمي (ورقي)', 'Learning loss (paper)', 'unit'],
-        [5, 'learning-loss-online', 'الفاقد التعليمي (إلكتروني)', 'Learning loss (online)', 'unit'],
+        [51, 'remedial', 'الخطة العلاجية', 'Remedial plan', 'none', null, 'جميع الوحدات مع الحل'],
+        [6, 'learning-loss-paper', 'الفاقد التعليمي (ورقي)', 'Learning loss (paper)', 'none'],
+        [5, 'learning-loss-online', 'الفاقد التعليمي (إلكتروني)', 'Learning loss (online)', 'none'],
         [52, 'basic-skills', 'المهارات الأساسية', 'Basic skills', 'none'],
     ],
 

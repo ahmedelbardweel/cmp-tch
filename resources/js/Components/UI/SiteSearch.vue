@@ -23,11 +23,11 @@ const triggerRef = ref(null);
 const listRef = ref(null);
 
 const typed = computed(() => words.value.trim());
-const label = computed(() => (props.teacher ? t('ابحث عن ملف أو درس', 'Search files and lessons') : t('ابحث في كل الموقع', 'Search the whole site')));
-const placeholder = computed(() => (props.teacher ? t('اسم ملف أو درس أو مادة، مثال: بايثون', 'A file, lesson or subject, e.g. Python') : t('ملف أو معلم أو فاتورة، مثال: أحمد', 'A file, teacher or invoice, e.g. Ahmed')));
+const label = computed(() => (props.teacher ? t('ابحث عن ملف أو مادة', 'Search files and subjects') : t('ابحث في كل الموقع', 'Search the whole site')));
+const placeholder = computed(() => (props.teacher ? t('اسم ملف أو مادة، مثال: بايثون', 'A file or subject, e.g. Python') : t('ملف أو معلم أو فاتورة، مثال: أحمد', 'A file, teacher or invoice, e.g. Ahmed')));
 const kinds = computed(() => (props.teacher
-    ? [['library', t('المواد', 'Subjects')], ['edu', t('الدروس', 'Lessons')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ['store', t('المتجر', 'Store')], ['news', t('الأخبار', 'News')]]
-    : [['library', t('المواد والدروس', 'Subjects & lessons')], ['file', t('الملفات', 'Files')], ['users', t('المستخدمون', 'Users')], ['wallet', t('الفواتير', 'Invoices')], ['store', t('طلبات المتجر', 'Store orders')], ['message', t('الرسائل', 'Messages')]]));
+    ? [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ['store', t('المتجر', 'Store')], ['news', t('الأخبار', 'News')]]
+    : [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['users', t('المستخدمون', 'Users')], ['wallet', t('الفواتير', 'Invoices')], ['store', t('طلبات المتجر', 'Store orders')], ['message', t('الرسائل', 'Messages')]]));
 
 // The same spelling forgiveness as the server
 const plain = (text) => String(text || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');

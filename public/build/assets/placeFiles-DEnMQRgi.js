@@ -1,1 +1,0 @@
-function r(t,c){const n={},o={},u=[],e=new Set,i=new Set;for(const s of t?.units||[]){i.add(s.id);for(const l of s.lessons||[])e.add(l.id)}for(const s of c||[])e.has(s.curriculum_lesson_id)?(n[s.curriculum_lesson_id]||=[]).push(s):i.has(s.curriculum_unit_id)?(o[s.curriculum_unit_id]||=[]).push(s):u.push(s);return{byLesson:n,byUnit:o,general:u}}export{r as p};

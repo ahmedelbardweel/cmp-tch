@@ -41,7 +41,7 @@ watch(tour, ({ mode, hrefs, at }) => {
     write(() => localStorage, { at });
 }, { deep: true, flush: 'sync' });
 
-const WITHOUT = ['System/Reset', 'Finance/Checkout', 'Curriculum/Builder', 'Curriculum/Distribution', 'Edu/StagesGrades', 'Edu/Subjects', 'Edu/Tracks', 'Edu/ContentTypes'];
+const WITHOUT = ['System/Reset', 'Finance/Checkout', 'Edu/StagesGrades', 'Edu/Subjects', 'Edu/Tracks', 'Edu/ContentTypes'];
 export const canExplain = (component) => !WITHOUT.includes(component);
 
 const unseen = ({ props }) => !tour.ended && Boolean(props.tours?.length);

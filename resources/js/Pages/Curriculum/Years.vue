@@ -174,7 +174,7 @@ const deleteSemester = (id) => {
         >
             <p class="text-sm text-ink-secondary mb-3">
                 {{ locale === 'ar'
-                    ? 'سيتم نسخ جميع الفصول الدراسية والمواد والوحدات والدروس والأهداف التعليمية وتوزيع المنهج إلى العام الجديد. الملفات لا تُنسخ.'
+                    ? 'سيتم نسخ جميع الفصول الدراسية والمواد وتوزيع المنهج إلى العام الجديد. الملفات لا تُنسخ.'
                     : 'All semesters, curricula, units, lessons, learning objectives, and weekly distributions will be cloned to the new year.' }}
             </p>
             <form @submit.prevent="submitClone" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

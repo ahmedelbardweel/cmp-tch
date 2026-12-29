@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * Finds a subject by grade and semester and returns its units, lessons and files on one page.
+ * Finds a subject by grade and semester and returns its files on one page.
  * Staff see every file; teachers only see published ones.
  */
 class SubjectBrowser
@@ -80,7 +80,6 @@ class SubjectBrowser
             ->where('academic_year_id', $yearId)
             ->where('semester_id', $semesterId)
             ->with(['subject:id,name_ar,name_en', 'track:id,name_ar,name_en', 'grade:id,name_ar,name_en,sort_order'])
-            ->withCount('units')
             ->get()
             ->sortBy([fn ($a, $b) => [$a->grade?->sort_order, $a->grade_id, $a->subject?->name_ar] <=> [$b->grade?->sort_order, $b->grade_id, $b->subject?->name_ar]])
             ->values();
@@ -103,7 +102,6 @@ class SubjectBrowser
                 'grade:id,name_ar,name_en',
                 'semester:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
-                'lesson:id,title_ar,title_en',
                 'contentType:id,slug,name_ar,name_en',
                 'attachments:id,content_item_id,original_name,extension,file_size',
             ])
@@ -212,8 +210,7 @@ class SubjectBrowser
             'track:id,name_ar,name_en',
             'semester:id,name_ar,name_en',
             'subject:id,name_ar,name_en',
-            'units.lessons.objectives',
-            'weeklyDistributions.lesson',
+            'weeklyDistributions',
         ]);
 
         if ($id = $request->integer('curriculum_id')) {

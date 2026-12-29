@@ -63,7 +63,7 @@ const deleteGrade = (id) => {
     <AppLayout
         :title="locale === 'ar' ? 'المراحل والصفوف الدراسية' : 'Stages & Grades'"
         :intro="locale === 'ar' ? 'المراحل وصفوفها.' : 'Stages and their grades.'"
-        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف وأنواع الملفات' : 'Grades & file types' }"
+        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <!-- Add Stage -->

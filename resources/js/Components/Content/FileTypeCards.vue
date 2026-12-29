@@ -6,7 +6,7 @@ import { groupTypes } from '../../utils/fileTypeGroups';
 import CardArrow from '../UI/CardArrow.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
-// The kinds of files in a subject, as grouped cards. Used in the teacher and staff subject pages.
+// The services of a subject that have content, as grouped cards. Used in the teacher and staff subject pages.
 const props = defineProps({
     types: { type: Array, required: true },
     files: { type: Array, required: true },
@@ -20,7 +20,7 @@ const count = (type) => props.files.filter((f) => f.content_type_id === type.id)
 
 <template>
     <section v-for="group in groups" data-tour="types" :key="group.key" class="space-y-3">
-        <h2 class="text-base font-bold text-ink">{{ group.name }}</h2>
+        <h2 v-if="groups.length > 1" class="text-base font-bold text-ink">{{ group.name }}</h2>
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
             <Link
                 v-for="type in group.types"

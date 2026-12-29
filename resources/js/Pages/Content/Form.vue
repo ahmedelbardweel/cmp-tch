@@ -24,10 +24,11 @@ const props = defineProps({
     questionTypes: Array,
     difficultyLevels: Array,
     allSubjects: Array,
+    canWrite: Boolean,
 });
 
 const page = usePage();
-const { locale, t, nameOf, titleOf } = useNames();
+const { locale, t, nameOf } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canReview = computed(() => can('content.review'));
 const typeGroups = computed(() => groupTypes(props.contentTypes, locale.value));
@@ -47,14 +48,13 @@ const form = useForm({
     academic_track_id: start('academic_track_id'),
     semester_id: start('semester_id'),
     subject_id: start('subject_id'),
-    curriculum_unit_id: start('curriculum_unit_id'),
-    curriculum_lesson_id: start('curriculum_lesson_id'),
     content_type_id: start('content_type_id'),
     question_type_id: start('question_type_id'),
     difficulty_level_id: start('difficulty_level_id'),
     title: props.item?.title || '',
     description: props.item?.description || '',
-    // Empty follows the rule of the file type
+    body: props.item?.body || '',
+    // Empty follows the rule of the service
     free_access: yesNo(props.item?.free_access),
     for_students: yesNo(props.item?.for_students),
     status: '',
@@ -62,8 +62,8 @@ const form = useForm({
 });
 
 // ---- Where the file goes
-const cascade = reactive({ curriculum_id: null, semesters: [], grades: [], tracks: [], subjects: [], units: [], lessons: [] });
-const cascadeKeys = ['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id', 'curriculum_unit_id'];
+const cascade = reactive({ curriculum_id: null, semesters: [], grades: [], tracks: [], subjects: [] });
+const cascadeKeys = ['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id'];
 const loadedPlace = ref(false);
 let request = 0;
 
@@ -79,13 +79,12 @@ const fetchCascade = async () => {
 
 // Everything that depends on a choice is cleared when it changes
 const dependents = {
-    academic_year_id: ['semester_id', 'subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
-    educational_stage_id: ['grade_id', 'academic_track_id', 'subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
-    grade_id: ['subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
-    academic_track_id: ['subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
-    semester_id: ['subject_id', 'curriculum_unit_id', 'curriculum_lesson_id'],
-    subject_id: ['curriculum_unit_id', 'curriculum_lesson_id'],
-    curriculum_unit_id: ['curriculum_lesson_id'],
+    academic_year_id: ['semester_id', 'subject_id'],
+    educational_stage_id: ['grade_id', 'academic_track_id', 'subject_id'],
+    grade_id: ['subject_id'],
+    academic_track_id: ['subject_id'],
+    semester_id: ['subject_id'],
+    subject_id: [],
 };
 const changed = (key) => {
     dependents[key].forEach((k) => { form[k] = ''; });
@@ -95,8 +94,7 @@ const changed = (key) => {
 // Added from inside a list: it is chosen, and what depends on it is asked again
 const choose = (key, id) => {
     form[key] = id;
-    if (dependents[key]) changed(key);
-    else fetchCascade();
+    changed(key);
 };
 const otherSubjects = computed(() => (props.allSubjects || []).filter((s) => !byId(cascade.subjects, s.id)).map((s) => s.name_ar));
 
@@ -107,14 +105,17 @@ const placeText = computed(() =>
     [
         nameOf(byId(cascade.grades, form.grade_id)),
         nameOf(byId(cascade.subjects, form.subject_id)),
+        nameOf(byId(cascade.tracks, form.academic_track_id)),
         nameOf(byId(cascade.semesters, form.semester_id)),
-        titleOf(byId(cascade.units, form.curriculum_unit_id)),
-        titleOf(byId(cascade.lessons, form.curriculum_lesson_id)),
+        nameOf(byId(props.years, form.academic_year_id)),
     ].filter(Boolean),
 );
 onMounted(fetchCascade);
 
-// ---- The file itself
+// ---- The file, or text written here
+const kind = ref(props.item?.body && !props.item.attachments?.length ? 'text' : 'file');
+const kinds = computed(() => [['file', t('رفع ملف', 'Upload a file')], ['text', t('كتابة نص أو أسئلة', 'Write text or questions')]]);
+const hasContent = computed(() => form.attachments.length || props.item?.attachments?.length || form.body.trim());
 const suggestedTitle = ref('');
 const picker = ref(null);
 const dragging = ref(false);
@@ -147,13 +148,13 @@ const submit = async (status = '') => {
     problem.value = '';
     if (!placeKnown.value) {
         editingPlace.value = true;
-        problem.value = t('حدّد مكان الملف: الصف والفصل والمادة.', 'Choose where the file goes: grade, semester and subject.');
-    } else if (status !== 'draft' && !form.attachments.length && !props.item?.attachments?.length) {
-        problem.value = t('اختر الملف أولاً.', 'Choose a file first.');
+        problem.value = t('حدّد مكان المحتوى: الفصل والصف والمادة.', 'Choose where it goes: semester, grade and subject.');
     } else if (!form.content_type_id) {
-        problem.value = t('اختر نوع الملف.', 'Choose the file type.');
+        problem.value = t('اختر الخدمة.', 'Choose the service.');
     } else if (!form.title.trim()) {
-        problem.value = t('اكتب عنوان الملف.', 'Enter a title.');
+        problem.value = t('اكتب العنوان.', 'Enter a title.');
+    } else if (status !== 'draft' && !hasContent.value) {
+        problem.value = props.canWrite ? t('ارفع ملفًا أو اكتب النص أولًا.', 'Upload a file or write the text first.') : t('اختر الملف أولًا.', 'Choose a file first.');
     }
     if (problem.value) return;
 
@@ -186,7 +187,7 @@ const submit = async (status = '') => {
     });
 };
 
-const heading = computed(() => (props.item ? t('تعديل الملف', 'Edit file') : t('إضافة ملف', 'Add file')));
+const heading = computed(() => (props.item ? t('تعديل المحتوى', 'Edit content') : t('إضافة محتوى', 'Add content')));
 const fileError = computed(() => Object.entries(form.errors).find(([k]) => k.startsWith('attachments') || k.startsWith('r2_attachments'))?.[1]);
 const waiting = computed(() => props.item && ['draft', 'in_review'].includes(props.item.status));
 </script>
@@ -194,7 +195,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
 <template>
     <Head :title="heading" />
 
-    <AppLayout :title="heading" :intro="t('اختر مكان الملف ونوعه، ثم ارفعه.', 'Choose where the file goes and its type, then upload it.')" :back="{ href: backUrl, label: t('رجوع', 'Back') }">
+    <AppLayout :title="heading" :intro="t('حدّد المكان والخدمة، ثم ارفع الملف أو اكتب النص.', 'Choose the place and the service, then upload the file or write the text.')" :back="{ href: backUrl, label: t('رجوع', 'Back') }">
 
         <div v-if="item?.review_note" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink whitespace-pre-line">
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ item.review_note }}
@@ -205,7 +206,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
             <AppCard data-tour="place">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <h2 class="text-sm font-semibold text-ink">{{ t('مكان الملف', 'Where the file goes') }}</h2>
+                        <h2 class="text-sm font-semibold text-ink">{{ t('مكان المحتوى', 'Where it goes') }}</h2>
                         <p v-if="!editingPlace" class="text-sm text-ink-secondary mt-1">
                             {{ loadedPlace ? placeText.join(t(' ← ', ' → ')) : t('جارٍ التحميل…', 'Loading…') }}
                         </p>
@@ -216,7 +217,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                 </div>
 
                 <div v-if="editingPlace" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                    <label v-if="years.length > 1" class="space-y-1.5 block">
+                    <label class="space-y-1.5 block">
                         <span class="block text-sm font-medium text-ink">{{ t('العام الدراسي', 'Academic year') }}</span>
                         <select v-model="form.academic_year_id" :class="selectClass" @change="changed('academic_year_id')">
                             <AddOption kind="year" @added="choose('academic_year_id', $event)" />
@@ -270,31 +271,50 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                             <option v-for="s in cascade.subjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                         </select>
                     </label>
-                    <label class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('الوحدة', 'Unit') }}</span>
-                        <select v-model="form.curriculum_unit_id" :class="selectClass" :disabled="!cascade.curriculum_id" @change="changed('curriculum_unit_id')">
-                            <AddOption kind="unit" :extra="{ curriculum_id: cascade.curriculum_id }" @added="choose('curriculum_unit_id', $event)" />
-                            <option value="">{{ t('المادة كاملة', 'Whole subject') }}</option>
-                            <option v-for="u in cascade.units" :key="u.id" :value="u.id">{{ titleOf(u) }}</option>
-                        </select>
-                    </label>
-                    <label v-if="form.curriculum_unit_id" class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('الدرس', 'Lesson') }}</span>
-                        <select v-model="form.curriculum_lesson_id" :class="selectClass">
-                            <AddOption kind="lesson" :extra="{ curriculum_unit_id: form.curriculum_unit_id }" @added="choose('curriculum_lesson_id', $event)" />
-                            <option value="">{{ t('الوحدة كاملة', 'Whole unit') }}</option>
-                            <option v-for="l in cascade.lessons" :key="l.id" :value="l.id">{{ titleOf(l) }}</option>
-                        </select>
-                    </label>
                 </div>
-                <p v-if="form.errors.curriculum_unit_id" class="text-xs text-danger mt-2">{{ form.errors.curriculum_unit_id }}</p>
             </AppCard>
 
             <AppCard>
                 <div class="space-y-5">
-                    <!-- 1. File -->
+                    <!-- 1. Service -->
+                    <fieldset class="space-y-2" data-tour="type">
+                        <legend class="text-sm font-semibold text-ink">{{ t('الخدمة', 'Service') }}</legend>
+                        <select v-model="form.content_type_id" :aria-label="t('الخدمة', 'Service')" :class="selectClass">
+                            <AddOption kind="contentType" @added="form.content_type_id = $event" />
+                            <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
+                            <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
+                                <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
+                            </optgroup>
+                        </select>
+                        <p v-if="form.errors.content_type_id" class="text-xs text-danger">{{ form.errors.content_type_id }}</p>
+                    </fieldset>
+
+                    <!-- 2. Title -->
+                    <AppInput id="file-title" v-model="form.title" :label="t('العنوان', 'Title')" :placeholder="t('مثال: مقدمة في التقنية', 'e.g. Introduction to technology')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
+
+                    <!-- 3. The file, or text -->
                     <div data-tour="upload" class="space-y-2">
-                        <p class="text-sm font-semibold text-ink">{{ t('الملف', 'File') }}</p>
+                        <p class="text-sm font-semibold text-ink">{{ t('المحتوى', 'Content') }}</p>
+                        <div v-if="canWrite" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('المحتوى', 'Content')">
+                            <button
+                                v-for="[key, label] in kinds"
+                                :key="key"
+                                type="button"
+                                :aria-pressed="kind === key"
+                                :class="['min-h-[42px] px-2 text-sm font-medium transition-colors cursor-pointer', kind === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
+                                @click="kind = key"
+                            >{{ label }}</button>
+                        </div>
+                        <AppTextarea
+                            v-if="canWrite && kind === 'text'"
+                            v-model="form.body"
+                            :label="t('النص أو الأسئلة', 'Text or questions')"
+                            :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
+                            :rows="10"
+                            :error="form.errors.body"
+                        />
+                        <p v-if="canWrite && kind === 'text'" class="text-xs text-ink-secondary">{{ t('يقرؤه المعلم داخل الموقع. ويمكنك إرفاق ملف معه.', 'Teachers read it on the site. You can attach a file as well.') }}</p>
+                        <template v-if="!canWrite || kind === 'file'">
                         <ul v-if="item?.attachments?.length" class="space-y-2">
                             <li v-for="att in item.attachments" :key="att.id" class="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
                                 <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="min-w-0 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
@@ -321,26 +341,11 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                                 <span class="block text-xs text-ink-secondary mt-1">{{ t('PDF أو Word أو PowerPoint أو Excel أو صورة أو ZIP، حتى 25 ميجابايت', 'PDF, Word, PowerPoint, Excel, image or ZIP, up to 25 MB') }}</span>
                             </template>
                         </button>
+                        </template>
                         <input ref="picker" type="file" multiple class="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.png,.jpg,.jpeg" @change="useFiles($event.target.files)" />
                         <p v-if="fileError" class="text-xs text-danger">{{ fileError }}</p>
                         <UploadProgressBar :processing="uploading || (form.processing && form.attachments.length > 0)" :progress="uploadProgress || form.progress" />
                     </div>
-
-                    <!-- 2. Type -->
-                    <fieldset class="space-y-2" data-tour="type">
-                        <legend class="text-sm font-semibold text-ink">{{ t('نوع الملف', 'File type') }}</legend>
-                        <select v-model="form.content_type_id" :aria-label="t('نوع الملف', 'File type')" :class="selectClass">
-                            <AddOption kind="contentType" @added="form.content_type_id = $event" />
-                            <option value="" disabled>{{ t('اختر النوع', 'Choose a type') }}</option>
-                            <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
-                                <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                            </optgroup>
-                        </select>
-                        <p v-if="form.errors.content_type_id" class="text-xs text-danger">{{ form.errors.content_type_id }}</p>
-                    </fieldset>
-
-                    <!-- 3. Title -->
-                    <AppInput id="file-title" v-model="form.title" :label="t('عنوان الملف', 'Title')" :placeholder="t('مثال: ورقة عمل المتغيرات في بايثون', 'e.g. Python variables worksheet')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
 
                     <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.free_access || form.for_students)">
                         <summary class="min-h-[44px] px-4 py-3 text-sm font-medium text-ink-secondary cursor-pointer">{{ t('خيارات إضافية', 'More options') }}</summary>
@@ -350,7 +355,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                                 <label class="space-y-1.5 block">
                                     <span class="block text-sm font-medium text-ink">{{ t('للمعلم بدون اشتراك', 'Without a subscription') }}</span>
                                     <select v-model="form.free_access" :class="selectClass">
-                                        <option value="">{{ t('حسب نوع الملف', 'Follow the file type') }}</option>
+                                        <option value="">{{ t('حسب الخدمة', 'Follow the service') }}</option>
                                         <option value="1">{{ t('مجاني', 'Free') }}</option>
                                         <option value="0">{{ t('للمشتركين فقط', 'Subscribers only') }}</option>
                                     </select>
@@ -358,7 +363,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                                 <label class="space-y-1.5 block">
                                     <span class="block text-sm font-medium text-ink">{{ t('صفحة الطلاب', 'Student page') }}</span>
                                     <select v-model="form.for_students" :class="selectClass">
-                                        <option value="">{{ t('حسب نوع الملف', 'Follow the file type') }}</option>
+                                        <option value="">{{ t('حسب الخدمة', 'Follow the service') }}</option>
                                         <option value="1">{{ t('يظهر للطلاب', 'Show to students') }}</option>
                                         <option value="0">{{ t('لا يظهر للطلاب', 'Hide from students') }}</option>
                                     </select>

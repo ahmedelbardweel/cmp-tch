@@ -43,7 +43,7 @@ const destroy = (id) => {
     <AppLayout
         :title="locale === 'ar' ? 'المسارات والتخصصات' : 'Academic Tracks'"
         :intro="locale === 'ar' ? 'مسارات المرحلة الثانوية.' : 'High school tracks.'"
-        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف وأنواع الملفات' : 'Grades & file types' }"
+        :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
         <AppCard :title="locale === 'ar' ? 'إضافة مسار أو تخصص' : 'Add Academic Track'">
             <form @submit.prevent="submit" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
