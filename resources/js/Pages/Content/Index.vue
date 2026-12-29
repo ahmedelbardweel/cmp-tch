@@ -9,6 +9,7 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import FilesBadge from '../../Components/Content/FilesBadge.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
 import CardArrow from '../../Components/UI/CardArrow.vue';
@@ -304,12 +305,13 @@ const removeWeek = (week) => {
                         >
                             <span class="flex items-start justify-between gap-2">
                                 <span :class="['shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center', row.files_count ? 'bg-primary-soft text-primary-dark' : 'bg-surface-subtle text-ink-muted']"><AppIcon name="library" size="w-5 h-5" /></span>
-                                <AppBadge v-if="row.pending_count" variant="accent" class="whitespace-nowrap">{{ t('للاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
+                                <FilesBadge v-if="row.files_count" :count="row.files_count" />
+                                <AppBadge v-else class="whitespace-nowrap">{{ row.units_count ? t('بلا ملفات بعد', 'No files yet') : t('بلا دروس بعد', 'No lessons yet') }}</AppBadge>
                             </span>
                             <span class="flex-1">
                                 <span class="block text-sm sm:text-base font-bold text-ink">{{ nameOf(row.grade) }}</span>
                                 <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
-                                <span class="block text-xs text-ink-secondary mt-1.5">{{ row.files_count ? filesCount(row.files_count) : row.units_count ? t('بلا ملفات بعد', 'No files yet') : t('بلا دروس بعد', 'No lessons yet') }}</span>
+                                <AppBadge v-if="row.pending_count" variant="accent" class="mt-2 whitespace-nowrap">{{ t('للاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
                             </span>
                             <CardArrow :text="t('فتح المادة', 'Open')" />
                         </Link>
