@@ -33,7 +33,7 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
 </script>
 
 <template>
-    <div data-tour="lessons" class="space-y-3 pt-4 border-t border-border">
+    <div data-tour="lessons" class="space-y-3">
         <div class="flex flex-wrap items-center gap-2">
             <AppButton v-if="canUseStandards" size="sm" :class="small" @click="form = form === 'standard' ? '' : 'standard'">{{ t('+ معيار', '+ Standard') }}</AppButton>
             <AppButton v-if="canUseStandards && !standards.length" size="sm" variant="secondary" :class="small" :disabled="adding" @click="addComputer">{{ t('إضافة معايير الحاسب الـ16 جاهزة', 'Add the 16 computer standards') }}</AppButton>
