@@ -7,6 +7,9 @@ import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
+import AvatarPicker from '../../Components/UI/AvatarPicker.vue';
+
+defineProps({ canAddAvatar: Boolean });
 
 const { locale, t } = useLocale();
 
@@ -24,7 +27,17 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     otp: '',
+    avatar_file: null,
 });
+
+// The photo is kept here and sent with the code, when the account is created
+const photo = ref('');
+const setPhoto = (file) => {
+    if (photo.value) URL.revokeObjectURL(photo.value);
+    form.avatar_file = file;
+    photo.value = file ? URL.createObjectURL(file) : '';
+};
+onUnmounted(() => setPhoto(null));
 
 const heading = computed(() => {
     const ar = locale.value === 'ar';
@@ -166,6 +179,14 @@ const verifyAndRegister = () => {
         </template>
 
         <form v-if="step === 1" @submit.prevent="requestOtp" class="space-y-4">
+            <AvatarPicker
+                v-if="canAddAvatar"
+                :src="photo || null"
+                :name="form.name"
+                :hint="locale === 'ar' ? 'صورتك الشخصية (اختيارية). يمكنك إضافتها لاحقًا من حسابك.' : 'Your photo (optional). You can add it later from your account.'"
+                @choose="setPhoto"
+                @remove="setPhoto(null)"
+            />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <AppInput
                     id="register-name"
@@ -293,7 +314,7 @@ const verifyAndRegister = () => {
                     />
                 </div>
 
-                <p v-if="form.errors.otp" class="text-xs text-danger text-center">{{ form.errors.otp }}</p>
+                <p v-if="form.errors.otp || form.errors.avatar_file" class="text-xs text-danger text-center">{{ form.errors.otp || form.errors.avatar_file }}</p>
             </div>
 
             <AppButton type="submit" variant="primary" :disabled="form.processing || form.otp.length < 6" class="w-full min-h-[44px]">

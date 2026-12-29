@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\SystemEventNotification;
 use App\Services\MailOutbox;
+use App\Services\PrivateFileStorage;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
@@ -23,6 +25,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /** Shown on a first visit until it is finished or skipped */
     public const TOURS = ['guide'];
+
+    public const AVATAR_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'];
 
     protected $fillable = [
         'role_id',
@@ -39,6 +43,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $hidden = [
         'password',
+        'avatar_path',
         'remember_token',
         'two_factor_secret',
         'two_factor_recovery_codes',
@@ -56,6 +61,22 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_confirmed_at' => 'datetime',
             'tours_seen' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (User $user) => app(PrivateFileStorage::class)->delete($user->avatar_path));
+    }
+
+    /** False until an admin updates the database after this version is published */
+    public static function avatarsReady(): bool
+    {
+        return Schema::hasColumn('users', 'avatar_path');
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? app(PrivateFileStorage::class)->publicUrl($this->avatar_path) : null;
     }
 
     /** False until an admin updates the database after this version is published */

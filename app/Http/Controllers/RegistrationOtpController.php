@@ -8,6 +8,7 @@ use App\Notifications\SystemEventNotification;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
 use App\Services\MailOutbox;
+use App\Services\PrivateFileStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -136,6 +137,7 @@ class RegistrationOtpController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'otp' => ['required', 'digits:6'],
+            'avatar_file' => ['nullable', ...User::AVATAR_RULES],
         ]);
 
         $normalizedPhone = $this->normalizeSaudiPhone($data['phone']);
@@ -195,6 +197,13 @@ class RegistrationOtpController extends Controller
 
             return $created;
         });
+
+        // The account matters more than the photo, which can be added later from the profile
+        if ($request->hasFile('avatar_file') && User::avatarsReady()) {
+            rescue(fn () => $user->forceFill([
+                'avatar_path' => app(PrivateFileStorage::class)->store($request->file('avatar_file'), 'public-media', 'avatar_file'),
+            ])->save());
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

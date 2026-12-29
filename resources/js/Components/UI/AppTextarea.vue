@@ -20,6 +20,14 @@ defineProps({
         type: String,
         default: '',
     },
+    id: {
+        type: String,
+        default: undefined,
+    },
+    required: {
+        type: Boolean,
+        default: false,
+    },
     dir: {
         type: String,
         default: undefined,
@@ -31,12 +39,16 @@ defineEmits(['update:modelValue']);
 
 <template>
     <div class="space-y-1.5">
-        <label v-if="label" class="block text-sm font-medium text-ink">
+        <label v-if="label" :for="id" class="block text-sm font-medium text-ink">
             {{ label }}
+            <span v-if="required" class="text-accent">*</span>
         </label>
 
         <textarea
+            :id="id"
             :rows="rows"
+            :required="required"
+            :aria-invalid="error ? 'true' : undefined"
             :dir="dir"
             :value="modelValue"
             :placeholder="placeholder"

@@ -11,6 +11,8 @@ import AppAlert from '../Components/UI/AppAlert.vue';
 import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
+import AccountMenu from '../Components/UI/AccountMenu.vue';
+import UserAvatar from '../Components/UI/UserAvatar.vue';
 import QuickAdd from '../Components/UI/QuickAdd.vue';
 import { canExplain, explainPage, isOffered, restartTour, tour } from '../utils/tours';
 
@@ -444,27 +446,15 @@ const logout = () => logoutForm.post('/logout');
                 <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <NotificationBell v-if="user" data-tour="bell" />
                     <ThemeLocaleControls data-tour="looks" />
-                    <Link
+                    <AccountMenu
                         v-if="user"
-                        href="/profile"
-                        class="hidden md:inline-flex items-center gap-2 h-8 px-3 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition"
-                    >
-                        <span>{{ displayUserName }}</span>
-                        <AppBadge v-if="user.role && !isNameSameAsRole" variant="primary">
-                            {{ localizedRoleName }}
-                        </AppBadge>
-                    </Link>
-                    <button
-                        type="button"
-                        @click="logout"
-                        :disabled="logoutForm.processing"
-                        :title="locale === 'ar' ? 'خروج' : 'Log out'"
-                        :aria-label="locale === 'ar' ? 'خروج' : 'Log out'"
-                        class="max-sm:hidden sm:h-8 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer shrink-0"
-                    >
-                        <AppIcon name="logout" size="w-4 h-4 sm:w-3.5 sm:h-3.5" class="text-ink-muted" />
-                        <span class="hidden sm:inline">{{ locale === 'ar' ? 'خروج' : 'Log out' }}</span>
-                    </button>
+                        data-tour="me"
+                        :name="displayUserName"
+                        :role="localizedRoleName"
+                        :teacher="isTeacher"
+                        :leaving="logoutForm.processing"
+                        @logout="logout"
+                    />
                 </div>
             </div>
         </header>
@@ -511,7 +501,8 @@ const logout = () => logoutForm.post('/logout');
                         @click="closeMobileDrawer(false)"
                         class="px-4 py-3 border-b border-border-subtle bg-surface-subtle/50 flex items-center justify-between gap-2 hover:bg-surface-subtle transition shrink-0"
                     >
-                        <div class="min-w-0">
+                        <UserAvatar :src="user.avatar_url" :name="displayUserName" size="w-10 h-10 text-base" />
+                        <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-ink truncate">{{ displayUserName }}</p>
                             <p class="text-xs text-ink-muted truncate" dir="ltr">{{ user.email }}</p>
                         </div>

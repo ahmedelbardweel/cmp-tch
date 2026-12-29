@@ -8,6 +8,7 @@ import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AvatarPicker from '../../Components/UI/AvatarPicker.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -36,6 +37,15 @@ const profileForm = useForm({
     name: user.name,
     email: user.email,
 });
+
+const avatarForm = useForm({ avatar_file: null });
+const saveAvatar = (file) => {
+    avatarForm.avatar_file = file;
+    avatarForm.post('/profile/avatar', { preserveScroll: true, onFinish: () => avatarForm.reset() });
+};
+const removeAvatar = () => {
+    if (confirm(locale.value === 'ar' ? 'هل تريد حذف صورتك؟' : 'Remove your photo?')) router.delete('/profile/avatar', { preserveScroll: true });
+};
 
 const passwordForm = useForm({
     current_password: '',
@@ -128,6 +138,17 @@ const removeDevice = (dev) => {
                 :title="locale === 'ar' ? 'البيانات الشخصية' : 'Profile Information'"
                 :subtitle="locale === 'ar' ? 'حدّث اسمك وبريدك الإلكتروني المسجّل في المنصة' : 'Update your account name and email address'"
             >
+                <AvatarPicker
+                    v-if="page.props.auth.user.can_add_avatar"
+                    class="pb-4 mb-4 border-b border-border-subtle"
+                    :src="page.props.auth.user.avatar_url"
+                    :name="page.props.auth.user.name"
+                    :busy="avatarForm.processing"
+                    :error="avatarForm.errors.avatar_file"
+                    :hint="locale === 'ar' ? 'تظهر في أعلى الموقع، وتُحفظ فور اختيارها.' : 'Shown at the top of the site. It is saved as soon as you choose it.'"
+                    @choose="saveAvatar"
+                    @remove="removeAvatar"
+                />
                 <form @submit.prevent="updateProfile" class="space-y-4">
                     <AppInput v-model="profileForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم الكامل' : 'Full Name'" :error="profileForm.errors.name" required />
                     <AppInput v-model="profileForm.email" type="email" dir="ltr" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'" :error="profileForm.errors.email" required />

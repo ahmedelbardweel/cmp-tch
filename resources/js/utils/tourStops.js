@@ -21,6 +21,7 @@ const part = (n) => `${FORM} form > div:nth-of-type(${n})`;
 
 const bell = ['header [data-tour="bell"]', 'الإشعارات', 'Notifications', 'يظهر رقم عند وصول جديد. اضغط الجرس لترى آخر الإشعارات.', 'A number shows when something is new. Press the bell to see the latest.'];
 const looks = ['header [data-tour="looks"]', 'اللغة والمظهر', 'Language & look', 'من هنا تغيّر لغة الموقع، وتختار المظهر الفاتح أو الداكن.', 'Change the language, and choose the light or dark look.'];
+const me = ['header [data-tour="me"]', 'حسابك', 'Your account', 'اضغط الدائرة لترى بياناتك، وتعدّل حسابك، وتسجّل الخروج.', 'Press the circle to see your details, edit your account, and log out.'];
 const menu = (ar, en) => [['aside nav', 'header [data-tour="menu"]'], 'القائمة', 'The menu', ar, en];
 
 const mine = {
@@ -36,7 +37,7 @@ const account = {
     title: ['حسابي', 'My account'], text: ['بياناتك وكلمة المرور وأجهزتك وحماية حسابك.', 'Your details, password, devices, and security.'],
     steps: [
         [['aside [data-tour="again"]', 'header [data-tour="menu"]'], 'الجولة مرة أخرى', 'The tour again', 'زر «جولة تعريفية» في آخر القائمة يعيد الجولة كاملة متى أردت.', '"Take the tour" at the end of the menu starts the whole tour again.'],
-        ['#details', 'بياناتك وكلمة المرور', 'Details & password', 'عدّل اسمك وبريدك، أو غيّر كلمة المرور. تغييرها يُخرجك من أجهزتك الأخرى.', 'Edit your name and email, or change the password. That signs out your other devices.'],
+        ['#details', 'بياناتك وكلمة المرور', 'Details & password', 'أضف صورتك، وعدّل اسمك وبريدك، أو غيّر كلمة المرور. تغييرها يُخرجك من أجهزتك الأخرى.', 'Add your photo, edit your name and email, or change the password. That signs out your other devices.'],
         ['#devices', 'أجهزتك', 'Your devices', 'الأجهزة التي دخلت منها. سمِّ كل جهاز لتعرفه، أو سجّل خروجه، أو أزله.', 'Devices you signed in from. Name them, sign them out, or remove them.'],
         ['#emails', 'رسائل البريد', 'Emails', 'اختر هل تصلك الإشعارات على بريدك. تنبيهات الأمان تصلك دائمًا.', 'Choose whether alerts reach your email. Security alerts always do.'],
         ['#security', 'حماية إضافية', 'Extra security', 'عند تفعيلها يُطلب رمز من هاتفك مع كلمة المرور في كل دخول.', 'When it is on, each sign-in asks for a code from your phone as well.'],
@@ -50,7 +51,7 @@ const teacher = [
         title: ['الرئيسية', 'Home'], text: ['أول صفحة تراها عند الدخول، وفيها مختصر ما تحتاجه.', 'The first page you see, with a summary of what you need.'],
         steps: [
             menu('كل صفحات حسابك هنا. سنمر عليها واحدة واحدة.', 'All your pages are here. We will go through them one by one.'),
-            bell, looks,
+            bell, looks, me,
             ['[data-tour="access"]', 'ما يفتحه لك حسابك', 'What your account opens', 'هنا تعرف هل حسابك مجاني أم مشترك، وإلى متى.', 'See whether your account is free or subscribed, and until when.'],
             ['main [data-tour="search"]', 'البحث', 'Search', 'اكتب كلمة من اسم الملف، مثل: بايثون، ثم اضغط «بحث».', 'Type a word from the file name, such as Python, then press Search.'],
             ['main [data-tour="subjects"]', 'موادك', 'Your subjects', 'المواد التي تدرّسها هذا الفصل. اضغط المادة لتفتح ملفاتها.', 'The subjects you teach this semester. Press one to open its files.'],
@@ -137,7 +138,7 @@ const staff = [
         steps: [
             menu('كل أقسام الإدارة هنا. القسم الذي بجانبه سهم يفتح صفحات تحته. سنمر عليها كلها بالترتيب.', 'All admin sections are here. A section with an arrow opens more pages. We will go through all of them in order.'),
             ['aside [data-tour="reorder"]', 'ترتيب القائمة', 'Order of the menu', 'من هنا ترتّب الأقسام كما يناسبك، والترتيب خاص بك.', 'Arrange the sections as you like. The order is only for you.'],
-            bell, looks,
+            bell, looks, me,
             ['main [data-tour="search"]', 'البحث', 'Search', 'يبحث عن أي ملف باسمه.', 'Finds any file by its name.'],
             ['main [data-tour="new-file"]', 'إضافة ملف', 'Add a file', 'طريق مختصر لرفع ملف جديد.', 'A shortcut to upload a new file.'],
             ['main [data-tour="waiting"]', 'ينتظر قرارك', 'Waiting for you', 'ملفات وأجهزة ورسائل تحتاج موافقتك أو ردك. ابدأ يومك من هنا.', 'Files, devices, and messages that need your decision. Start your day here.'],

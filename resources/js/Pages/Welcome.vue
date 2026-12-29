@@ -1,21 +1,16 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import {
     ArrowDown,
-    CheckCircle2,
     ChevronLeft,
     ChevronRight,
-    Mail,
-    MapPin,
     Megaphone,
-    Phone,
-    Send,
-    ShieldCheck,
 } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import SiteHeader from '../Components/UI/SiteHeader.vue';
 import AppButton from '../Components/UI/AppButton.vue';
+import ContactSection from '../Components/Landing/ContactSection.vue';
 
 const props = defineProps({
     landing: Object,
@@ -130,7 +125,6 @@ const isAltSection = (key) => {
 
 const sectionBgClass = (key) => (isAltSection(key) ? 'bg-surface border-t border-border' : 'bg-canvas border-t border-border');
 const cardBgClass = (key) => (isAltSection(key) ? 'bg-canvas' : 'bg-surface');
-const innerBgClass = (key) => (isAltSection(key) ? 'bg-surface' : 'bg-canvas');
 
 const aboutPoints = computed(() => {
     return Array.isArray(props.landing?.about_points) ? props.landing.about_points : [];
@@ -138,7 +132,8 @@ const aboutPoints = computed(() => {
 
 const whatsappDigits = computed(() => {
     const raw = props.landing?.contact_whatsapp || props.landing?.contact_phone || '';
-    return String(raw).replace(/\D+/g, '');
+    // wa.me wants 9665…, however the number was written in the settings
+    return String(raw).replace(/\D+/g, '').replace(/^00/, '').replace(/^0?5(?=\d{8}$)/, '9665');
 });
 
 const whatsappHref = computed(() => {
@@ -158,27 +153,6 @@ const socialLinks = computed(() => {
     ];
     return items.filter((item) => Boolean(item.url && item.url.trim()));
 });
-
-const contactForm = useForm({
-    name: '',
-    email: '',
-    phone: '',
-    subject: '',
-    message: '',
-});
-
-const contactSent = ref(false);
-
-const submitContact = () => {
-    contactSent.value = false;
-    contactForm.post('/contact', {
-        preserveScroll: true,
-        onSuccess: () => {
-            contactForm.reset();
-            contactSent.value = true;
-        },
-    });
-};
 
 const activeNewsIndex = ref(0);
 let newsTimer = null;
@@ -642,239 +616,15 @@ onUnmounted(() => {
 
             <!-- 4. Contact Us Section -->
             <section v-if="landing.show_contact ?? true" id="contact" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('contact')]">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <!-- Section Header -->
-                    <div class="text-center max-w-2xl mx-auto space-y-2.5">
-                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
-                            {{ field('contact_title') || (locale === 'ar' ? 'لا تتردد في الاتصال بنا' : 'Feel Free to Reach Out') }}
-                        </h2>
-                        <p class="text-sm sm:text-base text-ink-secondary">
-                            {{ field('contact_subtitle') || (locale === 'ar' ? 'للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.' : 'For any inquiry — our team responds within 24 hours.') }}
-                        </p>
-                    </div>
-
-                    <!-- Two-Column Contact Layout -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                        <!-- Contact Info Card -->
-                        <div :class="['lg:col-span-5 border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between gap-6', cardBgClass('contact')]">
-                            <div class="space-y-5">
-                                <div>
-                                    <h3 class="text-base sm:text-lg font-bold text-primary-dark leading-tight">
-                                        {{ locale === 'ar' ? 'معلومات التواصل' : 'Contact Information' }}
-                                    </h3>
-                                    <p class="text-xs text-ink-muted mt-0.5">{{ t('brand.name') }}</p>
-                                </div>
-
-                                <p class="text-sm text-ink-secondary leading-relaxed">
-                                    {{
-                                        locale === 'ar'
-                                            ? 'اختر القناة الأنسب لك — كل الطرق تصل إلى الفريق نفسه.'
-                                            : 'Choose the channel that suits you best — every path reaches our team directly.'
-                                    }}
-                                </p>
-
-                                <div class="space-y-2.5">
-                                    <div v-if="field('contact_location')" :class="[innerBgClass('contact'), 'border border-border-subtle rounded-[5px] px-4 py-3 flex items-center gap-3']">
-                                        <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
-                                            <MapPin class="w-4 h-4" :stroke-width="1.8" />
-                                        </span>
-                                        <div class="min-w-0">
-                                            <p class="text-[11px] text-ink-muted">{{ locale === 'ar' ? 'الموقع' : 'Location' }}</p>
-                                            <p class="text-sm font-semibold text-ink break-words">{{ field('contact_location') }}</p>
-                                        </div>
-                                    </div>
-
-                                    <a
-                                        v-if="landing.contact_email"
-                                        :href="`mailto:${landing.contact_email}`"
-                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-border-strong rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
-                                    >
-                                        <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
-                                            <Mail class="w-4 h-4" :stroke-width="1.8" />
-                                        </span>
-                                        <div class="min-w-0">
-                                            <p class="text-[11px] text-ink-muted">{{ locale === 'ar' ? 'البريد الإلكتروني' : 'Email' }}</p>
-                                            <p class="text-sm font-semibold text-ink font-mono break-all" dir="ltr">{{ landing.contact_email }}</p>
-                                        </div>
-                                    </a>
-
-                                    <a
-                                        v-if="landing.contact_phone"
-                                        :href="`tel:${landing.contact_phone}`"
-                                        :class="[innerBgClass('contact'), 'border border-border-subtle hover:border-border-strong rounded-[5px] px-4 py-3 flex items-center gap-3 transition']"
-                                    >
-                                        <span :class="[cardBgClass('contact'), 'w-9 h-9 rounded-[5px] border border-border inline-flex items-center justify-center text-accent shrink-0']">
-                                            <Phone class="w-4 h-4" :stroke-width="1.8" />
-                                        </span>
-                                        <div class="min-w-0">
-                                            <p class="text-[11px] text-ink-muted">{{ locale === 'ar' ? 'الجوال / واتساب' : 'Phone / WhatsApp' }}</p>
-                                            <p class="text-sm font-semibold text-ink font-mono" dir="ltr">{{ landing.contact_phone }}</p>
-                                        </div>
-                                    </a>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-border-subtle">
-                                <a
-                                    v-if="whatsappHref"
-                                    :href="whatsappHref"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="flex-1 min-w-[150px] min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-medium transition"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0">
-                                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                                    </svg>
-                                    <span>{{ locale === 'ar' ? 'راسلنا عبر واتساب' : 'Chat on WhatsApp' }}</span>
-                                </a>
-
-                                <a
-                                    v-if="landing.contact_phone"
-                                    :href="`tel:${landing.contact_phone}`"
-                                    :class="[innerBgClass('contact'), 'min-h-[44px] px-4 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border hover:bg-surface-subtle text-ink text-sm font-medium transition']"
-                                >
-                                    <Phone class="w-4 h-4 text-accent shrink-0" :stroke-width="1.8" />
-                                    <span>{{ locale === 'ar' ? 'اتصل بنا' : 'Call Us' }}</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Contact Form Card -->
-                        <div :class="['lg:col-span-7 border border-border rounded-[5px] p-5 sm:p-6 space-y-5', cardBgClass('contact')]">
-                            <div>
-                                <h3 class="text-base sm:text-lg font-bold text-primary-dark">
-                                    {{ locale === 'ar' ? 'أرسل رسالتك' : 'Send Your Message' }}
-                                </h3>
-                                <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
-                                    {{ locale === 'ar' ? 'املأ النموذج وسنعود إليك عبر البريد أو الجوال.' : 'Fill out the form and we will get back to you via email or phone.' }}
-                                </p>
-                            </div>
-
-                            <div
-                                v-if="contactSent || $page.props.flash?.contact_success"
-                                class="flex items-start gap-2.5 p-3.5 rounded-[5px] bg-success-soft border border-success/30 text-success text-sm"
-                            >
-                                <CheckCircle2 class="w-4 h-4 mt-0.5 shrink-0" :stroke-width="2" />
-                                <span>
-                                    {{ $page.props.flash?.contact_success || (locale === 'ar' ? 'تم إرسال رسالتك بنجاح! سنتواصل معك قريباً.' : 'Your message was sent successfully!') }}
-                                </span>
-                            </div>
-
-                            <form class="space-y-4" @submit.prevent="submitContact">
-                                <div class="space-y-1.5">
-                                    <label for="contact-name" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'الاسم' : 'Full Name' }} <span class="text-danger">*</span>
-                                    </label>
-                                    <input
-                                        id="contact-name"
-                                        v-model="contactForm.name"
-                                        type="text"
-                                        required
-                                        autocomplete="name"
-                                        :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'"
-                                        :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
-                                    />
-                                    <p v-if="contactForm.errors.name" class="text-xs text-danger">{{ contactForm.errors.name }}</p>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div class="space-y-1.5">
-                                        <label for="contact-email" class="block text-sm font-medium text-ink">
-                                            {{ locale === 'ar' ? 'البريد الإلكتروني' : 'Email' }} <span class="text-danger">*</span>
-                                        </label>
-                                        <input
-                                            id="contact-email"
-                                            v-model="contactForm.email"
-                                            type="email"
-                                            dir="ltr"
-                                            inputmode="email"
-                                            autocomplete="email"
-                                            required
-                                            placeholder="you@example.com"
-                                            :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
-                                        />
-                                        <p v-if="contactForm.errors.email" class="text-xs text-danger">{{ contactForm.errors.email }}</p>
-                                    </div>
-
-                                    <div class="space-y-1.5">
-                                        <label for="contact-phone" class="block text-sm font-medium text-ink">
-                                            {{ locale === 'ar' ? 'رقم الجوال' : 'Phone Number' }}
-                                        </label>
-                                        <input
-                                            id="contact-phone"
-                                            v-model="contactForm.phone"
-                                            type="tel"
-                                            dir="ltr"
-                                            inputmode="tel"
-                                            autocomplete="tel"
-                                            placeholder="05xxxxxxxx"
-                                            :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
-                                        />
-                                        <p v-if="contactForm.errors.phone" class="text-xs text-danger">{{ contactForm.errors.phone }}</p>
-                                    </div>
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <label for="contact-subject" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'عنوان الموضوع' : 'Subject' }} <span class="text-danger">*</span>
-                                    </label>
-                                    <input
-                                        id="contact-subject"
-                                        v-model="contactForm.subject"
-                                        type="text"
-                                        required
-                                        :placeholder="locale === 'ar' ? 'مثال: سؤال عن باقة المهارات الرقمية' : 'e.g. A question about a plan'"
-                                        :class="[innerBgClass('contact'), 'w-full min-h-[44px] rounded-[5px] border border-border px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
-                                    />
-                                    <p v-if="contactForm.errors.subject" class="text-xs text-danger">{{ contactForm.errors.subject }}</p>
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <label for="contact-message" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'نص الرسالة' : 'Message' }} <span class="text-danger">*</span>
-                                    </label>
-                                    <textarea
-                                        id="contact-message"
-                                        v-model="contactForm.message"
-                                        rows="4"
-                                        required
-                                        :placeholder="locale === 'ar' ? 'مثال: أدرّس الصف الأول المتوسط، فما الباقة المناسبة لي؟' : 'e.g. I teach grade 7, which plan suits me?'"
-                                        :class="[innerBgClass('contact'), 'w-full rounded-[5px] border border-border px-3.5 py-2.5 text-[16px] text-ink focus:outline-none focus:border-primary']"
-                                    ></textarea>
-                                    <p v-if="contactForm.errors.message" class="text-xs text-danger">{{ contactForm.errors.message }}</p>
-                                </div>
-
-                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                                    <p class="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-                                        <ShieldCheck class="w-4 h-4 text-success shrink-0" :stroke-width="1.8" />
-                                        <span>
-                                            {{
-                                                locale === 'ar'
-                                                    ? 'بإرسالك النموذج فأنت توافق على سياسة الخصوصية الخاصة بالموقع.'
-                                                    : 'By submitting this form, you agree to our privacy policy.'
-                                            }}
-                                        </span>
-                                    </p>
-
-                                    <button
-                                        type="submit"
-                                        :disabled="contactForm.processing"
-                                        class="min-h-[44px] px-6 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] disabled:opacity-60 text-white text-sm font-medium transition cursor-pointer shrink-0"
-                                    >
-                                        <Send class="w-4 h-4 shrink-0" :stroke-width="1.8" />
-                                        <span>
-                                            {{
-                                                contactForm.processing
-                                                    ? (locale === 'ar' ? 'جارٍ الإرسال...' : 'Sending...')
-                                                    : (locale === 'ar' ? 'إرسال الرسالة' : 'Send Message')
-                                            }}
-                                        </span>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+                <ContactSection
+                    :title="field('contact_title')"
+                    :subtitle="field('contact_subtitle')"
+                    :location="field('contact_location')"
+                    :email="landing.contact_email || ''"
+                    :phone="landing.contact_phone || ''"
+                    :whatsapp="whatsappHref"
+                    :card-class="cardBgClass('contact')"
+                />
             </section>
         </main>
 

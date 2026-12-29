@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ApiDocsController;
+use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ContentAttachmentController;
@@ -98,6 +99,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
 
     // Profile, Password, 2FA, Notifications & Own Devices
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::post('/profile/avatar', [AvatarController::class, 'update'])->name('profile.avatar.update');
+    Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('profile.avatar.destroy');
     Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
     Route::post('/profile/notifications/test', [ProfileController::class, 'sendTestNotification'])->name('profile.notifications.test');
     Route::post('/profile/devices/{device}/logout', [ProfileController::class, 'remoteLogoutOwnDevice'])->name('profile.devices.logout');
