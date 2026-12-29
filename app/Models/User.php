@@ -91,6 +91,23 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasTours() ? array_values(array_diff(self::TOURS, $this->tours_seen ?? [])) : [];
     }
 
+    /** Remembers a tour, or the setup steps, as finished */
+    public function markSeen(string $key): void
+    {
+        if ($this->hasTours()) {
+            $this->forceFill(['tours_seen' => array_values(array_unique([...($this->tours_seen ?? []), $key]))])->save();
+        }
+    }
+
+    /** The setup steps open once for the site, for the first admin who signs in */
+    public function needsSetup(): bool
+    {
+        return $this->isAdmin()
+            && $this->hasTours()
+            && ! static::where('role_id', $this->role_id)->get(['id', 'tours_seen'])
+                ->contains(fn (User $admin) => in_array('setup', $admin->tours_seen ?? [], true));
+    }
+
     /** The language to write to this person in */
     public function mailLocale(): string
     {

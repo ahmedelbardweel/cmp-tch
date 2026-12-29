@@ -14,11 +14,7 @@ class TourController extends Controller
     public function store(Request $request): Response
     {
         $data = $request->validate(['tour' => ['required', Rule::in(User::TOURS)]]);
-        $user = $request->user();
-
-        if ($user->unseenTours() !== []) {
-            $user->forceFill(['tours_seen' => array_values(array_unique([...($user->tours_seen ?? []), $data['tour']]))])->save();
-        }
+        $request->user()->markSeen($data['tour']);
 
         return response()->noContent();
     }
@@ -26,8 +22,10 @@ class TourController extends Controller
     /** From the account page: show the tour again, starting at the home page */
     public function restart(Request $request): RedirectResponse
     {
-        if ($request->user()->hasTours()) {
-            $request->user()->forceFill(['tours_seen' => null])->save();
+        $user = $request->user();
+        if ($user->hasTours()) {
+            // The setup steps stay finished
+            $user->forceFill(['tours_seen' => array_values(array_diff($user->tours_seen ?? [], User::TOURS)) ?: null])->save();
         }
 
         return to_route('dashboard');

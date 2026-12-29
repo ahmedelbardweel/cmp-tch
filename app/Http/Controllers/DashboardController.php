@@ -14,6 +14,7 @@ use App\Services\DatabaseUpdater;
 use App\Services\FinanceService;
 use App\Services\SubjectBrowser;
 use App\Services\TeacherSubjectList;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -27,11 +28,17 @@ class DashboardController extends Controller
         private readonly TeacherSubjectList $subjects,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
         if ($user->hasRole(Role::TEACHER) && ! $user->hasPermission('content.view')) {
             return $this->teacherHome($user);
+        }
+
+        // The database comes first: the setup steps wait until it is up to date
+        $needsUpdate = $user->isAdmin() && app(DatabaseUpdater::class)->pending() !== [];
+        if (! $needsUpdate && $user->needsSetup()) {
+            return to_route('setup');
         }
 
         $canViewFinance = $user->hasPermission('finance.view');
@@ -81,7 +88,7 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'recentLogs' => $recentLogs,
-            'needsUpdate' => $user->isAdmin() && app(DatabaseUpdater::class)->pending() !== [],
+            'needsUpdate' => $needsUpdate,
         ]);
     }
 

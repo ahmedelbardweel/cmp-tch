@@ -25,6 +25,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\R2UploadController;
 use App\Http\Controllers\RegistrationOtpController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StoreAdminController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\StudentController;
@@ -92,6 +93,11 @@ Route::middleware(['auth', 'active'])->group(function () {
 // Protected application routes (auth + active + verified + approved device)
 Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // First sign-in of the admin
+    Route::get('/setup', [SetupController::class, 'show'])->name('setup');
+    Route::put('/setup/contact', [SetupController::class, 'contact'])->name('setup.contact');
+    Route::post('/setup/finish', [SetupController::class, 'finish'])->name('setup.finish');
 
     // First-visit tours
     Route::post('/tours', [TourController::class, 'store'])->name('tours.store');
