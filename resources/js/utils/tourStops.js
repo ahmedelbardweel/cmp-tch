@@ -163,7 +163,7 @@ const staff = [
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما يخص مادة واحدة: ملفاتها ودروسها وتوزيعها على الأسابيع.', 'Everything of one subject: files, lessons, and the weekly plan.'],
         steps: [
             ['main [role="tablist"]', 'أقسام المادة', 'Parts of the subject', 'أنواع الملفات، والدروس، وتوزيع المنهج.', 'File types, lessons, and the weekly plan.'],
-            ['main [data-tour="add-file"]', 'إضافة ملف', 'Add a file', 'يرفع ملفًا إلى هذه المادة مباشرة دون اختيار مكانه.', 'Uploads a file to this subject. You do not have to choose its place.'],
+            ['main [data-tour="add-file"]', 'إضافة ملف', 'Add a file', 'يرفع ملفًا إلى المادة كلها، مثل كتاب الطالب. وملف الدرس تضيفه من الزر بجانب اسم الدرس.', 'Uploads a file for the whole subject, such as the student book. A file of one lesson is added from the button beside the lesson.'],
             ['main [data-tour="types"]', 'أنواع الملفات', 'File types', 'كل نوع وعدد ملفاته. اضغط النوع لترى ملفاته.', 'Each type with its number of files. Press one to see them.', 'main [data-tab="types"]'],
             ['main [data-tour="unit"]', 'الوحدة ودروسها', 'A unit and its lessons', 'اضغط اسم الوحدة لفتحها. منها تضيف درسًا أو تعدّل الاسم أو تحذف.', 'Press a unit to open it. Add a lesson, rename, or delete from here.', 'main [data-tab="lessons"]'],
             ['main article', 'الملف', 'A file', 'المعاينة تفتح الملف، و«تعديل» لتغيير بياناته، وتستطيع إخفاءه عن المعلمين أو حذفه.', 'Preview opens the file and Edit changes its details. You can also hide it from teachers or delete it.', 'main [data-tab="lessons"]'],

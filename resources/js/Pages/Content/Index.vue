@@ -93,6 +93,8 @@ const addUrl = (unit = null, lesson = null) => {
     if (lesson) q.set('curriculum_lesson_id', lesson.id);
     return `/content/create?${q}`;
 };
+// One next step at a time: units and lessons come first, and the weekly plan has its own button
+const showAddFile = computed(() => can('content.create') && tab.value !== 'plan' && (!canPlan.value || allLessons.value.length > 0 || props.files.length > 0));
 const addButton =
     'inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-[5px] border border-accent bg-accent text-white hover:bg-accent-hover transition-colors shrink-0';
 
@@ -229,7 +231,10 @@ const removeWeek = (week) => {
                     @click="tab = key"
                 >{{ label }}</button>
             </div>
-            <Link v-if="can('content.create')" :href="addUrl()" data-tour="add-file" class="sm:ms-auto"><AppButton variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
+            <Link v-if="showAddFile" :href="addUrl()" data-tour="add-file" class="sm:ms-auto">
+                <AppButton v-if="tab === 'lessons' && allLessons.length" variant="secondary" class="w-full">+ {{ t('ملف عام للمادة', 'File for the whole subject') }}</AppButton>
+                <AppButton v-else variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton>
+            </Link>
         </template>
 
         <!-- Search results -->
@@ -417,7 +422,7 @@ const removeWeek = (week) => {
                                     keep-open
                                     @close="editing = ''"
                                 />
-                                <AppButton v-else size="sm" variant="secondary" @click="editing = `lesson-new-${unit.id}`">+ {{ t('إضافة درس', 'Add lesson') }}</AppButton>
+                                <AppButton v-else size="sm" :variant="unit.lessons?.length ? 'secondary' : 'primary'" @click="editing = `lesson-new-${unit.id}`">+ {{ t('إضافة درس', 'Add lesson') }}</AppButton>
                             </div>
                         </div>
                     </section>
