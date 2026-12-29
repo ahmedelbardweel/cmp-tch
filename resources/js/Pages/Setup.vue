@@ -8,8 +8,7 @@ import AppAlert from '../Components/UI/AppAlert.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import AppInput from '../Components/UI/AppInput.vue';
-import BrandLogo from '../Components/UI/BrandLogo.vue';
-import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
+import SetupFrame from '../Components/Setup/SetupFrame.vue';
 import SetupAdd from '../Components/Setup/SetupAdd.vue';
 import SetupNames from '../Components/Setup/SetupNames.vue';
 
@@ -106,45 +105,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
 <template>
     <Head :title="t('تجهيز الموقع', 'Site setup')" />
 
-    <div class="min-h-dvh bg-canvas flex flex-col">
-        <header class="bg-surface border-b border-border">
-            <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-                <BrandLogo size="sm" />
-                <div class="flex items-center gap-1.5">
-                    <button v-if="!done" type="button" :disabled="finishing" class="min-h-[40px] px-2.5 text-sm text-ink-secondary hover:text-ink cursor-pointer" @click="skip">{{ t('تخطي', 'Skip') }}</button>
-                    <ThemeLocaleControls />
-                </div>
-            </div>
-        </header>
-
-        <!-- Where the person is -->
-        <nav v-if="step" :aria-label="t('خطوات التجهيز', 'Setup steps')" class="bg-surface border-b border-border">
-            <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3">
-                <div class="sm:hidden space-y-2">
-                    <p class="text-sm text-ink-secondary">{{ t(`الخطوة ${at + 1} من ${steps.length}`, `Step ${at + 1} of ${steps.length}`) }}</p>
-                    <div class="h-1.5 rounded-full bg-primary-soft overflow-hidden"><div class="h-full bg-accent motion-safe:transition-all" :style="{ width: `${((at + 1) / steps.length) * 100}%` }" /></div>
-                </div>
-                <ol class="hidden sm:grid grid-cols-5 gap-2">
-                    <li v-for="(row, n) in steps" :key="row.key">
-                        <button
-                            type="button"
-                            :disabled="n >= at"
-                            :aria-current="n === at ? 'step' : undefined"
-                            :class="['w-full flex items-center gap-2 text-xs text-start enabled:cursor-pointer enabled:hover:text-ink', n === at ? 'text-ink font-semibold' : 'text-ink-secondary']"
-                            @click="at = n"
-                        >
-                            <span :class="['w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 border', n < at ? 'bg-success-soft border-success/30 text-success' : n === at ? 'bg-accent border-accent text-white' : 'border-border text-ink-muted']">
-                                <Check v-if="n < at" class="w-3.5 h-3.5" :stroke-width="2.5" aria-hidden="true" />
-                                <template v-else>{{ n + 1 }}</template>
-                            </span>
-                            {{ row.name }}
-                        </button>
-                    </li>
-                </ol>
-            </div>
-        </nav>
-
-        <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <SetupFrame :steps="steps" :at="at" :busy="finishing" :skippable="!done" @go="at = $event" @skip="skip">
             <!-- Welcome and end -->
             <div v-if="!step" class="py-8 sm:py-14 flex flex-col items-center text-center gap-4">
                 <span :class="['w-16 h-16 rounded-[5px] inline-flex items-center justify-center', done ? 'bg-success-soft text-success' : 'bg-primary-soft text-primary-dark']">
@@ -253,13 +214,10 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <button type="submit" class="hidden" />
                 </form>
             </div>
-        </main>
 
-        <footer v-if="step" class="sticky bottom-0 bg-surface border-t border-border">
-            <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
-                <AppButton variant="secondary" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
-                <AppButton variant="primary" class="min-h-[44px] flex-1 sm:flex-none sm:min-w-44" :disabled="contactForm.processing" @click="next">{{ contactForm.processing ? t('جارٍ الحفظ...', 'Saving...') : step.key === 'contact' ? t('حفظ وإنهاء', 'Save and finish') : t('التالي', 'Next') }}</AppButton>
-            </div>
-        </footer>
-    </div>
+        <template #footer>
+            <AppButton variant="secondary" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
+            <AppButton variant="primary" class="min-h-[44px] flex-1 sm:flex-none sm:min-w-44" :disabled="contactForm.processing" @click="next">{{ contactForm.processing ? t('جارٍ الحفظ...', 'Saving...') : step.key === 'contact' ? t('حفظ وإنهاء', 'Save and finish') : t('التالي', 'Next') }}</AppButton>
+        </template>
+    </SetupFrame>
 </template>

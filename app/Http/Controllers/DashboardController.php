@@ -32,7 +32,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         if ($user->hasRole(Role::TEACHER) && ! $user->hasPermission('content.view')) {
-            return $this->teacherHome($user);
+            return $this->teacherStarts($user) ? to_route('start') : $this->teacherHome($user);
         }
 
         // The database comes first: the setup steps wait until it is up to date
@@ -90,6 +90,24 @@ class DashboardController extends Controller
             'recentLogs' => $recentLogs,
             'needsUpdate' => $needsUpdate,
         ]);
+    }
+
+    /** A teacher who has no subjects yet goes through the first steps, and comes back to them until they end */
+    private function teacherStarts(User $user): bool
+    {
+        if (! $user->hasTours() || $user->hasSeen(User::START) || ! Schema::hasTable('teacher_subjects')) {
+            return false;
+        }
+        if ($user->hasSeen(User::START_OPEN)) {
+            return true;
+        }
+        // Nothing to choose from until subjects are added to this year
+        if ($user->teacherSubjects()->exists() || $this->browser->availableSubjects()->isEmpty()) {
+            return false;
+        }
+        $user->markSeen(User::START_OPEN);
+
+        return true;
     }
 
     /** The teacher's first page: subscription, subjects, then what is new. */

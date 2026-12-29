@@ -13,6 +13,8 @@ const props = defineProps({
     stages: { type: Array, default: () => [] },
     available: { type: Array, default: () => [] },
     chosen: { type: Array, default: () => [] },
+    // On the first sign-in the page has its own title and buttons
+    simple: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close']);
 
@@ -74,26 +76,29 @@ const form = useForm({});
 const save = () =>
     form
         .transform(() => ({
+            start: props.simple || undefined,
             subjects: [...picked.value.values()].map((r) => ({ grade_id: r.grade_id, subject_id: r.subject_id, academic_track_id: r.academic_track_id || null })),
         }))
         .put('/library/subjects', { preserveScroll: true, onSuccess: () => emit('close') });
+
+defineExpose({ save, pickedText, count: computed(() => picked.value.size), saving: computed(() => form.processing) });
 </script>
 
 <template>
     <AppCard>
         <div v-if="groups.length" class="space-y-6">
-            <p class="flex items-start gap-2.5 text-sm text-ink-secondary leading-relaxed">
+            <p v-if="!simple" class="flex items-start gap-2.5 text-sm text-ink-secondary leading-relaxed">
                 <AppIcon name="question" size="w-4 h-4" class="shrink-0 mt-1 text-primary" />
                 <span>{{ t('لماذا تختار؟ لتظهر لك ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيع فتح أي مادة أخرى متى شئت.', 'Why choose? So Home and My Subjects show only the files of your subjects, not the whole site. You can still open any other subject.') }}</span>
             </p>
 
             <!-- Shortens the list to the stage and subject the teacher looks for -->
-            <div data-tour="filter" class="rounded-[5px] border border-border bg-surface-subtle p-3 sm:p-4 space-y-3">
-                <div>
+            <div data-tour="filter" :class="simple ? '' : 'rounded-[5px] border border-border bg-surface-subtle p-3 sm:p-4 space-y-3'">
+                <div v-if="!simple">
                     <p class="text-sm font-bold text-ink">{{ t('اعرض المواد التي تدرّسها فقط', 'Show only what you teach') }}</p>
                     <p class="text-xs text-ink-secondary leading-relaxed mt-0.5">{{ t('تقصّر القائمة لتجد مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'This shortens the list so you find your subject faster. What you picked stays picked even when it is hidden.') }}</p>
                 </div>
-                <div class="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-3 lg:items-end">
+                <div :class="['grid grid-cols-1 gap-3 lg:items-end', simple ? '' : 'lg:grid-cols-[1fr_260px]']">
                     <div role="group" :aria-label="t('المرحلة', 'Stage')" class="space-y-1.5">
                         <p class="text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</p>
                         <div class="grid grid-cols-2 sm:flex gap-2">
@@ -107,12 +112,13 @@ const save = () =>
                             >{{ option.name }}<span v-if="option.count" class="text-xs tabular-nums" :aria-label="t('المختار', 'Chosen')">({{ option.count }})</span></button>
                         </div>
                     </div>
-                    <AppSelect v-model="subjectId" :label="t('المادة', 'Subject')" placeholder="" :options="[{ value: '', label: t('كل المواد', 'All subjects') }, ...subjects.map((s) => ({ value: s.id, label: nameOf(s) }))]" />
+                    <AppSelect v-if="!simple" v-model="subjectId" :label="t('المادة', 'Subject')" placeholder="" :options="[{ value: '', label: t('كل المواد', 'All subjects') }, ...subjects.map((s) => ({ value: s.id, label: nameOf(s) }))]" />
                 </div>
             </div>
 
             <!-- Stays in view while scrolling a long list -->
-            <div class="sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface border-y border-border">
+            <p v-if="simple && form.hasErrors" role="alert" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
+            <div v-if="!simple" class="sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface border-y border-border">
                 <div>
                     <p class="text-sm font-medium text-ink" aria-live="polite">{{ pickedText }}</p>
                     <p v-if="form.hasErrors" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>

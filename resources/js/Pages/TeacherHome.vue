@@ -1,7 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Compass } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
+import { askForTour, endTour, isMentioned } from '../utils/tours';
 import AppLayout from '../Layouts/AppLayout.vue';
 import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -17,8 +19,9 @@ const props = defineProps({
     subscriptions: Array,
 });
 
+const page = usePage();
 const { t, locale, nameOf } = useNames();
-const firstName = computed(() => (usePage().props.auth?.user?.name || '').trim().split(/\s+/)[0]);
+const firstName = computed(() => (page.props.auth?.user?.name || '').trim().split(/\s+/)[0]);
 const words = ref('');
 const runSearch = () => words.value.trim() && router.get('/library', { search: words.value.trim() });
 
@@ -49,6 +52,14 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                 <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
             </form>
         </template>
+
+        <div v-if="isMentioned(page)" class="rounded-[5px] border border-border bg-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <p class="flex items-center gap-2.5 text-sm text-ink"><Compass class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ t('هل تريد جولة سريعة في الموقع؟', 'Would you like a quick tour of the site?') }}</p>
+            <div class="flex items-center gap-1.5">
+                <AppButton variant="secondary" size="sm" class="max-sm:min-h-10" @click="askForTour">{{ t('نعم، أرني', 'Yes, show me') }}</AppButton>
+                <AppButton variant="ghost" size="sm" class="max-sm:min-h-10" @click="endTour()">{{ t('لا، شكرًا', 'No, thanks') }}</AppButton>
+            </div>
+        </div>
 
         <div v-if="plan" data-tour="access" class="rounded-[5px] border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-ink">

@@ -74,6 +74,10 @@ class TeacherLibraryController extends Controller
             $request->user()->teacherSubjects()->createMany($rows->all());
         });
 
+        if ($request->boolean('start')) {
+            return to_route('start');
+        }
+
         return redirect()->route('library.index')
             ->with('success', app()->getLocale() === 'ar' ? 'تم حفظ موادك.' : 'Your subjects were saved.');
     }

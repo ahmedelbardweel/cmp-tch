@@ -30,7 +30,7 @@ class SetupTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         [$admin, $second, $teacher] = [$this->person(Role::ADMIN), $this->person(Role::ADMIN), $this->person(Role::TEACHER)];
 
-        $this->as($teacher)->get('/dashboard')->assertInertia(fn (Page $p) => $p->component('TeacherHome'));
+        $this->as($teacher)->get('/dashboard')->assertRedirect('/start');
         $this->as($teacher)->get('/setup')->assertForbidden();
         $this->as($teacher)->put('/setup/contact', ['contact_phone' => '1'])->assertForbidden();
         $this->as($teacher)->post('/setup/finish')->assertForbidden();

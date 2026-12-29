@@ -26,6 +26,11 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Shown on a first visit until it is finished or skipped */
     public const TOURS = ['guide'];
 
+    /** The first steps of a teacher: finished, and opened but not finished yet */
+    public const START = 'start';
+
+    public const START_OPEN = 'start-open';
+
     public const AVATAR_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'];
 
     protected $fillable = [
@@ -91,7 +96,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasTours() ? array_values(array_diff(self::TOURS, $this->tours_seen ?? [])) : [];
     }
 
-    /** Remembers a tour, or the setup steps, as finished */
+    public function hasSeen(string $key): bool
+    {
+        return in_array($key, $this->tours_seen ?? [], true);
+    }
+
+    /** Remembers a tour, or first steps, as finished */
     public function markSeen(string $key): void
     {
         if ($this->hasTours()) {
@@ -105,7 +115,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->isAdmin()
             && $this->hasTours()
             && ! static::where('role_id', $this->role_id)->get(['id', 'tours_seen'])
-                ->contains(fn (User $admin) => in_array('setup', $admin->tours_seen ?? [], true));
+                ->contains(fn (User $admin) => $admin->hasSeen('setup'));
     }
 
     /** The language to write to this person in */

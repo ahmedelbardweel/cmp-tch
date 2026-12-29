@@ -31,6 +31,7 @@ export const tour = reactive({
     hrefs: {},
     opening: false,
     ended: false,
+    asked: false,
     ...read(() => sessionStorage),
     at: read(() => localStorage).at || 0,
 });
@@ -43,15 +44,19 @@ watch(tour, ({ mode, hrefs, at }) => {
 const WITHOUT = ['System/Reset', 'Finance/Checkout', 'Curriculum/Builder', 'Curriculum/Distribution', 'Edu/StagesGrades', 'Edu/Subjects', 'Edu/Tracks', 'Edu/ContentTypes'];
 export const canExplain = (component) => !WITHOUT.includes(component);
 
-const HOME = ['Dashboard', 'TeacherHome'];
-/** On a first visit the home page offers the tour */
-export const isOffered = ({ component, props }) => HOME.includes(component) && !tour.ended && Boolean(props.tours?.length);
+const unseen = ({ props }) => !tour.ended && Boolean(props.tours?.length);
+/** On a first visit an admin is offered the tour. A teacher came for a file, so it opens only when they ask for it. */
+export const isOffered = (page) => unseen(page) && (page.component === 'Dashboard' || (page.component === 'TeacherHome' && tour.asked));
+/** Until then a line on the teacher's home page mentions it */
+export const isMentioned = (page) => unseen(page) && !tour.asked && tour.mode !== 'all';
+export const askForTour = () => { tour.asked = true; };
 
 export const explainPage = () => { tour.mode = 'page'; };
 
 export const endTour = (finished) => {
     if (tour.mode !== 'page') {
         tour.ended = true;
+        tour.asked = false;
         if (finished) tour.at = 0;
         // Not saved only means the tour is offered once more
         axios.post('/tours', { tour: 'guide' }).catch(() => {});
@@ -61,5 +66,6 @@ export const endTour = (finished) => {
 
 export const restartTour = () => {
     tour.ended = false;
+    tour.asked = true;
     router.delete('/tours');
 };

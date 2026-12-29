@@ -32,6 +32,7 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TeacherLibraryController;
 use App\Http\Controllers\TeacherReviewController;
+use App\Http\Controllers\TeacherStartController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
@@ -98,6 +99,10 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/setup', [SetupController::class, 'show'])->name('setup');
     Route::put('/setup/contact', [SetupController::class, 'contact'])->name('setup.contact');
     Route::post('/setup/finish', [SetupController::class, 'finish'])->name('setup.finish');
+
+    // First sign-in of a teacher
+    Route::get('/start', [TeacherStartController::class, 'show'])->name('start');
+    Route::post('/start/finish', [TeacherStartController::class, 'finish'])->name('start.finish');
 
     // First-visit tours
     Route::post('/tours', [TourController::class, 'store'])->name('tours.store');
