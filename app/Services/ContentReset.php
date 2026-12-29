@@ -19,7 +19,8 @@ use RuntimeException;
  */
 class ContentReset
 {
-    public const DONE = 'site.wiped';
+    /** Not the older "site.wiped", which filled the site with examples again and does not count as emptied */
+    public const DONE = 'site.emptied';
 
     /** Everything that is deleted, in an order the links between tables allow */
     private const GROUPS = [
