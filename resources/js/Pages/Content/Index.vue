@@ -75,7 +75,7 @@ const toggleUnit = (id) => {
     next.has(id) ? next.delete(id) : next.add(id);
     openUnits.value = next;
 };
-// The form opens at the end of the unit, where the new lesson will appear
+// The form opens at the top of the unit, under its button
 const addLesson = (unit) => {
     openUnits.value = new Set([...openUnits.value, unit.id]);
     editing.value = `lesson-new-${unit.id}`;
@@ -86,9 +86,12 @@ const showLesson = () => {
 };
 
 watch(() => props.curriculum?.id, () => { editing.value = ''; tab.value = firstTab(); openFirst(); }, { immediate: true });
-// A unit that was just added opens by itself
+// A unit that was just added is last in the list, so the page goes to it and opens it
 watch(() => units.value.length, (now, before) => {
-    if (now > before) openUnits.value = new Set([...openUnits.value, units.value[now - 1].id]);
+    if (now <= before) return;
+    const { id } = units.value[now - 1];
+    openUnits.value = new Set([...openUnits.value, id]);
+    nextTick(() => document.getElementById(`unit-${id}`)?.scrollIntoView({ block: 'center' }));
 });
 onMounted(showLesson);
 
@@ -227,7 +230,7 @@ const removeWeek = (week) => {
             <div class="sm:ms-auto flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
             <AppButton v-if="tab === 'lessons' && canPlan && units.length" data-tour="add-unit" variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
             <Link v-if="showAddFile" :href="addUrl()" data-tour="add-file">
-                <AppButton v-if="tab === 'lessons' && allLessons.length" variant="secondary" class="w-full">+ {{ t('ملف عام للمادة', 'File for the whole subject') }}</AppButton>
+                <AppButton v-if="tab === 'lessons' && allLessons.length" variant="secondary" class="w-full">+ {{ t('ملف للمادة كلها', 'File for the whole subject') }}</AppButton>
                 <AppButton v-else variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton>
             </Link>
             </div>
@@ -350,6 +353,16 @@ const removeWeek = (week) => {
                         </div>
                     </AppCard>
 
+                    <div v-if="canPlan && editing === 'unit-new'" class="rounded-[5px] border border-border bg-surface p-3 sm:px-4">
+                        <InlineTitle
+                            url="/curriculum/units"
+                            :extra="{ curriculum_id: curriculum.id }"
+                            :label="t('اسم الوحدة', 'Unit name')"
+                            :placeholder="t('مثال: البرمجة مع بايثون', 'e.g. Programming with Python')"
+                            @close="editing = ''"
+                        />
+                    </div>
+
                     <section v-for="unit in units" :id="`unit-${unit.id}`" data-tour="unit" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
                         <div class="flex flex-wrap items-center gap-2 p-3 sm:px-4">
                             <InlineTitle
@@ -377,6 +390,16 @@ const removeWeek = (week) => {
                         </div>
 
                         <div v-if="openUnits.has(unit.id)" class="border-t border-border-subtle divide-y divide-border-subtle">
+                            <div v-if="editing === `lesson-new-${unit.id}`" class="p-3 sm:px-4">
+                                <InlineTitle
+                                    url="/curriculum/lessons"
+                                    :extra="{ curriculum_unit_id: unit.id }"
+                                    :label="t('اسم الدرس', 'Lesson name')"
+                                    :placeholder="t('مثال: المتغيرات والإدخال', 'e.g. Variables and input')"
+                                    keep-open
+                                    @close="editing = ''"
+                                />
+                            </div>
                             <div v-for="lesson in unit.lessons" :id="`lesson-${lesson.id}`" :key="lesson.id" :class="['p-3 sm:p-4 space-y-3', lesson.id === lessonId ? 'bg-primary-soft/40' : '']">
                                 <InlineTitle
                                     v-if="editing === `lesson-${lesson.id}`"
@@ -403,41 +426,21 @@ const removeWeek = (week) => {
                             </div>
 
                             <div v-if="placed.byUnit[unit.id]" class="p-3 sm:p-4 space-y-3">
-                                <h3 class="font-semibold text-ink">{{ t('ملفات عامة للوحدة', 'Files for the whole unit') }}</h3>
+                                <h3 class="font-semibold text-ink">{{ t('ملفات للوحدة كلها', 'Files for the whole unit') }}</h3>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                     <StaffFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" />
                                 </div>
                             </div>
 
-                            <div v-if="editing === `lesson-new-${unit.id}`" class="p-3 sm:px-4">
-                                <InlineTitle
-                                    url="/curriculum/lessons"
-                                    :extra="{ curriculum_unit_id: unit.id }"
-                                    :label="t('اسم الدرس', 'Lesson name')"
-                                    :placeholder="t('مثال: المتغيرات والإدخال', 'e.g. Variables and input')"
-                                    keep-open
-                                    @close="editing = ''"
-                                />
-                            </div>
-                            <p v-else-if="!unit.lessons?.length" class="p-3 sm:px-4 text-xs text-ink-muted">{{ t('لا توجد دروس في هذه الوحدة بعد.', 'No lessons in this unit yet.') }}</p>
+                            <p v-if="!unit.lessons?.length && editing !== `lesson-new-${unit.id}`" class="p-3 sm:px-4 text-xs text-ink-muted">{{ t('لا توجد دروس في هذه الوحدة بعد.', 'No lessons in this unit yet.') }}</p>
                         </div>
                     </section>
 
-                    <AppCard v-if="placed.general.length" :title="t('ملفات عامة للمادة', 'Files for the whole subject')">
+                    <AppCard v-if="placed.general.length" :title="t('ملفات للمادة كلها', 'Files for the whole subject')">
                         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                             <StaffFile v-for="file in placed.general" :key="file.id" :file="file" />
                         </div>
                     </AppCard>
-
-                    <div v-if="canPlan && editing === 'unit-new'">
-                        <InlineTitle
-                            url="/curriculum/units"
-                            :extra="{ curriculum_id: curriculum.id }"
-                            :label="t('اسم الوحدة', 'Unit name')"
-                            :placeholder="t('مثال: البرمجة مع بايثون', 'e.g. Programming with Python')"
-                            @close="editing = ''"
-                        />
-                    </div>
                 </template>
 
                 <!-- Weekly plan -->

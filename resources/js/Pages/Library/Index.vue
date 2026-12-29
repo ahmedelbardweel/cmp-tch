@@ -174,7 +174,7 @@ const view = computed(() => {
                             </div>
                         </div>
                         <div v-if="placed.byUnit[unit.id]" class="p-3 sm:p-4 space-y-3">
-                            <h3 class="font-semibold text-ink">{{ t('ملفات عامة للوحدة', 'Files for the whole unit') }}</h3>
+                            <h3 class="font-semibold text-ink">{{ t('ملفات للوحدة كلها', 'Files for the whole unit') }}</h3>
                             <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
                                 <TeacherFile v-for="file in placed.byUnit[unit.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
                             </div>
@@ -183,7 +183,7 @@ const view = computed(() => {
                     </div>
                 </section>
 
-                <AppCard v-if="placed.general.length" :title="t('ملفات عامة للمادة', 'Files for the whole subject')">
+                <AppCard v-if="placed.general.length" :title="t('ملفات للمادة كلها', 'Files for the whole subject')">
                     <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
                         <TeacherFile v-for="file in placed.general" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
                     </div>
