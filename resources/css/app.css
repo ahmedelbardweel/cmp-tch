@@ -227,3 +227,96 @@
         display: none;
     }
 }
+
+/* The actions of one thing, see ActionBar.vue. Outside the layers, so it wins over the classes of the buttons inside. */
+.action-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    max-width: 100%;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 5px;
+    background: var(--color-surface-subtle);
+}
+
+.action-bar-wide {
+    display: flex;
+    width: 100%;
+}
+
+.action-bar-wide :is(button, a) {
+    padding-inline: 8px !important;
+}
+
+.action-bar-wide > *,
+.action-bar-wide > a > button {
+    flex: 1 1 auto;
+    width: auto;
+}
+
+.action-bar-wide > a:has(> button) {
+    display: flex;
+}
+
+.action-bar:not(:has(> :nth-child(2))) {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.action-bar:not(:has(> *)) {
+    display: none;
+}
+
+.action-bar :is(button, a:not(:has(> button))) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.action-bar :is(button, a:not(:has(> button))):not(.bg-primary, .bg-accent) {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-ink);
+}
+
+.action-bar :is(button, a:not(:has(> button))):not(.bg-primary, .bg-accent):hover {
+    border-color: var(--color-primary);
+}
+
+.action-bar .is-danger:not(.bg-primary, .bg-accent) {
+    color: var(--color-danger);
+}
+
+.action-bar .is-danger:not(.bg-primary, .bg-accent):hover {
+    border-color: var(--color-danger);
+}
+
+.action-bar .is-icon.is-icon {
+    flex: none;
+    width: 34px;
+    padding: 0;
+}
+
+.action-bar-wide .is-icon.is-icon {
+    flex: 1 1 34px;
+}
+
+@media (max-width: 639px) {
+    .action-bar :is(button, a:not(:has(> button))) {
+        min-height: 40px;
+    }
+
+    .action-bar .is-icon.is-icon {
+        width: 40px;
+    }
+}

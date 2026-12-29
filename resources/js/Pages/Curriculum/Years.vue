@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -216,12 +217,14 @@ const deleteSemester = (id) => {
                         <AppBadge variant="primary">
                             {{ year.curricula_count || 0 }} {{ locale === 'ar' ? 'مادة' : 'subjects' }}
                         </AppBadge>
+                        <ActionBar>
                         <AppButton v-if="!year.is_current" size="sm" variant="secondary" @click="setCurrent(year.id)">
                             {{ locale === 'ar' ? 'تعيين كعام حالي' : 'Set current' }}
                         </AppButton>
                         <AppButton size="sm" variant="secondary" @click="openClone(year)">
                             {{ locale === 'ar' ? 'نسخ إلى عام جديد' : 'Copy to a new year' }}
                         </AppButton>
+                        </ActionBar>
                     </div>
                 </template>
 
@@ -233,16 +236,18 @@ const deleteSemester = (id) => {
                     >
                         <span>{{ locale === 'ar' ? sem.name_ar : (sem.name_en || sem.name_ar) }}</span>
                         <AppBadge v-if="sem.is_current" variant="success">{{ locale === 'ar' ? 'الفصل الحالي' : 'Current' }}</AppBadge>
-                        <button v-else type="button" class="min-h-[32px] max-sm:min-h-10 text-xs text-ink-secondary underline underline-offset-4 hover:text-ink cursor-pointer" @click="setCurrentSemester(sem.id)">
+                        <ActionBar>
+                        <button v-if="!sem.is_current" type="button" class="rounded-[5px] cursor-pointer" @click="setCurrentSemester(sem.id)">
                             {{ locale === 'ar' ? 'تعيين كفصل حالي' : 'Set current' }}
                         </button>
                         <button
                             type="button"
                             @click="deleteSemester(sem.id)"
-                            class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1 max-sm:-me-3"
+                            class="is-danger rounded-[5px] cursor-pointer"
                         >
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button>
+                        </ActionBar>
                     </div>
                 </div>
                 <p v-else class="text-sm text-ink-muted">

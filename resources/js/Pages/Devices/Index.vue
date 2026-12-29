@@ -6,7 +6,7 @@ import { useLocale } from '../../composables/useLocale';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
-import AppInput from '../../Components/UI/AppInput.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -109,27 +109,16 @@ const formatDate = (value) => {
         :intro="locale === 'ar' ? 'كل حساب يعمل على عدد محدد من الأجهزة. راجع الجديد منها واعتمده.' : 'Each account works on a limited number of devices. Review and approve new ones.'"
     >
         <template #toolbar>
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
-                <AppInput
-                    v-model="filterForm.search"
-                    :label="locale === 'ar' ? 'بحث' : 'Search'"
-                    :placeholder="locale === 'ar' ? 'مثال: Windows أو أحمد' : 'e.g. Windows or Ahmed'"
-                />
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="devices-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select id="devices-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</option>
                         <option value="approved">{{ locale === 'ar' ? 'معتمد' : 'Approved' }}</option>
                         <option value="rejected">{{ locale === 'ar' ? 'مرفوض' : 'Rejected' }}</option>
                         <option value="blocked">{{ locale === 'ar' ? 'محظور' : 'Blocked' }}</option>
                     </select>
-                </div>
-                <div class="flex items-center gap-2">
-                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
-                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
-                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
-                    </AppButton>
                 </div>
             </form>
         </template>
@@ -292,7 +281,8 @@ const formatDate = (value) => {
                         </div>
 
                         <!-- Desktop Inline Actions -->
-                        <div v-if="dev.id !== currentDeviceId" class="hidden lg:flex flex-wrap items-center gap-1.5 shrink-0">
+                        <div v-if="dev.id !== currentDeviceId" class="hidden lg:block shrink-0">
+                            <ActionBar>
                             <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="act(dev, 'approve')">
                                 {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                             </AppButton>
@@ -302,21 +292,22 @@ const formatDate = (value) => {
                             <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="act(dev, 'revoke')">
                                 {{ locale === 'ar' ? 'إلغاء اعتماد' : 'Revoke' }}
                             </AppButton>
+                            <AppButton variant="secondary" size="sm" @click="act(dev, 'logout')">
+                                {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
+                            </AppButton>
                             <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="act(dev, 'block')">
                                 {{ locale === 'ar' ? 'حظر' : 'Block' }}
-                            </AppButton>
-                            <AppButton variant="ghost" size="sm" @click="act(dev, 'logout')">
-                                {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
                             </AppButton>
                             <button
                                 type="button"
                                 @click="deleteDevice(dev)"
                                 :title="locale === 'ar' ? 'حذف الجهاز' : 'Delete device'"
                                 :aria-label="locale === 'ar' ? 'حذف الجهاز' : 'Delete device'"
-                                class="h-8 w-8 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-muted hover:text-danger hover:border-danger/40 hover:bg-danger-soft/50 transition cursor-pointer"
+                                class="is-icon is-danger cursor-pointer"
                             >
                                 <Trash2 class="w-3.5 h-3.5" :stroke-width="1.75" />
                             </button>
+                            </ActionBar>
                         </div>
                     </div>
                 </div>

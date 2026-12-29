@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Support\Words;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,10 +20,10 @@ class ActivityLogController extends Controller
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
-                $q->where('description', 'like', "%{$search}%")
-                    ->orWhere('action', 'like', "%{$search}%")
-                    ->orWhere('ip_address', 'like', "%{$search}%")
-                    ->orWhereHas('actor', fn ($a) => $a->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                $q->where('description', 'like', Words::like($search))
+                    ->orWhere('action', 'like', Words::like($search))
+                    ->orWhere('ip_address', 'like', Words::like($search))
+                    ->orWhereHas('actor', fn ($a) => $a->where('name', 'like', Words::like($search))->orWhere('email', 'like', Words::like($search)));
             });
         }
 

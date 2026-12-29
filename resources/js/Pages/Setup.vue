@@ -5,6 +5,7 @@ import { Check } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import { groupTypes } from '../utils/fileTypeGroups';
 import AppAlert from '../Components/UI/AppAlert.vue';
+import ActionBar from '../Components/UI/ActionBar.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import AppInput from '../Components/UI/AppInput.vue';
@@ -148,7 +149,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <section v-for="stage in stages" :key="stage.id" :class="[box, 'space-y-3']">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-base font-bold text-ink">{{ nameOf(stage) }}</h2>
-                            <button v-if="!stage.grades.length && !tracksOf(stage).length" type="button" class="min-h-[40px] px-2 text-sm text-danger hover:underline cursor-pointer" @click="removeStage(stage)">{{ t('حذف المرحلة', 'Delete stage') }}</button>
+                            <ActionBar v-if="!stage.grades.length && !tracksOf(stage).length"><button type="button" class="is-danger rounded-[5px] cursor-pointer" @click="removeStage(stage)">{{ t('حذف المرحلة', 'Delete stage') }}</button></ActionBar>
                         </div>
                         <SetupNames :items="stage.grades" url="/edu/grades" :used="used.grades" />
                         <SetupAdd url="/edu/grades" :data="{ educational_stage_id: stage.id }" :label="t('صف', 'Grade')" :placeholder="t('مثال: الصف الأول', 'e.g. Grade 7')" />

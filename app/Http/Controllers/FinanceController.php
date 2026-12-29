@@ -7,6 +7,7 @@ use App\Models\PaymentGateway;
 use App\Models\Transaction;
 use App\Services\ActivityLogger;
 use App\Services\FinanceService;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -35,8 +36,8 @@ class FinanceController extends Controller
             }
             if ($search !== '') {
                 $invoicesQuery->where(function ($q) use ($search) {
-                    $q->where('invoice_number', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                    $q->where('invoice_number', 'like', Words::like($search))
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Words::like($search))->orWhere('email', 'like', Words::like($search)));
                 });
             }
         }
@@ -50,9 +51,9 @@ class FinanceController extends Controller
             }
             if ($search !== '') {
                 $transactionsQuery->where(function ($q) use ($search) {
-                    $q->where('reference', 'like', "%{$search}%")
-                        ->orWhere('gateway_code', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                    $q->where('reference', 'like', Words::like($search))
+                        ->orWhere('gateway_code', 'like', Words::like($search))
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Words::like($search))->orWhere('email', 'like', Words::like($search)));
                 });
             }
         }

@@ -9,6 +9,7 @@ use App\Services\ActivityLogger;
 use App\Services\MailOutbox;
 use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,8 +22,9 @@ class StoreAdminController extends Controller
 {
     public function __construct(private readonly R2StorageService $r2) {}
 
-    public function manage(): Response
+    public function manage(Request $request): Response
     {
+        $search = trim((string) $request->input('search'));
         $categories = StoreCategory::query()
             ->withCount('products')
             ->orderBy('sort_order')
@@ -31,6 +33,9 @@ class StoreAdminController extends Controller
 
         $products = StoreProduct::query()
             ->with('category:id,name_ar,name_en')
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('title_ar', 'like', Words::like($search))
+                ->orWhere('title_en', 'like', Words::like($search))))
             ->orderBy('sort_order')
             ->latest('id')
             ->get()
@@ -41,6 +46,7 @@ class StoreAdminController extends Controller
         return Inertia::render('Store/Manage', [
             'categories' => $categories,
             'products' => $products,
+            'filters' => ['search' => $search],
             'hasCloudStorage' => $hasCloudStorage,
         ]);
     }
@@ -203,11 +209,11 @@ class StoreAdminController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                    ->orWhere('buyer_name', 'like', "%{$search}%")
-                    ->orWhere('buyer_email', 'like', "%{$search}%")
-                    ->orWhere('buyer_phone', 'like', "%{$search}%")
-                    ->orWhere('gateway_reference', 'like', "%{$search}%");
+                $q->where('order_number', 'like', Words::like($search))
+                    ->orWhere('buyer_name', 'like', Words::like($search))
+                    ->orWhere('buyer_email', 'like', Words::like($search))
+                    ->orWhere('buyer_phone', 'like', Words::like($search))
+                    ->orWhere('gateway_reference', 'like', Words::like($search));
             });
         }
 

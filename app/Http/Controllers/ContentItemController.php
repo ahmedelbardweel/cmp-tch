@@ -18,6 +18,7 @@ use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Support\AccessColumns;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,7 +79,7 @@ class ContentItemController extends Controller
         ]);
 
         if ($search = trim((string) $request->input('search'))) {
-            $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"));
+            $query->where(fn ($q) => $q->where('title', 'like', Words::like($search))->orWhere('description', 'like', Words::like($search)));
         }
 
         if ($stageId = $request->integer('stage_id')) {

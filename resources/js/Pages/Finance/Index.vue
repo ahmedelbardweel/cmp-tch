@@ -4,7 +4,6 @@ import { Head, router } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
-import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
@@ -128,19 +127,10 @@ const typeLabel = (type) => {
                 </button>
             </div>
 
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
-                <AppInput
-                    v-model="filterForm.search"
-                    :label="locale === 'ar' ? 'بحث' : 'Search'"
-                    :placeholder="
-                        activeTab === 'invoices'
-                            ? (locale === 'ar' ? 'رقم الفاتورة أو المستخدم، مثال: أحمد' : 'Invoice # or user, e.g. Ahmed')
-                            : (locale === 'ar' ? 'المرجع أو البوابة أو المستخدم، مثال: أحمد' : 'Reference, gateway or user, e.g. Ahmed')
-                    "
-                />
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="finance-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="finance-status-filter" v-model="filterForm.status" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select id="finance-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <template v-if="activeTab === 'invoices'">
                             <option value="paid">{{ locale === 'ar' ? 'مدفوعة' : 'Paid' }}</option>
@@ -155,12 +145,6 @@ const typeLabel = (type) => {
                             <option value="failed">{{ locale === 'ar' ? 'فاشلة' : 'Failed' }}</option>
                         </template>
                     </select>
-                </div>
-                <div class="flex items-center gap-2">
-                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
-                    <AppButton v-if="filterForm.search || filterForm.status" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
-                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
-                    </AppButton>
                 </div>
             </form>
         </template>

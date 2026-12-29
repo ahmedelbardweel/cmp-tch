@@ -11,6 +11,7 @@ use App\Services\ActivityLogger;
 use App\Services\MailOutbox;
 use App\Services\PaylinkClient;
 use App\Services\R2StorageService;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,10 +50,10 @@ class StoreController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('title_ar', 'like', "%{$search}%")
-                    ->orWhere('title_en', 'like', "%{$search}%")
-                    ->orWhere('summary_ar', 'like', "%{$search}%")
-                    ->orWhere('summary_en', 'like', "%{$search}%");
+                $q->where('title_ar', 'like', Words::like($search))
+                    ->orWhere('title_en', 'like', Words::like($search))
+                    ->orWhere('summary_ar', 'like', Words::like($search))
+                    ->orWhere('summary_en', 'like', Words::like($search));
             });
         }
 

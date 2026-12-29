@@ -14,6 +14,7 @@ import AppIcon from '../Components/UI/AppIcon.vue';
 import AccountMenu from '../Components/UI/AccountMenu.vue';
 import UserAvatar from '../Components/UI/UserAvatar.vue';
 import QuickAdd from '../Components/UI/QuickAdd.vue';
+import SiteSearch from '../Components/UI/SiteSearch.vue';
 import { canExplain, explainPage, isOffered, restartTour, tour } from '../utils/tours';
 
 // Loaded only when the tour is open
@@ -291,6 +292,22 @@ const sidebarGroups = computed(() => {
     return order.map((key) => visible.find((group) => group.key === key));
 });
 
+// The pages the search box can open are the ones in this person's menu
+const searchPages = computed(() => [
+    ...teacherLinks.value,
+    ...sidebarGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, section: group.items.length > 1 ? group.label : '' }))),
+]);
+
+// A list opened from the search shows only what matches, so it says so and offers the whole list
+const searched = computed(() => String(page.props.filters?.search || '').trim());
+const withoutSearch = computed(() => {
+    const [path, query] = page.url.split('?');
+    const params = new URLSearchParams(query);
+    params.delete('search');
+    params.delete('page');
+    return params.size ? `${path}?${params}` : path;
+});
+
 const orderStorageKey = computed(() => `cmptch_sidebar_order_${user.value?.id || 'guest'}`);
 
 const loadSavedOrder = () => {
@@ -425,7 +442,7 @@ const logout = () => logoutForm.post('/logout');
         <!-- Header -->
         <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
-                <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+                <div class="md:flex-1 flex items-center gap-1.5 sm:gap-3 min-w-0">
                     <button
                         ref="menuBtnRef"
                         data-tour="menu"
@@ -438,12 +455,16 @@ const logout = () => logoutForm.post('/logout');
                     >
                         <Menu class="w-5 h-5" :stroke-width="1.75" />
                     </button>
-                    <Link href="/dashboard" class="min-w-0">
+                    <Link href="/dashboard" class="min-w-0 max-[374px]:[&_span]:hidden">
                         <BrandLogo size="sm" />
                     </Link>
                 </div>
 
-                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <div v-if="user" class="max-md:contents md:w-full md:max-w-md min-w-0">
+                    <SiteSearch :pages="searchPages" :teacher="isTeacher" />
+                </div>
+
+                <div class="md:flex-1 md:justify-end flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <NotificationBell v-if="user" data-tour="bell" />
                     <ThemeLocaleControls data-tour="looks" />
                     <AccountMenu
@@ -956,6 +977,13 @@ const logout = () => logoutForm.post('/logout');
                     <div v-if="$slots.toolbar" data-tour="toolbar" class="rounded-[5px] border border-border bg-surface p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
                         <slot name="toolbar" />
                     </div>
+                </div>
+
+                <div v-if="searched" class="rounded-[5px] border border-border bg-surface ps-4 pe-2 py-2 flex items-center justify-between gap-3">
+                    <p class="min-w-0 text-sm text-ink break-words">{{ locale === 'ar' ? `نتائج البحث عن «${searched}»` : `Results for "${searched}"` }}</p>
+                    <Link :href="withoutSearch" class="shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-[34px] px-3 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:border-primary transition-colors">
+                        <X class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'عرض الكل' : 'Show all' }}
+                    </Link>
                 </div>
 
                 <slot />

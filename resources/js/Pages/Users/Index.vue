@@ -7,6 +7,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
@@ -123,24 +124,22 @@ const deleteUser = (user) => {
             </AppButton>
         </template>
         <template #toolbar>
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
-                <AppInput v-model="filterForm.search" :label="locale === 'ar' ? 'بحث' : 'Search'" :placeholder="locale === 'ar' ? 'الاسم أو البريد، مثال: أحمد' : 'Name or email, e.g. Ahmed'" />
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الدور' : 'Role' }}</label>
-                    <select v-model="filterForm.role" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select v-model="filterForm.role" @change="applyFilters" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل الأدوار' : 'All roles' }}</option>
                         <option v-for="r in roles" :key="r.slug" :value="r.slug">{{ locale === 'ar' ? r.name_ar : r.name_en }}</option>
                     </select>
                 </div>
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select v-model="filterForm.status" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select v-model="filterForm.status" @change="applyFilters" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="active">{{ locale === 'ar' ? 'نشط' : 'Active' }}</option>
                         <option value="inactive">{{ locale === 'ar' ? 'معطل' : 'Inactive' }}</option>
                     </select>
                 </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
             </form>
         </template>
 
@@ -213,7 +212,7 @@ const deleteUser = (user) => {
                         </div>
                     </dl>
 
-                    <div class="grid grid-cols-2 gap-2">
+                    <ActionBar wide>
                         <a
                             v-if="whatsappUrl(u.phone)"
                             :href="whatsappUrl(u.phone)"
@@ -233,13 +232,10 @@ const deleteUser = (user) => {
                         <AppButton variant="soft" size="sm" class="min-h-[42px] w-full" @click="toggleStatus(u.id)">
                             {{ u.is_active ? (locale === 'ar' ? 'تعطيل الحساب' : 'Disable') : (locale === 'ar' ? 'تفعيل الحساب' : 'Enable') }}
                         </AppButton>
-                    </div>
-
-                    <div class="pt-2 border-t border-border-subtle">
                         <AppButton variant="danger" size="sm" class="min-h-[42px] w-full" @click="deleteUser(u)">
-                            {{ locale === 'ar' ? 'حذف المستخدم نهائياً' : 'Delete User Permanently' }}
+                            {{ locale === 'ar' ? 'حذف المستخدم' : 'Delete user' }}
                         </AppButton>
-                    </div>
+                    </ActionBar>
                 </div>
                 <p v-if="!users.data?.length" class="p-6 text-center text-sm text-ink-secondary">
                     {{ locale === 'ar' ? 'لا يوجد مستخدمون مطابقون.' : 'No matching users.' }}
@@ -285,7 +281,7 @@ const deleteUser = (user) => {
                                 {{ u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '-' }}
                             </td>
                             <td class="px-4 py-3">
-                                <div class="flex flex-wrap gap-1.5">
+                                <ActionBar>
                                     <a
                                         v-if="whatsappUrl(u.phone)"
                                         :href="whatsappUrl(u.phone)"
@@ -311,7 +307,7 @@ const deleteUser = (user) => {
                                     <AppButton variant="danger" size="sm" @click="deleteUser(u)">
                                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                                     </AppButton>
-                                </div>
+                                </ActionBar>
                             </td>
                         </tr>
                     </tbody>

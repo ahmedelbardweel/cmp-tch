@@ -7,6 +7,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
@@ -252,22 +253,24 @@ const deviceAction = (deviceId, action) => {
                                 </AppBadge>
                             </td>
                             <td v-if="dev.id === currentDeviceId" class="px-4 py-3 text-xs text-ink-muted max-sm:order-2 max-sm:w-full">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</td>
-                            <td v-else class="px-4 py-3 flex flex-wrap gap-1.5 max-sm:order-2 max-sm:w-full">
-                                <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="deviceAction(dev.id, 'approve')">
-                                    {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
-                                </AppButton>
-                                <AppButton v-if="dev.status === 'pending'" variant="secondary" size="sm" @click="deviceAction(dev.id, 'reject')">
-                                    {{ locale === 'ar' ? 'رفض' : 'Reject' }}
-                                </AppButton>
-                                <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="deviceAction(dev.id, 'revoke')">
-                                    {{ locale === 'ar' ? 'إلغاء الاعتماد' : 'Revoke' }}
-                                </AppButton>
-                                <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="deviceAction(dev.id, 'block')">
-                                    {{ locale === 'ar' ? 'حظر' : 'Block' }}
-                                </AppButton>
-                                <AppButton variant="ghost" size="sm" @click="deviceAction(dev.id, 'logout')">
-                                    {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
-                                </AppButton>
+                            <td v-else class="px-4 py-3 max-sm:order-2 max-sm:w-full">
+                                <ActionBar>
+                                    <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="deviceAction(dev.id, 'approve')">
+                                        {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
+                                    </AppButton>
+                                    <AppButton v-if="dev.status === 'pending'" variant="secondary" size="sm" @click="deviceAction(dev.id, 'reject')">
+                                        {{ locale === 'ar' ? 'رفض' : 'Reject' }}
+                                    </AppButton>
+                                    <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="deviceAction(dev.id, 'revoke')">
+                                        {{ locale === 'ar' ? 'إلغاء الاعتماد' : 'Revoke' }}
+                                    </AppButton>
+                                    <AppButton variant="secondary" size="sm" @click="deviceAction(dev.id, 'logout')">
+                                        {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
+                                    </AppButton>
+                                    <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="deviceAction(dev.id, 'block')">
+                                        {{ locale === 'ar' ? 'حظر' : 'Block' }}
+                                    </AppButton>
+                                </ActionBar>
                             </td>
                         </tr>
                         <tr v-if="!managedUser.devices?.length">

@@ -5,8 +5,6 @@ import { useLocale } from '../../composables/useLocale';
 import { useActivityFormatter } from '../../composables/useActivityFormatter';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
-import AppInput from '../../Components/UI/AppInput.vue';
-import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 
 const props = defineProps({
@@ -32,11 +30,10 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
         :intro="locale === 'ar' ? 'من فعل ماذا ومتى. للمراجعة فقط.' : 'Who did what, and when. Read only.'"
     >
         <template #toolbar>
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
-                <AppInput v-model="filterForm.search" :label="locale === 'ar' ? 'بحث' : 'Search'" :placeholder="locale === 'ar' ? 'مثال: تسجيل دخول أو 192.168.1.5' : 'e.g. login or 192.168.1.5'" />
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التصنيف' : 'Category' }}</label>
-                    <select v-model="filterForm.category" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select v-model="filterForm.category" @change="applyFilters" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل العمليات' : 'All activity' }}</option>
                         <option value="auth">{{ locale === 'ar' ? 'المصادقة والدخول' : 'Authentication' }}</option>
                         <option value="users">{{ locale === 'ar' ? 'إدارة المستخدمين' : 'Users' }}</option>
@@ -44,7 +41,6 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
                         <option value="devices">{{ locale === 'ar' ? 'إدارة الأجهزة' : 'Devices' }}</option>
                     </select>
                 </div>
-                <AppButton type="submit" variant="secondary">{{ locale === 'ar' ? 'تصفية' : 'Filter' }}</AppButton>
             </form>
         </template>
 

@@ -13,6 +13,7 @@ use App\Services\ActivityLogger;
 use App\Services\SubjectBrowser;
 use App\Services\SubscriptionService;
 use App\Support\AccessColumns;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -71,9 +72,9 @@ class SubscriptionController extends Controller
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search, $canViewAll) {
-                $q->whereHas('plan', fn ($p) => $p->where('name_ar', 'like', "%{$search}%")->orWhere('name_en', 'like', "%{$search}%"));
+                $q->whereHas('plan', fn ($p) => $p->where('name_ar', 'like', Words::like($search))->orWhere('name_en', 'like', Words::like($search)));
                 if ($canViewAll) {
-                    $q->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                    $q->orWhereHas('user', fn ($u) => $u->where('name', 'like', Words::like($search))->orWhere('email', 'like', Words::like($search)));
                 }
             });
         }

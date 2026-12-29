@@ -5,6 +5,7 @@ import { groupTypes } from '../../utils/fileTypeGroups';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 
 defineProps({
@@ -67,9 +68,9 @@ const destroy = (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <button type="button" @click="destroy('content_type', item.id)" class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1.5 max-sm:-me-3">
+                        <ActionBar><button type="button" @click="destroy('content_type', item.id)" class="is-danger cursor-pointer rounded-[5px]">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </button>
+                        </button></ActionBar>
                     </div>
                 </div>
             </AppCard>
@@ -98,9 +99,9 @@ const destroy = (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <button type="button" @click="destroy('question_type', item.id)" class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1.5 max-sm:-me-3">
+                        <ActionBar><button type="button" @click="destroy('question_type', item.id)" class="is-danger cursor-pointer rounded-[5px]">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </button>
+                        </button></ActionBar>
                     </div>
                 </div>
             </AppCard>
@@ -129,9 +130,9 @@ const destroy = (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <button type="button" @click="destroy('difficulty_level', item.id)" class="text-xs text-danger hover:underline cursor-pointer max-sm:min-h-10 max-sm:px-3 max-sm:-my-1.5 max-sm:-me-3">
+                        <ActionBar><button type="button" @click="destroy('difficulty_level', item.id)" class="is-danger cursor-pointer rounded-[5px]">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </button>
+                        </button></ActionBar>
                     </div>
                 </div>
             </AppCard>

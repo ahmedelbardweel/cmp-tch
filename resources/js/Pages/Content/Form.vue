@@ -7,6 +7,7 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { groupTypes } from '../../utils/fileTypeGroups';
@@ -297,7 +298,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                         <ul v-if="item?.attachments?.length" class="space-y-2">
                             <li v-for="att in item.attachments" :key="att.id" class="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
                                 <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="min-w-0 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
-                                <AppButton v-if="can('content.delete')" size="sm" variant="ghost" @click="removeAttachment(att)"><span class="text-danger">{{ t('حذف', 'Delete') }}</span></AppButton>
+                                <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton size="sm" variant="danger" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
                             </li>
                         </ul>
                         <button

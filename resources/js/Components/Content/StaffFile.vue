@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { Eye, Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import ActionBar from '../UI/ActionBar.vue';
 import AppButton from '../UI/AppButton.vue';
 import AppBadge from '../UI/AppBadge.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
@@ -34,7 +35,6 @@ const details = computed(() =>
         .filter(Boolean)
         .join(' · '),
 );
-const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 text-xs font-medium rounded-[5px] border border-border bg-surface text-ink hover:border-primary transition-colors';
 
 const busy = ref(false);
 const returning = ref(false);
@@ -73,11 +73,11 @@ const remove = () => {
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ file.review_note }}
         </p>
 
-        <div v-if="!returning" class="pt-3 border-t border-border-subtle flex flex-wrap items-center gap-2">
+        <div v-if="!returning" class="pt-3 border-t border-border-subtle"><ActionBar wide>
             <template v-if="can('content.review')">
-                <AppButton v-if="['draft', 'in_review'].includes(file.status)" size="sm" class="max-sm:min-h-[40px]" :disabled="busy" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
-                <AppButton v-if="file.status === 'in_review'" size="sm" variant="secondary" class="max-sm:min-h-[40px]" :disabled="busy" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
-                <AppButton v-if="file.status === 'archived'" size="sm" class="max-sm:min-h-[40px]" :disabled="busy" @click="setStatus('published')">{{ t('إظهار للمعلمين', 'Show to teachers') }}</AppButton>
+                <AppButton v-if="['draft', 'in_review'].includes(file.status)" size="sm" :disabled="busy" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
+                <AppButton v-if="file.status === 'in_review'" size="sm" variant="secondary" :disabled="busy" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
+                <AppButton v-if="file.status === 'archived'" size="sm" :disabled="busy" @click="setStatus('published')">{{ t('إظهار للمعلمين', 'Show to teachers') }}</AppButton>
             </template>
             <a
                 v-for="att in file.attachments"
@@ -87,20 +87,19 @@ const remove = () => {
                 rel="noopener"
                 :title="att.original_name"
                 :aria-label="`${t('معاينة', 'Preview')} ${att.original_name}`"
-                :class="small"
             ><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> <span dir="ltr">{{ att.extension?.toUpperCase() }}</span></a>
-            <Link v-if="can('content.update')" :href="`/content/${file.id}/edit${from ? `?from=${from}` : ''}`" :class="small">{{ t('تعديل', 'Edit') }}</Link>
-            <button v-if="can('content.review') && file.status === 'published'" type="button" :class="[small, 'cursor-pointer']" :disabled="busy" @click="setStatus('archived')">{{ t('إخفاء', 'Hide') }}</button>
+            <Link v-if="can('content.update')" :href="`/content/${file.id}/edit${from ? `?from=${from}` : ''}`">{{ t('تعديل', 'Edit') }}</Link>
+            <button v-if="can('content.review') && file.status === 'published'" type="button" class="cursor-pointer" :disabled="busy" @click="setStatus('archived')">{{ t('إخفاء', 'Hide') }}</button>
             <button
                 v-if="can('content.delete')"
                 type="button"
                 :aria-label="t('حذف', 'Delete')"
                 :title="t('حذف', 'Delete')"
-                :class="[small, 'ms-auto !px-0 w-10 sm:w-[34px] text-danger hover:border-danger cursor-pointer']"
+                class="is-icon is-danger cursor-pointer"
                 :disabled="busy"
                 @click="remove"
             ><Trash2 class="w-3.5 h-3.5 text-danger" :stroke-width="1.75" aria-hidden="true" /></button>
-        </div>
+        </ActionBar></div>
 
         <form v-if="returning" class="space-y-2" @submit.prevent="setStatus('draft', { note })">
             <AppTextarea v-model="note" :label="t('ما المطلوب تعديله؟', 'What needs to change?')" :placeholder="t('مثال: أضف نموذج الإجابة في آخر الملف', 'e.g. Add the answer key at the end')" :rows="2" />

@@ -13,6 +13,7 @@ use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
 use App\Services\SubjectBrowser;
 use App\Services\SubscriptionService;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -36,8 +37,9 @@ class UserController extends Controller
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+                $q->where('name', 'like', Words::like($search))
+                    ->orWhere('email', 'like', Words::like($search))
+                    ->orWhere('phone', 'like', Words::like($search));
             });
         }
 

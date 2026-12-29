@@ -5,6 +5,7 @@ import { ExternalLink, Eye, EyeOff, FolderPlus, Pencil, Plus, ShoppingBag, Trash
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -432,7 +433,7 @@ const deleteProduct = (p) => {
                         </p>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <ActionBar class="shrink-0">
                         <a :href="`/store/${p.slug}`" target="_blank" rel="noopener noreferrer">
                             <AppButton variant="secondary" size="sm" class="min-h-[40px]">
                                 <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
@@ -452,7 +453,7 @@ const deleteProduct = (p) => {
                             <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                             <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
                         </AppButton>
-                    </div>
+                    </ActionBar>
                 </div>
             </div>
 

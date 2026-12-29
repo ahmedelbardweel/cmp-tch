@@ -8,6 +8,7 @@ import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
@@ -653,14 +654,14 @@ const contentTypeLabelsFor = (ids) => {
                             <p class="text-[11px] font-semibold text-ink-muted uppercase tracking-wide">
                                 {{ locale === 'ar' ? 'إدارة الباقة (للأدمن)' : 'Plan Management (Admin)' }}
                             </p>
-                            <div class="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+                            <ActionBar wide>
                                 <AppButton variant="secondary" size="sm" class="min-h-[40px] sm:min-h-0" @click="openEditPlan(plan)">
                                     {{ locale === 'ar' ? 'تعديل الصلاحيات' : 'Edit Scope' }}
                                 </AppButton>
                                 <AppButton variant="soft" size="sm" class="min-h-[40px] sm:min-h-0" @click="togglePlan(plan.id)">
                                     {{ plan.is_active ? (locale === 'ar' ? 'تعطيل الباقة' : 'Disable Plan') : (locale === 'ar' ? 'تفعيل الباقة' : 'Enable Plan') }}
                                 </AppButton>
-                            </div>
+                            </ActionBar>
                         </div>
                     </div>
                 </div>

@@ -7,6 +7,7 @@ use App\Models\ContentItem;
 use App\Models\Curriculum;
 use App\Models\EducationalStage;
 use App\Models\Semester;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -89,11 +90,15 @@ class SubjectBrowser
     }
 
     /** Files whose title or description holds the words, newest first. */
-    public function search(string $words, bool $publishedOnly): Collection
+    public function search(string $words, bool $publishedOnly, int $limit = 40): Collection
     {
         return ContentItem::query()
             ->when($publishedOnly, fn ($q) => $q->where('status', ContentItem::STATUS_PUBLISHED))
-            ->where(fn ($q) => $q->where('title', 'like', "%{$words}%")->orWhere('description', 'like', "%{$words}%"))
+            ->where(fn ($q) => $q
+                ->where('title', 'like', Words::like($words))
+                ->orWhere('description', 'like', Words::like($words))
+                // Staff also know a file by the name it was uploaded with
+                ->when(! $publishedOnly, fn ($w) => $w->orWhereHas('attachments', fn ($a) => $a->where('original_name', 'like', Words::like($words)))))
             ->with([
                 'grade:id,name_ar,name_en',
                 'semester:id,name_ar,name_en',
@@ -103,7 +108,7 @@ class SubjectBrowser
                 'attachments:id,content_item_id,original_name,extension,file_size',
             ])
             ->latest($publishedOnly ? 'published_at' : 'created_at')
-            ->limit(40)
+            ->limit($limit)
             ->get();
     }
 

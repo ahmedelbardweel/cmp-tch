@@ -8,6 +8,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import FilesBadge from '../../Components/Content/FilesBadge.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -41,10 +42,6 @@ const canPlan = computed(() => can('curriculum.manage'));
 const selectClass =
     'w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary';
 
-// Search
-const words = ref(props.search || '');
-const runSearch = () => router.get('/content', words.value.trim() ? { search: words.value.trim() } : {});
-
 // Units, lessons and their files
 // The open type is in the address, so the back button returns to the cards
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.files.some((f) => f.content_type_id === ct.id)));
@@ -65,11 +62,13 @@ const openUnits = ref(new Set());
 const editing = ref(''); // 'unit-new' | 'unit-5' | 'lesson-new-5' | 'lesson-9'
 const tab = ref('types');
 // After saving a file the page opens on its lesson, not on the cards
-const firstTab = () => (props.files.length && !props.lessonId && !props.justAdded ? 'types' : 'lessons');
+// A unit found by the search opens by itself
+const unitId = () => Number(new URLSearchParams(page.url.split('?')[1]).get('unit')) || null;
+const firstTab = () => (props.files.length && !props.lessonId && !unitId() && !props.justAdded ? 'types' : 'lessons');
 
 const openFirst = () => {
     const withLesson = units.value.find((u) => u.lessons?.some((l) => l.id === props.lessonId));
-    openUnits.value = new Set(units.value.length <= 3 ? units.value.map((u) => u.id) : [withLesson?.id || units.value[0]?.id]);
+    openUnits.value = new Set(units.value.length <= 3 ? units.value.map((u) => u.id) : [unitId() || withLesson?.id || units.value[0]?.id]);
 };
 const toggleUnit = (id) => {
     const next = new Set(openUnits.value);
@@ -77,7 +76,8 @@ const toggleUnit = (id) => {
     openUnits.value = next;
 };
 const showLesson = () => {
-    if (props.lessonId) nextTick(() => document.getElementById(`lesson-${props.lessonId}`)?.scrollIntoView({ block: 'center' }));
+    const place = props.lessonId ? `lesson-${props.lessonId}` : `unit-${unitId()}`;
+    if (props.lessonId || unitId()) nextTick(() => document.getElementById(place)?.scrollIntoView({ block: 'center' }));
 };
 
 watch(() => props.curriculum?.id, () => { editing.value = ''; tab.value = firstTab(); openFirst(); }, { immediate: true });
@@ -183,42 +183,30 @@ const removeWeek = (week) => {
     <Head :title="view.title" />
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
-        <template v-if="!curriculum || search" #toolbar>
-            <form class="flex gap-2 flex-1 min-w-0 sm:min-w-64" role="search" @submit.prevent="runSearch">
-                <input
-                    v-model="words"
-                    type="search"
-                    :aria-label="t('ابحث باسم الملف', 'Search files')"
-                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
-                    class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
-                />
-                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
-            </form>
-            <template v-if="!search && semesters.length">
-                <select
-                    v-if="years.length > 1"
-                    :value="place.year_id"
-                    :aria-label="t('العام الدراسي', 'Academic year')"
-                    class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
-                    @change="go({ year_id: $event.target.value })"
-                >
-                    <AddOption kind="year" @added="go({ year_id: $event })" />
-                    <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
-                </select>
-                <select
-                    data-tour="semester"
-                    :value="place.semester_id"
-                    :aria-label="t('الفصل الدراسي', 'Semester')"
-                    class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
-                    @change="go({ year_id: place.year_id, semester_id: $event.target.value })"
-                >
-                    <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
-                    <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                </select>
-                <AppButton data-tour="add" v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
-            </template>
+        <template v-if="!curriculum && !search && semesters.length" #toolbar>
+            <select
+                v-if="years.length > 1"
+                :value="place.year_id"
+                :aria-label="t('العام الدراسي', 'Academic year')"
+                class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                @change="go({ year_id: $event.target.value })"
+            >
+                <AddOption kind="year" @added="go({ year_id: $event })" />
+                <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
+            </select>
+            <select
+                data-tour="semester"
+                :value="place.semester_id"
+                :aria-label="t('الفصل الدراسي', 'Semester')"
+                class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                @change="go({ year_id: place.year_id, semester_id: $event.target.value })"
+            >
+                <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
+                <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+            </select>
+            <AppButton data-tour="add" v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
-        <template v-else-if="!openType" #toolbar>
+        <template v-else-if="curriculum && !search && !openType" #toolbar>
             <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
@@ -354,7 +342,7 @@ const removeWeek = (week) => {
                         </div>
                     </AppCard>
 
-                    <section v-for="unit in units" data-tour="unit" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
+                    <section v-for="unit in units" :id="`unit-${unit.id}`" data-tour="unit" :key="unit.id" class="rounded-[5px] border border-border bg-surface">
                         <div class="flex flex-wrap items-center gap-2 p-3 sm:px-4">
                             <InlineTitle
                                 v-if="editing === `unit-${unit.id}`"
@@ -372,10 +360,10 @@ const removeWeek = (week) => {
                                         <span class="block text-xs text-ink-muted">{{ filesCount(filesInUnit(unit)) }}</span>
                                     </span>
                                 </button>
-                                <div v-if="canPlan" class="flex">
-                                    <AppButton size="sm" variant="ghost" @click="editing = `unit-${unit.id}`">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
-                                    <AppButton size="sm" variant="ghost" @click="removeUnit(unit)"><span class="text-danger">{{ t('حذف', 'Delete') }}</span></AppButton>
-                                </div>
+                                <ActionBar v-if="canPlan">
+                                    <AppButton size="sm" variant="secondary" @click="editing = `unit-${unit.id}`">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
+                                    <AppButton size="sm" variant="danger" @click="removeUnit(unit)">{{ t('حذف', 'Delete') }}</AppButton>
+                                </ActionBar>
                             </template>
                         </div>
 
@@ -391,13 +379,13 @@ const removeWeek = (week) => {
                                 />
                                 <div v-else class="flex flex-wrap items-center justify-between gap-2">
                                     <h3 class="font-semibold text-ink">{{ titleOf(lesson) }}</h3>
-                                    <div class="flex flex-wrap items-center gap-1">
-                                        <template v-if="canPlan">
-                                            <AppButton size="sm" variant="ghost" @click="editing = `lesson-${lesson.id}`">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
-                                            <AppButton size="sm" variant="ghost" @click="removeLesson(lesson)"><span class="text-danger">{{ t('حذف', 'Delete') }}</span></AppButton>
-                                        </template>
+                                    <ActionBar>
                                         <Link v-if="can('content.create')" :href="addUrl(unit, lesson)" :class="addButton">+ {{ t('إضافة ملف', 'Add file') }}</Link>
-                                    </div>
+                                        <template v-if="canPlan">
+                                            <AppButton size="sm" variant="secondary" @click="editing = `lesson-${lesson.id}`">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
+                                            <AppButton size="sm" variant="danger" @click="removeLesson(lesson)">{{ t('حذف', 'Delete') }}</AppButton>
+                                        </template>
+                                    </ActionBar>
                                 </div>
                                 <div v-if="placed.byLesson[lesson.id]" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                     <StaffFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" />
@@ -484,7 +472,7 @@ const removeWeek = (week) => {
                                     <p v-if="week.lesson || week.notes" class="text-xs text-ink-secondary">{{ [titleOf(week.lesson), week.notes].filter(Boolean).join(' · ') }}</p>
                                 </div>
                             </div>
-                            <AppButton v-if="canPlan" size="sm" variant="ghost" @click="removeWeek(week)"><span class="text-danger">{{ t('حذف', 'Delete') }}</span></AppButton>
+                            <ActionBar v-if="canPlan"><AppButton size="sm" variant="danger" @click="removeWeek(week)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
                         </li>
                     </ul>
                     <p v-else class="text-sm text-ink-muted text-center py-6">{{ t('لم يُضف توزيع لهذه المادة بعد.', 'No weekly plan yet.') }}</p>

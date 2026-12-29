@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Compass } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import { askForTour, endTour, isMentioned } from '../utils/tours';
@@ -22,8 +22,6 @@ const props = defineProps({
 const page = usePage();
 const { t, locale, nameOf } = useNames();
 const firstName = computed(() => (page.props.auth?.user?.name || '').trim().split(/\s+/)[0]);
-const words = ref('');
-const runSearch = () => words.value.trim() && router.get('/library', { search: words.value.trim() });
 
 const open = computed(() => props.subjects.filter((row) => row.curriculum_id && row.files_count));
 const plan = computed(() => props.subscriptions[0]);
@@ -38,20 +36,8 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
 
     <AppLayout
         :title="t(`أهلًا ${firstName}`, `Hello ${firstName}`)"
-        :intro="t('ابحث عن ملف، أو افتح مادتك لتجد دروسها وملفاتها.', 'Search for a file, or open a subject to find its lessons and files.')"
+        :intro="t('افتح مادتك لتجد دروسها وملفاتها، أو ابحث من أعلى الصفحة.', 'Open a subject to find its lessons and files, or search at the top.')"
     >
-        <template #toolbar>
-            <form data-tour="search" class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
-                <input
-                    v-model="words"
-                    type="search"
-                    :aria-label="t('ابحث باسم الملف', 'Search files')"
-                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
-                    class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
-                />
-                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
-            </form>
-        </template>
 
         <div v-if="isMentioned(page)" class="rounded-[5px] border border-border bg-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <p class="flex items-center gap-2.5 text-sm text-ink"><Compass class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ t('هل تريد جولة سريعة في الموقع؟', 'Would you like a quick tour of the site?') }}</p>

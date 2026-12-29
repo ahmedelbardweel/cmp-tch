@@ -4,6 +4,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -87,9 +88,11 @@ const destroy = (id) => {
                             <td class="py-2.5 px-3 font-medium text-ink max-sm:flex-1">{{ subject.name_ar }}</td>
                             <td class="py-2.5 px-3 text-ink-secondary max-sm:order-last max-sm:w-full">{{ subject.name_en || '—' }}</td>
                             <td class="py-2.5 px-3 text-end">
-                                <AppButton size="sm" variant="danger" @click="destroy(subject.id)">
-                                    {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                                </AppButton>
+                                <ActionBar>
+                                    <AppButton size="sm" variant="danger" @click="destroy(subject.id)">
+                                        {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                                    </AppButton>
+                                </ActionBar>
                             </td>
                         </tr>
                     </tbody>

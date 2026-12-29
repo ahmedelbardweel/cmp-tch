@@ -7,6 +7,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
@@ -19,7 +20,6 @@ const props = defineProps({
 const { locale } = useLocale();
 const showForm = ref(false);
 const editingId = ref(null);
-const search = ref(props.filters?.search || '');
 
 const form = useForm({
     title_ar: '',
@@ -79,11 +79,7 @@ const submit = () => {
     }
 };
 
-const applySearch = () => router.get('/news-management', { search: search.value }, { preserveState: true, replace: true });
-const clearSearch = () => {
-    search.value = '';
-    router.get('/news-management', {}, { preserveState: true, replace: true });
-};
+const clearSearch = () => router.get('/news-management');
 const togglePublish = (id) => router.patch(`/news-management/${id}/toggle-publish`, {}, { preserveScroll: true });
 const togglePin = (id) => router.patch(`/news-management/${id}/toggle-pin`, {}, { preserveScroll: true });
 const remove = (id) => {
@@ -112,19 +108,6 @@ const remove = (id) => {
                     {{ showForm ? (locale === 'ar' ? 'إغلاق النموذج' : 'Close Form') : (locale === 'ar' ? '+ إضافة خبر' : '+ Add News') }}
                 </AppButton>
             </div>
-        </template>
-        <template #toolbar>
-            <form @submit.prevent="applySearch" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only">
-                <div class="flex-1 min-w-0">
-                    <AppInput v-model="search" :label="locale === 'ar' ? 'بحث في الأخبار' : 'Search News'" :placeholder="locale === 'ar' ? 'ابحث بعنوان الخبر، مثال: بايثون' : 'Search titles, e.g. Python'" />
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <AppButton type="submit" variant="primary" class="flex-1 sm:flex-initial min-h-[42px]">{{ locale === 'ar' ? 'بحث' : 'Search' }}</AppButton>
-                    <AppButton v-if="search || filters?.search" type="button" variant="secondary" class="min-h-[42px]" @click="clearSearch">
-                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
-                    </AppButton>
-                </div>
-            </form>
         </template>
 
         <!-- Create / Edit News Form -->
@@ -283,7 +266,7 @@ const remove = (id) => {
                         <span>{{ post.author?.name || '—' }}</span>
                         <span>{{ new Date(post.published_at || post.created_at).toLocaleDateString() }}</span>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-border-subtle">
+                    <ActionBar wide>
                         <AppButton size="sm" variant="secondary" class="min-h-[40px] w-full" @click="openEdit(post)">
                             {{ locale === 'ar' ? 'تعديل' : 'Edit' }}
                         </AppButton>
@@ -296,7 +279,7 @@ const remove = (id) => {
                         <AppButton size="sm" variant="danger" class="min-h-[40px] w-full" @click="remove(post.id)">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </AppButton>
-                    </div>
+                    </ActionBar>
                 </div>
                 <div v-if="!posts.data?.length" class="py-8 px-4 text-center space-y-2.5">
                     <p class="text-sm font-semibold text-ink">
@@ -346,7 +329,7 @@ const remove = (id) => {
                                 {{ new Date(post.published_at || post.created_at).toLocaleDateString() }}
                             </td>
                             <td class="px-4 py-3">
-                                <div class="flex flex-wrap gap-1.5">
+                                <ActionBar>
                                     <AppButton variant="secondary" size="sm" @click="openEdit(post)">
                                         {{ locale === 'ar' ? 'تعديل' : 'Edit' }}
                                     </AppButton>
@@ -359,7 +342,7 @@ const remove = (id) => {
                                     <AppButton variant="danger" size="sm" @click="remove(post.id)">
                                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                                     </AppButton>
-                                </div>
+                                </ActionBar>
                             </td>
                         </tr>
                         <tr v-if="!posts.data.length">

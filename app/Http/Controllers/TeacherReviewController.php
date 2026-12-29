@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LandingSetting;
 use App\Models\TeacherReview;
 use App\Services\ActivityLogger;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -58,10 +59,13 @@ class TeacherReviewController extends Controller
         if ($status && in_array($status, [TeacherReview::STATUS_PENDING, TeacherReview::STATUS_APPROVED, TeacherReview::STATUS_REJECTED], true)) {
             $query->where('status', $status);
         }
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(fn ($q) => $q->where('author_name', 'like', Words::like($search))->orWhere('content', 'like', Words::like($search)));
+        }
 
         return Inertia::render('Reviews/Manage', [
             'reviews' => $query->latest()->paginate(12)->withQueryString(),
-            'filters' => ['status' => $status],
+            'filters' => ['status' => $status, 'search' => $search],
             'counts' => [
                 'all' => TeacherReview::count(),
                 'pending' => TeacherReview::where('status', TeacherReview::STATUS_PENDING)->count(),

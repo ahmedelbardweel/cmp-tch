@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\NewsPost;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -24,9 +25,9 @@ class NewsController extends Controller
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
-                $q->where('title_ar', 'like', "%{$search}%")
-                    ->orWhere('title_en', 'like', "%{$search}%")
-                    ->orWhere('body_ar', 'like', "%{$search}%");
+                $q->where('title_ar', 'like', Words::like($search))
+                    ->orWhere('title_en', 'like', Words::like($search))
+                    ->orWhere('body_ar', 'like', Words::like($search));
             });
         }
 
@@ -59,8 +60,8 @@ class NewsController extends Controller
 
         if ($search = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($search) {
-                $q->where('title_ar', 'like', "%{$search}%")
-                    ->orWhere('title_en', 'like', "%{$search}%");
+                $q->where('title_ar', 'like', Words::like($search))
+                    ->orWhere('title_en', 'like', Words::like($search));
             });
         }
 

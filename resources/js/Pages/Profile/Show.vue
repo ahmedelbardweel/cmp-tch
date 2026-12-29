@@ -9,6 +9,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AvatarPicker from '../../Components/UI/AvatarPicker.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -218,13 +219,13 @@ const removeDevice = (dev) => {
                                 </p>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-1.5 shrink-0">
-                            <AppButton variant="ghost" size="sm" @click="startRename(dev)">{{ locale === 'ar' ? 'تسمية' : 'Rename' }}</AppButton>
+                        <ActionBar class="shrink-0">
+                            <AppButton variant="secondary" size="sm" @click="startRename(dev)">{{ locale === 'ar' ? 'تسمية' : 'Rename' }}</AppButton>
                             <template v-if="dev.id !== currentDeviceId && dev.status === 'approved'">
                                 <AppButton variant="secondary" size="sm" @click="logoutDevice(dev.id)">{{ locale === 'ar' ? 'تسجيل خروجه' : 'Sign out' }}</AppButton>
                                 <AppButton variant="danger" size="sm" :disabled="replacementsLeft === 0" @click="removeDevice(dev)">{{ locale === 'ar' ? 'إزالة' : 'Remove' }}</AppButton>
                             </template>
-                        </div>
+                        </ActionBar>
                     </template>
                 </div>
             </div>

@@ -4,6 +4,7 @@ import { router } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import { clock, lessonSeconds } from '../../utils/duration';
+import ActionBar from '../UI/ActionBar.vue';
 import AppButton from '../UI/AppButton.vue';
 import LessonForm from './LessonForm.vue';
 
@@ -26,7 +27,6 @@ const remove = (lesson) => {
         router.delete(`/courses-management/lessons/${lesson.id}`, keep);
     }
 };
-const icon = 'w-10 h-10 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-[5px] text-ink-secondary hover:bg-surface-subtle hover:text-ink disabled:opacity-30 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 cursor-pointer';
 </script>
 
 <template>
@@ -45,15 +45,15 @@ const icon = 'w-10 h-10 sm:w-9 sm:h-9 inline-flex items-center justify-center ro
                         </p>
                     </div>
                 </div>
-                <div class="ms-auto flex items-center">
-                    <AppButton v-if="!allFree" size="sm" :variant="lesson.is_free ? 'soft' : 'ghost'" class="min-h-[40px] sm:min-h-[36px]" :aria-pressed="Boolean(lesson.is_free)" @click="toggleFree(lesson)">
+                <ActionBar class="ms-auto">
+                    <AppButton v-if="!allFree" size="sm" variant="secondary" :aria-pressed="Boolean(lesson.is_free)" @click="toggleFree(lesson)">
                         {{ lesson.is_free ? t('✓ مجاني', '✓ Free') : t('اجعله مجانيًا', 'Make free') }}
                     </AppButton>
-                    <button type="button" :class="icon" :disabled="i === 0" :aria-label="t('نقل لأعلى', 'Move up')" :title="t('نقل لأعلى', 'Move up')" @click="move(lesson, 'up')"><ArrowUp class="w-4 h-4" /></button>
-                    <button type="button" :class="icon" :disabled="i === lessons.length - 1" :aria-label="t('نقل لأسفل', 'Move down')" :title="t('نقل لأسفل', 'Move down')" @click="move(lesson, 'down')"><ArrowDown class="w-4 h-4" /></button>
-                    <button type="button" :class="icon" :aria-label="t('تعديل', 'Edit')" :title="t('تعديل', 'Edit')" @click="editing = lesson.id"><Pencil class="w-4 h-4" /></button>
-                    <button type="button" :class="[icon, 'hover:text-danger']" :aria-label="t('حذف', 'Delete')" :title="t('حذف', 'Delete')" @click="remove(lesson)"><Trash2 class="w-4 h-4" /></button>
-                </div>
+                    <button type="button" class="is-icon cursor-pointer disabled:opacity-40 disabled:pointer-events-none" :disabled="i === 0" :aria-label="t('نقل لأعلى', 'Move up')" :title="t('نقل لأعلى', 'Move up')" @click="move(lesson, 'up')"><ArrowUp class="w-4 h-4" /></button>
+                    <button type="button" class="is-icon cursor-pointer disabled:opacity-40 disabled:pointer-events-none" :disabled="i === lessons.length - 1" :aria-label="t('نقل لأسفل', 'Move down')" :title="t('نقل لأسفل', 'Move down')" @click="move(lesson, 'down')"><ArrowDown class="w-4 h-4" /></button>
+                    <button type="button" class="is-icon cursor-pointer disabled:opacity-40 disabled:pointer-events-none" :aria-label="t('تعديل', 'Edit')" :title="t('تعديل', 'Edit')" @click="editing = lesson.id"><Pencil class="w-4 h-4" /></button>
+                    <button type="button" class="is-icon is-danger cursor-pointer" :aria-label="t('حذف', 'Delete')" :title="t('حذف', 'Delete')" @click="remove(lesson)"><Trash2 class="w-4 h-4" /></button>
+                </ActionBar>
             </div>
         </li>
     </ol>

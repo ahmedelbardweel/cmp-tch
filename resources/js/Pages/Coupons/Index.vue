@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -234,14 +235,14 @@ const remove = (couponOrId) => {
                         </div>
                     </dl>
 
-                    <div class="grid grid-cols-2 gap-2 pt-1">
+                    <ActionBar wide>
                         <AppButton variant="secondary" size="sm" class="min-h-[42px] w-full" @click="toggle(c.id)">
                             {{ c.is_active ? (locale === 'ar' ? 'تعطيل الكوبون' : 'Disable') : (locale === 'ar' ? 'تفعيل الكوبون' : 'Enable') }}
                         </AppButton>
                         <AppButton variant="danger" size="sm" class="min-h-[42px] w-full" @click="remove(c)">
                             {{ locale === 'ar' ? 'حذف نهائياً' : 'Delete' }}
                         </AppButton>
-                    </div>
+                    </ActionBar>
                 </div>
                 <p v-if="!coupons.data?.length" class="p-6 text-center text-sm text-ink-secondary">
                     {{ locale === 'ar' ? 'لا توجد كوبونات خصم بعد.' : 'No discount coupons yet.' }}
@@ -284,13 +285,15 @@ const remove = (couponOrId) => {
                                     {{ c.is_active ? (locale === 'ar' ? 'مفعل' : 'Active') : (locale === 'ar' ? 'معطل' : 'Inactive') }}
                                 </AppBadge>
                             </td>
-                            <td class="px-4 py-3 flex gap-1.5">
-                                <AppButton variant="secondary" size="sm" @click="toggle(c.id)">
-                                    {{ c.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable') : (locale === 'ar' ? 'تفعيل' : 'Enable') }}
-                                </AppButton>
-                                <AppButton variant="danger" size="sm" @click="remove(c)">
-                                    {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                                </AppButton>
+                            <td class="px-4 py-3">
+                                <ActionBar>
+                                    <AppButton variant="secondary" size="sm" @click="toggle(c.id)">
+                                        {{ c.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable') : (locale === 'ar' ? 'تفعيل' : 'Enable') }}
+                                    </AppButton>
+                                    <AppButton variant="danger" size="sm" @click="remove(c)">
+                                        {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                                    </AppButton>
+                                </ActionBar>
                             </td>
                         </tr>
                     </tbody>

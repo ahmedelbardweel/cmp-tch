@@ -1,9 +1,10 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { CheckCircle2, ExternalLink, Mail, RotateCcw, Search, ShoppingBag } from 'lucide-vue-next';
+import { CheckCircle2, ExternalLink, Mail, RotateCcw, ShoppingBag } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
@@ -100,20 +101,6 @@ const tabs = [
                     </button>
                 </div>
 
-                <form class="w-full flex flex-col sm:flex-row gap-2" @submit.prevent="applyFilters(currentStatus)">
-                    <div class="relative flex-1">
-                        <Search class="w-4 h-4 text-ink-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" :stroke-width="1.75" />
-                        <input
-                            v-model="search"
-                            type="search"
-                            :placeholder="locale === 'ar' ? 'رقم الطلب أو الاسم، مثال: أحمد' : 'Order # or name, e.g. Ahmed'"
-                            class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        />
-                    </div>
-                    <AppButton type="submit" variant="primary" class="min-h-[44px] sm:w-auto w-full">
-                        {{ locale === 'ar' ? 'بحث' : 'Search' }}
-                    </AppButton>
-                </form>
         </template>
 
         <div class="space-y-5">
@@ -171,7 +158,8 @@ const tabs = [
                         <div dir="ltr" class="sm:text-end font-mono">{{ order.buyer_phone }}</div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle">
+                    <div class="pt-3 border-t border-border-subtle">
+                        <ActionBar>
                         <a :href="`/store/orders/${order.download_token}`" target="_blank" rel="noopener noreferrer">
                             <AppButton variant="secondary" size="sm" class="min-h-[40px]">
                                 <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
@@ -211,6 +199,7 @@ const tabs = [
                             <CheckCircle2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                             <span>{{ locale === 'ar' ? 'تأكيد السداد يدوياً' : 'Mark Paid' }}</span>
                         </AppButton>
+                        </ActionBar>
                     </div>
                 </article>
             </div>

@@ -6,6 +6,7 @@ use App\Models\Coupon;
 use App\Models\SubscriptionPlan;
 use App\Services\ActivityLogger;
 use App\Services\SubscriptionService;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,10 +17,15 @@ class CouponController extends Controller
 {
     public function __construct(private readonly SubscriptionService $service) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $search = trim((string) $request->input('search'));
+
         return Inertia::render('Coupons/Index', [
-            'coupons' => Coupon::with('creator:id,name')->latest()->paginate(15),
+            'coupons' => Coupon::with('creator:id,name')
+                ->when($search !== '', fn ($q) => $q->where('code', 'like', Words::like($search)))
+                ->latest()->paginate(15)->withQueryString(),
+            'filters' => ['search' => $search],
             'plans' => SubscriptionPlan::orderBy('sort_order')->orderBy('price')->get(['id', 'name_ar', 'name_en']),
         ]);
     }

@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { useNames } from '../composables/useNames';
 import { useActivityFormatter } from '../composables/useActivityFormatter';
 import AppLayout from '../Layouts/AppLayout.vue';
@@ -19,9 +19,6 @@ const page = usePage();
 const { t, locale } = useNames();
 const { categoryMeta, formatDescription, relativeTime } = useActivityFormatter();
 const can = (perm) => (page.props.auth?.user?.permissions || []).includes(perm);
-
-const words = ref('');
-const runSearch = () => router.get('/content', words.value.trim() ? { search: words.value.trim() } : {});
 
 // What waits for a decision comes first. Nothing waiting, nothing shown.
 const waiting = computed(() => [
@@ -63,18 +60,8 @@ const sections = computed(() => {
     <Head :title="t('لوحة التحكم — معلم الحاسب', 'Dashboard — cmp-tch')" />
 
     <AppLayout :title="t('لوحة التحكم', 'Dashboard')" :intro="t('ما ينتظر قرارك أولًا، ثم أرقام الموقع وأقسامه.', 'What waits for you first, then the numbers and the sections.')">
-        <template v-if="can('content.view')" #toolbar>
-            <form data-tour="search" class="flex gap-2 flex-1 min-w-0" role="search" @submit.prevent="runSearch">
-                <input
-                    v-model="words"
-                    type="search"
-                    :aria-label="t('ابحث باسم الملف', 'Search files')"
-                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
-                    class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
-                />
-                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
-            </form>
-            <Link v-if="can('content.create')" href="/content/create" data-tour="new-file"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
+        <template v-if="can('content.create')" #actions>
+            <Link href="/content/create" data-tour="new-file"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton></Link>
         </template>
 
         <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

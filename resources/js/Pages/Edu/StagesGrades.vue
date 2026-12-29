@@ -5,6 +5,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -167,9 +168,9 @@ const deleteGrade = (id) => {
                         <AppBadge variant="primary">
                             {{ stage.grades?.length || 0 }} {{ locale === 'ar' ? 'صفوف' : 'grades' }}
                         </AppBadge>
-                        <AppButton size="sm" variant="danger" @click="deleteStage(stage.id)">
+                        <ActionBar><AppButton size="sm" variant="danger" @click="deleteStage(stage.id)">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                        </AppButton>
+                        </AppButton></ActionBar>
                     </div>
                 </template>
 

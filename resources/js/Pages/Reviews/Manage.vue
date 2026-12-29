@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
@@ -229,7 +230,8 @@ const statusBadge = (status) => {
                     <p class="text-sm text-ink-secondary leading-relaxed">{{ rev.content }}</p>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border-subtle">
+                <div class="pt-3 border-t border-border-subtle">
+                    <ActionBar wide>
                     <AppButton v-if="rev.status !== 'approved'" size="sm" variant="primary" @click="setStatus(rev.id, 'approved')">
                         {{ locale === 'ar' ? 'اعتماد ونشر' : 'Approve' }}
                     </AppButton>
@@ -239,6 +241,7 @@ const statusBadge = (status) => {
                     <AppButton size="sm" variant="danger" @click="destroy(rev.id)">
                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                     </AppButton>
+                    </ActionBar>
                 </div>
             </div>
         </div>

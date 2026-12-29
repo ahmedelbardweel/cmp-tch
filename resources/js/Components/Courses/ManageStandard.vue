@@ -5,6 +5,7 @@ import { ChevronDown, ClipboardCheck, FileText, X } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import { clock, lessonSeconds, sumSeconds } from '../../utils/duration';
 import InlineTitle from '../Content/InlineTitle.vue';
+import ActionBar from '../UI/ActionBar.vue';
 import AppBadge from '../UI/AppBadge.vue';
 import AppButton from '../UI/AppButton.vue';
 import ItemForm from './ItemForm.vue';
@@ -95,12 +96,14 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
             </template>
 
             <InlineTitle v-if="form === 'name'" :url="url" method="patch" :value="standard.title_ar" :extra="{ title_en: standard.title_en }" :label="t('اسم المعيار', 'Standard name')" @close="form = ''" />
-            <div v-else class="pt-3 border-t border-border flex flex-wrap items-center gap-1.5">
-                <AppButton size="sm" variant="ghost" :class="small" @click="form = 'name'">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
-                <AppButton v-if="!course.is_free" size="sm" variant="ghost" :class="small" @click="toggleFree">{{ standard.is_free ? t('اجعله للمشتركين', 'Subscribers only') : t('اجعله مجانيًا', 'Make free') }}</AppButton>
-                <AppButton size="sm" variant="ghost" :class="small" :disabled="first" @click="move('up')">{{ t('نقل لأعلى', 'Move up') }}</AppButton>
-                <AppButton size="sm" variant="ghost" :class="small" :disabled="last" @click="move('down')">{{ t('نقل لأسفل', 'Move down') }}</AppButton>
-                <AppButton size="sm" variant="ghost" :class="[small, 'ms-auto']" @click="remove"><span class="text-danger">{{ t('حذف المعيار', 'Delete standard') }}</span></AppButton>
+            <div v-else class="pt-3 border-t border-border">
+                <ActionBar>
+                <AppButton size="sm" variant="secondary" @click="form = 'name'">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
+                <AppButton v-if="!course.is_free" size="sm" variant="secondary" @click="toggleFree">{{ standard.is_free ? t('اجعله للمشتركين', 'Subscribers only') : t('اجعله مجانيًا', 'Make free') }}</AppButton>
+                <AppButton size="sm" variant="secondary" :disabled="first" @click="move('up')">{{ t('نقل لأعلى', 'Move up') }}</AppButton>
+                <AppButton size="sm" variant="secondary" :disabled="last" @click="move('down')">{{ t('نقل لأسفل', 'Move down') }}</AppButton>
+                <AppButton size="sm" variant="danger" @click="remove">{{ t('حذف المعيار', 'Delete standard') }}</AppButton>
+                </ActionBar>
             </div>
         </div>
     </section>

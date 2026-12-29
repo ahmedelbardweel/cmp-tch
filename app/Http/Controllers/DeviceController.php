@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\DeviceManager;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,9 +29,9 @@ class DeviceController extends Controller
                 }
                 if ($search !== '') {
                     $q->where(function ($sub) use ($search) {
-                        $sub->where('device_name', 'like', "%{$search}%")
-                            ->orWhere('ip_address', 'like', "%{$search}%")
-                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                        $sub->where('device_name', 'like', Words::like($search))
+                            ->orWhere('ip_address', 'like', Words::like($search))
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Words::like($search))->orWhere('email', 'like', Words::like($search)));
                     });
                 }
             })
@@ -40,9 +41,9 @@ class DeviceController extends Controller
                 }
                 if ($search !== '') {
                     $q->where(function ($sub) use ($search) {
-                        $sub->where('device_name', 'like', "%{$search}%")
-                            ->orWhere('ip_address', 'like', "%{$search}%")
-                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                        $sub->where('device_name', 'like', Words::like($search))
+                            ->orWhere('ip_address', 'like', Words::like($search))
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', Words::like($search))->orWhere('email', 'like', Words::like($search)));
                     });
                 }
                 $q->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END")

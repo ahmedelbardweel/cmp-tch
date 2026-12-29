@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { placeFiles } from '../../utils/placeFiles';
@@ -34,8 +34,6 @@ const props = defineProps({
 
 const { t, locale, nameOf, titleOf, subjectName, filesCount } = useNames();
 
-const words = ref(props.search || '');
-const runSearch = () => router.get('/library', words.value.trim() ? { search: words.value.trim() } : {});
 const isFavorite = (id) => props.bookmarkedIds.includes(id);
 
 // Browsing outside "my subjects"
@@ -71,11 +69,15 @@ const toggleUnit = (id) => {
     next.has(id) ? next.delete(id) : next.add(id);
     openUnits.value = next;
 };
-watch(() => props.curriculum?.id, () => { tab.value = props.files?.length ? 'types' : 'lessons'; }, { immediate: true });
+// A lesson found by the search opens in its unit
+const lessonId = () => Number(new URLSearchParams(page.url.split('?')[1]).get('lesson')) || null;
+watch(() => props.curriculum?.id, () => { tab.value = props.files?.length && !lessonId() ? 'types' : 'lessons'; }, { immediate: true });
 watch(() => [props.curriculum?.id, type.value], () => {
     const withFiles = units.value.filter(filesInUnit);
-    openUnits.value = new Set((type.value || withFiles.length <= 3 ? withFiles : withFiles.slice(0, 1)).map((u) => u.id));
+    openUnits.value = new Set((type.value || withFiles.length <= 3 ? withFiles : [withFiles.find((u) => u.lessons?.some((l) => l.id === lessonId())) || withFiles[0]].filter(Boolean)).map((u) => u.id));
 }, { immediate: true });
+
+onMounted(() => document.getElementById(`lesson-${lessonId()}`)?.scrollIntoView({ block: 'center' }));
 
 const weeks = computed(() => props.curriculum?.weekly_distributions || []);
 const tabs = computed(() => [
@@ -116,19 +118,9 @@ const view = computed(() => {
                 >{{ label }}</button>
             </div>
         </template>
-        <template v-else-if="!choosing && !curriculum" #toolbar>
-            <form class="flex gap-2 flex-1 min-w-0 sm:min-w-64" role="search" @submit.prevent="runSearch">
-                <input
-                    v-model="words"
-                    type="search"
-                    :aria-label="t('ابحث باسم الملف', 'Search files')"
-                    :placeholder="t('ابحث عن ملف، مثال: بايثون', 'Search files, e.g. Python')"
-                    class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
-                />
-                <AppButton type="submit">{{ t('بحث', 'Search') }}</AppButton>
-            </form>
+        <template v-else-if="!choosing && !curriculum && !search" #toolbar>
             <select
-                v-if="!search && semesters.length > 1"
+                v-if="semesters.length > 1"
                 :value="place.semester_id"
                 :aria-label="t('الفصل الدراسي', 'Semester')"
                 class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
@@ -136,7 +128,7 @@ const view = computed(() => {
             >
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
-            <div v-if="!search" data-tour="choose" class="flex gap-2 max-sm:[&>*]:flex-1">
+            <div data-tour="choose" class="flex gap-2 max-sm:[&>*]:flex-1">
                 <Link href="/library?choose=1"><AppButton variant="secondary" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
                 <AppButton variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
             </div>
@@ -175,7 +167,7 @@ const view = computed(() => {
                         <span class="text-xs text-ink-muted">{{ filesCount(filesInUnit(unit)) }}</span>
                     </button>
                     <div v-if="openUnits.has(unit.id)" class="border-t border-border-subtle divide-y divide-border-subtle">
-                        <div v-for="lesson in visibleLessons(unit)" :key="lesson.id" class="p-3 sm:p-4 space-y-3">
+                        <div v-for="lesson in visibleLessons(unit)" :id="`lesson-${lesson.id}`" :key="lesson.id" :class="['p-3 sm:p-4 space-y-3', lesson.id === lessonId() ? 'bg-primary-soft/40' : '']">
                             <h3 class="font-semibold text-ink">{{ titleOf(lesson) }}</h3>
                             <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
                                 <TeacherFile v-for="file in placed.byLesson[lesson.id]" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />

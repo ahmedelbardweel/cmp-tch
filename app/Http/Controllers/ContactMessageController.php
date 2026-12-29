@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ContactMessage;
 use App\Services\ActivityLogger;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -54,11 +55,11 @@ class ContactMessageController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('subject', 'like', "%{$search}%")
-                    ->orWhere('message', 'like', "%{$search}%");
+                $q->where('name', 'like', Words::like($search))
+                    ->orWhere('email', 'like', Words::like($search))
+                    ->orWhere('phone', 'like', Words::like($search))
+                    ->orWhere('subject', 'like', Words::like($search))
+                    ->orWhere('message', 'like', Words::like($search));
             });
         }
 

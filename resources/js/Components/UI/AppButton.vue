@@ -31,7 +31,7 @@ const classes = computed(() => {
         soft: 'bg-primary-soft text-primary-dark border border-transparent hover:bg-primary-muted',
         ghost: 'bg-transparent text-ink-secondary border border-transparent hover:bg-primary-soft hover:text-primary-dark',
         // Quiet, so the main action beside it is the one that stands out
-        danger: 'bg-danger/10 text-danger border border-danger/30 hover:border-danger',
+        danger: 'is-danger bg-danger/10 text-danger border border-danger/30 hover:border-danger',
     };
 
     const sizes = {

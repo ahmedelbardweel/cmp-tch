@@ -1,11 +1,12 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import CourseCover from '../../Components/Content/CourseCover.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -23,7 +24,8 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
 
 const showAddCourse = ref(false);
-const expandedCourseId = ref(null);
+// A course found by the search opens by itself
+const expandedCourseId = ref(Number(new URLSearchParams(usePage().url.split('?')[1]).get('course')) || null);
 
 const courseForm = useForm({
     title_ar: '',
@@ -210,16 +212,16 @@ const deleteCourse = (courseId) => {
                         <AppBadge :variant="course.is_free ? 'success' : 'accent'">{{ course.is_free ? (locale === 'ar' ? 'مجانية للمعلمين' : 'Free') : (locale === 'ar' ? 'للمشتركين' : 'Subscribers') }}</AppBadge>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <AppButton data-tour="show-lessons" size="sm" class="min-h-[40px] sm:min-h-[34px]" :aria-expanded="expandedCourseId === course.id" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
+                <ActionBar>
+                    <AppButton data-tour="show-lessons" size="sm" :aria-expanded="expandedCourseId === course.id" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
                         {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? 'المعايير والدروس' : 'Standards and lessons') }}
                     </AppButton>
-                    <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="togglePublish(course.id)">{{ course.is_published ? (locale === 'ar' ? 'إخفاء عن المعلمين' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}</AppButton>
-                    <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="toggleFree(course.id)">{{ course.is_free ? (locale === 'ar' ? 'اجعلها للمشتركين' : 'Subscribers only') : (locale === 'ar' ? 'اجعلها مجانية' : 'Make free') }}</AppButton>
-                    <AppButton v-if="canAddCover" size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" :disabled="coverBusy === course.id" @click="pickCover(course.id)">{{ coverBusy === course.id ? (locale === 'ar' ? 'جارٍ رفع الصورة...' : 'Uploading...') : course.cover_url ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? '+ صورة الغلاف' : '+ Cover image') }}</AppButton>
-                    <AppButton v-if="canAddCover && course.cover_url" size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="removeCover(course.id)">{{ locale === 'ar' ? 'حذف الصورة' : 'Remove image' }}</AppButton>
-                    <AppButton size="sm" variant="ghost" class="min-h-[40px] sm:min-h-[34px] sm:ms-auto" @click="deleteCourse(course.id)"><span class="text-danger">{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span></AppButton>
-                </div>
+                    <AppButton size="sm" variant="secondary" @click="togglePublish(course.id)">{{ course.is_published ? (locale === 'ar' ? 'إخفاء عن المعلمين' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}</AppButton>
+                    <AppButton size="sm" variant="secondary" @click="toggleFree(course.id)">{{ course.is_free ? (locale === 'ar' ? 'اجعلها للمشتركين' : 'Subscribers only') : (locale === 'ar' ? 'اجعلها مجانية' : 'Make free') }}</AppButton>
+                    <AppButton v-if="canAddCover" size="sm" variant="secondary" :disabled="coverBusy === course.id" @click="pickCover(course.id)">{{ coverBusy === course.id ? (locale === 'ar' ? 'جارٍ رفع الصورة...' : 'Uploading...') : course.cover_url ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? '+ صورة الغلاف' : '+ Cover image') }}</AppButton>
+                    <AppButton v-if="canAddCover && course.cover_url" size="sm" variant="secondary" @click="removeCover(course.id)">{{ locale === 'ar' ? 'حذف الصورة' : 'Remove image' }}</AppButton>
+                    <AppButton size="sm" variant="danger" @click="deleteCourse(course.id)">{{ locale === 'ar' ? 'حذف' : 'Delete' }}</AppButton>
+                </ActionBar>
 
                 <p v-if="coverError[course.id]" class="text-xs text-danger">{{ coverError[course.id] }}</p>
 

@@ -6,6 +6,7 @@ import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
@@ -158,9 +159,11 @@ const nameOf = (obj) => (obj ? (locale.value === 'ar' ? obj.name_ar : (obj.name_
                                 </td>
                                 <td :class="['py-2.5 px-3 text-ink-muted max-sm:order-last max-sm:w-full', d.notes ? '' : 'max-sm:hidden']">{{ d.notes || '—' }}</td>
                                 <td class="py-2.5 px-3 text-end">
-                                    <AppButton size="sm" variant="danger" @click="destroy(d.id)">
-                                        {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                                    </AppButton>
+                                    <ActionBar>
+                                        <AppButton size="sm" variant="danger" @click="destroy(d.id)">
+                                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                                        </AppButton>
+                                    </ActionBar>
                                 </td>
                             </tr>
                         </tbody>

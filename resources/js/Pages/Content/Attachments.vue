@@ -6,6 +6,7 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
+import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 
@@ -51,7 +52,6 @@ const formatSize = (bytes) => {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
-const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 text-xs font-medium rounded-[5px] border border-border bg-surface text-ink hover:border-primary transition-colors';
 </script>
 
 <template>
@@ -62,19 +62,7 @@ const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:m
         :intro="locale === 'ar' ? 'كل ملف مرفوع في الموقع وأين يظهر.' : 'Every uploaded file and where it appears.'"
     >
         <template #toolbar>
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*:first-child]:flex-1 sm:[&>*:not(:first-child)]:min-w-36">
-                <div class="space-y-1.5">
-                    <label for="attachments-search" class="block text-sm font-medium text-ink">
-                        {{ locale === 'ar' ? 'البحث باسم الملف' : 'Search by Filename' }}
-                    </label>
-                    <input
-                        id="attachments-search"
-                        v-model="filterForm.search"
-                        type="text"
-                        :placeholder="locale === 'ar' ? 'مثال: ورقة عمل مقدمة في بايثون...' : 'e.g. worksheet.pdf...'"
-                        class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-                    />
-                </div>
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
 
                 <div class="space-y-1.5">
                     <label for="attachments-ext" class="block text-sm font-medium text-ink">
@@ -83,6 +71,7 @@ const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:m
                     <select
                         id="attachments-ext"
                         v-model="filterForm.ext"
+                        @change="applyFilters"
                         class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                     >
                         <option value="">{{ locale === 'ar' ? 'كل الصيغ' : 'All Formats' }}</option>
@@ -93,14 +82,6 @@ const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:m
                     </select>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <AppButton type="submit" variant="primary" class="flex-1 min-h-[42px]">
-                        {{ locale === 'ar' ? 'بحث' : 'Search' }}
-                    </AppButton>
-                    <AppButton v-if="filterForm.search || filterForm.ext" type="button" variant="secondary" class="min-h-[42px]" @click="clearFilters">
-                        {{ locale === 'ar' ? 'مسح' : 'Clear' }}
-                    </AppButton>
-                </div>
             </form>
         </template>
 
@@ -113,11 +94,11 @@ const small = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:m
                         <p class="text-xs text-ink-secondary [overflow-wrap:anywhere]"><bdi>{{ att.original_name }}</bdi> · <span dir="ltr" class="tabular-nums">{{ formatSize(att.file_size) }}</span></p>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer" :class="small"><ExternalLink class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ locale === 'ar' ? 'فتح' : 'Open' }}</a>
-                    <a :href="`/content/attachments/${att.id}/file?download=1`" :class="small"><Download class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ locale === 'ar' ? 'تنزيل' : 'Download' }}</a>
-                    <button v-if="canDelete" type="button" :aria-label="locale === 'ar' ? 'حذف' : 'Delete'" :title="locale === 'ar' ? 'حذف' : 'Delete'" :class="[small, '!px-0 w-10 sm:w-[34px] hover:border-danger cursor-pointer']" @click="destroy(att)"><Trash2 class="w-3.5 h-3.5 text-danger" :stroke-width="1.75" aria-hidden="true" /></button>
-                </div>
+                <ActionBar class="self-start lg:self-auto shrink-0">
+                    <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener noreferrer" ><ExternalLink class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ locale === 'ar' ? 'فتح' : 'Open' }}</a>
+                    <a :href="`/content/attachments/${att.id}/file?download=1`" ><Download class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ locale === 'ar' ? 'تنزيل' : 'Download' }}</a>
+                    <button v-if="canDelete" type="button" :aria-label="locale === 'ar' ? 'حذف' : 'Delete'" :title="locale === 'ar' ? 'حذف' : 'Delete'" class="is-icon is-danger cursor-pointer" @click="destroy(att)"><Trash2 class="w-3.5 h-3.5 text-danger" :stroke-width="1.75" aria-hidden="true" /></button>
+                </ActionBar>
             </article>
         </div>
 

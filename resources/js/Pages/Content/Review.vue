@@ -51,14 +51,12 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
                 <span class="text-xs tabular-nums opacity-85">{{ counts[key] }}</span>
             </Link>
         </nav>
-        <form class="w-full flex flex-col sm:flex-row gap-2" role="search" @submit.prevent="apply">
-            <input v-model="filter.search" type="search" :aria-label="t('ابحث باسم الملف', 'Search files')" :placeholder="t('ابحث باسم الملف، مثال: بايثون', 'Search files, e.g. Python')" class="flex-1 min-w-0 min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary" />
+        <div class="w-full flex flex-col sm:flex-row gap-2">
             <select v-model="filter.stage_id" :aria-label="t('المرحلة', 'Stage')" class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary" @change="apply">
                 <option value="">{{ t('جميع المراحل', 'All stages') }}</option>
                 <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
-            <AppButton type="submit" variant="secondary">{{ t('بحث', 'Search') }}</AppButton>
-        </form>
+        </div>
         </template>
 
         <div v-if="items.data.length" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">

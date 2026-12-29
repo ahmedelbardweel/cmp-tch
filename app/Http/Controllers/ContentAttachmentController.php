@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ContentAttachment;
 use App\Services\PrivateFileStorage;
+use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +20,7 @@ class ContentAttachmentController extends Controller
         $query = ContentAttachment::query()->with(['contentItem:id,title,content_type_id', 'contentItem.contentType:id,slug', 'uploader:id,name']);
 
         if ($search = trim((string) $request->input('search'))) {
-            $query->where('original_name', 'like', "%{$search}%");
+            $query->where('original_name', 'like', Words::like($search));
         }
 
         if ($ext = $request->input('ext')) {

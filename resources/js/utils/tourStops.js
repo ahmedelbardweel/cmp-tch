@@ -21,6 +21,7 @@ const part = (n) => `${FORM} form > div:nth-of-type(${n})`;
 
 const bell = ['header [data-tour="bell"]', 'الإشعارات', 'Notifications', 'يظهر رقم عند وصول جديد. اضغط الجرس لترى آخر الإشعارات.', 'A number shows when something is new. Press the bell to see the latest.'];
 const looks = ['header [data-tour="looks"]', 'اللغة والمظهر', 'Language & look', 'من هنا تغيّر لغة الموقع، وتختار المظهر الفاتح أو الداكن.', 'Change the language, and choose the light or dark look.'];
+const search = (ar, en) => ['header [data-tour="search"]', 'البحث', 'Search', ar, en];
 const me = ['header [data-tour="me"]', 'حسابك', 'Your account', 'اضغط الدائرة لترى بياناتك، وتعدّل حسابك، وتسجّل الخروج.', 'Press the circle to see your details, edit your account, and log out.'];
 const menu = (ar, en) => [['aside nav', 'header [data-tour="menu"]'], 'القائمة', 'The menu', ar, en];
 
@@ -53,7 +54,7 @@ const teacher = [
             menu('كل صفحات حسابك هنا. سنمر عليها واحدة واحدة.', 'All your pages are here. We will go through them one by one.'),
             bell, looks, me,
             ['[data-tour="access"]', 'ما يفتحه لك حسابك', 'What your account opens', 'هنا تعرف هل حسابك مجاني أم مشترك، وإلى متى.', 'See whether your account is free or subscribed, and until when.'],
-            ['main [data-tour="search"]', 'البحث', 'Search', 'اكتب كلمة من اسم الملف، مثل: بايثون، ثم اضغط «بحث».', 'Type a word from the file name, such as Python, then press Search.'],
+            search('بحث واحد لكل الموقع: اكتب كلمة من اسم الملف أو الدرس أو المادة، مثل: بايثون، واضغط النتيجة لتفتحها.', 'One search for everything: type a word from a file, lesson or subject, such as Python, then press a result to open it.'),
             ['main [data-tour="subjects"]', 'موادك', 'Your subjects', 'المواد التي تدرّسها هذا الفصل. اضغط المادة لتفتح ملفاتها.', 'The subjects you teach this semester. Press one to open its files.'],
             ['main [data-tour="newest"]', 'أحدث الملفات', 'Newest files', 'آخر ما أُضيف في موادك، وتحمّله من هنا مباشرة.', 'The latest files in your subjects, ready to download here.'],
         ],
@@ -62,7 +63,6 @@ const teacher = [
         page: 'Library/Index', when: (p) => !p.curriculum && !p.search, href: '/library', nav: '/library', icon: 'library',
         title: ['موادي', 'My subjects'], text: ['كل المواد التي اخترتها، ومنها تصل إلى الدروس والملفات.', 'All the subjects you chose, and the way to their lessons and files.'],
         steps: [
-            [`${TOOLBAR} form`, 'البحث', 'Search', 'يبحث باسم الملف في كل المواد.', 'Searches by file name in all subjects.'],
             [`${TOOLBAR} select`, 'الفصل الدراسي', 'Semester', 'غيّر الفصل لترى مواده وملفاته.', 'Change the semester to see its subjects and files.'],
             [`${TOOLBAR} [data-tour="choose"]`, 'تعديل موادك', 'Edit your subjects', '«تعديل موادي» لتغيير المواد التي تدرّسها، و«مادة أخرى» لتصفّح مادة لا تدرّسها.', '"Edit my subjects" changes what you teach. "Another subject" opens one you do not teach.'],
             ['main [data-tour="ready"]', 'بطاقة المادة', 'A subject card', 'فيها الصف والمادة وعدد الملفات، وهل كلها مفتوحة لك أم المجاني فقط.', 'It shows the grade, the subject, the number of files, and whether all are open to you.'],
@@ -139,7 +139,7 @@ const staff = [
             menu('كل أقسام الإدارة هنا. القسم الذي بجانبه سهم يفتح صفحات تحته. سنمر عليها كلها بالترتيب.', 'All admin sections are here. A section with an arrow opens more pages. We will go through all of them in order.'),
             ['aside [data-tour="reorder"]', 'ترتيب القائمة', 'Order of the menu', 'من هنا ترتّب الأقسام كما يناسبك، والترتيب خاص بك.', 'Arrange the sections as you like. The order is only for you.'],
             bell, looks, me,
-            ['main [data-tour="search"]', 'البحث', 'Search', 'يبحث عن أي ملف باسمه.', 'Finds any file by its name.'],
+            search('بحث واحد لكل الموقع: اكتب اسم ملف أو معلم، أو رقم فاتورة أو طلب، واضغط النتيجة لتفتحها.', 'One search for everything: type the name of a file or a teacher, or an invoice or order number, then press a result to open it.'),
             ['main [data-tour="new-file"]', 'إضافة ملف', 'Add a file', 'طريق مختصر لرفع ملف جديد.', 'A shortcut to upload a new file.'],
             ['main [data-tour="waiting"]', 'ينتظر قرارك', 'Waiting for you', 'ملفات وأجهزة ورسائل تحتاج موافقتك أو ردك. ابدأ يومك من هنا.', 'Files, devices, and messages that need your decision. Start your day here.'],
             ['main [data-tour="numbers"]', 'أرقام الموقع', 'Site numbers', 'المستخدمون والاشتراكات والإيرادات والملفات. اضغط الرقم لتفاصيله.', 'Users, subscriptions, revenue, and files. Press a number for details.'],
@@ -151,7 +151,6 @@ const staff = [
         page: 'Content/Index', when: (p) => !p.curriculum && !p.search, href: '/content', nav: '/content', icon: 'content',
         title: ['المواد ودروسها', 'Subjects & lessons'], text: ['كل مواد الموقع مرتبة حسب المرحلة والصف. من هنا تضيف الدروس والملفات.', 'All subjects by stage and grade. Add lessons and files from here.'],
         steps: [
-            [`${TOOLBAR} form`, 'البحث', 'Search', 'اكتب كلمة من اسم الملف، مثل: بايثون، ليظهر لك أينما كان.', 'Type a word from a file name, such as Python, to find it wherever it is.'],
             [`${TOOLBAR} [data-tour="semester"]`, 'الفصل الدراسي', 'Semester', 'المواد المعروضة هي مواد هذا الفصل. غيّره لترى مواد فصل آخر.', 'The subjects shown belong to this semester. Change it to see another.'],
             ['main [data-tour="stage"]', 'المرحلة وموادها', 'A stage and its subjects', 'لكل مرحلة قسم، وتحته بطاقة لكل مادة.', 'Each stage has a section with one card for each subject.'],
             ['main a[href*="curriculum_id="]', 'بطاقة المادة', 'A subject card', 'الصف، ثم اسم المادة، ثم عدد ملفاتها. الضغط عليها يفتح دروسها وملفاتها.', 'The grade, the subject, and the number of files. Pressing it opens its lessons and files.'],
@@ -188,7 +187,7 @@ const staff = [
         title: ['اعتماد الملفات', 'File approval'], text: ['الملفات التي أرسلها الموظفون وتنتظر موافقتك قبل أن يراها المعلم.', 'Files sent by staff that wait for your approval before teachers see them.'],
         steps: [
             [`${TOOLBAR} nav`, 'حالة الملفات', 'File status', 'تنقّل بين المنتظر وبقية الحالات.', 'Switch between waiting files and the other statuses.'],
-            [`${TOOLBAR} form`, 'البحث والمرحلة', 'Search & stage', 'ابحث باسم الملف أو اعرض مرحلة واحدة.', 'Search by name or show one stage.'],
+            [`${TOOLBAR} select`, 'المرحلة', 'Stage', 'اعرض ملفات مرحلة واحدة.', 'Show the files of one stage.'],
             [['main article', EMPTY], 'قرارك في الملف', 'Your decision', 'عاين الملف أولًا، ثم انشره أو أعده لمن أضافه مع كتابة المطلوب تعديله.', 'Preview the file, then publish it or send it back with a note on what to change.'],
         ],
     },
@@ -196,7 +195,7 @@ const staff = [
         page: 'Content/Attachments', href: '/content/attachments', nav: '/content/attachments', icon: 'paperclip',
         title: ['كل الملفات', 'All files'], text: ['كل ملف مرفوع في الموقع في قائمة واحدة.', 'Every uploaded file in one list.'],
         steps: [
-            [TOOLBAR, 'البحث والصيغة', 'Search & format', 'ابحث باسم الملف، أو اعرض صيغة واحدة مثل PDF.', 'Search by name, or show one format such as PDF.'],
+            [TOOLBAR, 'الصيغة', 'Format', 'اعرض صيغة واحدة مثل PDF.', 'Show one format such as PDF.'],
             [['main article', EMPTY], 'الملف', 'A file', 'اسمه ومكانه في الموقع، وأزرار الفتح والتنزيل والحذف.', 'Its name and place on the site, with open, download, and delete.'],
         ],
     },
@@ -249,7 +248,7 @@ const staff = [
         page: 'Subscriptions/History', href: '/subscriptions/history', nav: '/subscriptions/history', icon: 'users',
         title: ['المشتركون', 'Subscribers'], text: ['كل اشتراكات المعلمين وحالتها.', 'All teacher subscriptions and their status.'],
         steps: [
-            [TOOLBAR, 'البحث والحالة', 'Search & status', 'ابحث عن معلم، أو اعرض النشط أو المنتهي أو المنتظر الدفع.', 'Find a teacher, or show active, ended, or unpaid ones.'],
+            [TOOLBAR, 'الحالة', 'Status', 'اعرض النشط أو المنتهي أو المنتظر الدفع.', 'Show active, ended, or unpaid ones.'],
             [ROW, 'الاشتراك', 'A subscription', 'المعلم وباقته والمبلغ وتاريخ البداية والنهاية. زر الإلغاء يوقف الاشتراك.', 'The teacher, plan, amount, and dates. The cancel button stops the subscription.'],
         ],
     },
@@ -277,7 +276,7 @@ const staff = [
         steps: [
             [ACTIONS, 'تصدير', 'Export', 'ينزّل الفواتير في ملف يُفتح ببرنامج Excel.', 'Downloads the invoices in a file that opens in Excel.'],
             ['main [role="tablist"]', 'الفواتير والمعاملات', 'Invoices & payments', 'الفواتير هي ما طُلب من المعلم دفعه، والمعاملات هي حركة المال الفعلية.', 'Invoices are what teachers were asked to pay. Payments are the money that moved.'],
-            [`${TOOLBAR} form`, 'البحث والحالة', 'Search & status', 'ابحث عن فاتورة، أو اعرض المدفوعة أو المعلقة فقط.', 'Find an invoice, or show only paid or unpaid ones.'],
+            [`${TOOLBAR} form`, 'الحالة', 'Status', 'اعرض المدفوعة أو المعلقة فقط.', 'Show only paid or unpaid ones.'],
             ['main [data-tour="totals"]', 'الملخص', 'Summary', 'صافي الإيرادات، وإيرادات الشهر، وما أُعيد للمعلمين، والضريبة.', 'Net revenue, this month, refunds, and tax.'],
             [['main tbody tr:has(button)', 'main tbody tr:has(td + td)', 'main [data-tour="row"]', EMPTY], 'الفاتورة', 'An invoice', 'رقمها وصاحبها والمبلغ والحالة. «تأكيد السداد» للفاتورة المعلقة إذا وصلك المبلغ بطريقة أخرى.', 'Its number, owner, amount, and status. Confirm an unpaid one if the money reached you another way.'],
         ],
@@ -293,7 +292,7 @@ const staff = [
         page: 'Users/Index', href: '/users', nav: '/users', icon: 'users',
         title: ['المستخدمون', 'Users'], text: ['حسابات المعلمين والموظفين.', 'Accounts of teachers and staff.'],
         steps: [
-            [TOOLBAR, 'البحث والتصفية', 'Search & filter', 'ابحث بالاسم أو البريد، أو اعرض دورًا أو حالة محددة.', 'Search by name or email, or show one role or status.'],
+            [TOOLBAR, 'التصفية', 'Filter', 'اعرض دورًا أو حالة محددة.', 'Show one role or status.'],
             [ROW, 'المستخدم', 'A user', 'من هنا تفعّل له اشتراكًا، وتفتح تفاصيله، وتعطّل حسابه أو تحذفه.', 'Give a plan, open the details, disable the account, or delete it.'],
             [FORM, 'إضافة مستخدم', 'Adding a user', 'زر «+ إضافة مستخدم» يفتح هذا النموذج: الاسم والبريد وكلمة المرور والدور.', 'The "+ Add user" button opens this form: name, email, password, and role.', ADD],
         ],
@@ -312,7 +311,7 @@ const staff = [
         page: 'Devices/Index', href: '/devices', nav: '/devices', icon: 'device',
         title: ['الأجهزة', 'Devices'], text: ['كل حساب يعمل على عدد محدد من الأجهزة، حتى لا يتشاركه أكثر من معلم.', 'Each account works on a limited number of devices, so it is not shared.'],
         steps: [
-            [TOOLBAR, 'البحث والحالة', 'Search & status', 'اختر «بانتظار الاعتماد» لترى ما يحتاج موافقتك.', 'Choose "Pending" to see what needs your approval.'],
+            [TOOLBAR, 'الحالة', 'Status', 'اختر «بانتظار الاعتماد» لترى ما يحتاج موافقتك.', 'Choose "Pending" to see what needs your approval.'],
             [['main [data-tour="row"]', EMPTY], 'أجهزة المعلم', 'Devices of a user', '«اعتماد» يسمح للجهاز، و«رفض» يرد الطلب، و«حظر» يمنعه نهائيًا، و«خروج عن بُعد» ينهي دخوله الآن.', 'Approve allows a device, reject refuses it, block stops it for good, and remote sign-out ends its session now.'],
         ],
     },
@@ -327,7 +326,7 @@ const staff = [
         page: 'ActivityLogs/Index', href: '/activity-logs', nav: '/activity-logs', icon: 'history',
         title: ['سجل العمليات', 'Activity log'], text: ['من فعل ماذا ومتى. للمراجعة فقط ولا يمكن تعديله.', 'Who did what, and when. Read only.'],
         steps: [
-            [TOOLBAR, 'البحث والتصنيف', 'Search & category', 'ابحث عن عملية، أو اعرض نوعًا واحدًا مثل الدخول.', 'Find an action, or show one kind such as sign-ins.'],
+            [TOOLBAR, 'التصنيف', 'Category', 'اعرض نوعًا واحدًا مثل الدخول.', 'Show one kind such as sign-ins.'],
             ['main [data-tour="list"]', 'العمليات', 'Actions', 'الأحدث أولًا، ومع كل عملية اسم صاحبها ووقتها.', 'Newest first, each with who did it and when.'],
         ],
     },
@@ -335,7 +334,7 @@ const staff = [
         page: 'Site/ContactMessages', href: '/contact-messages', nav: '/contact-messages', icon: 'message',
         title: ['رسائل التواصل', 'Contact messages'], text: ['ما أرسله الزوار من صفحة «تواصل معنا».', 'What visitors sent from the contact page.'],
         steps: [
-            [TOOLBAR, 'الحالة والبحث', 'Status & search', 'اعرض الجديد أو ما رددت عليه، أو ابحث عن رسالة.', 'Show new or answered messages, or search.'],
+            [TOOLBAR, 'الحالة', 'Status', 'اعرض الجديد أو ما رددت عليه.', 'Show new or answered messages.'],
             [['main article', EMPTY], 'الرسالة', 'A message', 'تفتح الرد على واتساب، ثم تحدّدها «تم الرد» حتى لا تتكرر.', 'Reply on WhatsApp, then mark it as answered.'],
             [ACTIONS, 'بيانات التواصل', 'Contact details', 'ينقلك لتعديل البريد والجوال الظاهرين للزوار.', 'Opens the email and phone that visitors see.'],
         ],
@@ -362,7 +361,6 @@ const staff = [
         page: 'News/Manage', href: '/news-management', nav: '/news-management', icon: 'news',
         title: ['أخبار الموقع', 'Site news'], text: ['الأخبار التي يقرأها الزوار في صفحة الأخبار.', 'What visitors read on the news page.'],
         steps: [
-            [TOOLBAR, 'البحث', 'Search', 'ابحث عن خبر بعنوانه.', 'Find an article by its title.'],
             [ROW, 'الخبر', 'An article', 'عدّله، أو انشره أو أخفه، أو ثبّته ليظهر أول القائمة، أو احذفه.', 'Edit it, publish or hide it, pin it to the top, or delete it.'],
             [part(1), 'نص الخبر', 'The text', 'زر «+ إضافة خبر» يفتح هذا النموذج. العنوان والنص بالعربية مطلوبان.', 'The "+ Add news" button opens this form. The Arabic title and text are required.', ADD],
             [part(2), 'النص الإنجليزي', 'English text', 'اختياري، لمن يتصفح الموقع بالإنجليزية.', 'Optional, for people who use the site in English.', ADD],
@@ -382,7 +380,7 @@ const staff = [
         page: 'Store/Orders', href: '/store-orders', nav: '/store-orders', icon: 'wallet',
         title: ['طلبات المتجر', 'Store orders'], text: ['كل ما طُلب من المتجر وحالة دفعه.', 'Every store order and its payment.'],
         steps: [
-            [TOOLBAR, 'الحالة والبحث', 'Status & search', 'اعرض المدفوع أو المنتظر، أو ابحث عن طلب.', 'Show paid or unpaid orders, or search.'],
+            [TOOLBAR, 'الحالة', 'Status', 'اعرض المدفوع أو المنتظر.', 'Show paid or unpaid orders.'],
             ['main [data-tour="totals"]', 'الملخص', 'Summary', 'إجمالي المبيعات وعدد الطلبات.', 'Total sales and number of orders.'],
             [['main article', EMPTY], 'الطلب', 'An order', 'تعيد إرسال رابط التحميل للمشتري، أو تصفّر عدد تحميلاته، أو تؤكد الدفع يدويًا.', 'Send the download link again, reset the downloads, or confirm payment by hand.'],
         ],
