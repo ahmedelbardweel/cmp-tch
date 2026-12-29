@@ -317,6 +317,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/', [ProfessionalCourseController::class, 'manage'])->name('courses.manage');
         Route::post('/', [ProfessionalCourseController::class, 'storeCourse'])->middleware('permission:content.create')->name('courses.store');
         Route::patch('/{course}/toggle', [ProfessionalCourseController::class, 'togglePublish'])->middleware('permission:content.update')->name('courses.toggle');
+        Route::post('/{course}/cover', [ProfessionalCourseController::class, 'updateCover'])->middleware('permission:content.update')->name('courses.cover');
+        Route::delete('/{course}/cover', [ProfessionalCourseController::class, 'destroyCover'])->middleware('permission:content.update')->name('courses.cover.destroy');
         Route::patch('/{course}/free', [ProfessionalCourseController::class, 'toggleFree'])->middleware('permission:content.update')->name('courses.free');
         Route::patch('/lessons/{lesson}/free', [ProfessionalCourseController::class, 'toggleLessonFree'])->middleware('permission:content.update')->name('courses.lessons.free');
         Route::delete('/{course}', [ProfessionalCourseController::class, 'destroyCourse'])->middleware('permission:content.delete')->name('courses.destroy');

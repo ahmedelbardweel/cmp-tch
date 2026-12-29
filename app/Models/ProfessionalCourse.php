@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\PrivateFileStorage;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,11 +16,16 @@ class ProfessionalCourse extends Model
         'description_ar',
         'description_en',
         'instructor_name',
+        'cover_path',
         'is_published',
         'is_free',
         'sort_order',
         'created_by',
     ];
+
+    protected $hidden = ['cover_path'];
+
+    protected $appends = ['cover_url'];
 
     protected function casts(): array
     {
@@ -27,6 +34,16 @@ class ProfessionalCourse extends Model
             'is_free' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    /** Address of the cover image, or null when the course has none */
+    protected function coverUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            $path = $this->attributes['cover_path'] ?? null;
+
+            return $path ? app(PrivateFileStorage::class)->publicUrl($path) : null;
+        });
     }
 
     public function lessons(): HasMany

@@ -12,6 +12,9 @@ use App\Services\SubscriptionService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SubscriptionPlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfessionalCourseTest extends TestCase
@@ -103,5 +106,65 @@ class ProfessionalCourseTest extends TestCase
                 ->where('is_completed', true)
                 ->exists()
         );
+    }
+
+    private function person(string $role): User
+    {
+        return User::factory()->create([
+            'role_id' => Role::where('slug', $role)->firstOrFail()->id,
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+    }
+
+    public function test_a_course_cover_can_be_added_replaced_and_removed(): void
+    {
+        Storage::fake('local');
+        $this->seed([RolesAndPermissionsSeeder::class]);
+        $admin = $this->person(Role::ADMIN);
+        $teacher = $this->person(Role::TEACHER);
+        $asAdmin = fn () => $this->actingAs($admin)->withHeaders(['X-Device-ID' => 'cover-admin']);
+        $asTeacher = fn () => $this->actingAs($teacher)->withHeaders(['X-Device-ID' => 'cover-teacher']);
+        $files = fn () => Storage::disk('local')->allFiles('public-media');
+
+        $asAdmin()->post('/courses-management', ['title_ar' => 'دورة', 'is_published' => true, 'cover_file' => UploadedFile::fake()->image('a.jpg', 1280, 720)])
+            ->assertSessionHasNoErrors();
+        $course = ProfessionalCourse::firstOrFail();
+        $first = $course->cover_url;
+        $this->assertStringStartsWith('/media/', $first);
+        $this->get($first)->assertOk();
+
+        $asTeacher()->get('/courses')->assertInertia(fn ($page) => $page->where('courses.0.cover_url', $first));
+        $asTeacher()->post("/courses-management/{$course->id}/cover", ['cover_file' => UploadedFile::fake()->image('b.png')])->assertForbidden();
+
+        $asAdmin()->post("/courses-management/{$course->id}/cover", ['cover_file' => UploadedFile::fake()->create('b.pdf', 10, 'application/pdf')])
+            ->assertSessionHasErrors('cover_file');
+        $asAdmin()->post("/courses-management/{$course->id}/cover", ['cover_file' => UploadedFile::fake()->image('b.png')])->assertSessionHasNoErrors();
+        $this->assertNotSame($first, $course->fresh()->cover_url);
+        $this->assertCount(1, $files());
+
+        $asAdmin()->delete("/courses-management/{$course->id}/cover")->assertSessionHasNoErrors();
+        $this->assertNull($course->fresh()->cover_url);
+        $this->assertCount(0, $files());
+    }
+
+    public function test_courses_keep_working_before_the_cover_column_exists(): void
+    {
+        Storage::fake('local');
+        $this->seed([RolesAndPermissionsSeeder::class]);
+        $admin = $this->person(Role::ADMIN);
+        Schema::table('professional_courses', fn ($t) => $t->dropColumn('cover_path'));
+        $asAdmin = fn () => $this->actingAs($admin)->withHeaders(['X-Device-ID' => 'cover-old']);
+
+        $asAdmin()->post('/courses-management', ['title_ar' => 'دورة', 'is_published' => true, 'cover_file' => UploadedFile::fake()->image('a.jpg')])
+            ->assertSessionHasNoErrors();
+        $course = ProfessionalCourse::firstOrFail();
+
+        $asAdmin()->get('/courses-management')->assertInertia(fn ($page) => $page->where('canAddCover', false)->where('courses.0.cover_url', null));
+        $asAdmin()->get('/courses')->assertOk();
+        $asAdmin()->get("/courses/{$course->id}")->assertOk();
+        $asAdmin()->post("/courses-management/{$course->id}/cover", ['cover_file' => UploadedFile::fake()->image('a.jpg')])->assertSessionHas('error');
+        $asAdmin()->delete("/courses-management/{$course->id}")->assertSessionHasNoErrors();
+        $this->assertSame(0, ProfessionalCourse::count());
     }
 }

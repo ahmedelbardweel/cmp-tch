@@ -7,14 +7,16 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import AppIcon from '../../Components/UI/AppIcon.vue';
+import CourseCover from '../../Components/Content/CourseCover.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { compressVideo } from '../../utils/compressVideo';
+import { shrinkImage } from '../../utils/shrinkImage';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     courses: Array,
+    canAddCover: Boolean,
 });
 
 const { locale } = useLocale();
@@ -31,6 +33,7 @@ const courseForm = useForm({
     instructor_name: '',
     description_ar: '',
     is_published: true,
+    cover_file: null,
 });
 
 const lessonForm = useForm({
@@ -77,9 +80,59 @@ const submitCourse = () => {
         preserveScroll: true,
         onSuccess: () => {
             courseForm.reset();
+            setPreview(null);
             showAddCourse.value = false;
         },
     });
+};
+
+// Cover images: shown at once, made small, then sent
+const IMAGES = 'image/jpeg,image/png,image/webp';
+const coverPreview = ref('');
+const coverInput = ref(null);
+const coverFor = ref(null);
+const coverError = ref({});
+const coverBusy = ref(null);
+
+const setPreview = (file) => {
+    if (coverPreview.value) URL.revokeObjectURL(coverPreview.value);
+    coverPreview.value = file ? URL.createObjectURL(file) : '';
+};
+const chooseNewCover = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    courseForm.cover_file = await shrinkImage(file);
+    setPreview(courseForm.cover_file);
+};
+const dropNewCover = () => {
+    courseForm.cover_file = null;
+    setPreview(null);
+};
+onBeforeUnmount(() => setPreview(null));
+
+const pickCover = (courseId) => {
+    coverFor.value = courseId;
+    coverInput.value.click();
+};
+const sendCover = async (event) => {
+    const file = event.target.files?.[0];
+    const id = coverFor.value;
+    event.target.value = '';
+    if (!file || coverBusy.value) return;
+    coverBusy.value = id;
+    coverError.value = {};
+    router.post(`/courses-management/${id}/cover`, { cover_file: await shrinkImage(file) }, {
+        forceFormData: true,
+        preserveScroll: true,
+        onError: (errors) => { coverError.value = { [id]: errors.cover_file }; },
+        onFinish: () => { coverBusy.value = null; },
+    });
+};
+const removeCover = (courseId) => {
+    if (confirm(locale.value === 'ar' ? 'هل تريد حذف صورة الغلاف؟' : 'Remove the cover image?')) {
+        router.delete(`/courses-management/${courseId}/cover`, { preserveScroll: true });
+    }
 };
 
 const detectedDurationLabel = ref('');
@@ -283,6 +336,23 @@ const deleteLesson = (lessonId) => {
                     :error="courseForm.errors.description_ar"
                     :rows="3"
                 />
+                <div v-if="canAddCover" class="space-y-1.5">
+                    <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'صورة الغلاف (اختيارية)' : 'Cover image (optional)' }}</p>
+                    <div class="flex items-center gap-3">
+                        <CourseCover :src="coverPreview || null" small class="w-32 shrink-0 rounded-[5px] border border-border" />
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap gap-2">
+                                <label class="relative inline-flex items-center justify-center min-h-[40px] px-3 text-xs font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-primary/30">
+                                    {{ coverPreview ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? 'اختيار صورة' : 'Choose image') }}
+                                    <input type="file" :accept="IMAGES" class="sr-only" @change="chooseNewCover" />
+                                </label>
+                                <AppButton v-if="coverPreview" size="sm" variant="ghost" class="min-h-[40px]" @click="dropNewCover">{{ locale === 'ar' ? 'إزالة' : 'Remove' }}</AppButton>
+                            </div>
+                            <p class="text-xs text-ink-secondary leading-relaxed">{{ locale === 'ar' ? 'الأفضل صورة عرضية، مثل 1280 × 720. بلا صورة يظهر غلاف جاهز.' : 'A wide image works best, such as 1280 × 720. Without one, a ready cover is shown.' }}</p>
+                        </div>
+                    </div>
+                    <p v-if="courseForm.errors.cover_file" class="text-xs text-danger">{{ courseForm.errors.cover_file }}</p>
+                </div>
                 <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
                     <input type="checkbox" v-model="courseForm.is_published" class="w-4 h-4 rounded-[5px] border-border shrink-0" />
                     <span class="leading-snug">{{ locale === 'ar' ? 'نشر الدورة مباشرة وإظهارها للمعلمين' : 'Publish immediately and make visible to teachers' }}</span>
@@ -301,10 +371,11 @@ const deleteLesson = (lessonId) => {
         </AppCard>
 
         <!-- Courses List -->
+        <input ref="coverInput" type="file" :accept="IMAGES" class="hidden" @change="sendCover" />
         <div v-if="courses.length" class="space-y-4">
             <section v-for="course in courses" data-tour="course" :key="course.id" class="p-4 space-y-4 rounded-[5px] border border-border bg-surface">
                 <div class="flex flex-wrap items-start gap-3">
-                    <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon name="course" size="w-5 h-5" /></span>
+                    <CourseCover :src="course.cover_url" small class="shrink-0 w-28 rounded-[5px] border border-border" />
                     <div class="flex-1 min-w-0 max-sm:order-last max-sm:basis-full space-y-1.5">
                         <h2 class="text-base font-bold text-ink leading-relaxed">{{ nameOf(course) }}</h2>
                         <div class="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
@@ -324,8 +395,12 @@ const deleteLesson = (lessonId) => {
                     <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="openLessonForm(course.id)">{{ locale === 'ar' ? '+ رفع درس' : '+ Add lesson' }}</AppButton>
                     <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="togglePublish(course.id)">{{ course.is_published ? (locale === 'ar' ? 'إخفاء عن المعلمين' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}</AppButton>
                     <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="toggleFree(course.id)">{{ course.is_free ? (locale === 'ar' ? 'اجعلها للمشتركين' : 'Subscribers only') : (locale === 'ar' ? 'اجعلها مجانية' : 'Make free') }}</AppButton>
+                    <AppButton v-if="canAddCover" size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" :disabled="coverBusy === course.id" @click="pickCover(course.id)">{{ coverBusy === course.id ? (locale === 'ar' ? 'جارٍ رفع الصورة...' : 'Uploading...') : course.cover_url ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? '+ صورة الغلاف' : '+ Cover image') }}</AppButton>
+                    <AppButton v-if="canAddCover && course.cover_url" size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="removeCover(course.id)">{{ locale === 'ar' ? 'حذف الصورة' : 'Remove image' }}</AppButton>
                     <AppButton size="sm" variant="ghost" class="min-h-[40px] sm:min-h-[34px] sm:ms-auto" @click="deleteCourse(course.id)"><span class="text-danger">{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span></AppButton>
                 </div>
+
+                <p v-if="coverError[course.id]" class="text-xs text-danger">{{ coverError[course.id] }}</p>
 
                 <!-- Add Lesson Form (Inline inside Course) -->
                 <div

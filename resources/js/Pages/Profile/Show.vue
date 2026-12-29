@@ -5,7 +5,6 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import { useActivityFormatter } from '../../composables/useActivityFormatter';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
-import { restartTour } from '../../utils/tours';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -117,10 +116,6 @@ const removeDevice = (dev) => {
     <Head :title="locale === 'ar' ? 'حسابي' : 'My Account'" />
 
     <AppLayout :title="locale === 'ar' ? 'حسابي' : 'My Account'" :intro="locale === 'ar' ? 'عدّل بياناتك وكلمة المرور، وتابع أجهزتك وحماية حسابك.' : 'Edit your details and password, and manage devices and security.'">
-        <template v-if="page.props.tours" #actions>
-            <AppButton variant="secondary" @click="restartTour">{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</AppButton>
-        </template>
-
         <template #toolbar>
             <nav class="flex flex-wrap gap-2" :aria-label="locale === 'ar' ? 'أقسام الصفحة' : 'Page sections'">
                 <a v-for="[id, ar, en] in sections" :key="id" :href="`#${id}`" class="inline-flex items-center min-h-[40px] px-3.5 rounded-[5px] border border-border text-sm text-ink-secondary hover:text-ink hover:border-primary transition-colors">{{ locale === 'ar' ? ar : en }}</a>

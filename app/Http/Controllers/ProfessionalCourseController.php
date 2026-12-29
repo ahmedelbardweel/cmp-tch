@@ -11,6 +11,7 @@ use App\Services\R2StorageService;
 use App\Services\SubscriptionAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -20,6 +21,8 @@ class ProfessionalCourseController extends Controller
 {
     /** Largest piece sent per range request, so one viewer never holds a PHP worker for a whole video. */
     private const STREAM_CHUNK_BYTES = 4 * 1024 * 1024;
+
+    private const COVER_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'];
 
     public function __construct(
         private readonly R2StorageService $r2,
@@ -58,6 +61,7 @@ class ProfessionalCourseController extends Controller
                     'description_ar' => $course->description_ar,
                     'description_en' => $course->description_en,
                     'instructor_name' => $course->instructor_name,
+                    'cover_url' => $course->cover_url,
                     'total_lessons' => $totalLessons,
                     'completed_lessons' => $completedCount,
                     'total_minutes' => $totalMinutes,
@@ -284,6 +288,7 @@ class ProfessionalCourseController extends Controller
 
         return Inertia::render('Courses/Manage', [
             'courses' => $courses,
+            'canAddCover' => $this->coversReady(),
         ]);
     }
 
@@ -296,7 +301,11 @@ class ProfessionalCourseController extends Controller
             'description_en' => ['nullable', 'string', 'max:1500'],
             'instructor_name' => ['nullable', 'string', 'max:140'],
             'is_published' => ['boolean'],
+            'cover_file' => ['nullable', ...self::COVER_RULES],
         ]);
+        $cover = $request->hasFile('cover_file') && $this->coversReady()
+            ? ['cover_path' => $this->files->store($request->file('cover_file'), 'public-media', 'cover_file')]
+            : [];
 
         $course = ProfessionalCourse::create([
             'title_ar' => $data['title_ar'],
@@ -306,11 +315,44 @@ class ProfessionalCourseController extends Controller
             'instructor_name' => ($data['instructor_name'] ?? null) ?: null,
             'is_published' => (bool) ($data['is_published'] ?? true),
             'created_by' => $request->user()->id,
+            ...$cover,
         ]);
 
         ActivityLogger::log('content', 'course.created', "Created professional course: {$course->title_ar}", $request->user(), $course, [], $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الدورة.' : 'Professional course created.');
+    }
+
+    public function updateCover(Request $request, ProfessionalCourse $course): RedirectResponse
+    {
+        if (! $this->coversReady()) {
+            return back()->with('error', app()->getLocale() === 'ar'
+                ? 'الصور تعمل بعد تحديث قاعدة البيانات. اطلب من مدير الموقع تشغيل «تحديث الموقع».'
+                : 'Cover images work after the database update. Ask an admin to run it.');
+        }
+        $request->validate(['cover_file' => ['required', ...self::COVER_RULES]]);
+
+        $old = $course->cover_path;
+        $course->update(['cover_path' => $this->files->store($request->file('cover_file'), 'public-media', 'cover_file')]);
+        $this->files->delete($old);
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حفظ صورة الغلاف.' : 'Cover image saved.');
+    }
+
+    public function destroyCover(ProfessionalCourse $course): RedirectResponse
+    {
+        if ($old = $course->cover_path) {
+            $course->update(['cover_path' => null]);
+            $this->files->delete($old);
+        }
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف صورة الغلاف.' : 'Cover image removed.');
+    }
+
+    /** The column arrives with a database update that an admin runs after a new version is published */
+    private function coversReady(): bool
+    {
+        return Schema::hasColumn('professional_courses', 'cover_path');
     }
 
     public function togglePublish(Request $request, ProfessionalCourse $course): RedirectResponse
@@ -340,7 +382,9 @@ class ProfessionalCourseController extends Controller
 
     public function destroyCourse(ProfessionalCourse $course): RedirectResponse
     {
+        $cover = $course->cover_path;
         $course->delete();
+        $this->files->delete($cover);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الدورة.' : 'Course deleted.');
     }

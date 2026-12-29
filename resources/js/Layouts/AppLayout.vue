@@ -1,7 +1,7 @@
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowDown, ArrowRight, ArrowUp, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
+import { ArrowDown, ArrowRight, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
@@ -12,7 +12,7 @@ import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import QuickAdd from '../Components/UI/QuickAdd.vue';
-import { canExplain, explainPage, isOffered, tour } from '../utils/tours';
+import { canExplain, explainPage, isOffered, restartTour, tour } from '../utils/tours';
 
 // Loaded only when the tour is open
 const PageTour = defineAsyncComponent(() => import('../Components/UI/PageTour.vue'));
@@ -148,7 +148,7 @@ const displayUserName = computed(() => {
     return isNameSameAsRole.value ? localizedRoleName.value : user.value.name;
 });
 
-// A teacher has few pages, so each one is a direct link
+// A teacher has few pages, so each one is a direct link: teaching, then the store, then the account
 const isTeacher = computed(() => user.value?.role?.slug === 'teacher' && !can('content.view'));
 const teacherLinks = computed(() => {
     if (!isTeacher.value) return [];
@@ -157,10 +157,10 @@ const teacherLinks = computed(() => {
         { href: '/library', icon: 'library', label: isAr ? 'موادي' : 'My Subjects' },
         { href: '/library/bookmarks', icon: 'bookmark', label: isAr ? 'المفضلة' : 'Favorites' },
         { href: '/courses', icon: 'course', label: isAr ? 'الرخصة المهنية' : 'Professional Licence' },
-        { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription' },
-        { href: '/profile', icon: 'settings', label: isAr ? 'حسابي' : 'My Account' },
         { href: '/store', icon: 'tag', label: isAr ? 'المتجر' : 'Store', divided: true },
         { href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' },
+        { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription', divided: true },
+        { href: '/profile', icon: 'account', label: isAr ? 'حسابي' : 'My Account' },
         { href: '/my-review', icon: 'news', label: isAr ? 'شاركنا رأيك' : 'Share Your Review' },
     ];
 });
@@ -540,23 +540,23 @@ const logout = () => logoutForm.post('/logout');
                         </div>
 
                         <!-- Teacher pages -->
-                        <Link
-                            v-for="link in teacherLinks"
-                            :key="link.href"
-                            :href="link.href"
-                            @click="closeMobileDrawer(false)"
-                            :aria-current="isActive(link.href) ? 'page' : undefined"
-                            :class="[
-                                'flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
-                                link.divided ? 'mt-3' : '',
-                                isActive(link.href)
-                                    ? 'bg-primary-soft text-primary-dark font-semibold'
-                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-                            ]"
-                        >
-                            <AppIcon :name="link.icon" size="w-4 h-4" />
-                            <span>{{ link.label }}</span>
-                        </Link>
+                        <template v-for="link in teacherLinks" :key="link.href">
+                            <hr v-if="link.divided" class="border-border-subtle" />
+                            <Link
+                                :href="link.href"
+                                @click="closeMobileDrawer(false)"
+                                :aria-current="isActive(link.href) ? 'page' : undefined"
+                                :class="[
+                                    'flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                    isActive(link.href)
+                                        ? 'bg-primary-soft text-primary-dark font-semibold'
+                                        : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                                ]"
+                            >
+                                <AppIcon :name="link.icon" size="w-4 h-4" />
+                                <span>{{ link.label }}</span>
+                            </Link>
+                        </template>
 
                         <!-- Reorder Controls Bar (Mobile) -->
                         <div v-if="isEditingSidebar" class="p-2 rounded-[5px] bg-accent-soft/60 border border-accent/25 space-y-2">
@@ -683,15 +683,26 @@ const logout = () => logoutForm.post('/logout');
                         </div>
 
                         <!-- Rarely used, so it stays quiet at the end -->
-                        <button
-                            v-if="!isEditingSidebar && sidebarGroups.length > 1"
-                            type="button"
-                            @click="startEditingSidebar"
-                            class="w-full min-h-[44px] flex items-center gap-2.5 px-3 border-t border-border-subtle text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer text-start"
-                        >
-                            <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
-                            <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
-                        </button>
+                        <div v-if="!isEditingSidebar && (sidebarGroups.length > 1 || page.props.tours)" class="pt-1.5 border-t border-border-subtle">
+                            <button
+                                v-if="sidebarGroups.length > 1"
+                                type="button"
+                                @click="startEditingSidebar"
+                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                            >
+                                <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
+                                <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
+                            </button>
+                            <button
+                                v-if="page.props.tours"
+                                type="button"
+                                @click="closeMobileDrawer(false); restartTour()"
+                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                            >
+                                <Compass class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
+                                <span>{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</span>
+                            </button>
+                        </div>
                     </nav>
 
                     <!-- Drawer Footer -->
@@ -736,22 +747,22 @@ const logout = () => logoutForm.post('/logout');
                     </div>
 
                     <!-- Teacher pages -->
-                    <Link
-                        v-for="link in teacherLinks"
-                        :key="link.href"
-                        :href="link.href"
-                        :aria-current="isActive(link.href) ? 'page' : undefined"
-                        :class="[
-                            'flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
-                            link.divided ? 'mt-3' : '',
-                            isActive(link.href)
-                                ? 'bg-primary-soft text-primary-dark font-semibold'
-                                : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
-                        ]"
-                    >
-                        <AppIcon :name="link.icon" size="w-4 h-4" />
-                        <span>{{ link.label }}</span>
-                    </Link>
+                    <template v-for="link in teacherLinks" :key="link.href">
+                        <hr v-if="link.divided" class="border-border-subtle" />
+                        <Link
+                            :href="link.href"
+                            :aria-current="isActive(link.href) ? 'page' : undefined"
+                            :class="[
+                                'flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                isActive(link.href)
+                                    ? 'bg-primary-soft text-primary-dark font-semibold'
+                                    : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+                            ]"
+                        >
+                            <AppIcon :name="link.icon" size="w-4 h-4" />
+                            <span>{{ link.label }}</span>
+                        </Link>
+                    </template>
 
                     <!-- Reorder Controls Bar (Desktop) -->
                     <div v-if="isEditingSidebar" class="p-2 rounded-[5px] bg-accent-soft/60 border border-accent/25 space-y-2">
@@ -890,16 +901,28 @@ const logout = () => logoutForm.post('/logout');
                     </div>
 
                     <!-- Rarely used, so it stays quiet at the end -->
-                    <button
-                        v-if="!isEditingSidebar && sidebarGroups.length > 1"
-                        type="button"
-                        @click="startEditingSidebar"
-                        data-tour="reorder"
-                        class="w-full pt-2.5 pb-1.5 flex items-center gap-2.5 px-3 border-t border-border-subtle text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer text-start"
-                    >
-                        <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
-                        <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
-                    </button>
+                    <div v-if="!isEditingSidebar && (sidebarGroups.length > 1 || page.props.tours)" class="pt-1 border-t border-border-subtle">
+                        <button
+                            v-if="sidebarGroups.length > 1"
+                            type="button"
+                            @click="startEditingSidebar"
+                            data-tour="reorder"
+                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                        >
+                            <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
+                            <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
+                        </button>
+                        <button
+                            v-if="page.props.tours"
+                            type="button"
+                            @click="restartTour()"
+                            data-tour="again"
+                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                        >
+                            <Compass class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
+                            <span>{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</span>
+                        </button>
+                    </div>
                 </nav>
             </aside>
 

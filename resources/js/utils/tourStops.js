@@ -35,7 +35,7 @@ const account = {
     page: 'Profile/Show', href: '/profile', nav: '/profile', icon: 'account',
     title: ['حسابي', 'My account'], text: ['بياناتك وكلمة المرور وأجهزتك وحماية حسابك.', 'Your details, password, devices, and security.'],
     steps: [
-        [ACTIONS, 'الجولة مرة أخرى', 'The tour again', 'من هذا الزر تعيد الجولة كاملة متى أردت.', 'Take the whole tour again from this button.'],
+        [['aside [data-tour="again"]', 'header [data-tour="menu"]'], 'الجولة مرة أخرى', 'The tour again', 'زر «جولة تعريفية» في آخر القائمة يعيد الجولة كاملة متى أردت.', '"Take the tour" at the end of the menu starts the whole tour again.'],
         ['#details', 'بياناتك وكلمة المرور', 'Details & password', 'عدّل اسمك وبريدك، أو غيّر كلمة المرور. تغييرها يُخرجك من أجهزتك الأخرى.', 'Edit your name and email, or change the password. That signs out your other devices.'],
         ['#devices', 'أجهزتك', 'Your devices', 'الأجهزة التي دخلت منها. سمِّ كل جهاز لتعرفه، أو سجّل خروجه، أو أزله.', 'Devices you signed in from. Name them, sign them out, or remove them.'],
         ['#emails', 'رسائل البريد', 'Emails', 'اختر هل تصلك الإشعارات على بريدك. تنبيهات الأمان تصلك دائمًا.', 'Choose whether alerts reach your email. Security alerts always do.'],
@@ -103,6 +103,14 @@ const teacher = [
         ],
     },
     {
+        page: 'Store/MyPurchases', href: '/my-purchases', nav: '/my-purchases', icon: 'file',
+        title: ['مشترياتي', 'My purchases'], text: ['ما اشتريته من المتجر، وتحمّله من هنا.', 'What you bought from the store, ready to download.'],
+        steps: [
+            ['aside a[href="/store"]', 'المتجر', 'The store', 'منتجات تُشترى وحدها دون اشتراك، مثل العروض الجاهزة.', 'Items sold on their own without a subscription, such as ready slides.'],
+            [['main [data-tour="row"]', EMPTY], 'المنتج', 'An item', 'اضغط «تحميل» لتنزيل ما اشتريته. يظهر عدد مرات التحميل المتبقية.', 'Press Download to get what you bought. The number of downloads left is shown.'],
+        ],
+    },
+    {
         page: 'Subscriptions/Index', href: '/subscriptions', nav: '/subscriptions', icon: 'billing',
         title: ['اشتراكي', 'My subscription'], text: ['اشتراكك الحالي والباقات التي يمكنك الاشتراك فيها.', 'Your current subscription and the plans you can choose.'],
         steps: [
@@ -112,14 +120,6 @@ const teacher = [
         ],
     },
     account,
-    {
-        page: 'Store/MyPurchases', href: '/my-purchases', nav: '/my-purchases', icon: 'file',
-        title: ['مشترياتي', 'My purchases'], text: ['ما اشتريته من المتجر، وتحمّله من هنا.', 'What you bought from the store, ready to download.'],
-        steps: [
-            ['aside a[href="/store"]', 'المتجر', 'The store', 'منتجات تُشترى وحدها دون اشتراك، مثل العروض الجاهزة.', 'Items sold on their own without a subscription, such as ready slides.'],
-            [['main [data-tour="row"]', EMPTY], 'المنتج', 'An item', 'اضغط «تحميل» لتنزيل ما اشتريته. يظهر عدد مرات التحميل المتبقية.', 'Press Download to get what you bought. The number of downloads left is shown.'],
-        ],
-    },
     {
         page: 'Reviews/Submit', href: '/my-review', nav: '/my-review', icon: 'star',
         title: ['شاركنا رأيك', 'Share your review'], text: ['اكتب تجربتك مع الموقع.', 'Tell us about your experience.'],
@@ -229,7 +229,7 @@ const staff = [
         page: 'Courses/Manage', href: '/courses-management', nav: '/courses-management', icon: 'course',
         title: ['الرخصة المهنية', 'Professional licence'], text: ['دورات الرخصة ودروسها المصوّرة.', 'The licence courses and their video lessons.'],
         steps: [
-            ['main [data-tour="course"]', 'بطاقة الدورة', 'A course card', 'من أزرارها تعرض الدروس، وترفع درسًا، وتنشر الدورة أو تخفيها، وتجعلها مجانية أو للمشتركين.', 'Its buttons show the lessons, upload one, publish or hide the course, and make it free or for subscribers.'],
+            ['main [data-tour="course"]', 'بطاقة الدورة', 'A course card', 'من أزرارها تعرض الدروس، وتضيف صورة الغلاف، وترفع درسًا، وتنشر الدورة أو تخفيها، وتجعلها مجانية أو للمشتركين.', 'Its buttons show the lessons, add a cover image, upload a lesson, publish or hide the course, and make it free or for subscribers.'],
             ['main [data-tour="lessons"]', 'الدروس', 'Lessons', 'رتّب الدروس كما يشاهدها المعلم. ويمكنك جعل درس واحد مجانيًا للتجربة.', 'The lessons in the order teachers watch them. You can make one lesson free to try.', 'main [data-tour="show-lessons"]'],
             [FORM, 'إضافة دورة', 'Adding a course', 'زر «+ إضافة دورة» يفتح هذا النموذج. احفظ الدورة ثم ارفع دروسها.', 'The "+ Add course" button opens this form. Save the course, then upload its lessons.', ADD],
         ],
