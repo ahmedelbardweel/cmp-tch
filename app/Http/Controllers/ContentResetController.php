@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
 
-/** Works once, for admins only: not a permission that can be handed to another role. */
+/** For admins only, until someone has paid: not a permission that can be handed to another role. */
 class ContentResetController extends Controller
 {
     private const WORD = 'احذف';
@@ -63,7 +63,7 @@ class ContentResetController extends Controller
         }
 
         if ($this->reset->isDone()) {
-            return back()->with('error', $isAr ? 'نُفّذ الحذف من قبل، ولا يعمل مرة ثانية.' : 'This was already done and does not run twice.');
+            return back()->with('error', $isAr ? 'في الموقع مدفوعات حقيقية، فأُغلق الحذف لحمايتها.' : 'The site has real payments, so this is closed to protect them.');
         }
 
         try {

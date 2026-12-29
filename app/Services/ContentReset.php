@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\ActivityLog;
 use App\Models\Role;
+use App\Models\StoreOrder;
+use App\Models\Transaction;
 use App\Models\User;
 use Database\Seeders\LandingSeeder;
 use Illuminate\Database\Query\Builder;
@@ -14,7 +16,8 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
- * Empties the whole site once, so that the owner starts from nothing and adds everything.
+ * Empties the whole site, so that the owner starts from nothing and adds everything.
+ * It can be repeated while the site is tried out, and closes by itself once someone has paid online.
  * Only what is needed to sign in and to be paid stays: admin accounts with their devices, permissions and payment keys.
  */
 class ContentReset
@@ -44,9 +47,12 @@ class ContentReset
 
     private const SECRETS = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
+    /** Emptied before, and in real use since: an online payment has come in */
     public function isDone(): bool
     {
-        return ActivityLog::where('action', self::DONE)->exists();
+        return ActivityLog::where('action', self::DONE)->exists()
+            && (Transaction::where('type', Transaction::TYPE_PAYMENT)->where('status', Transaction::STATUS_COMPLETED)->where('amount', '>', 0)->exists()
+                || StoreOrder::where('status', StoreOrder::STATUS_PAID)->where('total', '>', 0)->exists());
     }
 
     /** @return array<string, int> rows of every group, and "accounts" */

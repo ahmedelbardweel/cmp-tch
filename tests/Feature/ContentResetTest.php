@@ -16,6 +16,7 @@ use App\Models\StoreProduct;
 use App\Models\Subject;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ContentReset;
@@ -98,7 +99,7 @@ class ContentResetTest extends TestCase
         $this->assertSame(self::FILES, ContentItem::count());
     }
 
-    public function test_it_empties_the_whole_site_once_and_keeps_admins(): void
+    public function test_it_empties_the_whole_site_and_keeps_admins(): void
     {
         [$teacher] = $this->oldData();
         $other = User::factory()->create(['role_id' => Role::where('slug', Role::ADMIN)->value('id')]);
@@ -129,7 +130,15 @@ class ContentResetTest extends TestCase
         $this->assertSame(['site.emptied'], ActivityLog::pluck('action')->all());
         $this->assertSame([], User::pluck('tours_seen')->filter()->all());
 
+        // Again while it is being tried out, then never once someone has paid online
+        NewsPost::create(['slug' => 'trial', 'title_ar' => 'خبر', 'body_ar' => 'نص', 'is_published' => true, 'published_at' => now()]);
+        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->where('done', false)->where('counts.news', 1));
+        $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('success');
+        $this->assertSame(0, NewsPost::count());
+
+        Transaction::forceCreate(['reference' => 'T-1', 'user_id' => $admin->id, 'type' => Transaction::TYPE_PAYMENT, 'status' => Transaction::STATUS_COMPLETED, 'amount' => 49]);
         $this->post('/system/reset', ['word' => 'احذف'])->assertSessionHas('error');
+        $this->assertSame(1, Transaction::count());
         $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->where('done', true));
         $this->get('/system/update')->assertInertia(fn (Page $p) => $p->where('canReset', false));
     }

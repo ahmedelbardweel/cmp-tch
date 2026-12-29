@@ -38,8 +38,8 @@ const rows = computed(() => [
     <AppLayout :title="t('بدء الموقع من جديد', 'Start over')" :back="{ href: '/system/update', label: t('تحديث الموقع', 'Site update') }">
         <AppCard v-if="done">
             <div class="text-center py-6 space-y-3">
-                <p class="text-sm text-ink">{{ t('اكتمل الحذف، والموقع الآن فارغ. لا تعمل هذه الصفحة مرة ثانية.', 'Done. The site is empty. This page does not run twice.') }}</p>
-                <Link href="/dashboard" class="inline-block text-sm font-medium text-accent hover:underline">{{ t('ابدأ تجهيز الموقع', 'Set up the site') }}</Link>
+                <p class="text-sm text-ink">{{ t('في الموقع مدفوعات حقيقية، فأُغلقت هذه الصفحة لحمايتها.', 'The site has real payments, so this page is closed to protect them.') }}</p>
+                <Link href="/dashboard" class="inline-block text-sm font-medium text-accent hover:underline">{{ t('العودة إلى لوحة التحكم', 'Back to the dashboard') }}</Link>
             </div>
         </AppCard>
 
