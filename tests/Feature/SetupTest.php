@@ -2,10 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicYear;
+use App\Models\ContentAttachment;
+use App\Models\ContentItem;
+use App\Models\ContentType;
+use App\Models\Curriculum;
 use App\Models\LandingSetting;
 use App\Models\Role;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\ContentReset;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\LandingSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Database\Seeders\StarterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Page;
@@ -57,5 +67,31 @@ class SetupTest extends TestCase
         Schema::table('users', fn ($t) => $t->dropColumn('tours_seen'));
 
         $this->as($admin)->get('/dashboard')->assertInertia(fn (Page $p) => $p->component('Dashboard'));
+    }
+
+    public function test_the_example_is_added_once_and_only_to_a_site_without_subjects(): void
+    {
+        $this->seed([RolesAndPermissionsSeeder::class, LandingSeeder::class]);
+        [$admin, $teacher] = [$this->person(Role::ADMIN), $this->person(Role::TEACHER)];
+        // A list the admin already started is used, not repeated
+        ContentType::create(['slug' => 'mine', 'name_ar' => 'أوراق العمل', 'free_scope' => 'none', 'is_active' => true]);
+
+        $this->as($teacher)->post('/setup/example')->assertForbidden();
+        $this->as($admin)->get('/setup')->assertInertia(fn (Page $p) => $p->where('canFill', true));
+        $this->as($admin)->post('/setup/example')->assertRedirect('/content')->assertSessionHas('success');
+        $this->as($admin)->post('/setup/example')->assertSessionHas('error');
+
+        $this->assertSame([3, 9, 4, 1], [Curriculum::count(), ContentItem::count(), ContentType::count(), AcademicYear::count()]);
+        $this->assertSame(1, ContentItem::where('status', 'draft')->count());
+        $this->assertFalse(SubscriptionPlan::firstOrFail()->is_active);
+        $this->as($admin)->get('/dashboard')->assertInertia(fn (Page $p) => $p->component('Dashboard'));
+        $this->as($admin)->get('/content')->assertInertia(fn (Page $p) => $p->where('canFill', false)->has('subjectCards', 3));
+        foreach (ContentAttachment::all() as $file) {
+            $this->as($admin)->get("/content/attachments/{$file->id}/file")->assertOk();
+        }
+
+        // Emptying the site takes the example away and offers it again
+        app(ContentReset::class)->run($admin->fresh(), request());
+        $this->assertTrue(StarterSeeder::canRun());
     }
 }

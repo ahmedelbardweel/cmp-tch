@@ -101,6 +101,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // First sign-in of the admin
     Route::get('/setup', [SetupController::class, 'show'])->name('setup');
     Route::put('/setup/contact', [SetupController::class, 'contact'])->name('setup.contact');
+    Route::post('/setup/example', [SetupController::class, 'example'])->middleware('throttle:6,1')->name('setup.example');
     Route::post('/setup/finish', [SetupController::class, 'finish'])->name('setup.finish');
 
     // First sign-in of a teacher

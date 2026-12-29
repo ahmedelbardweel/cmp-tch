@@ -41,6 +41,7 @@ export function useActivityFormatter() {
             [/^Review #(\d+) marked as approved$/i, (_, id) => `تم اعتماد ونشر رأي المعلم رقم #${id}`],
             [/^Review #(\d+) marked as rejected$/i, (_, id) => `تم إخفاء رأي المعلم رقم #${id}`],
             [/^Review #(\d+) marked as pending$/i, (_, id) => `تمت إعادة رأي المعلم رقم #${id} للمراجعة`],
+            [/^Added the starter example$/i, () => 'تمت إضافة مثال يشرح الموقع'],
             [/^Created content item:\s*(.+)$/i, (_, v) => `تمت إضافة محتوى: ${v}`],
             [/^Changed content '(.+)' status to published$/i, (_, v) => `تم اعتماد ونشر الملف: ${v}`],
             [/^Changed content '(.+)' status to archived$/i, (_, v) => `تم إخفاء الملف عن المعلمين: ${v}`],

@@ -17,6 +17,7 @@ use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Support\AccessColumns;
 use App\Support\Words;
+use Database\Seeders\StarterSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class ContentItemController extends Controller
             'subjectCards' => fn () => $search === '' && ! $browse['curriculum']
                 ? $this->browser->subjectsOf($browse['place']['year_id'], $browse['place']['semester_id'])
                 : [],
+            'canFill' => fn () => $request->user()->isAdmin() && StarterSeeder::canRun(),
             'contentTypes' => ContentType::ordered(),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
         ]);

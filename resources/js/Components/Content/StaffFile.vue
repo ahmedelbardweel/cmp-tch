@@ -66,6 +66,7 @@ const remove = () => {
         <div class="flex-1 min-w-0 space-y-1">
             <h4 class="font-bold text-sm text-ink leading-relaxed break-words">{{ file.title }}</h4>
             <p class="text-xs text-ink-secondary leading-relaxed">{{ details }}</p>
+            <p v-if="file.description" class="text-xs text-ink-secondary leading-relaxed line-clamp-3">{{ file.description }}</p>
             <p v-if="file.has_text" class="text-xs font-medium text-ink-secondary">{{ t('نص مكتوب', 'Written text') }}</p>
             <p v-else-if="!file.attachments?.length" class="text-xs text-danger">{{ t('بلا ملف ولا نص بعد.', 'No file or text yet.') }}</p>
         </div>

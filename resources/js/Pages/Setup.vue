@@ -21,6 +21,7 @@ const props = defineProps({
     contentTypes: Array,
     contact: Object,
     used: Object,
+    canFill: Boolean,
 });
 
 const page = usePage();
@@ -68,7 +69,7 @@ const next = () => {
 };
 
 const finishing = ref(false);
-const finish = () => router.post('/setup/finish', {}, {
+const send = (url) => router.post(url, {}, {
     onStart: () => { finishing.value = true; },
     onSuccess: () => {
         try {
@@ -79,6 +80,7 @@ const finish = () => router.post('/setup/finish', {}, {
     },
     onFinish: () => { finishing.value = false; },
 });
+const finish = () => send('/setup/finish');
 const skip = () => {
     if (confirm(t('لن تظهر هذه الخطوات مرة أخرى. تجد كل شيء لاحقًا في القائمة الجانبية. هل تريد التخطي؟', 'These steps will not open again. You can find everything later in the side menu. Skip them?'))) finish();
 };
@@ -141,7 +143,9 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <AppButton v-if="done" variant="primary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="finish">{{ t('الدخول إلى لوحة التحكم', 'Go to the dashboard') }}</AppButton>
                     <AppButton v-if="done" variant="secondary" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
                     <AppButton v-if="!done" variant="primary" class="min-h-[44px] sm:min-w-44" @click="next">{{ t('ابدأ التجهيز', 'Start') }}</AppButton>
+                    <AppButton v-if="!done && canFill" variant="secondary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="send('/setup/example')">{{ finishing ? t('جارٍ الإضافة…', 'Adding…') : t('املأ الموقع بمثال', 'Fill with an example') }}</AppButton>
                 </div>
+                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('المثال صغير: ثلاث مواد وتسعة ملفات تشرح لك العملية من العام إلى النشر. تحذفه متى شئت.', 'The example is small: three subjects and nine items that show the way from the year to publishing. Delete it any time.') }}</p>
             </div>
 
             <div v-else class="space-y-4 sm:space-y-5">

@@ -9,6 +9,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import FillExample from '../../Components/Content/FillExample.vue';
 import FilesBadge from '../../Components/Content/FilesBadge.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
@@ -29,6 +30,7 @@ const props = defineProps({
     allSubjects: Array,
     subjectCards: Array,
     contentTypes: Array,
+    canFill: Boolean,
 });
 
 const page = usePage();
@@ -179,6 +181,7 @@ const removeWeek = (week) => {
                     <p class="text-sm text-ink">{{ t('ابدأ بإضافة العام الدراسي وفصوله.', 'Start by adding the academic year and its semesters.') }}</p>
                     <Link v-if="canPlan" href="/curriculum/years" class="inline-block"><AppButton>{{ t('الأعوام والفصول', 'Years & semesters') }}</AppButton></Link>
                 </div>
+                <FillExample v-if="canFill" />
             </AppCard>
             <template v-else>
                 <AppCard data-tour="form" v-if="addingSubject" :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')">
@@ -249,6 +252,7 @@ const removeWeek = (week) => {
                 </section>
                 <AppCard v-if="!cardGroups.length">
                     <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد مواد في هذا الفصل بعد. ابدأ بإضافة مادة.', 'No subjects in this semester yet. Start by adding one.') }}</p>
+                    <FillExample v-if="canFill" />
                 </AppCard>
             </template>
         </template>
