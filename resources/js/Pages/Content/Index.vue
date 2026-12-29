@@ -212,7 +212,7 @@ const removeWeek = (week) => {
                 <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
-            <AppButton data-tour="add" v-if="canPlan" variant="secondary" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
+            <AppButton data-tour="add" v-if="canPlan" variant="secondary" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
         <template v-else-if="curriculum && !search && !openType" #toolbar>
             <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
