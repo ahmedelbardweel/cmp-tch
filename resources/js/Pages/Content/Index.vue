@@ -75,6 +75,11 @@ const toggleUnit = (id) => {
     next.has(id) ? next.delete(id) : next.add(id);
     openUnits.value = next;
 };
+// The form opens at the end of the unit, where the new lesson will appear
+const addLesson = (unit) => {
+    openUnits.value = new Set([...openUnits.value, unit.id]);
+    editing.value = `lesson-new-${unit.id}`;
+};
 const showLesson = () => {
     const place = props.lessonId ? `lesson-${props.lessonId}` : `unit-${unitId()}`;
     if (props.lessonId || unitId()) nextTick(() => document.getElementById(place)?.scrollIntoView({ block: 'center' }));
@@ -219,10 +224,13 @@ const removeWeek = (week) => {
                     @click="tab = key"
                 >{{ label }}</button>
             </div>
-            <Link v-if="showAddFile" :href="addUrl()" data-tour="add-file" class="sm:ms-auto">
+            <div class="sm:ms-auto flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+            <AppButton v-if="tab === 'lessons' && canPlan && units.length" data-tour="add-unit" variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
+            <Link v-if="showAddFile" :href="addUrl()" data-tour="add-file">
                 <AppButton v-if="tab === 'lessons' && allLessons.length" variant="secondary" class="w-full">+ {{ t('ملف عام للمادة', 'File for the whole subject') }}</AppButton>
                 <AppButton v-else variant="accent" class="w-full">+ {{ t('إضافة ملف', 'Add file') }}</AppButton>
             </Link>
+            </div>
         </template>
 
         <!-- Search results -->
@@ -361,6 +369,7 @@ const removeWeek = (week) => {
                                     </span>
                                 </button>
                                 <ActionBar v-if="canPlan">
+                                    <AppButton size="sm" :variant="unit.lessons?.length ? 'secondary' : 'primary'" @click="addLesson(unit)">+ {{ t('إضافة درس', 'Add lesson') }}</AppButton>
                                     <AppButton size="sm" variant="secondary" @click="editing = `unit-${unit.id}`">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
                                     <AppButton size="sm" variant="danger" @click="removeUnit(unit)">{{ t('حذف', 'Delete') }}</AppButton>
                                 </ActionBar>
@@ -400,9 +409,8 @@ const removeWeek = (week) => {
                                 </div>
                             </div>
 
-                            <div v-if="canPlan" class="p-3 sm:px-4">
+                            <div v-if="editing === `lesson-new-${unit.id}`" class="p-3 sm:px-4">
                                 <InlineTitle
-                                    v-if="editing === `lesson-new-${unit.id}`"
                                     url="/curriculum/lessons"
                                     :extra="{ curriculum_unit_id: unit.id }"
                                     :label="t('اسم الدرس', 'Lesson name')"
@@ -410,8 +418,8 @@ const removeWeek = (week) => {
                                     keep-open
                                     @close="editing = ''"
                                 />
-                                <AppButton v-else size="sm" :variant="unit.lessons?.length ? 'secondary' : 'primary'" @click="editing = `lesson-new-${unit.id}`">+ {{ t('إضافة درس', 'Add lesson') }}</AppButton>
                             </div>
+                            <p v-else-if="!unit.lessons?.length" class="p-3 sm:px-4 text-xs text-ink-muted">{{ t('لا توجد دروس في هذه الوحدة بعد.', 'No lessons in this unit yet.') }}</p>
                         </div>
                     </section>
 
@@ -421,16 +429,14 @@ const removeWeek = (week) => {
                         </div>
                     </AppCard>
 
-                    <div v-if="canPlan && (units.length || editing === 'unit-new')">
+                    <div v-if="canPlan && editing === 'unit-new'">
                         <InlineTitle
-                            v-if="editing === 'unit-new'"
                             url="/curriculum/units"
                             :extra="{ curriculum_id: curriculum.id }"
                             :label="t('اسم الوحدة', 'Unit name')"
                             :placeholder="t('مثال: البرمجة مع بايثون', 'e.g. Programming with Python')"
                             @close="editing = ''"
                         />
-                        <AppButton v-else data-tour="add-unit" variant="secondary" @click="editing = 'unit-new'">+ {{ t('إضافة وحدة', 'Add unit') }}</AppButton>
                     </div>
                 </template>
 
