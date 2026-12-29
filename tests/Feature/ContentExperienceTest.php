@@ -233,4 +233,27 @@ class ContentExperienceTest extends TestCase
         $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page
             ->has('files', 1)->where('files.0.title', 'منشور')->where('files.0.can_download', false));
     }
+
+    public function test_a_service_is_added_to_a_subject_first_and_its_content_goes_inside(): void
+    {
+        $service = ContentType::where('slug', 'summary')->firstOrFail();
+        $url = "/content/subjects/{$this->curriculum->id}/services";
+        $this->signIn(Role::TEACHER);
+        $this->post($url, ['content_type_id' => $service->id])->assertForbidden();
+
+        $this->signIn(Role::CONTENT_MANAGER);
+        $this->post($url, ['content_type_id' => 9999])->assertNotFound();
+        $inside = route('content.index', ['curriculum_id' => $this->curriculum->id, 'type' => 'summary']);
+        $this->post($url, ['content_type_id' => $service->id])->assertRedirect($inside);
+        $this->post($url, ['content_type_id' => $service->id])->assertRedirect($inside);
+        $this->get("/content?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('curriculum.service_ids', [$service->id])->has('files', 0));
+
+        $this->delete("{$url}/{$service->id}")->assertRedirect(route('content.index', ['curriculum_id' => $this->curriculum->id]));
+        $this->assertNull($this->curriculum->fresh()->service_ids);
+
+        // Before the database update the service opens all the same
+        Schema::table('curricula', fn ($table) => $table->dropColumn('service_ids'));
+        $this->post($url, ['content_type_id' => $service->id])->assertRedirect($inside);
+        $this->get($inside)->assertOk();
+    }
 }

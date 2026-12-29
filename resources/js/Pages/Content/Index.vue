@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { groupTypes } from '../../utils/fileTypeGroups';
 import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -9,7 +10,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import FillExample from '../../Components/Content/FillExample.vue';
+import FillSite from '../../Components/Content/FillSite.vue';
 import FilesBadge from '../../Components/Content/FilesBadge.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
@@ -34,26 +35,31 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { t, nameOf, subjectName, filesCount } = useNames();
+const { locale, t, nameOf, subjectName, filesCount } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canPlan = computed(() => can('curriculum.manage'));
 const selectClass =
     'w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary';
 
 // The open service is in the address, so the back button returns to the cards
-const usedTypes = computed(() => props.contentTypes.filter((ct) => props.files.some((f) => f.content_type_id === ct.id)));
+const usedTypes = computed(() => props.contentTypes.filter((ct) => props.curriculum?.service_ids?.includes(ct.id) || props.files.some((f) => f.content_type_id === ct.id)));
 const openType = computed(() => {
     const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
-    return usedTypes.value.find((ct) => ct.slug === slug);
+    return props.curriculum && props.contentTypes.find((ct) => ct.slug === slug);
 });
 const typeUrl = (type) => `/content?curriculum_id=${props.curriculum.id}${type ? `&type=${type.slug}` : ''}`;
 const typeFiles = computed(() => props.files.filter((f) => f.content_type_id === openType.value?.id));
 
 const tab = ref('types');
-watch(() => props.curriculum?.id, () => { tab.value = 'types'; });
-// Added from inside a service, the content goes to that service
-const addUrl = computed(() => `/content/create?curriculum_id=${props.curriculum.id}${openType.value ? `&content_type_id=${openType.value.id}` : ''}`);
+watch(() => props.curriculum?.id, () => { tab.value = 'types'; addingService.value = false; });
+// First the service, then its content from inside it
+const addUrl = computed(() => `/content/create?curriculum_id=${props.curriculum.id}&content_type_id=${openType.value?.id}`);
 const canAdd = computed(() => can('content.create'));
+const addingService = ref(false);
+const serviceForm = useForm({ content_type_id: '' });
+const newServices = computed(() => groupTypes(props.contentTypes.filter((ct) => ct.is_active !== false && !usedTypes.value.includes(ct)), locale.value));
+const addService = () => serviceForm.post(`/content/subjects/${props.curriculum.id}/services`, { onSuccess: () => { serviceForm.reset(); addingService.value = false; } });
+const removeService = () => router.delete(`/content/subjects/${props.curriculum.id}/services/${openType.value.id}`);
 
 // Add a subject to a grade
 const addingSubject = ref(wantsAdd(page.url));
@@ -146,7 +152,7 @@ const removeWeek = (week) => {
             </select>
             <AppButton data-tour="add" v-if="canPlan" variant="secondary" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
-        <template v-else-if="curriculum && !search" #toolbar>
+        <template v-else-if="curriculum && !search && (!openType || (canAdd && typeFiles.length))" #toolbar>
             <div v-if="!openType" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
@@ -159,7 +165,8 @@ const removeWeek = (week) => {
                     @click="tab = key"
                 >{{ label }}</button>
             </div>
-            <Link v-if="canAdd && (openType || (tab === 'types' && files.length))" :href="addUrl" data-tour="add-file" class="sm:ms-auto max-sm:w-full">
+            <AppButton v-if="canAdd && !openType && tab === 'types' && usedTypes.length" data-tour="add" variant="accent" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">+ {{ t('إضافة خدمة', 'Add service') }}</AppButton>
+            <Link v-if="openType" :href="addUrl" data-tour="add-file" class="sm:ms-auto max-sm:w-full">
                 <AppButton variant="accent" class="w-full">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton>
             </Link>
         </template>
@@ -181,7 +188,7 @@ const removeWeek = (week) => {
                     <p class="text-sm text-ink">{{ t('ابدأ بإضافة العام الدراسي وفصوله.', 'Start by adding the academic year and its semesters.') }}</p>
                     <Link v-if="canPlan" href="/curriculum/years" class="inline-block"><AppButton>{{ t('الأعوام والفصول', 'Years & semesters') }}</AppButton></Link>
                 </div>
-                <FillExample v-if="canFill" />
+                <FillSite v-if="canFill" />
             </AppCard>
             <template v-else>
                 <AppCard data-tour="form" v-if="addingSubject" :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')">
@@ -252,24 +259,52 @@ const removeWeek = (week) => {
                 </section>
                 <AppCard v-if="!cardGroups.length">
                     <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد مواد في هذا الفصل بعد. ابدأ بإضافة مادة.', 'No subjects in this semester yet. Start by adding one.') }}</p>
-                    <FillExample v-if="canFill" />
+                    <FillSite v-if="canFill" />
                 </AppCard>
             </template>
         </template>
 
         <!-- Subject page -->
         <template v-else>
-            <div v-if="openType" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <AppCard v-if="openType && !typeFiles.length">
+                <div class="text-center py-6 space-y-3">
+                    <p class="text-sm text-ink">{{ t('الخدمة جاهزة. أضف أول محتوى فيها، ولا يراها المعلم حتى تنشره.', 'The service is ready. Add its first content. Teachers see it once you publish.') }}</p>
+                    <div v-if="canAdd" class="flex flex-wrap justify-center gap-2">
+                        <Link :href="addUrl" data-tour="add-file"><AppButton variant="accent">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
+                        <AppButton v-if="usedTypes.includes(openType)" variant="secondary" @click="removeService">{{ t('إزالة الخدمة', 'Remove service') }}</AppButton>
+                    </div>
+                </div>
+            </AppCard>
+            <div v-else-if="openType" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <StaffFile v-for="file in typeFiles" :key="file.id" :file="file" hide-type />
             </div>
 
             <template v-else>
                 <template v-if="tab === 'types'">
-                    <FileTypeCards v-if="files.length" :types="usedTypes" :files="files" :url="typeUrl" />
-                    <AppCard v-else>
+                    <AppCard v-if="addingService" data-tour="form" :title="t('إضافة خدمة إلى المادة', 'Add a service to the subject')">
+                        <form class="space-y-3" @submit.prevent="addService">
+                            <label class="block space-y-1.5 sm:max-w-md">
+                                <span class="block text-sm font-medium text-ink">{{ t('الخدمة', 'Service') }}</span>
+                                <select v-model="serviceForm.content_type_id" required :class="selectClass">
+                                    <AddOption kind="contentType" @added="serviceForm.content_type_id = $event" />
+                                    <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
+                                    <optgroup v-for="group in newServices" :key="group.key" :label="group.name">
+                                        <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
+                                    </optgroup>
+                                </select>
+                                <span v-if="serviceForm.errors.content_type_id" class="block text-xs text-danger">{{ serviceForm.errors.content_type_id }}</span>
+                            </label>
+                            <div class="flex gap-2">
+                                <AppButton type="submit" :disabled="serviceForm.processing || !serviceForm.content_type_id">{{ t('إضافة الخدمة', 'Add service') }}</AppButton>
+                                <AppButton variant="secondary" @click="addingService = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
+                            </div>
+                        </form>
+                    </AppCard>
+                    <FileTypeCards v-if="usedTypes.length" :types="usedTypes" :files="files" :url="typeUrl" />
+                    <AppCard v-else-if="!addingService">
                         <div class="text-center py-6 space-y-3">
-                            <p class="text-sm text-ink">{{ t('لا محتوى في هذه المادة بعد. أضف أول محتوى واختر خدمته.', 'Nothing here yet. Add the first content and choose its service.') }}</p>
-                            <Link v-if="canAdd" :href="addUrl" data-tour="add-file" class="inline-block"><AppButton variant="accent">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
+                            <p class="text-sm text-ink">{{ t('لا خدمات في هذه المادة بعد. أضف خدمة، ثم افتحها وأضف محتواها.', 'No services here yet. Add a service, then open it and add its content.') }}</p>
+                            <AppButton v-if="canAdd" data-tour="add" variant="accent" @click="addingService = true">+ {{ t('إضافة خدمة', 'Add service') }}</AppButton>
                         </div>
                     </AppCard>
                 </template>

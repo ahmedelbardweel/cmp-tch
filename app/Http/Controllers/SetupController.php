@@ -13,8 +13,8 @@ use App\Models\Subject;
 use App\Services\ActivityLogger;
 use App\Services\DatabaseUpdater;
 use App\Support\SiteNav;
+use Database\Seeders\FullSeeder;
 use Database\Seeders\ServicesSeeder;
-use Database\Seeders\StarterSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -47,7 +47,7 @@ class SetupController extends Controller
             'contentTypes' => ContentType::ordered(),
             'contact' => LandingSetting::current()->only(self::CONTACT),
             'missingServices' => ServicesSeeder::missing(),
-            'canFill' => StarterSeeder::canRun(),
+            'canFill' => FullSeeder::canRun(),
             'used' => [
                 'grades' => $used('grade_id'),
                 'tracks' => $used('academic_track_id'),
@@ -72,32 +72,36 @@ class SetupController extends Controller
         return back();
     }
 
-    /** A small example that shows how the parts of the site fit together, only while there are no subjects */
-    public function example(Request $request, DatabaseUpdater $updater): RedirectResponse
+    /** Fills an empty site with every subject, content, plans, courses and the store, only while there are no subjects */
+    public function fill(Request $request, DatabaseUpdater $updater): RedirectResponse
     {
         $this->adminOnly($request);
         if ($updater->pending()) {
             return to_route('system.update');
         }
 
+        @set_time_limit(280);
         $isAr = app()->getLocale() === 'ar';
         // Pressed twice, it is added once
-        $added = Cache::lock('starter-example', 60)->get(fn () => StarterSeeder::canRun()
+        $added = Cache::lock('site-fill', 300)->get(fn () => FullSeeder::canRun()
             && DB::transaction(function () {
-                app(StarterSeeder::class)->run();
+                app(FullSeeder::class)->setContainer(app())->run();
 
                 return true;
             }));
         if (! $added) {
-            return to_route('content.index')->with('error', $isAr ? 'في الموقع مواد أو محتوى، فلم يُضف المثال.' : 'The site already has subjects or content, so the example was not added.');
+            return to_route('content.index')->with('error', $isAr ? 'في الموقع مواد أو محتوى، فلم يُضف شيء.' : 'The site already has subjects or content, so nothing was added.');
         }
 
+        foreach (['landing_page_data', SiteNav::CACHE_KEY] as $key) {
+            Cache::forget($key);
+        }
         $request->user()->markSeen('setup');
-        ActivityLogger::log(category: 'settings', action: 'site.example', description: 'Added the starter example', actor: $request->user(), request: $request);
+        ActivityLogger::log(category: 'settings', action: 'site.filled', description: 'Filled the site', actor: $request->user(), request: $request);
 
         return to_route('content.index')->with('success', $isAr
-            ? 'أُضيف المثال. افتح «الأول المتوسط» ثم أي خدمة، وتحت كل عنوان سطر يشرحه.'
-            : 'The example is added. Open Grade 7, then any service. A line under each title explains it.');
+            ? 'اكتمل ملء الموقع. افتح «المهارات الرقمية» للأول المتوسط لترى محتوى في كل خدمة.'
+            : 'The site is filled. Open Digital Skills in Grade 7 to see content in every service.');
     }
 
     /** Finished or skipped: the steps do not open by themselves again */

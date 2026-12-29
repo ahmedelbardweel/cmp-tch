@@ -1,1 +1,0 @@
-import{o,c as r,E as s,n}from"./app-C74jGNmT.js";const l={__name:"ActionBar",props:{wide:Boolean},setup(e){return(a,t)=>(o(),r("div",{role:"group",class:n(["action-bar",e.wide?"action-bar-wide":""])},[s(a.$slots,"default")],2))}};export{l as _};

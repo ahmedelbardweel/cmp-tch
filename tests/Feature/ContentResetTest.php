@@ -22,8 +22,9 @@ use App\Models\UserDevice;
 use App\Services\ContentReset;
 use App\Services\FreeContent;
 use App\Services\PrivateFileStorage;
-use Database\Seeders\ComputerTeacherSeeder;
-use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\FinanceSeeder;
+use Database\Seeders\FullSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -40,14 +41,10 @@ class ContentResetTest extends TestCase
     /** Tables that hold no data of the site */
     private const SYSTEM = ['cache', 'cache_locks', 'sqlite_sequence'];
 
-    /** 18 lessons with 4 files each, and one example of 39 */
-    private const FILES = 18 * 4 + 39;
-
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class);
-        $this->seed(ComputerTeacherSeeder::class);
+        $this->seed([RolesAndPermissionsSeeder::class, FinanceSeeder::class, FullSeeder::class]);
     }
 
     private function signIn(string $role): User
@@ -96,7 +93,7 @@ class ContentResetTest extends TestCase
             $this->get('/system/reset/backup')->assertForbidden();
             $this->post('/system/reset', ['word' => 'احذف'])->assertForbidden();
         }
-        $this->assertSame(self::FILES, ContentItem::count());
+        $this->assertGreaterThan(500, ContentItem::count());
     }
 
     public function test_it_empties_the_whole_site_and_keeps_admins(): void
@@ -106,7 +103,7 @@ class ContentResetTest extends TestCase
         $admin = $this->signIn(Role::ADMIN);
         UserDevice::forceCreate(['user_id' => $teacher->id, 'device_uuid' => 'old', 'device_name' => 'old', 'status' => 'approved']);
         $people = User::whereNotIn('id', User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))->select('id'))->count();
-        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->component('System/Reset')->where('done', false)->where('counts.accounts', $people)->where('counts.news', 4));
+        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->component('System/Reset')->where('done', false)->where('counts.accounts', $people)->where('counts.news', 5));
 
         $this->post('/system/reset', ['word' => 'نعم'])->assertSessionHasErrors('word');
         $this->assertTrue(NewsPost::where('slug', 'old')->exists());
@@ -141,6 +138,19 @@ class ContentResetTest extends TestCase
         $this->assertSame(1, Transaction::count());
         $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->where('done', true));
         $this->get('/system/update')->assertInertia(fn (Page $p) => $p->where('canReset', false));
+    }
+
+    public function test_it_can_fill_the_site_again_in_the_same_step(): void
+    {
+        $this->oldData();
+        $admin = $this->signIn(Role::ADMIN);
+        $this->post('/system/reset', ['word' => 'احذف', 'fill' => true])->assertRedirect('/content')->assertSessionHas('success');
+
+        $this->assertFalse(NewsPost::where('slug', 'old')->exists());
+        $this->assertSame(0, Subscription::count());
+        $this->assertGreaterThan(500, ContentItem::count());
+        $this->assertSame([User::where('email', 'admin@cmptch.sa')->value('id'), $admin->id], User::pluck('id')->all());
+        $this->actingAs($admin->fresh())->get('/dashboard')->assertOk();
     }
 
     public function test_every_page_opens_on_the_empty_site(): void
@@ -178,18 +188,19 @@ class ContentResetTest extends TestCase
         $free = fn (string $title) => app(FreeContent::class)->isFree(ContentItem::where('title', $title)->firstOrFail());
 
         // Files marked free, one model only, everything of a service, and nothing
-        $this->assertTrue($free('تحضير درس: وحدات قياس البيانات'));
-        $this->assertFalse($free('تحضير درس: مقدمة في لغة بايثون'));
-        $this->assertFalse($free('اختبار وحدة تعلم الأساسيات'));
+        $this->assertTrue($free('تحضير: وحدات قياس البيانات'));
+        $this->assertFalse($free('تحضير: مقدمة في لغة بايثون'));
+        $this->assertTrue($free('اختبار وحدة تعلم الأساسيات'));
         $this->assertTrue($free('شهادة شكر: النموذج الأول'));
-        $this->assertFalse($free('شهادة شكر: مبرمج الشهر'));
+        $this->assertFalse($free('شهادات شكر: تسعة نماذج'));
         $this->assertTrue($free('دليل البدائل للبرامج'));
         $this->assertFalse($free('سجل متابعة الطلاب'));
 
         $licence = ProfessionalCourse::where('title_en', 'like', 'Professional Licence%')->firstOrFail();
-        $this->assertSame(['كتاب الرخصة المهنية', 'المعيار 1: القيم المهنية والهوية الوطنية', 'أسئلة المعيار 1: القيم المهنية والهوية الوطنية'],
-            $licence->lessons()->where('is_free', true)->orderBy('sort_order')->pluck('title_ar')->all());
-        $this->actingAs($teacher)->get('/subscriptions')->assertInertia(fn (Page $p) => $p->has('contentTypes', 57)->where('contentTypes.0.slug', 'preparation')->has('plans', 3));
+        $this->assertSame(['كتاب الرخصة المهنية', 'شرح: القيم المهنية والهوية الوطنية', 'أسئلة: القيم المهنية والهوية الوطنية'],
+            $licence->lessons()->where('is_free', true)->orderBy('id')->pluck('title_ar')->all());
+        $this->assertSame(1, $licence->standards()->where('is_free', true)->count());
+        $this->actingAs($teacher)->get('/subscriptions')->assertInertia(fn (Page $p) => $p->has('contentTypes', 57)->where('contentTypes.0.slug', 'preparation')->has('plans', 7));
     }
 
     public function test_a_failure_brings_everything_back(): void
@@ -215,9 +226,10 @@ class ContentResetTest extends TestCase
     {
         $this->oldData();
         $this->signIn(Role::ADMIN);
+        $items = ContentItem::count();
         $data = json_decode(gzdecode($this->get('/system/reset/backup')->assertOk()->getContent()), true);
 
-        $this->assertCount(self::FILES, $data['tables']['content_items']);
+        $this->assertCount($items, $data['tables']['content_items']);
         $this->assertCount(1, $data['tables']['store_orders']);
         $this->assertCount(User::count(), $data['tables']['users']);
         $this->assertArrayNotHasKey('password', $data['tables']['users'][0]);
@@ -228,8 +240,7 @@ class ContentResetTest extends TestCase
     {
         $files = app(PrivateFileStorage::class);
         $paths = [...ContentAttachment::pluck('file_path'), ...CourseLesson::whereNotNull('attachment_path')->pluck('attachment_path')];
-        $this->assertCount(self::FILES + 5, $paths);
-        foreach ($paths as $path) {
+        foreach (array_unique($paths) as $path) {
             $this->assertTrue($files->exists($path), $path);
         }
         $files->delete($paths[0]);

@@ -17,7 +17,7 @@ use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Support\AccessColumns;
 use App\Support\Words;
-use Database\Seeders\StarterSeeder;
+use Database\Seeders\FullSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +49,7 @@ class ContentItemController extends Controller
             'subjectCards' => fn () => $search === '' && ! $browse['curriculum']
                 ? $this->browser->subjectsOf($browse['place']['year_id'], $browse['place']['semester_id'])
                 : [],
-            'canFill' => fn () => $request->user()->isAdmin() && StarterSeeder::canRun(),
+            'canFill' => fn () => $request->user()->isAdmin() && FullSeeder::canRun(),
             'contentTypes' => ContentType::ordered(),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
         ]);
@@ -88,6 +88,29 @@ class ContentItemController extends Controller
             'stages' => EducationalStage::orderBy('sort_order')->get(['id', 'name_ar', 'name_en']),
             'filters' => $request->only(['search', 'stage_id']),
         ]);
+    }
+
+    /** Puts a service in a subject and opens it: its content is added from inside */
+    public function addService(Request $request, Curriculum $curriculum): RedirectResponse
+    {
+        $service = ContentType::where('is_active', true)->findOrFail($request->validate(['content_type_id' => ['required', 'integer']])['content_type_id']);
+        if (Curriculum::keepsServices()) {
+            $curriculum->update(['service_ids' => array_values(array_unique([...($curriculum->service_ids ?? []), $service->id]))]);
+        }
+
+        return redirect($this->subjectUrl($curriculum->id, $service))
+            ->with('success', app()->getLocale() === 'ar' ? 'أُضيفت الخدمة. أضف محتواها الآن.' : 'The service is added. Now add its content.');
+    }
+
+    /** Takes an empty service out of a subject. A service with content stays until its content is deleted. */
+    public function removeService(Curriculum $curriculum, ContentType $contentType): RedirectResponse
+    {
+        if (Curriculum::keepsServices()) {
+            $curriculum->update(['service_ids' => array_values(array_diff($curriculum->service_ids ?? [], [$contentType->id])) ?: null]);
+        }
+
+        return redirect($this->subjectUrl($curriculum->id, null))
+            ->with('success', app()->getLocale() === 'ar' ? 'أُزيلت الخدمة من هذه المادة.' : 'The service is removed from this subject.');
     }
 
     public function create(Request $request): Response

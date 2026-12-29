@@ -145,9 +145,9 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <AppButton v-if="done" variant="primary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="finish">{{ t('الدخول إلى لوحة التحكم', 'Go to the dashboard') }}</AppButton>
                     <AppButton v-if="done" variant="secondary" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
                     <AppButton v-if="!done" variant="primary" class="min-h-[44px] sm:min-w-44" @click="next">{{ t('ابدأ التجهيز', 'Start') }}</AppButton>
-                    <AppButton v-if="!done && canFill" variant="secondary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="send('/setup/example')">{{ finishing ? t('جارٍ الإضافة…', 'Adding…') : t('املأ الموقع بمثال', 'Fill with an example') }}</AppButton>
+                    <AppButton v-if="!done && canFill" variant="secondary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="send('/setup/fill')">{{ finishing ? t('جارٍ الملء… لا تغلق الصفحة', 'Filling… keep this page open') : t('املأ الموقع كاملًا', 'Fill the whole site') }}</AppButton>
                 </div>
-                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('المثال صغير: ثلاث مواد وعشرة ملفات تشرح لك العملية من العام إلى النشر. تحذفه متى شئت.', 'The example is small: three subjects and ten items that show the way from the year to publishing. Delete it any time.') }}</p>
+                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('الملء يضيف كل المراحل والصفوف والمواد والخدمات، مع محتوى وباقات ومتجر ودورات. تعدّلها أو تحذفها متى شئت.', 'Filling adds every stage, grade, subject and service, with content, plans, a store and courses. Edit or delete them any time.') }}</p>
             </div>
 
             <div v-else class="space-y-4 sm:space-y-5">

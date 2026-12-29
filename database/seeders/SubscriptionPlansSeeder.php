@@ -10,64 +10,43 @@ class SubscriptionPlansSeeder extends Seeder
 {
     public function run(): void
     {
-        // The licence course has no agreed price yet, so its plan stays hidden until the owner sets one
-        $plans = [
-            [
-                'slug' => 'all-subjects',
-                'name_ar' => 'جميع المواد: شهر',
-                'name_en' => 'All Subjects, Monthly',
-                'description_ar' => 'لمن يدرّس أكثر من مادة أو صف.',
-                'description_en' => 'For teachers of more than one subject or grade.',
-                'price' => 99,
-                'duration_days' => 30,
-                'max_devices' => 4,
-                'features_ar' => ['ملفات جميع المواد والصفوف', 'جميع النسخ قابلة للتعديل', 'الرخصة المهنية ودوراتها', 'حتى 4 أجهزة'],
-                'features_en' => ['Files for every subject and grade', 'Every file can be edited', 'Courses and the professional licence', 'Up to 4 devices'],
-                'sort_order' => 2,
+        // The same three lengths for one subject and for all of them: a month, a semester (five months) and a year
+        $files = [
+            'all-subjects' => [
+                'جميع المواد', 'All Subjects', 4, null, 'ملفات جميع المواد والصفوف', 'Files for every subject and grade',
+                [['', 'شهر', 'Monthly', 30, 99], ['-semester', 'فصل دراسي', 'Semester', 150, 399], ['-year', 'سنة كاملة', 'Yearly', 365, 699]],
+                ['لمن يدرّس أكثر من مادة أو صف.', 'For teachers of more than one subject or grade.'],
             ],
-            [
-                'slug' => 'one-subject',
-                'name_ar' => 'مادة واحدة: شهر',
-                'name_en' => 'One Subject, Monthly',
-                'description_ar' => 'اختر مادتك عند الدفع، وتُفتح لك كل ملفاتها.',
-                'description_en' => 'Choose your subject at checkout and open all of its files.',
-                'price' => 49,
-                'duration_days' => 30,
-                'max_devices' => 2,
-                'subjects_limit' => 1,
-                'features_ar' => ['كل ملفات المادة التي تختارها', 'جميع النسخ قابلة للتعديل', 'الرخصة المهنية ودوراتها', 'جهازان'],
-                'features_en' => ['Every file of the subject you choose', 'Every file can be edited', 'Courses and the professional licence', '2 devices'],
-                'sort_order' => 1,
+            'one-subject' => [
+                'مادة واحدة', 'One Subject', 2, 1, 'كل ملفات المادة التي تختارها', 'Every file of the subject you choose',
+                [['', 'شهر', 'Monthly', 30, 49], ['-semester', 'فصل دراسي', 'Semester', 150, 199], ['-year', 'سنة كاملة', 'Yearly', 365, 349]],
+                ['اختر مادتك عند الدفع، وتُفتح لك كل ملفاتها.', 'Choose your subject at checkout and open all of its files.'],
             ],
-            [
-                'slug' => 'all-subjects-year',
-                'name_ar' => 'جميع المواد: سنة كاملة',
-                'name_en' => 'All Subjects, Yearly',
-                'description_ar' => 'العام الدراسي كله بدفعة واحدة وتوفير نحو 24%.',
-                'description_en' => 'The whole school year in one payment, about 24% less.',
-                'price' => 899,
-                'duration_days' => 365,
-                'max_devices' => 6,
-                'features_ar' => ['ملفات جميع المواد والصفوف', 'جميع النسخ قابلة للتعديل', 'الرخصة المهنية ودوراتها', 'حتى 6 أجهزة'],
-                'features_en' => ['Files for every subject and grade', 'Every file can be edited', 'Courses and the professional licence', 'Up to 6 devices'],
-                'sort_order' => 3,
-            ],
-            [
-                'slug' => 'courses-only',
-                'name_ar' => 'الرخصة المهنية فقط',
-                'name_en' => 'Professional Licence Only',
-                'description_ar' => 'الرخصة المهنية ودورات المعلمين دون ملفات المواد.',
-                'description_en' => 'The professional licence and teacher courses, without subject files.',
-                'price' => 99,
-                'duration_days' => 365,
-                'max_devices' => 2,
-                'covers_content' => false,
-                'allow_weekly_distribution' => false,
-                'features_ar' => ['شرح جميع معايير الرخصة', 'أسئلة تحاكي الاختبار مع إجاباتها', 'دورات معلمي الحاسب'],
-                'features_en' => ['Every licence standard explained', 'Practice questions with answers', 'Courses for computer teachers'],
-                'is_active' => false,
-                'sort_order' => 4,
-            ],
+        ];
+        $saving = [30 => null, 150 => ['خمسة أشهر بتوفير نحو 19% عن الدفع الشهري.', 'Five months, about 19% less than paying monthly.'], 365 => ['سنة كاملة بتوفير نحو 41% عن الدفع الشهري.', 'A whole year, about 41% less than paying monthly.']];
+        $plans = [];
+        foreach ($files as $slug => [$ar, $en, $devices, $limit, $what, $whatEn, $lengths, $about]) {
+            foreach ($lengths as [$end, $length, $lengthEn, $days, $price]) {
+                $text = $saving[$days] ?? $about;
+                $plans[] = [
+                    'slug' => $slug.$end, 'name_ar' => "{$ar}: {$length}", 'name_en' => "{$en}, {$lengthEn}",
+                    'description_ar' => $text[0], 'description_en' => $text[1],
+                    'price' => $price, 'duration_days' => $days, 'max_devices' => $devices, 'subjects_limit' => $limit,
+                    'features_ar' => [$what, 'جميع النسخ قابلة للتعديل', 'الرخصة المهنية ودوراتها', $devices === 2 ? 'جهازان' : "حتى {$devices} أجهزة"],
+                    'features_en' => [$whatEn, 'Every file can be edited', 'Courses and the professional licence', "{$devices} devices"],
+                    // One subject is shown first
+                    'sort_order' => count($plans) % 3 + ($limit ? 1 : 4),
+                ];
+            }
+        }
+        $plans[] = [
+            'slug' => 'courses-only', 'name_ar' => 'الرخصة المهنية فقط: سنة', 'name_en' => 'Professional Licence Only, Yearly',
+            'description_ar' => 'الرخصة المهنية ودورات المعلمين دون ملفات المواد.',
+            'description_en' => 'The professional licence and teacher courses, without subject files.',
+            'price' => 99, 'duration_days' => 365, 'max_devices' => 2, 'covers_content' => false, 'allow_weekly_distribution' => false,
+            'features_ar' => ['شرح معايير الرخصة', 'أسئلة تحاكي الاختبار مع إجاباتها', 'دورات معلمي الحاسب', 'جهازان'],
+            'features_en' => ['The licence standards explained', 'Practice questions with answers', 'Courses for computer teachers', '2 devices'],
+            'sort_order' => 7,
         ];
 
         foreach ($plans as $plan) {

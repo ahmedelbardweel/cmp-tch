@@ -3,7 +3,8 @@
 /*
  * Builds the sample files in resources/samples from computer_lessons.php:
  *   php database/data/build-samples.php <folder for the PDF sources>
- * Word and PowerPoint files are written directly. Worksheets and quizzes are written as HTML pages
+ * "--documents" instead of the folder writes only the examples and the files of every subject.
+ * Word, PowerPoint and Excel files are written directly. Worksheets and quizzes are written as HTML pages
  * to be printed to PDF by a browser (msedge --headless --print-to-pdf).
  */
 if (PHP_SAPI !== 'cli') {
@@ -13,11 +14,11 @@ if (PHP_SAPI !== 'cli') {
 $out = dirname(__DIR__, 2).'/resources/samples';
 $html = $argv[1] ?? sys_get_temp_dir();
 @mkdir($out, 0755, true);
-if ($html !== '--zip') {
+if (! str_starts_with($html, '--')) {
     @mkdir($html, 0755, true);
 }
 
-const SUBJECTS = ['DIG' => 'المهارات الرقمية', 'CS' => 'التقنية الرقمية', 'DATA' => 'علم البيانات', 'IOT' => 'إنترنت الأشياء', 'AI' => 'الذكاء الاصطناعي', 'CYB' => 'الأمن السيبراني', 'SWE' => 'هندسة البرمجيات'];
+const SUBJECTS = ['DIG' => 'المهارات الرقمية', 'CS' => 'التقنية الرقمية', 'DATA' => 'علم البيانات', 'IOT' => 'إنترنت الأشياء', 'AI' => 'الذكاء الاصطناعي', 'CYB' => 'الأمن السيبراني', 'SWE' => 'هندسة البرمجيات', 'AIN' => 'المدخل إلى الذكاء الاصطناعي'];
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
 
 /** Splits a sentence into [text, isCode]: code and Latin words must keep their left-to-right order. */
@@ -162,9 +163,9 @@ function lessonPlan(array $l): string
 }
 
 /** A document of example_files.php */
-function example(string $title, array $blocks): string
+function example(string $title, array $blocks, string $for = 'المهارات الرقمية | الأول المتوسط | الفصل الأول'): string
 {
-    $b = wPara($title, true, 36, '2F5D5B', 60, 'center').wPara('المهارات الرقمية | الأول المتوسط | الفصل الأول', false, 22, '5A6767', 200, 'center');
+    $b = wPara($title, true, 36, '2F5D5B', 60, 'center').wPara($for, false, 22, '5A6767', 200, 'center');
     foreach ($blocks as $block) {
         if (is_string($block)) {
             // A line of code reads from left to right
@@ -247,6 +248,120 @@ function pptx(string $path, array $slides): void
         'ppt/theme/theme1.xml' => XML.'<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Lesson"><a:themeElements><a:clrScheme name="Lesson">'.$colors.'</a:clrScheme><a:fontScheme name="Lesson"><a:majorFont>'.$font.'</a:majorFont><a:minorFont>'.$font.'</a:minorFont></a:fontScheme><a:fmtScheme name="Lesson"><a:fillStyleLst>'.str_repeat($fill, 3).'</a:fillStyleLst><a:lnStyleLst>'.str_repeat($line, 3).'</a:lnStyleLst><a:effectStyleLst>'.str_repeat($effect, 3).'</a:effectStyleLst><a:bgFillStyleLst>'.str_repeat($fill, 3).'</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>',
         ...$files,
     ]);
+}
+
+/** One sheet from right to left: a cell is a text, a number or "=formula"; the first row of the table stands out */
+function xlsx(string $path, array $rows, array $widths, int $headRow): void
+{
+    $data = '';
+    foreach ($rows as $r => $row) {
+        $data .= '<row r="'.($r + 1).'">';
+        foreach ($row as $c => $cell) {
+            $style = $r === 0 ? 2 : ($r === $headRow ? 1 : 0);
+            $at = 'r="'.(chr(65 + $c)).($r + 1).'" s="'.$style.'"';
+            $data .= match (true) {
+                is_string($cell) && str_starts_with($cell, '=') => '<c '.$at.'><f>'.x(substr($cell, 1)).'</f></c>',
+                is_string($cell) => $cell === '' ? '<c '.$at.'/>' : '<c '.$at.' t="inlineStr"><is><t>'.x($cell).'</t></is></c>',
+                default => '<c '.$at.'><v>'.$cell.'</v></c>',
+            };
+        }
+        $data .= '</row>';
+    }
+    $cols = implode('', array_map(fn ($w, $i) => '<col min="'.($i + 1).'" max="'.($i + 1).'" width="'.$w.'" customWidth="1"/>', $widths, array_keys($widths)));
+    $main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    $line = '<left style="thin"><color rgb="FFB8C2C2"/></left><right style="thin"><color rgb="FFB8C2C2"/></right><top style="thin"><color rgb="FFB8C2C2"/></top><bottom style="thin"><color rgb="FFB8C2C2"/></bottom><diagonal/>';
+    zipFile($path, [
+        '[Content_Types].xml' => XML.'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'.$type.'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'.$type.'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="'.$type.'styles+xml"/></Types>',
+        '_rels/.rels' => XML.'<Relationships xmlns="'.PKG.'"><Relationship Id="rId1" Type="'.REL.'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        'xl/workbook.xml' => XML.'<workbook '.$main.' xmlns:r="'.REL.'"><sheets><sheet name="الورقة 1" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>',
+        'xl/_rels/workbook.xml.rels' => XML.'<Relationships xmlns="'.PKG.'"><Relationship Id="rId1" Type="'.REL.'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'.REL.'/styles" Target="styles.xml"/></Relationships>',
+        'xl/styles.xml' => XML.'<styleSheet '.$main.'><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="15"/><color rgb="FF2F5D5B"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6ECEB"/></patternFill></fill></fills><borders count="2"><border/><border>'.$line.'</border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf fontId="0" fillId="0" borderId="1" applyBorder="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="2" fillId="0" borderId="0" applyFont="1"/></cellXfs></styleSheet>',
+        'xl/worksheets/sheet1.xml' => XML.'<worksheet '.$main.'><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols>'.$cols.'</cols><sheetData>'.$data.'</sheetData></worksheet>',
+    ]);
+}
+
+/** Records and analysis: an empty form that calculates by itself */
+function sheets(string $out): void
+{
+    $side = [['عدد الطلاب', '=COUNT(C4:C43)'], ['متوسط الدرجات', '=IFERROR(ROUND(AVERAGE(C4:C43),1),"")'], ['أعلى درجة', '=IF(COUNT(C4:C43)=0,"",MAX(C4:C43))'], ['أقل درجة', '=IF(COUNT(C4:C43)=0,"",MIN(C4:C43))'],
+        ['90 فأكثر', '=COUNTIF(C4:C43,">=90")'], ['من 80 إلى أقل من 90', '=COUNTIFS(C4:C43,">=80",C4:C43,"<90")'], ['من 65 إلى أقل من 80', '=COUNTIFS(C4:C43,">=65",C4:C43,"<80")'], ['من 50 إلى أقل من 65', '=COUNTIFS(C4:C43,">=50",C4:C43,"<65")'], ['أقل من 50', '=COUNTIF(C4:C43,"<50")']];
+    $rows = [['تحليل نتائج الاختبار'], ['اكتب الأسماء والدرجات من 100، وتُحسب النتائج وحدها.'], ['م', 'اسم الطالب', 'الدرجة', '', 'البند', 'النتيجة']];
+    foreach (range(1, 40) as $i) {
+        $rows[] = [$i, '', '', '', ...($side[$i - 1] ?? [])];
+    }
+    xlsx("$out/tool-results-analysis.xlsx", $rows, [5, 32, 10, 4, 26, 12], 2);
+
+    $letters = range('C', 'L');
+    $rows = [['تحليل فقرات الاختبار'], ['اكتب 1 للإجابة الصحيحة و0 للخاطئة. السهولة: نسبة من أجابوا. التمييز: كلما اقترب من 1 ميّز السؤال بين المستويات.'], ['م', 'اسم الطالب', ...array_map(fn ($n) => "س$n", range(1, 10)), 'المجموع']];
+    foreach (range(4, 33) as $r) {
+        $rows[] = [$r - 3, '', ...array_fill(0, 10, ''), "=IF(COUNT(C$r:L$r)=0,\"\",SUM(C$r:L$r))"];
+    }
+    $rows[] = ['', 'معامل السهولة', ...array_map(fn ($c) => "=IFERROR(ROUND(AVERAGE({$c}4:{$c}33),2),\"\")", $letters), ''];
+    $rows[] = ['', 'معامل التمييز', ...array_map(fn ($c) => "=IFERROR(ROUND(CORREL({$c}4:{$c}33,M4:M33),2),\"\")", $letters), ''];
+    xlsx("$out/tool-item-analysis.xlsx", $rows, [5, 28, ...array_fill(0, 10, 6), 10], 2);
+
+    $rows = [['سجل التعلم النشط'], ['اكتب 0 أو 1 أو 2 لكل نشاط: لم يشارك، شارك، شارك وتميّز.'], ['م', 'اسم الطالب', ...array_map(fn ($n) => "نشاط $n", range(1, 8)), 'المجموع']];
+    foreach (range(4, 43) as $r) {
+        $rows[] = [$r - 3, '', ...array_fill(0, 8, ''), "=IF(COUNT(C$r:J$r)=0,\"\",SUM(C$r:J$r))"];
+    }
+    xlsx("$out/tool-active-record.xlsx", $rows, [5, 30, ...array_fill(0, 8, 9), 10], 2);
+}
+
+/** Five documents of a subject, written from its units: [file, document] */
+function subjectFiles(array $c, int $i): array
+{
+    [$grade, , $semester, $subject, $units] = $c;
+    $for = SUBJECTS[$subject].' | '.$grade.' | '.($semester === 1 ? 'الفصل الأول' : 'الفصل الثاني');
+    $note = 'الموضوعات مقترحة. راجعها مع كتاب هذا العام وتقويم إدارتك، ثم عدّلها.';
+    $week = 1;
+    $plan = [['الأسابيع', 'الوحدة', 'الدروس'], ['1', 'التهيئة', 'قواعد المعمل والاختبار التشخيصي']];
+    $weeks = [['الأسبوع', 'الموضوع', 'النشاط', 'الواجب'], ['1', 'التهيئة والاختبار التشخيصي', 'التعريف بقواعد المعمل', '']];
+    $content = [['الوحدة', 'الدروس', 'ما يخرج به الطالب']];
+    $skills = [['م', 'المهارة', 'متقن', 'غير متقن']];
+    $spec = [['الوحدة', 'عدد الدروس', 'الوزن', 'تذكر وفهم', 'تطبيق', 'تفكير أعلى']];
+    $all = array_sum(array_map('count', $units));
+    $left = 100;
+    foreach ($units as $unit => $lessons) {
+        $from = $week + 1;
+        foreach ($lessons as $n => $lesson) {
+            $weeks[] = [(string) ++$week, $lesson, 'تطبيق عملي على الجهاز', $n === count($lessons) - 1 ? 'مراجعة الوحدة' : 'ورقة عمل'];
+            $skills[] = [(string) count($skills), $lesson, '', ''];
+        }
+        $plan[] = ["$from - $week", $unit, implode('، ', $lessons)];
+        $content[] = [$unit, implode('، ', $lessons), ''];
+        $weight = $unit === array_key_last($units) ? $left : (int) round(count($lessons) / $all * 100);
+        $left -= $weight;
+        $spec[] = [$unit, (string) count($lessons), "$weight%", '', '', ''];
+    }
+    $plan[] = [($week + 1).' وما بعده', 'المراجعة', 'مراجعة عامة، والاختبار العملي، والاختبار النهائي'];
+    $weeks[] = [(string) ($week + 1), 'المراجعة العامة', 'حل نموذج اختبار', ''];
+    $id = sprintf('subject-%02d', $i + 1);
+
+    return [
+        "$id-curriculum-plan" => example('توزيع المنهج', [['table', $plan, [1700, 3000, 5100]], $note], $for),
+        "$id-weekly-plan" => example('الخطة الأسبوعية للفصل كله', [['table', $weeks, [1200, 4000, 2700, 1900]], $note], $for),
+        "$id-content-plan" => example('خطوط المحتوى', [['table', $content, [2600, 4400, 2800]], $note], $for),
+        "$id-basic-skills" => example('قائمة المهارات الأساسية', [['table', $skills, [800, 5800, 1600, 1600]], $note], $for),
+        "$id-final-exam" => example('جدول مواصفات الاختبار النهائي', ['الوزن محسوب من عدد الدروس. اكتب عدد الأسئلة في كل مستوى، ثم ابنِ اختبارك عليه.', ['table', $spec, [3000, 1300, 1200, 1500, 1300, 1500]], $note], $for),
+    ];
+}
+
+/** An electronic portfolio: the teacher writes in every slide */
+function portfolio(): array
+{
+    $page = fn (string $title, string $text) => ['bg' => 'FFFFFF', 'shapes' => pBox(2, pText($title, 32, '2F5D5B', true), [1.5, 1, 30.8, 2.2], null, 'ctr').pBox(3, implode('', array_map(fn ($t) => pText($t, 24, '1F2A2A'), explode("\n", $text))), [1.5, 4, 30.8, 13.2])];
+
+    return [
+        ['bg' => '2F5D5B', 'shapes' => pBox(2, pText('ملف الإنجاز الإلكتروني', 48, 'FFFFFF', true), [1.5, 5.5, 30.8, 4], null, 'b').pBox(3, pText('اسم المعلم | المدرسة | العام الدراسي', 24, 'E6ECEB'), [1.5, 10, 30.8, 2])],
+        $page('السيرة الذاتية', "المؤهل والتخصص:\nسنوات الخبرة:\nرقم الرخصة المهنية:"),
+        $page('رؤيتي ورسالتي', "اكتب جملتين: ماذا تريد أن يتقن طلابك؟ وكيف تساعدهم؟"),
+        $page('التخطيط', "أضف صورة من تحضير درس.\nأضف رابط توزيع المنهج."),
+        $page('التنفيذ', "أضف صور الأنشطة دون إظهار وجوه الطلاب.\nاكتب أثر النشاط في سطر واحد."),
+        $page('التقويم', "أضف نموذج اختبار وتحليل نتائجه.\nاكتب ما غيّرته بعد التحليل."),
+        $page('النمو المهني', "الدورات: الاسم، والجهة، والساعات.\nالزيارات المتبادلة ومجتمعات التعلم."),
+        $page('المبادرات وخدمة المجتمع', "اسم المبادرة:\nالمستفيدون:\nالنتيجة:"),
+    ];
 }
 
 function slides(array $l): array
@@ -339,7 +454,17 @@ $zips = [
     'store-python' => ['python-intro', 'python-input', 'python-if', 'python-lists'],
     'store-primary' => ['computer-parts', 'online-safety', 'scratch-loops', 'cloud-storage', 'scratch-variables'],
     'store-ai-cyber' => ['ai-intro', 'supervised-learning', 'data-cleaning', 'phishing', 'cia-triad'],
+    'store-high' => ['data-representation', 'operating-systems', 'html-structure', 'data-cleaning'],
 ];
+// Packs that are not made of whole lessons: name in the pack => file
+$packs = [
+    'store-portfolio' => ['ملف الإنجاز الإلكتروني.pptx' => 'tool-portfolio.pptx', 'ملف الإنجاز الورقي.docx' => 'example-paper-portfolio-1.docx', 'استمارة الشواهد.docx' => 'example-paper-portfolio-2.docx', 'السيرة الذاتية.docx' => 'example-cv.docx', 'تقرير تنفيذ برنامج.docx' => 'example-reports.docx'],
+    'store-certificates' => ['شهادة شكر.docx' => 'example-certificate-1.docx', 'تسعة نماذج.docx' => 'example-certificate-2.docx'],
+    'store-records' => ['تحليل النتائج.xlsx' => 'tool-results-analysis.xlsx', 'تحليل الفقرات.xlsx' => 'tool-item-analysis.xlsx', 'سجل التعلم النشط.xlsx' => 'tool-active-record.xlsx', 'سجل متابعة الطلاب.docx' => 'example-follow-up.docx', 'توزيع الدرجات.docx' => 'example-grade-plan.docx'],
+];
+foreach (require __DIR__.'/computer_lessons.php' as $l) {
+    $packs['store-exams']["تقويم - {$l['slug']}.pdf"] = $l['slug'].'-quiz.pdf';
+}
 
 // After the PDF files exist: php build-samples.php --zip
 if (($argv[1] ?? '') === '--zip') {
@@ -354,11 +479,30 @@ if (($argv[1] ?? '') === '--zip') {
         }
         $zip->close();
     }
+    foreach ($packs as $name => $files) {
+        @unlink("$out/$name.zip");
+        $zip = new ZipArchive;
+        $zip->open("$out/$name.zip", ZipArchive::CREATE);
+        foreach ($files as $as => $file) {
+            $zip->addFile("$out/$file", $as);
+        }
+        $zip->close();
+    }
     exit("zips done\n");
 }
 
-foreach (require __DIR__.'/example_files.php' as $key => [, , $title, $blocks]) {
-    docx("$out/example-$key.docx", example($title, $blocks));
+foreach (require __DIR__.'/example_files.php' as $key => [, $place, $title, $blocks]) {
+    docx("$out/example-$key.docx", $place === 'general' ? example($title, $blocks, 'لمعلم الحاسب | جميع الصفوف') : example($title, $blocks));
+}
+foreach (require __DIR__.'/computer_curricula.php' as $i => $curriculum) {
+    foreach (subjectFiles($curriculum, $i) as $name => $body) {
+        docx("$out/$name.docx", $body);
+    }
+}
+sheets($out);
+pptx("$out/tool-portfolio.pptx", portfolio());
+if ($html === '--documents') {
+    exit("documents done\n");
 }
 
 foreach (require __DIR__.'/computer_lessons.php' as $l) {

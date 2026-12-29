@@ -20,6 +20,17 @@ class EducationalSystemSeeder extends Seeder
 {
     public function run(): void
     {
+        [$year, $semesters] = $this->lists();
+        $this->curricula($year, $semesters);
+    }
+
+    /**
+     * Every list the subjects are built from: stages, grades, tracks, subject names, services and the year.
+     *
+     * @return array{AcademicYear, array<int, int>}
+     */
+    public function lists(): array
+    {
         // 1. Stages & Grades
         $elementary = EducationalStage::firstOrCreate(
             ['name_ar' => 'الابتدائية'],
@@ -86,8 +97,11 @@ class EducationalSystemSeeder extends Seeder
             ['AI', 'الذكاء الاصطناعي', 'Artificial Intelligence'],
             ['CYB', 'الأمن السيبراني', 'Cybersecurity'],
             ['SWE', 'هندسة البرمجيات', 'Software Engineering'],
+            ['AIN', 'المدخل إلى الذكاء الاصطناعي', 'Introduction to Artificial Intelligence'],
         ];
         foreach ($subjectsData as [$code, $ar, $en]) {
+            // One an admin typed by hand is used, not repeated
+            Subject::where('name_ar', $ar)->whereNull('code')->limit(1)->update(['code' => $code]);
             Subject::firstOrCreate(['code' => $code], ['name_ar' => $ar, 'name_en' => $en]);
         }
 
@@ -127,7 +141,7 @@ class EducationalSystemSeeder extends Seeder
             ['name_en' => 'Second Semester', 'sort_order' => 2]
         );
 
-        $this->curricula($year, [1 => $sem1->id, 2 => $sem2->id]);
+        return [$year, [1 => $sem1->id, 2 => $sem2->id]];
     }
 
     /**

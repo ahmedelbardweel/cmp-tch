@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Services\ContentReset;
 use App\Services\DatabaseUpdater;
+use Database\Seeders\FullSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -54,7 +56,7 @@ class ContentResetController extends Controller
 
         $isAr = app()->getLocale() === 'ar';
         $request->validate(
-            ['word' => ['required', 'in:'.self::WORD]],
+            ['word' => ['required', 'in:'.self::WORD], 'fill' => ['boolean']],
             ['word.*' => $isAr ? 'اكتب كلمة «'.self::WORD.'» كما هي.' : 'Type the word «'.self::WORD.'» exactly.'],
         );
 
@@ -72,6 +74,19 @@ class ContentResetController extends Controller
             report($e);
 
             return back()->with('error', $isAr ? 'لم يكتمل الحذف، وبقيت بياناتك كما كانت. أعد المحاولة بعد دقائق.' : 'It did not finish and your data is unchanged. Try again in a few minutes.');
+        }
+
+        if ($request->boolean('fill')) {
+            try {
+                DB::transaction(fn () => app(FullSeeder::class)->setContainer(app())->run());
+                $request->user()->fresh()->markSeen('setup');
+            } catch (Throwable $e) {
+                report($e);
+
+                return to_route('content.index')->with('error', $isAr ? 'حُذفت البيانات، ولم يكتمل ملء الموقع. اضغط «املأ الموقع كاملًا» لإعادة المحاولة.' : 'The data was deleted but filling the site did not finish. Press "Fill the whole site" to try again.');
+            }
+
+            return to_route('content.index')->with('success', $isAr ? 'اكتمل. حُذفت البيانات القديمة ومُلئ الموقع كاملًا.' : 'Done. The old data is deleted and the whole site is filled.');
         }
 
         return back()->with('success', $isAr ? 'اكتمل. الموقع الآن فارغ، وبقيت حسابات المديرين فقط.' : 'Done. The site is empty and only the admin accounts are left.');

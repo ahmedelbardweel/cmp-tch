@@ -15,8 +15,12 @@ const props = defineProps({
 });
 
 const { t } = useNames();
-const form = useForm({ word: '' });
-const run = () => form.post('/system/reset', { preserveScroll: true, onSuccess: () => form.reset() });
+const form = useForm({ word: '', fill: true });
+const run = () => form.post('/system/reset', { preserveScroll: true, onSuccess: () => form.reset('word') });
+const choices = computed(() => [
+    { fill: true, label: t('املأ الموقع كاملًا', 'Fill the whole site'), text: t('كل المراحل والصفوف والمواد والخدمات، مع محتوى وباقات ومتجر ودورات.', 'Every stage, grade, subject and service, with content, plans, a store and courses.') },
+    { fill: false, label: t('اتركه فارغًا', 'Leave it empty'), text: t('تضيف كل شيء بنفسك من البداية.', 'You add everything yourself.') },
+]);
 
 const rows = computed(() => [
     ['accounts', t('حسابات المعلمين والموظفين وأجهزتهم', 'Teacher and staff accounts with their devices')],
@@ -63,8 +67,20 @@ const rows = computed(() => [
                     </li>
                 </ul>
                 <p class="mt-3 text-sm text-ink-secondary leading-relaxed">
-                    {{ t('حسابات المديرين هذه بكلمات مرورها وأجهزتها، والصلاحيات، ومفاتيح الدفع. وتعود نصوص الصفحة الرئيسية إلى نصوصها الأولى. ما عدا ذلك تبدأ من موقع فارغ وتضيف كل شيء بنفسك.', 'These admin accounts with their passwords and devices, permissions and payment keys. The home page goes back to its first texts. Apart from that you start from an empty site and add everything yourself.') }}
+                    {{ t('حسابات المديرين هذه بكلمات مرورها وأجهزتها، والصلاحيات، ومفاتيح الدفع. وتعود نصوص الصفحة الرئيسية إلى نصوصها الأولى.', 'These admin accounts with their passwords and devices, permissions and payment keys. The home page goes back to its first texts.') }}
                 </p>
+            </AppCard>
+
+            <AppCard :title="t('بعد الحذف', 'After deleting')">
+                <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" :aria-label="t('بعد الحذف', 'After deleting')">
+                    <label v-for="choice in choices" :key="choice.label" :class="['flex cursor-pointer items-start gap-3 rounded-[5px] border p-3', form.fill === choice.fill ? 'border-primary bg-surface-subtle' : 'border-border']">
+                        <input v-model="form.fill" type="radio" name="fill" :value="choice.fill" class="mt-1 h-4 w-4 shrink-0 accent-primary" />
+                        <span>
+                            <span class="block text-sm font-medium text-ink">{{ choice.label }}</span>
+                            <span class="mt-0.5 block text-xs leading-relaxed text-ink-secondary">{{ choice.text }}</span>
+                        </span>
+                    </label>
+                </div>
             </AppCard>
 
             <AppCard :title="t('قبل أن تحذف', 'Before you delete')">
@@ -75,7 +91,7 @@ const rows = computed(() => [
                     </div>
                     <AppInput id="reset-word" v-model="form.word" :placeholder="t(`اكتب: ${word}`, `Type: ${word}`)" :label="t(`للتأكيد اكتب: ${word}`, `To confirm, type: ${word}`)" :error="form.errors.word" autocomplete="off" />
                     <AppButton type="submit" variant="danger" :disabled="form.processing || form.word.trim() !== word">
-                        {{ form.processing ? t('جارٍ الحذف… لا تغلق الصفحة', 'Working… keep this page open') : t('احذف نهائيًا وابدأ من جديد', 'Delete for good and start over') }}
+                        {{ form.processing ? t('جارٍ الحذف… لا تغلق الصفحة', 'Working… keep this page open') : form.fill ? t('احذف نهائيًا واملأ الموقع', 'Delete for good and fill the site') : t('احذف نهائيًا وابدأ من جديد', 'Delete for good and start over') }}
                     </AppButton>
                 </div>
             </AppCard>

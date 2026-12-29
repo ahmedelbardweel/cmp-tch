@@ -101,7 +101,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // First sign-in of the admin
     Route::get('/setup', [SetupController::class, 'show'])->name('setup');
     Route::put('/setup/contact', [SetupController::class, 'contact'])->name('setup.contact');
-    Route::post('/setup/example', [SetupController::class, 'example'])->middleware('throttle:6,1')->name('setup.example');
+    Route::post('/setup/fill', [SetupController::class, 'fill'])->middleware('throttle:6,1')->name('setup.fill');
     Route::post('/setup/finish', [SetupController::class, 'finish'])->name('setup.finish');
 
     // First sign-in of a teacher
@@ -291,6 +291,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/', [ContentItemController::class, 'index'])->middleware('permission:content.view')->name('content.index');
         Route::get('/create', [ContentItemController::class, 'create'])->middleware('permission:content.create')->name('content.create');
         Route::post('/', [ContentItemController::class, 'store'])->middleware('permission:content.create')->name('content.store');
+        Route::post('/subjects/{curriculum}/services', [ContentItemController::class, 'addService'])->middleware('permission:content.create')->name('content.services.add');
+        Route::delete('/subjects/{curriculum}/services/{contentType}', [ContentItemController::class, 'removeService'])->middleware('permission:content.create')->name('content.services.remove');
         Route::get('/review', [ContentItemController::class, 'review'])->middleware('permission:content.view')->name('content.review');
         Route::get('/attachments', [ContentAttachmentController::class, 'index'])->middleware('permission:content.view')->name('content.attachments');
         Route::get('/attachments/{attachment}/file', [ContentAttachmentController::class, 'show'])->middleware('permission:content.view')->name('content.attachments.file');

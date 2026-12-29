@@ -166,7 +166,7 @@ const staff = [
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما يخص مادة واحدة: خدماتها وتوزيعها على الأسابيع.', 'Everything of one subject: its services and the weekly plan.'],
         steps: [
             ['main [role="tablist"]', 'أقسام المادة', 'Parts of the subject', 'الخدمات، وتوزيع المنهج.', 'The services and the weekly plan.'],
-            ['main [data-tour="add-file"]', 'إضافة محتوى', 'Add content', 'يضيف ملفًا أو نصًا إلى هذه المادة. ومن داخل الخدمة يضيفه إليها مباشرة.', 'Adds a file or text to this subject. Inside a service, it goes straight to that service.'],
+            ['main [data-tour="add"]', 'إضافة خدمة', 'Add service', 'اختر خدمة لهذه المادة، ثم افتحها وأضف محتواها من داخلها.', 'Choose a service for this subject, then open it and add its content from inside.'],
             ['main [data-tour="types"]', 'الخدمات', 'Services', 'كل خدمة وعدد ملفاتها. اضغط الخدمة لترى ما فيها وتعدّله.', 'Each service with its number of files. Press one to see and edit them.', 'main [data-tab="types"]'],
             ['main [data-tour="weeks"]', 'توزيع المنهج', 'Weekly plan', 'حدّد ما يُدرّس في كل أسبوع من الفصل بزر «+ إضافة أسبوع». يراه المعلم الذي تشمله باقته.', 'Set what is taught each week with "+ Add week". Teachers whose plan includes it can see it.', 'main [data-tab="plan"]'],
         ],
@@ -175,6 +175,7 @@ const staff = [
         page: 'Content/Index', when: (p, url) => p.curriculum && url.includes('&type='), link: 'main a[href*="&type="]', nav: '/content', icon: 'file',
         title: ['داخل الخدمة', 'Inside a service'], text: ['محتوى خدمة واحدة في هذه المادة.', 'The content of one service in this subject.'],
         steps: [
+            ['main [data-tour="add-file"]', 'إضافة محتوى', 'Add content', 'يضيف ملفًا أو نصًا إلى هذه الخدمة مباشرة.', 'Adds a file or text straight to this service.'],
             ['main article', 'المحتوى', 'An item', 'المعاينة تفتحه، و«تعديل» لتغيير بياناته، وتستطيع إخفاءه عن المعلمين أو حذفه.', 'Preview opens it and Edit changes its details. You can also hide it from teachers or delete it.'],
         ],
     },
