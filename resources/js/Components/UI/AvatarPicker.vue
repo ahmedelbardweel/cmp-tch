@@ -11,6 +11,7 @@ defineProps({
     hint: { type: String, default: '' },
     error: { type: String, default: '' },
     busy: { type: Boolean, default: false },
+    size: { type: String, default: 'w-18 h-18 text-2xl' },
 });
 const emit = defineEmits(['choose', 'remove']);
 
@@ -31,8 +32,9 @@ const button = 'inline-flex items-center justify-center min-h-[40px] px-3 text-x
 <template>
     <div class="space-y-1.5">
         <div class="flex items-center gap-3.5">
-            <UserAvatar :src="src" :name="name" size="w-18 h-18 text-2xl border border-border" />
+            <UserAvatar :src="src" :name="name" :size="`${size} border border-border`" />
             <div class="min-w-0 space-y-1.5">
+                <slot />
                 <div class="flex flex-wrap items-center gap-1.5">
                     <label :class="[button, 'relative border border-border bg-surface text-ink hover:bg-surface-subtle focus-within:ring-2 focus-within:ring-primary/30', busy ? 'opacity-50 pointer-events-none' : '']">
                         {{ busy ? t('جارٍ الحفظ...', 'Saving...') : src ? t('تغيير الصورة', 'Change photo') : t('اختيار صورة', 'Choose a photo') }}

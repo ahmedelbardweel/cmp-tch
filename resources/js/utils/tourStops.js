@@ -38,11 +38,11 @@ const account = {
     title: ['حسابي', 'My account'], text: ['بياناتك وكلمة المرور وأجهزتك وحماية حسابك.', 'Your details, password, devices, and security.'],
     steps: [
         [['aside [data-tour="again"]', 'header [data-tour="menu"]'], 'الجولة مرة أخرى', 'The tour again', 'زر «جولة تعريفية» في آخر القائمة يعيد الجولة كاملة متى أردت.', '"Take the tour" at the end of the menu starts the whole tour again.'],
-        ['#details', 'بياناتك وكلمة المرور', 'Details & password', 'أضف صورتك، وعدّل اسمك وبريدك، أو غيّر كلمة المرور. تغييرها يُخرجك من أجهزتك الأخرى.', 'Add your photo, edit your name and email, or change the password. That signs out your other devices.'],
-        ['#devices', 'أجهزتك', 'Your devices', 'الأجهزة التي دخلت منها. سمِّ كل جهاز لتعرفه، أو سجّل خروجه، أو أزله.', 'Devices you signed in from. Name them, sign them out, or remove them.'],
-        ['#emails', 'رسائل البريد', 'Emails', 'اختر هل تصلك الإشعارات على بريدك. تنبيهات الأمان تصلك دائمًا.', 'Choose whether alerts reach your email. Security alerts always do.'],
-        ['#security', 'حماية إضافية', 'Extra security', 'عند تفعيلها يُطلب رمز من هاتفك مع كلمة المرور في كل دخول.', 'When it is on, each sign-in asks for a code from your phone as well.'],
-        ['#activity', 'آخر نشاط', 'Recent activity', 'إن رأيت دخولًا لم تقم به فغيّر كلمة المرور.', 'If you see a sign-in that was not you, change your password.'],
+        ['main [role="tablist"]', 'أقسام حسابك', 'Parts of your account', 'اضغط القسم لتفتحه. وصورتك واسمك فوق الأقسام دائمًا.', 'Press a part to open it. Your photo and name stay above.'],
+        ['#details', 'ملفك الشخصي', 'Your profile', 'عدّل اسمك وبريدك ثم احفظ. وتغيّر صورتك من الزر بجانبها.', 'Edit your name and email, then save. Change your photo from the button beside it.', 'main [data-tab="details"]'],
+        ['#security', 'كلمة المرور والحماية', 'Password & security', 'تغيير كلمة المرور يُخرجك من أجهزتك الأخرى. وعند تفعيل الحماية الإضافية يُطلب رمز من هاتفك في كل دخول.', 'Changing the password signs out your other devices. With extra security on, each sign-in also asks for a code from your phone.', 'main [data-tab="security"]'],
+        ['#devices', 'أجهزتك', 'Your devices', 'الأجهزة التي دخلت منها. سمِّ كل جهاز لتعرفه، أو سجّل خروجه، أو أزله. وتحتها آخر نشاط في حسابك.', 'Devices you signed in from. Name them, sign them out, or remove them. Your recent activity is below.', 'main [data-tab="devices"]'],
+        ['#emails', 'رسائل البريد', 'Emails', 'اختر هل تصلك الإشعارات على بريدك. تنبيهات الأمان تصلك دائمًا.', 'Choose whether alerts reach your email. Security alerts always do.', 'main [data-tab="emails"]'],
     ],
 };
 
