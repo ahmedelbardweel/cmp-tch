@@ -31,7 +31,7 @@ class ContentReset
         'sales' => ['store_orders', 'coupon_redemptions', 'transactions', 'invoices', 'subscriptions', 'coupons', 'subscription_plans'],
         'subjects' => ['weekly_distributions', 'lesson_objectives', 'curriculum_lessons', 'curriculum_units', 'curricula', 'teacher_subjects', 'subjects',
             'semesters', 'academic_years', 'academic_tracks', 'grades', 'educational_stages', 'content_types', 'question_types', 'difficulty_levels'],
-        'courses' => ['course_lesson_progress', 'course_lessons', 'professional_courses'],
+        'courses' => ['course_lesson_progress', 'course_lessons', 'course_standard_items', 'course_standards', 'professional_courses'],
         'store' => ['store_products', 'store_categories'],
         'news' => ['news_posts'],
         'messages' => ['contact_messages', 'teacher_reviews', 'in_app_notifications', 'notification_broadcasts'],
@@ -47,6 +47,12 @@ class ContentReset
 
     private const SECRETS = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
+    /** Tables of a new version exist only after an admin runs the database update */
+    private function groups(): array
+    {
+        return array_map(fn (array $tables) => array_values(array_filter($tables, fn ($table) => Schema::hasTable($table))), self::GROUPS);
+    }
+
     /** Emptied before, and in real use since: an online payment has come in */
     public function isDone(): bool
     {
@@ -59,7 +65,7 @@ class ContentReset
     public function counts(): array
     {
         return [
-            ...array_map(fn (array $tables) => array_sum(array_map(fn ($table) => DB::table($table)->count(), $tables)), self::GROUPS),
+            ...array_map(fn (array $tables) => array_sum(array_map(fn ($table) => DB::table($table)->count(), $tables)), $this->groups()),
             'accounts' => $this->others('users', 'id')->count(),
         ];
     }
@@ -74,7 +80,7 @@ class ContentReset
     public function backup(): string
     {
         $data = ['created_at' => now()->toIso8601String()];
-        foreach (array_merge(...array_values(self::GROUPS)) as $table) {
+        foreach (array_merge(...array_values($this->groups())) as $table) {
             $data['tables'][$table] = DB::table($table)->get();
         }
         // Codes that open an account do not belong in a file on somebody's computer
@@ -102,7 +108,7 @@ class ContentReset
 
                 $before = $this->counts();
 
-                foreach (array_merge(...array_values(self::GROUPS)) as $table) {
+                foreach (array_merge(...array_values($this->groups())) as $table) {
                     DB::table($table)->delete();
                 }
                 foreach (self::ACCOUNTS as $table => $column) {

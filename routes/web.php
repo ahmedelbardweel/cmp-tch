@@ -9,6 +9,7 @@ use App\Http\Controllers\ContentAttachmentController;
 use App\Http\Controllers\ContentAccessController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
+use App\Http\Controllers\CourseStandardController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ContentResetController;
@@ -323,6 +324,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::get('/{course}', [ProfessionalCourseController::class, 'show'])->name('courses.show');
         Route::get('/lessons/{lesson}/stream', [ProfessionalCourseController::class, 'streamVideo'])->name('courses.lessons.stream');
         Route::get('/lessons/{lesson}/attachment', [ProfessionalCourseController::class, 'downloadAttachment'])->name('courses.lessons.attachment');
+        Route::get('/items/{item}', [CourseStandardController::class, 'openItem'])->name('courses.items.open');
         Route::post('/lessons/{lesson}/toggle-complete', [ProfessionalCourseController::class, 'toggleComplete'])->name('courses.lessons.toggle');
     });
 
@@ -337,6 +339,16 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::patch('/lessons/{lesson}/free', [ProfessionalCourseController::class, 'toggleLessonFree'])->middleware('permission:content.update')->name('courses.lessons.free');
         Route::delete('/{course}', [ProfessionalCourseController::class, 'destroyCourse'])->middleware('permission:content.delete')->name('courses.destroy');
         Route::post('/{course}/lessons', [ProfessionalCourseController::class, 'storeLesson'])->middleware('permission:content.create')->name('courses.lessons.store');
+        Route::post('/lessons/{lesson}', [ProfessionalCourseController::class, 'updateLesson'])->middleware('permission:content.update')->name('courses.lessons.update');
+        Route::patch('/lessons/{lesson}/move', [ProfessionalCourseController::class, 'moveLesson'])->middleware('permission:content.update')->name('courses.lessons.move');
+        Route::post('/{course}/standards', [CourseStandardController::class, 'store'])->middleware('permission:content.create')->name('courses.standards.store');
+        Route::post('/{course}/standards/computer', [CourseStandardController::class, 'storeComputer'])->middleware('permission:content.create')->name('courses.standards.computer');
+        Route::patch('/standards/{standard}', [CourseStandardController::class, 'update'])->middleware('permission:content.update')->name('courses.standards.update');
+        Route::patch('/standards/{standard}/move', [CourseStandardController::class, 'move'])->middleware('permission:content.update')->name('courses.standards.move');
+        Route::patch('/standards/{standard}/free', [CourseStandardController::class, 'toggleFree'])->middleware('permission:content.update')->name('courses.standards.free');
+        Route::delete('/standards/{standard}', [CourseStandardController::class, 'destroy'])->middleware('permission:content.delete')->name('courses.standards.destroy');
+        Route::post('/standards/{standard}/items', [CourseStandardController::class, 'storeItem'])->middleware('permission:content.create')->name('courses.items.store');
+        Route::delete('/items/{item}', [CourseStandardController::class, 'destroyItem'])->middleware('permission:content.delete')->name('courses.items.destroy');
         Route::delete('/lessons/{lesson}', [ProfessionalCourseController::class, 'destroyLesson'])->middleware('permission:content.delete')->name('courses.lessons.destroy');
     });
 });

@@ -1,0 +1,1 @@
+const r=t=>{const o=Math.max(0,Math.round(Number(t)||0)),s=c=>String(c).padStart(2,"0"),n=Math.floor(o/3600),a=Math.floor(o%3600/60);return n?`${n}:${s(a)}:${s(o%60)}`:`${a}:${s(o%60)}`},d=t=>t.duration_seconds??(t.duration_minutes||0)*60,e=(t,o)=>t.reduce((s,n)=>s+o(n),0);export{r as c,d as l,e as s};

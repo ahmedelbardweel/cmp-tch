@@ -51,6 +51,11 @@ class ProfessionalCourse extends Model
         return $this->hasMany(CourseLesson::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    public function standards(): HasMany
+    {
+        return $this->hasMany(CourseStandard::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

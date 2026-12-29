@@ -5,13 +5,14 @@ import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import AppBadge from '../../Components/UI/AppBadge.vue';
-import { Lock } from 'lucide-vue-next';
+import CourseStandard from '../../Components/Courses/CourseStandard.vue';
+import { clock, sumSeconds } from '../../utils/duration';
 import BrandedVideoPlayer from '../../Components/UI/BrandedVideoPlayer.vue';
 
 const props = defineProps({
     course: Object,
     lessons: Array,
+    standards: { type: Array, default: () => [] },
     isOpen: { type: Boolean, default: true },
     currentLesson: Object,
     videoSrc: { type: String, default: null },
@@ -23,7 +24,24 @@ const { locale } = useLocale();
 const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
 
-const isCompleted = (lessonId) => (props.completedLessonIds || []).includes(Number(lessonId));
+const completed = computed(() => new Set(props.completedLessonIds || []));
+const secondsLeft = computed(() => sumSeconds(props.lessons.filter((l) => !completed.value.has(l.id)), (l) => l.seconds));
+
+// Standards that have something in them, then the lessons that belong to none
+const sections = computed(() => {
+    const list = props.standards
+        .map((s) => ({ ...s, key: s.id, title: nameOf(s), lessons: props.lessons.filter((l) => l.standard_id === s.id) }))
+        .filter((s) => s.lessons.length || s.items.length);
+    const loose = props.lessons.filter((l) => !l.standard_id);
+    if (loose.length) {
+        list.push({ key: 'loose', title: list.length ? (locale.value === 'ar' ? 'دروس أخرى' : 'Other lessons') : '', lessons: loose, items: [] });
+    }
+    return list;
+});
+// Only one is open, so the list stays short. It starts at the lesson being watched.
+const sectionOf = (lessonId) => sections.value.find((s) => s.lessons.some((l) => l.id === lessonId))?.key ?? sections.value[0]?.key;
+const openSection = ref(sectionOf(props.currentLesson?.id));
+watch(() => props.currentLesson?.id, (id) => { openSection.value = sectionOf(id); });
 
 const goToLesson = (lessonId) => {
     router.get(`/courses/${props.course.id}`, { lesson: lessonId }, { preserveScroll: false });
@@ -84,9 +102,9 @@ const directVideoSrc = computed(() => {
             <Link href="/subscriptions" class="shrink-0"><AppButton variant="accent" size="sm">{{ locale === 'ar' ? 'الاشتراك الآن' : 'Subscribe' }}</AppButton></Link>
         </div>
 
-        <div v-if="currentLesson" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div v-if="sections.length" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Main Video Player & Controls -->
-            <div data-tour="lesson" class="lg:col-span-8 space-y-4">
+            <div v-if="currentLesson" data-tour="lesson" class="lg:col-span-8 lg:sticky lg:top-20 space-y-4">
                 <AppCard :padding="false">
                     <!-- Video Area -->
                     <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] rounded-t-[5px] overflow-hidden">
@@ -133,7 +151,7 @@ const directVideoSrc = computed(() => {
             </div>
 
             <!-- Lessons Playlist & Progress Sidebar -->
-            <div class="lg:col-span-4 space-y-4">
+            <div class="space-y-4" :class="currentLesson ? 'lg:col-span-4' : 'lg:col-span-12'">
                 <AppCard data-tour="progress" :title="locale === 'ar' ? 'تقدمك في الدورة' : 'Course Progress'">
                     <div class="space-y-2">
                         <div class="flex items-center justify-between text-xs">
@@ -150,58 +168,28 @@ const directVideoSrc = computed(() => {
                                 :style="{ width: `${progress.percent}%` }"
                             />
                         </div>
+                        <p v-if="secondsLeft && progress.completed" class="text-xs text-ink-secondary">
+                            {{ locale === 'ar' ? 'باقي من الدورة' : 'Left in the course' }} <span dir="ltr" class="tabular-nums">{{ clock(secondsLeft) }}</span>
+                        </p>
                     </div>
                 </AppCard>
 
-                <AppCard data-tour="lessons" :title="locale === 'ar' ? 'دروس الدورة' : 'Course Lessons'" :padding="false">
-                    <div class="divide-y divide-border-subtle max-h-[540px] overflow-y-auto">
-                        <div
-                            v-for="(lesson, idx) in lessons"
-                            :key="lesson.id"
-                            :class="[
-                                'px-3.5 sm:px-4 py-3 min-h-[48px] flex items-center justify-between gap-3 transition',
-                                currentLesson.id === lesson.id
-                                    ? 'bg-primary-soft text-primary-dark'
-                                    : 'hover:bg-surface-subtle text-ink',
-                            ]"
-                        >
-                            <div class="flex items-center gap-3 min-w-0 flex-1">
-                                <!-- Interactive Completion Checkbox -->
-                                <Lock v-if="lesson.locked" class="w-4 h-4 text-ink-muted shrink-0" :aria-label="locale === 'ar' ? 'للمشتركين' : 'Subscribers only'" />
-                                <input
-                                    v-else
-                                    type="checkbox"
-                                    :checked="isCompleted(lesson.id)"
-                                    @change="toggleLessonComplete(lesson.id)"
-                                    :aria-label="locale === 'ar' ? 'تحديد الدرس كمنجز' : 'Mark lesson completed'"
-                                    class="w-5 h-5 sm:w-4 sm:h-4 rounded-[5px] border-border accent-[#C87828] cursor-pointer shrink-0"
-                                />
-
-                                <!-- Clickable Lesson Title -->
-                                <button
-                                    type="button"
-                                    @click="goToLesson(lesson.id)"
-                                    class="min-w-0 flex-1 text-start flex items-center gap-2 cursor-pointer max-sm:min-h-11 max-sm:-my-2.5"
-                                >
-                                    <span class="text-xs font-semibold text-ink-muted shrink-0">{{ idx + 1 }}.</span>
-                                    <span
-                                        :class="[
-                                            'text-sm truncate',
-                                            currentLesson.id === lesson.id ? 'font-semibold text-primary-dark' : 'font-medium text-ink',
-                                            isCompleted(lesson.id) ? 'line-through opacity-75' : '',
-                                        ]"
-                                    >
-                                        {{ nameOf(lesson) }}
-                                    </span>
-                                </button>
-                            </div>
-
-                            <span v-if="lesson.duration_minutes" class="text-xs text-ink-muted shrink-0">
-                                {{ lesson.duration_minutes }}{{ locale === 'ar' ? 'د' : 'm' }}
-                            </span>
-                        </div>
-                    </div>
-                </AppCard>
+                <div data-tour="lessons" class="space-y-2.5">
+                    <CourseStandard
+                        v-for="section in sections"
+                        :key="section.key"
+                        :title="section.title"
+                        :lessons="section.lessons"
+                        :items="section.items"
+                        :items-locked="section.locked"
+                        :completed="completed"
+                        :current-id="currentLesson?.id"
+                        :open="openSection === section.key"
+                        @toggle="openSection = openSection === section.key ? null : section.key"
+                        @lesson="goToLesson"
+                        @tick="toggleLessonComplete"
+                    />
+                </div>
             </div>
         </div>
 

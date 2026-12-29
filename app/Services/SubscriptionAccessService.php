@@ -132,7 +132,7 @@ class SubscriptionAccessService
 
     public function canOpenLesson(User $user, CourseLesson $lesson): bool
     {
-        return $lesson->is_free || ($lesson->course && $this->courseCheck($user)($lesson->course));
+        return $lesson->is_free || $lesson->standard?->is_free || ($lesson->course && $this->courseCheck($user)($lesson->course));
     }
 
     /**

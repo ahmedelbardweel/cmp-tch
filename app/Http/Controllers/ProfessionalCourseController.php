@@ -4,14 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\CourseLesson;
 use App\Models\CourseLessonProgress;
+use App\Models\CourseStandard;
+use App\Models\CourseStandardItem;
 use App\Models\ProfessionalCourse;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use App\Services\SubscriptionAccessService;
+use App\Support\Reorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -43,12 +47,13 @@ class ProfessionalCourseController extends Controller
             ->all();
 
         $canOpen = $this->access->courseCheck($user);
+        $freeStandards = CourseStandard::ready() ? CourseStandard::where('is_free', true)->pluck('id')->all() : [];
         $courses = ProfessionalCourse::where('is_published', true)
             ->with(['lessons' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order')->orderBy('id')])
             ->orderBy('sort_order')
             ->latest('id')
             ->get()
-            ->map(function (ProfessionalCourse $course) use ($completedIds, $canOpen) {
+            ->map(function (ProfessionalCourse $course) use ($completedIds, $canOpen, $freeStandards) {
                 $totalLessons = $course->lessons->count();
                 $completedCount = $course->lessons->whereIn('id', $completedIds)->count();
                 $totalMinutes = (int) $course->lessons->sum('duration_minutes');
@@ -67,7 +72,7 @@ class ProfessionalCourseController extends Controller
                     'total_minutes' => $totalMinutes,
                     'progress_percent' => $progressPercent,
                     'open' => $canOpen($course),
-                    'free_lessons' => $course->lessons->where('is_free', true)->count(),
+                    'free_lessons' => $course->lessons->filter(fn (CourseLesson $l) => $l->is_free || in_array($l->course_standard_id, $freeStandards, true))->count(),
                 ];
             });
 
@@ -92,9 +97,17 @@ class ProfessionalCourseController extends Controller
             ->orderBy('id')
             ->get();
 
+        $standards = CourseStandard::ready() ? $course->standards()->with('items')->get() : collect();
+        // Watched standard by standard; lessons without one come last
+        $places = $standards->pluck('id')->flip();
+        $lessons = $lessons->sortBy(fn (CourseLesson $l) => $places[$l->course_standard_id] ?? PHP_INT_MAX)->values();
+        $freeStandards = $standards->where('is_free', true)->pluck('id')->all();
+
         $isOpen = $this->access->courseCheck($user)($course);
-        $openLessons = $isOpen ? $lessons : $lessons->where('is_free', true)->values();
-        if (! $isOpen && $openLessons->isEmpty()) {
+        $isLessonOpen = fn (CourseLesson $l) => $isOpen || $l->is_free || in_array($l->course_standard_id, $freeStandards, true);
+        $openLessons = $lessons->filter($isLessonOpen)->values();
+        $hasFreeItems = $standards->contains(fn (CourseStandard $s) => $s->is_free && $s->items->isNotEmpty());
+        if (! $isOpen && $openLessons->isEmpty() && ! $hasFreeItems) {
             return $this->subscribeFirst();
         }
 
@@ -128,8 +141,16 @@ class ProfessionalCourseController extends Controller
             'isOpen' => $isOpen,
             // The list never carries the address of a video, only what it shows
             'lessons' => $lessons->map(fn (CourseLesson $l) => [
-                ...$l->only(['id', 'title_ar', 'title_en', 'duration_minutes']),
-                'locked' => ! $isOpen && ! $l->is_free,
+                ...$l->only(['id', 'title_ar', 'title_en']),
+                'standard_id' => $places->has($l->course_standard_id) ? $l->course_standard_id : null,
+                'seconds' => $l->seconds(),
+                'locked' => ! $isLessonOpen($l),
+            ]),
+            'standards' => $standards->map(fn (CourseStandard $s) => [
+                ...$s->only(['id', 'title_ar', 'title_en']),
+                'locked' => ! $isOpen && ! $s->is_free,
+                // Only names here too: opening one asks the server first
+                'items' => $s->items->map(fn (CourseStandardItem $i) => $i->only(['id', 'kind', 'title'])),
             ]),
             'currentLesson' => $currentLesson,
             'videoSrc' => $currentLesson ? $this->directVideoUrl($currentLesson) : null,
@@ -280,7 +301,8 @@ class ProfessionalCourseController extends Controller
      */
     public function manage(): Response
     {
-        $courses = ProfessionalCourse::with(['lessons'])
+        $ready = CourseStandard::ready();
+        $courses = ProfessionalCourse::with($ready ? ['lessons', 'standards.items'] : ['lessons'])
             ->withCount('lessons')
             ->orderBy('sort_order')
             ->latest('id')
@@ -289,6 +311,7 @@ class ProfessionalCourseController extends Controller
         return Inertia::render('Courses/Manage', [
             'courses' => $courses,
             'canAddCover' => $this->coversReady(),
+            'canUseStandards' => $ready,
         ]);
     }
 
@@ -383,15 +406,81 @@ class ProfessionalCourseController extends Controller
     public function destroyCourse(ProfessionalCourse $course): RedirectResponse
     {
         $cover = $course->cover_path;
+        $items = CourseStandard::ready()
+            ? CourseStandardItem::whereIn('course_standard_id', $course->standards()->select('id'))->pluck('file_path')
+            : collect();
         $course->delete();
-        $this->files->delete($cover);
+        $items->push($cover)->each(fn ($path) => $this->files->delete($path));
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الدورة.' : 'Course deleted.');
     }
 
     public function storeLesson(Request $request, ProfessionalCourse $course): RedirectResponse
     {
-        $data = $request->validate([
+        $data = $this->lessonData($request, $course);
+        $sent = $this->lessonFiles($request, $data);
+        $nextOrder = $data['sort_order'] ?? (($course->lessons()->max('sort_order') ?? 0) + 1);
+
+        $lesson = CourseLesson::create([
+            'professional_course_id' => $course->id,
+            ...$this->lessonTexts($data),
+            ...$sent,
+            'sort_order' => $nextOrder,
+            'is_published' => true,
+        ]);
+
+        ActivityLogger::log('content', 'course.lesson_added', "Added lesson '{$lesson->title_ar}' to course '{$course->title_ar}'", $request->user(), $lesson, [], $request);
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم رفع الدرس وإضافته للدورة بنجاح.' : 'Lesson added to course.');
+    }
+
+    /** Files that are not sent again stay as they are */
+    public function updateLesson(Request $request, CourseLesson $lesson): RedirectResponse
+    {
+        $data = $this->lessonData($request, $lesson->course);
+        $sent = $this->lessonFiles($request, $data);
+        $texts = $this->lessonTexts($data);
+
+        // A new link takes the place of the uploaded video, which would otherwise keep playing
+        if ($texts['video_url'] && $texts['video_url'] !== $lesson->video_url && ! isset($sent['video_path'])) {
+            $sent['video_path'] = null;
+        } elseif (isset($sent['video_path'])) {
+            $texts['video_url'] = null;
+        }
+        $old = array_intersect_key($lesson->only(['video_path', 'attachment_path']), $sent);
+        if (isset($texts['course_standard_id']) && $texts['course_standard_id'] !== $lesson->course_standard_id) {
+            $texts['sort_order'] = (int) $lesson->course->lessons()->max('sort_order') + 1;
+        }
+
+        $lesson->update([...$texts, ...$sent]);
+        foreach ($old as $path) {
+            $this->files->delete($path);
+        }
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حفظ الدرس.' : 'Lesson saved.');
+    }
+
+    /** One place up or down among the lessons of the same standard */
+    public function moveLesson(Request $request, CourseLesson $lesson): RedirectResponse
+    {
+        $data = $request->validate(['direction' => ['required', 'in:up,down']]);
+        $rows = $lesson->course->lessons()
+            ->when(CourseStandard::ready(), fn ($q) => $q->where('course_standard_id', $lesson->course_standard_id))
+            ->get();
+        Reorder::move($rows, $lesson, $data['direction']);
+
+        return back();
+    }
+
+    private function lessonData(Request $request, ProfessionalCourse $course): array
+    {
+        if ($request->filled('duration')) {
+            $request->merge(['duration' => strtr(trim((string) $request->input('duration')), array_combine(
+                ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'], array_map('strval', range(0, 9))
+            ))]);
+        }
+
+        return $request->validate([
             'title_ar' => ['required', 'string', 'max:200'],
             'title_en' => ['nullable', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -402,9 +491,43 @@ class ProfessionalCourseController extends Controller
             'r2_attachment_key' => ['nullable', 'string', 'max:500'],
             'r2_attachment_name' => ['nullable', 'string', 'max:255'],
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
+            // 10:27, 1:05:00, or minutes alone
+            'duration' => ['nullable', 'string', 'regex:/\A\d{1,3}(:[0-5]\d){0,2}\z/'],
             'sort_order' => ['nullable', 'integer', 'min:1'],
+            ...(CourseStandard::ready() ? ['course_standard_id' => [
+                'nullable', 'integer', Rule::exists('course_standards', 'id')->where('professional_course_id', $course->id),
+            ]] : []),
+        ], [
+            'duration.regex' => app()->getLocale() === 'ar' ? 'اكتب المدة مثل 10:27.' : 'Write the length like 10:27.',
         ]);
+    }
 
+    private function lessonTexts(array $data): array
+    {
+        $minutes = ($data['duration_minutes'] ?? null) ?: null;
+        $seconds = $minutes ? $minutes * 60 : null;
+        if (($data['duration'] ?? null) !== null) {
+            $parts = array_map('intval', explode(':', $data['duration']));
+            $seconds = count($parts) === 1 ? $parts[0] * 60 : array_reduce($parts, fn ($sum, $part) => $sum * 60 + $part, 0);
+            $minutes = $seconds ? max(1, (int) round($seconds / 60)) : null;
+        }
+
+        return [
+            'title_ar' => $data['title_ar'],
+            'title_en' => ($data['title_en'] ?? null) ?: null,
+            'description' => ($data['description'] ?? null) ?: null,
+            'video_url' => ($data['video_url'] ?? null) ?: null,
+            'duration_minutes' => $minutes,
+            ...(CourseStandard::ready() ? [
+                'duration_seconds' => $seconds ?: null,
+                'course_standard_id' => isset($data['course_standard_id']) ? (int) $data['course_standard_id'] : null,
+            ] : []),
+        ];
+    }
+
+    /** @return array<string, string> only the files that were sent with this request */
+    private function lessonFiles(Request $request, array $data): array
+    {
         $videoPath = null;
         if (! empty($data['r2_video_key'])) {
             $videoPath = $this->files->fromDirectUpload($data['r2_video_key'], 'course-videos', 'video_file');
@@ -422,25 +545,10 @@ class ProfessionalCourseController extends Controller
             $attachmentName = $request->file('attachment_file')->getClientOriginalName();
         }
 
-        $nextOrder = $data['sort_order'] ?? (($course->lessons()->max('sort_order') ?? 0) + 1);
-
-        $lesson = CourseLesson::create([
-            'professional_course_id' => $course->id,
-            'title_ar' => $data['title_ar'],
-            'title_en' => ($data['title_en'] ?? null) ?: null,
-            'description' => ($data['description'] ?? null) ?: null,
-            'video_url' => ($data['video_url'] ?? null) ?: null,
-            'video_path' => $videoPath,
-            'attachment_path' => $attachmentPath,
-            'attachment_name' => $attachmentName,
-            'duration_minutes' => ($data['duration_minutes'] ?? null) ?: null,
-            'sort_order' => $nextOrder,
-            'is_published' => true,
-        ]);
-
-        ActivityLogger::log('content', 'course.lesson_added', "Added lesson '{$lesson->title_ar}' to course '{$course->title_ar}'", $request->user(), $lesson, [], $request);
-
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم رفع الدرس وإضافته للدورة بنجاح.' : 'Lesson added to course.');
+        return [
+            ...($videoPath ? ['video_path' => $videoPath] : []),
+            ...($attachmentPath ? ['attachment_path' => $attachmentPath, 'attachment_name' => $attachmentName] : []),
+        ];
     }
 
     public function destroyLesson(CourseLesson $lesson): RedirectResponse

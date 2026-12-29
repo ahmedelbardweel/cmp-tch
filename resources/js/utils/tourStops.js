@@ -100,7 +100,7 @@ const teacher = [
         steps: [
             ['main [data-tour="lesson"]', 'الدرس', 'The lesson', 'فيديو الدرس وشرحه، وتحته المرفق إن وُجد.', 'The lesson video and notes, with the file below it if there is one.'],
             ['main [data-tour="progress"]', 'تقدمك', 'Your progress', 'كم درسًا أنجزت من الدورة.', 'How many lessons you finished.'],
-            ['main [data-tour="lessons"]', 'قائمة الدروس', 'List of lessons', 'اضغط الدرس لتشاهده، وضع علامة بجانبه عند الانتهاء. القفل يعني أنه للمشتركين.', 'Press a lesson to watch it and tick it when you finish. A lock means it is for subscribers.'],
+            ['main [data-tour="lessons"]', 'المعايير والدروس', 'Standards and lessons', 'كل معيار يجمع دروسه واختباراته وملفاته. اضغط الدرس لتشاهده، وضع علامة بجانبه عند الانتهاء. القفل يعني أنه للمشتركين.', 'Each standard holds its lessons, tests and files. Press a lesson to watch it and tick it when you finish. A lock means it is for subscribers.'],
         ],
     },
     {
@@ -230,9 +230,9 @@ const staff = [
         page: 'Courses/Manage', href: '/courses-management', nav: '/courses-management', icon: 'course',
         title: ['الرخصة المهنية', 'Professional licence'], text: ['دورات الرخصة ودروسها المصوّرة.', 'The licence courses and their video lessons.'],
         steps: [
-            ['main [data-tour="course"]', 'بطاقة الدورة', 'A course card', 'من أزرارها تعرض الدروس، وتضيف صورة الغلاف، وترفع درسًا، وتنشر الدورة أو تخفيها، وتجعلها مجانية أو للمشتركين.', 'Its buttons show the lessons, add a cover image, upload a lesson, publish or hide the course, and make it free or for subscribers.'],
-            ['main [data-tour="lessons"]', 'الدروس', 'Lessons', 'رتّب الدروس كما يشاهدها المعلم. ويمكنك جعل درس واحد مجانيًا للتجربة.', 'The lessons in the order teachers watch them. You can make one lesson free to try.', 'main [data-tour="show-lessons"]'],
-            [FORM, 'إضافة دورة', 'Adding a course', 'زر «+ إضافة دورة» يفتح هذا النموذج. احفظ الدورة ثم ارفع دروسها.', 'The "+ Add course" button opens this form. Save the course, then upload its lessons.', ADD],
+            ['main [data-tour="course"]', 'بطاقة الدورة', 'A course card', 'من أزرارها تفتح المعايير والدروس، وتضيف صورة الغلاف، وتنشر الدورة أو تخفيها، وتجعلها مجانية أو للمشتركين.', 'Its buttons open the standards and lessons, add a cover image, publish or hide the course, and make it free or for subscribers.'],
+            ['main [data-tour="lessons"]', 'المعايير والدروس', 'Standards and lessons', 'قسّم الدورة إلى معايير، وضع داخل كل معيار دروسه واختباراته وملفاته. ويمكنك جعل معيار أو درس مجانيًا للتجربة.', 'Divide the course into standards, each with its lessons, tests and files. You can make a standard or a lesson free to try.', 'main [data-tour="show-lessons"]'],
+            [FORM, 'إضافة دورة', 'Adding a course', 'زر «+ إضافة دورة» يفتح هذا النموذج. احفظ الدورة ثم أضف معاييرها ودروسها.', 'The "+ Add course" button opens this form. Save the course, then add its standards and lessons.', ADD],
         ],
     },
     {

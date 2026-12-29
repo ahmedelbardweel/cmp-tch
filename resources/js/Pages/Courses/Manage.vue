@@ -9,14 +9,13 @@ import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import CourseCover from '../../Components/Content/CourseCover.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
-import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
-import { compressVideo } from '../../utils/compressVideo';
+import CourseContents from '../../Components/Courses/CourseContents.vue';
 import { shrinkImage } from '../../utils/shrinkImage';
-import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
     courses: Array,
     canAddCover: Boolean,
+    canUseStandards: Boolean,
 });
 
 const { locale } = useLocale();
@@ -25,7 +24,6 @@ const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
 
 const showAddCourse = ref(false);
 const expandedCourseId = ref(null);
-const addingLessonForCourseId = ref(null);
 
 const courseForm = useForm({
     title_ar: '',
@@ -35,45 +33,6 @@ const courseForm = useForm({
     is_published: true,
     cover_file: null,
 });
-
-const lessonForm = useForm({
-    title_ar: '',
-    title_en: '',
-    description: '',
-    video_url: '',
-    video_file: null,
-    attachment_file: null,
-    r2_video_key: '',
-    r2_attachment_key: '',
-    r2_attachment_name: '',
-    duration_minutes: '',
-    sort_order: '',
-});
-
-const r2Uploading = ref(false);
-const r2Progress = ref(null);
-const r2Error = ref('');
-const compressing = ref(false);
-const compressedSummary = ref('');
-let activeUpload = null;
-
-const formatMb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-
-const stopUpload = () => {
-    activeUpload?.abort();
-    activeUpload = null;
-    compressing.value = false;
-    r2Uploading.value = false;
-    r2Progress.value = null;
-};
-
-const cancelLesson = () => {
-    stopUpload();
-    lessonForm.cancel();
-    addingLessonForCourseId.value = null;
-};
-
-onBeforeUnmount(stopUpload);
 
 const submitCourse = () => {
     courseForm.post('/courses-management', {
@@ -135,152 +94,15 @@ const removeCover = (courseId) => {
     }
 };
 
-const detectedDurationLabel = ref('');
-
-const onVideoFileSelected = (event) => {
-    const file = event.target.files?.[0] || null;
-    lessonForm.video_file = file;
-    lessonForm.duration_minutes = '';
-    detectedDurationLabel.value = '';
-    compressedSummary.value = '';
-
-    if (!file) return;
-
-    const objectUrl = URL.createObjectURL(file);
-    const probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.onloadedmetadata = () => {
-        const secs = probe.duration;
-        if (Number.isFinite(secs) && secs > 0) {
-            const mins = Math.max(1, Math.round(secs / 60));
-            lessonForm.duration_minutes = mins;
-            const m = Math.floor(secs / 60);
-            const s = Math.floor(secs % 60);
-            detectedDurationLabel.value = `${m}:${String(s).padStart(2, '0')}`;
-        }
-        URL.revokeObjectURL(objectUrl);
-    };
-    probe.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-    };
-    probe.src = objectUrl;
-};
-
-const openLessonForm = (courseId) => {
-    if (addingLessonForCourseId.value === courseId) {
-        cancelLesson();
-        return;
-    }
-    stopUpload();
-    compressedSummary.value = '';
-    lessonForm.reset();
-    detectedDurationLabel.value = '';
-    addingLessonForCourseId.value = courseId;
-    expandedCourseId.value = courseId;
-};
-
-const submitLesson = async (courseId) => {
-    if (activeUpload || lessonForm.processing) return;
-    const upload = new AbortController();
-    activeUpload = upload;
-    r2Error.value = '';
-    r2Progress.value = null;
-
-    let videoFileToSend = lessonForm.video_file;
-    let attachmentFileToSend = lessonForm.attachment_file;
-    let r2VideoKey = '';
-    let r2AttachmentKey = '';
-    let r2AttachmentName = '';
-
-    try {
-        if (videoFileToSend) {
-            const original = videoFileToSend;
-            compressing.value = true;
-            r2Progress.value = { percentage: 0 };
-            videoFileToSend = await compressVideo(original, {
-                signal: upload.signal,
-                onProgress: (p) => {
-                    if (!upload.signal.aborted) r2Progress.value = p;
-                },
-            });
-            compressing.value = false;
-            r2Progress.value = null;
-            compressedSummary.value =
-                videoFileToSend === original ? '' : `${formatMb(original.size)} → ${formatMb(videoFileToSend.size)}`;
-
-            r2Uploading.value = true;
-            const res = await uploadDirectToR2(videoFileToSend, 'course-videos', (p) => {
-                if (!upload.signal.aborted) r2Progress.value = p;
-            });
-            if (res.usedR2) {
-                r2VideoKey = res.key;
-                videoFileToSend = null;
-            }
-        }
-
-        if (attachmentFileToSend) {
-            r2Uploading.value = true;
-            const res = await uploadDirectToR2(attachmentFileToSend, 'course-attachments', (p) => {
-                if (!upload.signal.aborted) r2Progress.value = p;
-            });
-            if (res.usedR2) {
-                r2AttachmentKey = res.key;
-                r2AttachmentName = res.filename;
-                attachmentFileToSend = null;
-            }
-        }
-    } catch (err) {
-        if (upload.signal.aborted) return;
-        r2Progress.value = null;
-        r2Error.value = r2ErrorMessage(locale.value);
-        return;
-    } finally {
-        // A cancelled run must not touch the state of a newer one
-        if (activeUpload === upload) {
-            activeUpload = null;
-            compressing.value = false;
-            r2Uploading.value = false;
-        }
-    }
-    if (upload.signal.aborted) return;
-
-    lessonForm
-        .transform((data) => ({
-            ...data,
-            video_file: videoFileToSend,
-            attachment_file: attachmentFileToSend,
-            r2_video_key: r2VideoKey,
-            r2_attachment_key: r2AttachmentKey,
-            r2_attachment_name: r2AttachmentName,
-        }))
-        .post(`/courses-management/${courseId}/lessons`, {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                lessonForm.reset();
-                r2Progress.value = null;
-                compressedSummary.value = '';
-                addingLessonForCourseId.value = null;
-            },
-        });
-};
-
 const togglePublish = (courseId) => {
     router.patch(`/courses-management/${courseId}/toggle`, {}, { preserveScroll: true });
 };
 
 const toggleFree = (courseId) => router.patch(`/courses-management/${courseId}/free`, {}, { preserveScroll: true });
-const toggleLessonFree = (lessonId) => router.patch(`/courses-management/lessons/${lessonId}/free`, {}, { preserveScroll: true });
 
 const deleteCourse = (courseId) => {
     if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذه الدورة وكافة دروسها؟' : 'Delete this course and all its lessons?')) {
         router.delete(`/courses-management/${courseId}`, { preserveScroll: true });
-    }
-};
-
-const deleteLesson = (lessonId) => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذا الدرس؟' : 'Delete this lesson?')) {
-        router.delete(`/courses-management/lessons/${lessonId}`, { preserveScroll: true });
     }
 };
 </script>
@@ -290,7 +112,7 @@ const deleteLesson = (lessonId) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'"
-        :intro="locale === 'ar' ? 'أضف دورة، ثم ارفع دروسها، ثم انشرها للمعلمين.' : 'Add a course, upload its lessons, then publish it.'"
+        :intro="locale === 'ar' ? 'أضف دورة، ثم قسّمها إلى معايير، ثم ارفع دروس كل معيار.' : 'Add a course, divide it into standards, then upload the lessons of each one.'"
     >
         <template #actions>
             <AppButton data-tour="add" variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddCourse = !showAddCourse">
@@ -305,7 +127,7 @@ const deleteLesson = (lessonId) => {
             v-if="showAddCourse"
             data-tour="form"
             :title="locale === 'ar' ? 'إضافة دورة جديدة' : 'Create Professional Course'"
-            :subtitle="locale === 'ar' ? 'أدخل بيانات الدورة الأساسية ثم يمكنك رفع دروس الفيديو والمرفقات بداخلها.' : 'Enter the course details, then upload video lessons and handouts inside it.'"
+            :subtitle="locale === 'ar' ? 'أدخل بيانات الدورة، ثم أضف معاييرها ودروسها بعد الحفظ.' : 'Enter the course details, then upload video lessons and handouts inside it.'"
         >
             <form @submit.prevent="submitCourse" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
@@ -390,9 +212,8 @@ const deleteLesson = (lessonId) => {
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <AppButton data-tour="show-lessons" size="sm" class="min-h-[40px] sm:min-h-[34px]" :aria-expanded="expandedCourseId === course.id" @click="expandedCourseId = expandedCourseId === course.id ? null : course.id">
-                        {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إخفاء الدروس' : 'Hide lessons') : (locale === 'ar' ? 'عرض الدروس' : 'Show lessons') }}
+                        {{ expandedCourseId === course.id ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? 'المعايير والدروس' : 'Standards and lessons') }}
                     </AppButton>
-                    <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="openLessonForm(course.id)">{{ locale === 'ar' ? '+ رفع درس' : '+ Add lesson' }}</AppButton>
                     <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="togglePublish(course.id)">{{ course.is_published ? (locale === 'ar' ? 'إخفاء عن المعلمين' : 'Unpublish') : (locale === 'ar' ? 'نشر' : 'Publish') }}</AppButton>
                     <AppButton size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" @click="toggleFree(course.id)">{{ course.is_free ? (locale === 'ar' ? 'اجعلها للمشتركين' : 'Subscribers only') : (locale === 'ar' ? 'اجعلها مجانية' : 'Make free') }}</AppButton>
                     <AppButton v-if="canAddCover" size="sm" variant="secondary" class="min-h-[40px] sm:min-h-[34px]" :disabled="coverBusy === course.id" @click="pickCover(course.id)">{{ coverBusy === course.id ? (locale === 'ar' ? 'جارٍ رفع الصورة...' : 'Uploading...') : course.cover_url ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? '+ صورة الغلاف' : '+ Cover image') }}</AppButton>
@@ -402,142 +223,7 @@ const deleteLesson = (lessonId) => {
 
                 <p v-if="coverError[course.id]" class="text-xs text-danger">{{ coverError[course.id] }}</p>
 
-                <!-- Add Lesson Form (Inline inside Course) -->
-                <div
-                    v-if="addingLessonForCourseId === course.id"
-                    class="mb-4 p-4 rounded-[5px] border border-border bg-surface-subtle space-y-3"
-                >
-                    <h4 class="font-semibold text-sm text-primary-dark">
-                        {{ locale === 'ar' ? 'رفع درس جديد للدورة' : 'Upload New Lesson' }}
-                    </h4>
-                    <form @submit.prevent="submitLesson(course.id)" class="space-y-3">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <AppInput
-                                v-model="lessonForm.title_ar"
-                                :label="locale === 'ar' ? 'عنوان الدرس' : 'Lesson Title'"
-                                :placeholder="locale === 'ar' ? 'الدرس الأول: مقدمة في الشبكات' : 'Lesson 1: Intro'"
-                                :error="lessonForm.errors.title_ar"
-                                required
-                            />
-                            <AppInput
-                                v-model="lessonForm.sort_order"
-                                type="number"
-                                min="1"
-                                :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'"
-                                :label="locale === 'ar' ? 'ترتيب الدرس (اختياري)' : 'Order'"
-                            />
-                        </div>
-
-                        <AppInput
-                            v-model="lessonForm.video_url"
-                            :label="locale === 'ar' ? 'رابط فيديو (YouTube / Vimeo / رابط مباشر — اختياري)' : 'Video URL (YouTube / Vimeo / Direct)'"
-                            placeholder="https://youtu.be/..."
-                            :error="lessonForm.errors.video_url"
-                        />
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div class="space-y-1.5">
-                                <label class="block text-sm font-medium text-ink">
-                                    {{ locale === 'ar' ? 'أو رفع ملف فيديو (MP4 / WebM)' : 'Or Upload Video File (MP4 / WebM)' }}
-                                </label>
-                                <input
-                                    type="file"
-                                    accept=".mp4,.webm,.mov"
-                                    @change="onVideoFileSelected"
-                                    class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:text-white cursor-pointer"
-                                />
-                                <p v-if="detectedDurationLabel" class="text-xs text-success">
-                                    {{ locale === 'ar' ? `المدة المكتشفة تلقائياً: ${detectedDurationLabel}` : `Auto-detected duration: ${detectedDurationLabel}` }}
-                                </p>
-                                <p class="text-xs text-ink-muted">
-                                    {{ locale === 'ar' ? 'يُضغط الفيديو الكبير تلقائيًا إلى 720p قبل الرفع. أبقِ الصفحة مفتوحة حتى ينتهي.' : 'Large videos are compressed to 720p before upload. Keep this page open until it finishes.' }}
-                                </p>
-                                <p v-if="compressedSummary" class="text-xs text-success">
-                                    {{ locale === 'ar' ? 'بعد الضغط:' : 'Compressed:' }} <span dir="ltr">{{ compressedSummary }}</span>
-                                </p>
-                                <p v-if="lessonForm.errors.video_file" class="text-xs text-danger">{{ lessonForm.errors.video_file }}</p>
-                            </div>
-
-                            <div class="space-y-1.5">
-                                <label class="block text-sm font-medium text-ink">
-                                    {{ locale === 'ar' ? 'ملف مرفق للدرس (PDF / شرائح — اختياري)' : 'Lesson Handout (PDF / Slides — Optional)' }}
-                                </label>
-                                <input
-                                    type="file"
-                                    accept=".pdf,.doc,.docx,.ppt,.pptx,.zip"
-                                    @change="lessonForm.attachment_file = $event.target.files?.[0] || null"
-                                    class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-accent file:px-3 file:py-1 file:text-xs file:text-white cursor-pointer"
-                                />
-                                <p v-if="lessonForm.errors.attachment_file" class="text-xs text-danger">{{ lessonForm.errors.attachment_file }}</p>
-                            </div>
-                        </div>
-
-                        <AppTextarea
-                            v-model="lessonForm.description"
-                            :placeholder="locale === 'ar' ? 'مثال: شرح مكونات الشبكة مع مثال تطبيقي من المعمل' : 'e.g. Network parts, with a lab example'"
-                            :label="locale === 'ar' ? 'وصف أو ملخص الدرس (اختياري)' : 'Lesson Summary'"
-                            :rows="2"
-                        />
-
-                        <p v-if="r2Error" class="text-xs text-danger font-medium">{{ r2Error }}</p>
-
-                        <UploadProgressBar
-                            :processing="compressing || r2Uploading || lessonForm.processing"
-                            :label="compressing ? (locale === 'ar' ? 'جاري ضغط الفيديو...' : 'Compressing video...') : ''"
-                            :progress="r2Progress || lessonForm.progress"
-                        />
-
-                        <div class="flex items-center gap-2">
-                            <AppButton type="submit" variant="primary" size="sm" :loading="compressing || r2Uploading || lessonForm.processing">
-                                {{
-                                    compressing
-                                        ? (locale === 'ar' ? 'جاري ضغط الفيديو...' : 'Compressing video...')
-                                        : (r2Uploading || lessonForm.processing) && (r2Progress || lessonForm.progress)
-                                        ? (locale === 'ar' ? `جاري الرفع ${Math.round((r2Progress || lessonForm.progress).percentage || 0)}%` : `Uploading ${Math.round((r2Progress || lessonForm.progress).percentage || 0)}%`)
-                                        : (locale === 'ar' ? 'حفظ ورفع الدرس' : 'Save & Upload Lesson')
-                                }}
-                            </AppButton>
-                            <AppButton type="button" variant="secondary" size="sm" @click="cancelLesson">
-                                {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-                            </AppButton>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Lessons List inside Course -->
-                <div v-if="expandedCourseId === course.id" data-tour="lessons">
-                    <div v-if="course.lessons?.length" class="space-y-2">
-                        <div
-                            v-for="(lesson, idx) in course.lessons"
-                            :key="lesson.id"
-                            class="rounded-[5px] border border-border bg-surface-subtle px-3 sm:px-4 py-3 flex items-center justify-between gap-2"
-                        >
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="w-7 h-7 rounded-[5px] bg-primary-soft text-primary-dark text-xs font-bold inline-flex items-center justify-center shrink-0">
-                                    {{ idx + 1 }}
-                                </span>
-                                <div class="min-w-0">
-                                    <div class="font-medium text-sm text-ink max-sm:leading-snug sm:truncate">{{ nameOf(lesson) }}</div>
-                                    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted mt-0.5">
-                                        <span v-if="lesson.duration_minutes">{{ lesson.duration_minutes }} {{ locale === 'ar' ? 'دقيقة' : 'min' }}</span>
-                                        <span v-if="lesson.video_path">{{ locale === 'ar' ? 'فيديو مرفوع' : 'Uploaded video' }}</span>
-                                        <span v-else-if="lesson.video_url">{{ locale === 'ar' ? 'رابط فيديو' : 'Video link' }}</span>
-                                        <span v-if="lesson.attachment_name">· {{ lesson.attachment_name }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <AppButton v-if="!course.is_free" size="sm" :variant="lesson.is_free ? 'primary' : 'secondary'" class="shrink-0 ms-auto" :aria-pressed="Boolean(lesson.is_free)" @click="toggleLessonFree(lesson.id)">
-                                {{ lesson.is_free ? (locale === 'ar' ? '✓ مجاني' : '✓ Free') : (locale === 'ar' ? 'اجعله مجانيًا' : 'Make free') }}
-                            </AppButton>
-                            <AppButton size="sm" variant="danger" class="shrink-0" @click="deleteLesson(lesson.id)">
-                                {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                            </AppButton>
-                        </div>
-                    </div>
-                    <p v-else class="text-sm text-ink-muted py-3">
-                        {{ locale === 'ar' ? 'لا توجد دروس مرفوعة لهذه الدورة بعد. اضغط «+ رفع درس» بالأعلى.' : 'No lessons uploaded yet.' }}
-                    </p>
-                </div>
+                <CourseContents v-if="expandedCourseId === course.id" :course="course" :can-use-standards="canUseStandards" />
             </section>
         </div>
 
