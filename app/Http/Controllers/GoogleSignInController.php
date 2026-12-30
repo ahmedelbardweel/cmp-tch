@@ -21,8 +21,8 @@ use Inertia\Response;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 
 /**
- * Teachers sign in with their Google account. A new one adds the phone number, and the account is ready
- * without a password or a code. Staff keep to their password: their accounts open the whole site.
+ * Anyone with an account signs in with the Google account of the same email. A new teacher adds the phone number,
+ * and the account is ready without a password or a code. Only teachers can register this way.
  */
 class GoogleSignInController extends Controller
 {
@@ -134,8 +134,9 @@ class GoogleSignInController extends Controller
     /** @param  array{id: string, email: string, name: string}  $person */
     private function signIn(User $user, array $person, Request $request): RedirectResponse
     {
-        if (! $user->hasRole(Role::TEACHER)) {
-            return $this->refuse('الدخول بجوجل للمعلمين. ادخل بالبريد وكلمة المرور.', 'Google sign-in is for teachers. Please use your email and password.');
+        // Confirming an account below replaces its password and two-step verification: never for one that manages the site
+        if (! $user->hasRole(Role::TEACHER) && ! $user->hasVerifiedEmail()) {
+            return $this->refuse('ادخل بالبريد وكلمة المرور، وأكّد بريدك أولًا.', 'Please use your email and password, and confirm your email first.');
         }
         if (! $user->is_active) {
             return $this->refuse('هذا الحساب معطل. يرجى التواصل مع مدير النظام.', 'This account is deactivated. Please contact an administrator.');

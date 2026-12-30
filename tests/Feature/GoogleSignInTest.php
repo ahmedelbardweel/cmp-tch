@@ -119,13 +119,28 @@ class GoogleSignInTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_staff_disabled_and_other_google_accounts_are_refused(): void
+    public function test_an_admin_enters_the_same_account_and_keeps_two_step_verification(): void
     {
-        $user = $this->person([], Role::ADMIN);
-        $this->comeBack()->assertSessionHasErrors('google');
+        $admin = $this->person([], Role::ADMIN);
+        $this->comeBack()->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($admin);
+        $this->assertTrue($admin->fresh()->isAdmin());
+        auth()->logout();
+
+        $admin->forceFill(['two_factor_secret' => encrypt('secret'), 'two_factor_recovery_codes' => encrypt('[]'), 'two_factor_confirmed_at' => now()])->save();
+        $this->comeBack()->assertRedirect('/two-factor-challenge');
         $this->assertGuest();
 
-        $user->forceFill(['role_id' => Role::where('slug', Role::TEACHER)->value('id'), 'is_active' => false])->save();
+        // Never confirmed: nothing about the account changes
+        $admin->forceFill(['email_verified_at' => null, 'google_id' => null])->save();
+        $this->comeBack()->assertSessionHasErrors('google');
+        $this->assertGuest();
+        $this->assertNotNull($admin->fresh()->two_factor_confirmed_at);
+    }
+
+    public function test_disabled_and_other_google_accounts_are_refused(): void
+    {
+        $user = $this->person(['is_active' => false]);
         $this->comeBack()->assertSessionHasErrors('google');
         $this->assertGuest();
 
