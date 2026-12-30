@@ -14,15 +14,13 @@ import FormCard from '../../Components/Form/FormCard.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import FillSite from '../../Components/Content/FillSite.vue';
-import FilesBadge from '../../Components/Content/FilesBadge.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
-import AppIcon from '../../Components/UI/AppIcon.vue';
-import CardArrow from '../../Components/UI/CardArrow.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
 import InlineTitle from '../../Components/Content/InlineTitle.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
 import { askConfirm } from '../../utils/confirm';
+import SubjectCard from '../../Components/Content/SubjectCard.vue';
 
 const props = defineProps({
     years: Array,
@@ -236,30 +234,10 @@ const removeWeek = async (week) => {
 
                 <section v-for="group in cardGroups" data-tour="stage" :key="group.id" class="space-y-3">
                     <h2 class="text-base font-bold text-ink">{{ nameOf(group) }}</h2>
-                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                        <Link
-                            v-for="row in group.rows"
-                            :key="row.id"
-                            :href="`/content?curriculum_id=${row.id}`"
-                            :class="[
-                                'group card-link h-full p-4 flex flex-col gap-3 rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
-                                row.files_count ? 'border-border bg-surface' : 'border-dashed border-border-strong',
-                            ]"
-                        >
-                            <span class="flex items-start justify-between gap-2">
-                                <span :class="['shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center', row.files_count ? 'bg-primary-soft text-primary-dark' : 'bg-surface-subtle text-ink-muted']"><AppIcon name="library" size="w-5 h-5" /></span>
-                                <FilesBadge v-if="row.files_count" :count="row.files_count" />
-                                <AppBadge v-else class="whitespace-nowrap">{{ t('بلا محتوى بعد', 'Empty') }}</AppBadge>
-                            </span>
-                            <span class="flex-1 flex items-end justify-between gap-2">
-                                <span class="min-w-0">
-                                <span class="block text-sm sm:text-base font-bold text-ink">{{ nameOf(row.grade) }}</span>
-                                <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
-                                <AppBadge v-if="row.pending_count" variant="accent" class="mt-2 whitespace-nowrap">{{ t('للاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
-                                </span>
-                                <CardArrow />
-                            </span>
-                        </Link>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                        <SubjectCard v-for="row in group.rows" :key="row.id" :row="row" :href="`/content?curriculum_id=${row.id}`">
+                            <AppBadge v-if="row.pending_count" variant="accent">{{ t('للاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
+                        </SubjectCard>
                     </div>
                 </section>
                 <AppCard v-if="!cardGroups.length">

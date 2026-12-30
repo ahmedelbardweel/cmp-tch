@@ -1,4 +1,5 @@
 <script setup>
+import { gradeParts } from '../../utils/gradeParts';
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Check } from 'lucide-vue-next';
@@ -18,7 +19,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close']);
 
-const { t, you, nameOf, subjectName } = useNames();
+const { t, you, nameOf } = useNames();
 const keyOf = (r) => `${r.grade_id}-${r.subject_id}-${r.academic_track_id || ''}`;
 const picked = ref(new Map(props.chosen.map((r) => [keyOf(r), r])));
 
@@ -143,12 +144,14 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
                         <span
                             :class="[
                                 'w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-[5px] inline-flex items-center justify-center transition-colors',
-                                picked.has(tile.key) ? 'bg-primary text-white' : 'bg-surface-subtle text-ink-secondary',
+                                picked.has(tile.key) ? 'bg-primary text-white' : 'bg-accent-soft text-accent',
                             ]"
-                        ><AppIcon name="library" size="w-5 h-5" /></span>
+                            aria-hidden="true"
+                        ><span v-if="gradeParts(tile.grade.name_ar)" class="text-xl font-bold leading-none tabular-nums">{{ gradeParts(tile.grade.name_ar).number }}</span><AppIcon v-else name="library" size="w-5 h-5" /></span>
                         <span class="min-w-0 sm:flex-1 sm:pe-7">
                             <span class="block text-sm font-bold text-ink">{{ nameOf(tile.grade) }}</span>
-                            <span class="block text-xs text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(tile.row) }}</span>
+                            <span class="block text-sm text-ink leading-relaxed mt-0.5">{{ nameOf(tile.row.subject) }}</span>
+                            <span v-if="tile.row.track" class="block text-xs text-ink-secondary leading-relaxed">{{ nameOf(tile.row.track) }}</span>
                         </span>
                         <span
                             :class="[

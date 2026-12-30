@@ -213,15 +213,17 @@ const view = computed(() => {
 
             <section data-tour="ready" v-if="ready.length" class="space-y-3">
                 <h2 class="text-base font-bold text-ink">{{ t('مواد فيها ملفات', 'Subjects with files') }}</h2>
-                <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                    <SubjectCard v-for="row in ready" :key="row.id" :row="row" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <SubjectCard v-for="row in ready" :key="row.id" :row="row" :href="row.curriculum_id ? `/library?curriculum_id=${row.curriculum_id}` : undefined">
+                        <AppBadge v-if="row.curriculum_id && row.files_count" :variant="row.subscribed ? 'success' : 'neutral'">{{ row.subscribed ? t('مفتوحة كلها', 'All open') : t('المجاني فقط', 'Free only') }}</AppBadge>
+                    </SubjectCard>
                 </div>
             </section>
 
             <section data-tour="waiting-subjects" v-if="waiting.length" class="space-y-3">
                 <h2 class="text-base font-bold text-ink">{{ t('مواد تُضاف ملفاتها لاحقًا', 'Subjects without files yet') }}</h2>
-                <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                    <SubjectCard v-for="row in waiting" :key="row.id" :row="row" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <SubjectCard v-for="row in waiting" :key="row.id" :row="row" :href="row.curriculum_id ? `/library?curriculum_id=${row.curriculum_id}` : undefined" />
                 </div>
             </section>
         </template>

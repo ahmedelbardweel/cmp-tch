@@ -3,14 +3,12 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../composables/useNames';
 import AppAlert from '../Components/UI/AppAlert.vue';
-import AppBadge from '../Components/UI/AppBadge.vue';
 import AppButton from '../Components/UI/AppButton.vue';
-import AppIcon from '../Components/UI/AppIcon.vue';
 import AvatarPicker from '../Components/UI/AvatarPicker.vue';
-import FilesBadge from '../Components/Content/FilesBadge.vue';
 import SubjectChooser from '../Components/Content/SubjectChooser.vue';
 import AskGender from '../Components/Content/AskGender.vue';
 import SetupFrame from '../Components/Setup/SetupFrame.vue';
+import SubjectCard from '../Components/Content/SubjectCard.vue';
 
 const props = defineProps({
     stages: Array,
@@ -19,7 +17,7 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { t, you, nameOf, subjectName } = useNames();
+const { t, you } = useNames();
 const user = computed(() => page.props.auth.user);
 const firstName = computed(() => user.value.name.trim().split(/\s+/)[0]);
 
@@ -113,17 +111,9 @@ const nextLabel = computed(() => {
             </div>
 
             <template v-else>
-                <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <li v-for="row in subjects" :key="row.id" class="rounded-[5px] border border-border bg-surface p-4 flex items-center gap-3">
-                        <span class="shrink-0 w-10 h-10 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center"><AppIcon name="library" size="w-5 h-5" /></span>
-                        <span class="min-w-0 flex-1">
-                            <span class="block text-sm font-bold text-ink">{{ nameOf(row.grade) }}</span>
-                            <span class="block text-xs text-ink-secondary leading-relaxed">{{ subjectName(row) }}</span>
-                        </span>
-                        <FilesBadge v-if="row.files_count" :count="row.files_count" />
-                        <AppBadge v-else class="whitespace-nowrap">{{ t('بلا ملفات بعد', 'No files yet') }}</AppBadge>
-                    </li>
-                </ul>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <SubjectCard v-for="row in subjects" :key="row.id" :row="row" />
+                </div>
                 <div v-if="page.props.freeAccount && hasFiles" class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-sm text-ink leading-relaxed">{{ you('«المجاني» مفتوح لك، والاشتراك يفتح الباقي.', '«المجاني» مفتوح لكِ، والاشتراك يفتح الباقي.', 'Files marked "Free" can be downloaded now. A subscription opens the rest.') }}</p>
                     <AppButton action="subscribe" variant="secondary" class="min-h-[44px] shrink-0" :disabled="leaving" @click="finish('plans')">{{ you('شاهد الباقات', 'شاهدي الباقات', 'See the plans') }}</AppButton>

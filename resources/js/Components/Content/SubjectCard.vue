@@ -3,41 +3,43 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import FilesBadge from './FilesBadge.vue';
+import GradeTile from './GradeTile.vue';
 import AppBadge from '../UI/AppBadge.vue';
-import AppIcon from '../UI/AppIcon.vue';
 import CardArrow from '../UI/CardArrow.vue';
 
-// One of the teacher's subjects. Without files it is quieter, and opens only when it is set up.
-const props = defineProps({ row: { type: Object, required: true } });
+// A subject of one grade. A person looks for the grade, then the subject: the grade is the large
+// number and the coloured line, the subject is the title. Without files the card is quieter.
+const props = defineProps({
+    row: { type: Object, required: true },
+    // Without a link the subject is not set up yet
+    href: { type: String, default: undefined },
+});
 
-const { t, nameOf, subjectName } = useNames();
-const hasFiles = computed(() => props.row.curriculum_id && props.row.files_count);
+const { t, nameOf } = useNames();
+const hasFiles = computed(() => Boolean(props.row.files_count));
 </script>
 
 <template>
     <component
-        :is="row.curriculum_id ? Link : 'div'"
-        :href="row.curriculum_id ? `/library?curriculum_id=${row.curriculum_id}` : undefined"
+        :is="href ? Link : 'div'"
+        :href="href"
         :class="[
-            'h-full p-4 flex flex-col gap-3 rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+            'h-full p-4 sm:p-5 flex items-stretch gap-4 rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
             hasFiles ? 'border-border bg-surface' : 'border-dashed border-border-strong',
-            row.curriculum_id ? 'group card-link' : '',
+            href ? 'group card-link' : '',
         ]"
     >
-        <span class="flex items-start justify-between gap-2">
-            <span :class="['shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center', hasFiles ? 'bg-primary-soft text-primary-dark' : 'bg-surface-subtle text-ink-muted']"><AppIcon name="library" size="w-5 h-5" /></span>
-            <span v-if="hasFiles" class="flex flex-col items-end gap-1.5">
-                <FilesBadge :count="row.files_count" />
-                <AppBadge :variant="row.subscribed ? 'success' : 'neutral'" class="whitespace-nowrap">{{ row.subscribed ? t('مفتوحة كلها', 'All open') : t('المجاني فقط', 'Free only') }}</AppBadge>
-            </span>
-            <AppBadge v-else>{{ t('لا ملفات بعد', 'No files yet') }}</AppBadge>
+        <GradeTile :grade="row.grade" :muted="!hasFiles" />
+        <span class="flex-1 min-w-0 self-center">
+            <span :class="['block text-sm font-semibold leading-normal', hasFiles ? 'text-accent' : 'text-ink-muted']">{{ nameOf(row.grade) }}</span>
+            <span :class="['block mt-0.5 text-base sm:text-lg font-bold leading-snug', hasFiles ? 'text-ink' : 'text-ink-secondary']">{{ nameOf(row.subject) }}</span>
+            <span v-if="row.track" class="block mt-1 text-xs sm:text-sm text-ink-secondary leading-relaxed">{{ nameOf(row.track) }}</span>
+            <span v-if="$slots.default" class="flex flex-wrap gap-1.5 mt-2 empty:hidden"><slot /></span>
         </span>
-        <span class="flex-1 flex items-end justify-between gap-2">
-            <span class="min-w-0">
-            <span :class="['block text-sm sm:text-base font-bold', hasFiles ? 'text-ink' : 'text-ink-secondary']">{{ nameOf(row.grade) }}</span>
-            <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
-            </span>
-            <CardArrow v-if="row.curriculum_id" />
+        <span class="shrink-0 flex flex-col items-end justify-between gap-3">
+            <FilesBadge v-if="hasFiles" :count="row.files_count" />
+            <AppBadge v-else class="whitespace-nowrap">{{ t('لا ملفات بعد', 'No files yet') }}</AppBadge>
+            <CardArrow v-if="href" />
         </span>
     </component>
 </template>

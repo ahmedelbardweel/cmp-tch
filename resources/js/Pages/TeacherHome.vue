@@ -9,6 +9,7 @@ import EmptyState from '../Components/UI/EmptyState.vue';
 import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import SubjectCard from '../Components/Content/SubjectCard.vue';
+import AppBadge from '../Components/UI/AppBadge.vue';
 
 const props = defineProps({
     subjects: Array,
@@ -55,8 +56,10 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                 <h2 class="text-base font-bold text-ink">{{ t('موادي', 'My subjects') }} <span v-if="semester" class="text-sm font-normal text-ink-secondary">{{ nameOf(semester) }}</span></h2>
                 <Link v-if="subjects.length" href="/library" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('عرض الكل', 'See all') }}</Link>
             </div>
-            <div v-if="open.length" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                <SubjectCard v-for="row in open.slice(0, 6)" :key="row.id" :row="row" />
+            <div v-if="open.length" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <SubjectCard v-for="row in open.slice(0, 6)" :key="row.id" :row="row" :href="row.curriculum_id ? `/library?curriculum_id=${row.curriculum_id}` : undefined">
+                    <AppBadge v-if="row.curriculum_id && row.files_count" :variant="row.subscribed ? 'success' : 'neutral'">{{ row.subscribed ? t('مفتوحة كلها', 'All open') : t('المجاني فقط', 'Free only') }}</AppBadge>
+                </SubjectCard>
             </div>
             <AppCard v-else>
                 <EmptyState icon="library" :text="subjects.length ? t('لا ملفات لموادك بعد', 'No files yet') : you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach')"><Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton action="next">{{ subjects.length ? t('فتح موادي', 'Open my subjects') : t('اختيار موادي', 'Choose my subjects') }}</AppButton></Link></EmptyState>
