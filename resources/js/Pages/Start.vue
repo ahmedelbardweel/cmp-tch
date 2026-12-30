@@ -116,7 +116,7 @@ const nextLabel = computed(() => {
                 </div>
                 <div v-if="page.props.freeAccount && hasFiles" class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-sm text-ink leading-relaxed">{{ you('«المجاني» مفتوح لك، والاشتراك يفتح الباقي.', '«المجاني» مفتوح لكِ، والاشتراك يفتح الباقي.', 'Files marked "Free" can be downloaded now. A subscription opens the rest.') }}</p>
-                    <AppButton action="subscribe" variant="secondary" class="min-h-[44px] shrink-0" :disabled="leaving" @click="finish('plans')">{{ you('شاهد الباقات', 'شاهدي الباقات', 'See the plans') }}</AppButton>
+                    <AppButton action="subscribe" class="min-h-[44px] shrink-0" :disabled="leaving" @click="finish('plans')">{{ you('شاهد الباقات', 'شاهدي الباقات', 'See the plans') }}</AppButton>
                 </div>
             </template>
         </div>
