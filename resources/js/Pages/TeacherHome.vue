@@ -6,6 +6,7 @@ import { useNames } from '../composables/useNames';
 import { askForTour, endTour, isMentioned } from '../utils/tours';
 import AppLayout from '../Layouts/AppLayout.vue';
 import EmptyState from '../Components/UI/EmptyState.vue';
+import TopStrip from '../Components/UI/TopStrip.vue';
 import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import SubjectCard from '../Components/Content/SubjectCard.vue';
@@ -34,6 +35,15 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
     <AppLayout
         :title="you(`أهلًا بك ${firstName}`, `أهلًا بكِ ${firstName}`, `Hello ${firstName}`)"
     >
+        <template v-if="plan" #top>
+            <TopStrip name="plan-notice" variant="success">
+                <strong class="text-success">{{ t('اشتراكك نشط:', 'Active subscription:') }}</strong>
+                {{ planNames }} <span class="text-ink-secondary whitespace-nowrap">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
+                <template #action>
+                    <Link href="/subscriptions"><AppButton action="view" size="sm" class="max-sm:min-h-10 whitespace-nowrap">{{ t('التفاصيل', 'Details') }}</AppButton></Link>
+                </template>
+            </TopStrip>
+        </template>
 
         <div v-if="isMentioned(page)" class="rounded-[5px] border border-border bg-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <p class="flex items-center gap-3 text-sm text-ink"><Compass class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ you('جولة سريعة في الموقع؟', 'جولة سريعة في الموقع؟', 'Would you like a quick tour of the site?') }}</p>
@@ -41,14 +51,6 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                 <AppButton action="save" variant="secondary" size="sm" class="max-sm:min-h-10" @click="askForTour">{{ t('نعم', 'Yes, show me') }}</AppButton>
                 <AppButton action="cancel" variant="ghost" size="sm" class="max-sm:min-h-10" @click="endTour()">{{ t('لا', 'No, thanks') }}</AppButton>
             </div>
-        </div>
-
-        <div v-if="plan" data-tour="access" class="rounded-[5px] border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <p class="text-sm text-ink">
-                <span class="text-success font-semibold">{{ t('اشتراكك نشط:', 'Active subscription:') }}</span>
-                {{ planNames }} <span class="text-ink-secondary">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
-            </p>
-            <Link href="/subscriptions" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('التفاصيل', 'Subscription details') }}</Link>
         </div>
 
         <section data-tour="subjects" class="space-y-3">

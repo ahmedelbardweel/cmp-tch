@@ -453,7 +453,9 @@ const logout = () => logoutForm.post('/logout');
 
 <template>
     <div class="min-h-screen bg-canvas flex flex-col">
-        <FreeNotice v-if="page.props.freeAccount" data-tour="access" :link="!isActive('/subscriptions')" />
+        <FreeNotice v-if="page.props.freeAccount" :link="!isActive('/subscriptions')" />
+        <!-- A page's own strip above the header -->
+        <slot name="top" />
 
         <!-- Header -->
         <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
