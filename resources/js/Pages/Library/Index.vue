@@ -150,7 +150,7 @@ const view = computed(() => {
 
         <!-- Search -->
         <template v-if="search">
-            <div v-if="results.length" class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+            <div v-if="results.length" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <TeacherFile v-for="file in results" :key="file.id" :file="file" :has-plan="hasActiveSubscription" show-place />
             </div>
             <AppCard v-else>
@@ -169,7 +169,7 @@ const view = computed(() => {
 
         <!-- Subject page -->
         <template v-else-if="curriculum">
-            <FileSections v-if="openType" v-slot="{ file }" :key="openType.id" :files="shown">
+            <FileSections v-if="openType" v-slot="{ file }" grid="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" :key="openType.id" :files="shown">
                 <TeacherFile :file="file" :has-plan="hasActiveSubscription" />
             </FileSections>
 

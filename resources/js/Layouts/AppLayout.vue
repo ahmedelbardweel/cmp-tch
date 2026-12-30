@@ -967,14 +967,14 @@ const logout = () => logoutForm.post('/logout');
                 <!-- Every page reads the same way: what it is, what can be done, then the content -->
                 <div v-if="title" class="space-y-4 sm:space-y-5">
                     <!-- The help button keeps the same corner on every page, beside the title -->
-                    <div class="flex max-sm:flex-wrap items-start sm:items-center gap-3">
+                    <div class="flex max-sm:flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                         <div data-tour="title" class="flex-1 min-w-0 flex items-center gap-3">
                             <span class="shrink-0 w-10 h-10 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center" aria-hidden="true">
                                 <AppIcon :name="icon || pageIcon(page.component)" size="w-5 h-5" />
                             </span>
                             <div class="min-w-0">
                                 <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
-                                <p v-if="intro" class="text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
+                                <p v-if="intro" class="max-sm:hidden text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
                             </div>
                         </div>
                         <button
@@ -986,6 +986,8 @@ const logout = () => logoutForm.post('/logout');
                         >
                             <AppIcon name="question" size="w-4 h-4" class="text-accent" />{{ locale === 'ar' ? 'شرح الصفحة' : 'Explain page' }}
                         </button>
+                        <!-- On a phone it takes the whole width under the title -->
+                        <p v-if="intro" class="sm:hidden basis-full text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
                         <div v-if="$slots.actions" data-tour="actions" class="flex flex-wrap items-center gap-2 max-sm:basis-full shrink-0 [&_button]:whitespace-nowrap">
                             <slot name="actions" />
                         </div>
