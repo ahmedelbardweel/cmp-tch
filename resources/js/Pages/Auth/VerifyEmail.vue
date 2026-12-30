@@ -33,14 +33,12 @@ const logoutForm = useForm({});
 
             <div class="grid gap-3 pt-2 sm:flex sm:items-center sm:justify-between [&>button]:min-h-[48px] sm:[&>button]:min-h-0">
                 <AppButton action="send" :loading="resendForm.processing"
-
                     @click="resendForm.post('/email/verification-notification')"
                 >
                     {{ locale === 'ar' ? 'إعادة إرسال الرابط' : 'Resend Email' }}
                 </AppButton>
 
                 <AppButton action="logout" :loading="logoutForm.processing"
-
                     @click="logoutForm.post('/logout')"
                 >
                     {{ locale === 'ar' ? 'تسجيل الخروج' : 'Log out' }}

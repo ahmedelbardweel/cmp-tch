@@ -101,6 +101,8 @@ const nextLabel = computed(() => {
 
             <div v-else-if="step.key === 'photo'" class="rounded-[5px] border border-border bg-surface p-4 sm:p-5">
                 <AvatarPicker
+                    class="w-fit mx-auto"
+                    size="w-32 h-32 text-4xl"
                     :src="user.avatar_url"
                     :name="user.name"
                     :busy="photoForm.processing"

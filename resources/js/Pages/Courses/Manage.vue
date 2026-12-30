@@ -13,10 +13,11 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import FormField from '../../Components/Form/FormField.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import PhotoButton from '../../Components/UI/PhotoButton.vue';
 import CourseCover from '../../Components/Content/CourseCover.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import CourseContents from '../../Components/Courses/CourseContents.vue';
-import { Trash2 } from 'lucide-vue-next';
+import { Camera, LoaderCircle, Trash2 } from 'lucide-vue-next';
 import { shrinkImage } from '../../utils/shrinkImage';
 import { askConfirm } from '../../utils/confirm';
 
@@ -62,8 +63,6 @@ const submitCourse = () => {
 // Cover images: shown at once, made small, then sent
 const IMAGES = 'image/jpeg,image/png,image/webp';
 const coverPreview = ref('');
-const coverInput = ref(null);
-const coverFor = ref(null);
 const coverError = ref({});
 const coverBusy = ref(null);
 
@@ -71,10 +70,7 @@ const setPreview = (file) => {
     if (coverPreview.value) URL.revokeObjectURL(coverPreview.value);
     coverPreview.value = file ? URL.createObjectURL(file) : '';
 };
-const chooseNewCover = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
+const chooseNewCover = async (file) => {
     courseForm.cover_file = await shrinkImage(file);
     setPreview(courseForm.cover_file);
 };
@@ -84,15 +80,8 @@ const dropNewCover = () => {
 };
 onBeforeUnmount(() => setPreview(null));
 
-const pickCover = (courseId) => {
-    coverFor.value = courseId;
-    coverInput.value.click();
-};
-const sendCover = async (event) => {
-    const file = event.target.files?.[0];
-    const id = coverFor.value;
-    event.target.value = '';
-    if (!file || coverBusy.value) return;
+const sendCover = async (id, file) => {
+    if (coverBusy.value) return;
     coverBusy.value = id;
     coverError.value = {};
     router.post(`/courses-management/${id}/cover`, { cover_file: await shrinkImage(file) }, {
@@ -151,14 +140,17 @@ const deleteCourse = async (courseId) => {
 
             <FormSection v-if="canAddCover" :title="t('الغلاف', 'Cover')" optional>
                 <FormField class="wide" :hint="t('الأفضل صورة عرضية، مثل 1280 × 720.', 'A wide image works best, such as 1280 × 720.')" :error="courseForm.errors.cover_file">
-                    <div class="flex flex-wrap items-center gap-3">
-                        <CourseCover :src="coverPreview || null" small class="w-32 shrink-0 rounded-[5px] border border-border" />
-                        <label class="relative inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-primary/30">
-                            {{ coverPreview ? t('تغيير الصورة', 'Change image') : t('اختيار صورة', 'Choose image') }}
-                            <input type="file" :accept="IMAGES" class="sr-only" @change="chooseNewCover" />
-                        </label>
-                        <AppButton action="delete" variant="ghost" v-if="coverPreview" class="min-h-[44px]" @click="dropNewCover">{{ t('إزالة', 'Remove') }}</AppButton>
-                    </div>
+                    <PhotoButton
+                        :src="coverPreview || null"
+                        :accept="IMAGES"
+                        :label="coverPreview ? t('تعديل صورة الغلاف', 'Edit cover') : t('إضافة صورة الغلاف', 'Add cover')"
+                        class="relative block w-full max-w-64 rounded-[5px] border border-border overflow-hidden hover:border-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                        @choose="chooseNewCover"
+                        @remove="dropNewCover"
+                    >
+                        <CourseCover :src="coverPreview || null" />
+                        <span class="absolute bottom-2 start-2 w-10 h-10 rounded-[5px] bg-accent text-on-accent flex items-center justify-center"><Camera class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></span>
+                    </PhotoButton>
                 </FormField>
             </FormSection>
 
@@ -168,7 +160,6 @@ const deleteCourse = async (courseId) => {
         </FormCard>
 
         <!-- Courses List -->
-        <input ref="coverInput" type="file" :accept="IMAGES" class="hidden" @change="sendCover" />
         <section v-if="opened" class="p-4 rounded-[5px] border border-border bg-surface">
             <CourseContents :key="opened.id" :course="opened" :can-use-standards="canUseStandards" />
         </section>
@@ -181,10 +172,16 @@ const deleteCourse = async (courseId) => {
                         <AppBadge :variant="course.is_published ? 'success' : 'neutral'">{{ course.is_published ? (locale === 'ar' ? 'منشورة' : 'Published') : (locale === 'ar' ? 'مسودة' : 'Draft') }}</AppBadge>
                         <AppBadge :variant="course.is_free ? 'success' : 'accent'">{{ course.is_free ? (locale === 'ar' ? 'مجانية' : 'Free') : (locale === 'ar' ? 'للمشتركين' : 'Subscribers') }}</AppBadge>
                     </div>
-                    <ActionBar v-if="canAddCover" class="absolute bottom-2.5 start-2.5">
-                        <AppButton :action="course.cover_url ? 'edit' : 'add'" variant="secondary" :loading="coverBusy === course.id" size="sm" @click="pickCover(course.id)">{{ coverBusy === course.id ? (locale === 'ar' ? 'جارٍ رفع الصورة...' : 'Uploading...') : course.cover_url ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? 'صورة الغلاف' : 'Cover image') }}</AppButton>
-                        <AppButton action="delete" v-if="course.cover_url" size="sm" @click="removeCover(course.id)">{{ locale === 'ar' ? 'حذف الصورة' : 'Remove image' }}</AppButton>
-                    </ActionBar>
+                    <PhotoButton
+                        v-if="canAddCover"
+                        :src="course.cover_url"
+                        :accept="IMAGES"
+                        :busy="coverBusy === course.id"
+                        :label="course.cover_url ? t('تعديل صورة الغلاف', 'Edit cover') : t('إضافة صورة الغلاف', 'Add cover')"
+                        class="absolute bottom-2.5 start-2.5 w-10 h-10 rounded-[5px] bg-accent text-on-accent hover:bg-accent-hover inline-flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                        @choose="sendCover(course.id, $event)"
+                        @remove="removeCover(course.id)"
+                    ><LoaderCircle v-if="coverBusy === course.id" class="w-5 h-5 animate-spin" :stroke-width="1.75" aria-hidden="true" /><Camera v-else class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></PhotoButton>
                 </div>
                 <div class="p-4 flex flex-col flex-1 gap-4">
                     <div class="flex-1 space-y-1.5">

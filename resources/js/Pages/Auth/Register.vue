@@ -185,7 +185,7 @@ const verifyAndRegister = () => {
                 v-if="canAddAvatar"
                 :src="photo || null"
                 :name="form.name"
-                :hint="locale === 'ar' ? 'صورة شخصية (اختيارية)' : 'Your photo (optional). You can add it later from your account.'"
+                :hint="locale === 'ar' ? 'صورتك (اختيارية)' : 'Your photo (optional)'"
                 @choose="setPhoto"
                 @remove="setPhoto(null)"
             />

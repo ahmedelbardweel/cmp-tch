@@ -29,13 +29,12 @@ export async function shrinkImage(file) {
     }
 }
 
-/** The middle of a photo as a small square, for a person's picture. Null if the file is not a readable image. */
-export async function squareImage(file) {
+/** The chosen square of a photo [left, top, side], made small, for a person's picture. Null if the file is not a readable image. */
+export async function cropSquare(file, [x, y, side]) {
     try {
         const image = await createImageBitmap(file);
-        const side = Math.min(image.width, image.height);
         const size = Math.min(SQUARE, side);
-        return await draw(image, [(image.width - side) / 2, (image.height - side) / 2, side, side], size, size, 'photo.jpg');
+        return await draw(image, [x, y, side, side], size, size, 'photo.jpg');
     } catch {
         return null;
     }

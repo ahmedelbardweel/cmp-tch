@@ -2,12 +2,15 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
+import BackButton from './BackButton.vue';
 import ThemeToggle from './ThemeToggle.vue';
 
 // The bar at the top of the landing page and of every other public page.
 defineProps({
     // Light text on a dark shade, for lying over the landing page picture
     overlay: { type: Boolean, default: false },
+    // Where the phone's back button leads: { href, label }
+    back: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -43,7 +46,8 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
         ]"
     >
         <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-            <Link href="/" class="inline-flex items-center gap-1.5 select-none min-w-0">
+            <BackButton v-if="back" :href="back.href" :label="back.label" class="md:hidden" />
+            <Link href="/" :class="['inline-flex items-center gap-1.5 select-none min-w-0', back ? 'max-md:me-auto' : '']">
                 <img src="/images/logo.png" alt="" width="40" height="40" class="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0" />
                 <span
                     :class="[

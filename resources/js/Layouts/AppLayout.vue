@@ -5,7 +5,7 @@ const visited = { any: false };
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowDown, ArrowRight, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeToggle from '../Components/UI/ThemeToggle.vue';
@@ -13,6 +13,7 @@ import NotificationBell from '../Components/UI/NotificationBell.vue';
 import AskGender from '../Components/Content/AskGender.vue';
 import FreeNotice from '../Components/Content/FreeNotice.vue';
 import AppAlert from '../Components/UI/AppAlert.vue';
+import BackButton from '../Components/UI/BackButton.vue';
 import AppBadge from '../Components/UI/AppBadge.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import AccountMenu from '../Components/UI/AccountMenu.vue';
@@ -458,6 +459,7 @@ const logout = () => logoutForm.post('/logout');
         <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
                 <div class="md:flex-1 flex items-center gap-1.5 sm:gap-3 min-w-0">
+                    <BackButton v-if="title && back" :href="back.href" :label="back.label" class="lg:hidden" />
                     <button
                         ref="menuBtnRef"
                         data-tour="menu"
@@ -470,7 +472,7 @@ const logout = () => logoutForm.post('/logout');
                     >
                         <Menu class="w-5 h-5" :stroke-width="1.75" />
                     </button>
-                    <Link href="/dashboard" class="min-w-0 max-[374px]:[&_span]:hidden">
+                    <Link href="/dashboard" :class="['min-w-0 max-[374px]:[&_span]:hidden', title && back ? 'max-sm:[&_span]:hidden' : '']">
                         <BrandLogo size="sm" />
                     </Link>
                 </div>
@@ -964,10 +966,6 @@ const logout = () => logoutForm.post('/logout');
 
                 <!-- Every page reads the same way: what it is, what can be done, then the content -->
                 <div v-if="title" class="space-y-4 sm:space-y-5">
-                    <Link v-if="back" :href="back.href" class="inline-flex mb-1.5 items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
-                        <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
-                        {{ back.label }}
-                    </Link>
                     <!-- The help button keeps the same corner on every page, beside the title -->
                     <div class="flex max-sm:flex-wrap items-start sm:items-center gap-3">
                         <div data-tour="title" class="flex-1 min-w-0 flex items-center gap-3">

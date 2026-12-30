@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowRight, CheckCircle2, ExternalLink, FileText, ShieldCheck, ShoppingBag } from 'lucide-vue-next';
+import { CheckCircle2, ExternalLink, FileText, ShieldCheck, ShoppingBag } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import { formatName } from '../../utils/fileFormats';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
@@ -33,14 +33,10 @@ const submitCheckout = () => {
 
     <div class="min-h-screen bg-canvas flex flex-col">
         <!-- Header -->
-        <SiteHeader class="sticky top-0 z-30" />
+        <SiteHeader class="sticky top-0 z-30" :back="{ href: '/store', label: locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }" />
 
         <main class="flex-1 py-8 sm:py-12">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
-                <Link href="/store" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
-                    <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
-                    {{ locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }}
-                </Link>
                 <AppAlert v-if="$page.props.flash?.error" variant="danger">
                     {{ $page.props.flash.error }}
                 </AppAlert>

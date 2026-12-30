@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ArrowRight, CheckCircle2, Download, Mail, XCircle } from 'lucide-vue-next';
+import { CheckCircle2, Download, Mail, XCircle } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import { downloadsOf } from '../../utils/fileFormats';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
@@ -25,14 +25,10 @@ const simulatePayment = (status) => {
     <Head :title="locale === 'ar' ? `الطلب #${order.order_number}` : `Order #${order.order_number}`" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <SiteHeader class="sticky top-0 z-30" />
+        <SiteHeader class="sticky top-0 z-30" :back="{ href: '/store', label: locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }" />
 
         <main class="flex-1 py-10">
             <div class="max-w-2xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
-                <Link href="/store" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
-                    <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
-                    {{ locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }}
-                </Link>
                 <AppAlert v-if="$page.props.flash?.success" variant="success">
                     {{ $page.props.flash.success }}
                 </AppAlert>
