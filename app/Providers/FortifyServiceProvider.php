@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\GoogleSignIn;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
@@ -45,11 +46,13 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::loginView(fn (Request $request) => Inertia::render('Auth/Login', [
             'status' => $request->session()->get('status'),
+            'canUseGoogle' => (bool) GoogleSignIn::active(),
         ]));
 
         Fortify::registerView(fn () => Inertia::render('Auth/Register', [
             'canAddAvatar' => User::avatarsReady(),
             'canSetGender' => User::gendersReady(),
+            'canUseGoogle' => (bool) GoogleSignIn::active(),
         ]));
 
         Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('Auth/ForgotPassword', [

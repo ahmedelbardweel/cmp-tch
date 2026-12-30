@@ -9,6 +9,7 @@ use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
 use App\Services\MailOutbox;
 use App\Services\PrivateFileStorage;
+use App\Support\SaudiPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,25 +24,6 @@ class RegistrationOtpController extends Controller
 {
     public function __construct(private readonly DeviceManager $devices) {}
 
-    public function normalizeSaudiPhone(string $raw): ?string
-    {
-        $digits = preg_replace('/\D+/', '', $raw) ?? '';
-
-        if (str_starts_with($digits, '966') && strlen($digits) === 12 && $digits[3] === '5') {
-            return '+'.$digits;
-        }
-
-        if (str_starts_with($digits, '05') && strlen($digits) === 10) {
-            return '+966'.substr($digits, 1);
-        }
-
-        if (str_starts_with($digits, '5') && strlen($digits) === 9) {
-            return '+966'.$digits;
-        }
-
-        return null;
-    }
-
     public function sendOtp(Request $request): JsonResponse
     {
         $isAr = app()->getLocale() === 'ar';
@@ -53,20 +35,7 @@ class RegistrationOtpController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $normalizedPhone = $this->normalizeSaudiPhone($data['phone']);
-        if (! $normalizedPhone) {
-            throw ValidationException::withMessages([
-                'phone' => $isAr
-                    ? 'يرجى إدخال رقم جوال سعودي صحيح (يبدأ بـ 05 أو 5 ويتكون من 9 أرقام بعد 966+).'
-                    : 'Please enter a valid Saudi mobile number (e.g. 05XXXXXXXX or 5XXXXXXXX).',
-            ]);
-        }
-
-        if (User::where('phone', $normalizedPhone)->exists()) {
-            throw ValidationException::withMessages([
-                'phone' => $isAr ? 'رقم الجوال مستخدم مسبقاً.' : 'This phone number is already registered.',
-            ]);
-        }
+        $normalizedPhone = SaudiPhone::forNewAccount($data['phone']);
 
         $email = strtolower(trim($data['email']));
         $throttleKey = 'reg-otp:'.$email.'|'.$request->ip();
@@ -142,12 +111,7 @@ class RegistrationOtpController extends Controller
             'gender' => ['nullable', 'in:'.implode(',', User::GENDERS)],
         ]);
 
-        $normalizedPhone = $this->normalizeSaudiPhone($data['phone']);
-        if (! $normalizedPhone || User::where('phone', $normalizedPhone)->exists()) {
-            throw ValidationException::withMessages([
-                'phone' => $isAr ? 'رقم الجوال السعودي غير صحيح أو مستخدم مسبقاً.' : 'Invalid or already used Saudi phone number.',
-            ]);
-        }
+        $normalizedPhone = SaudiPhone::forNewAccount($data['phone']);
 
         $email = strtolower(trim($data['email']));
         $record = DB::table('email_registration_otps')

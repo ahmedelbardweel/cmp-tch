@@ -4,10 +4,12 @@ import { useLocale } from '../../composables/useLocale';
 import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import GoogleButton from '../../Components/UI/GoogleButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 
 defineProps({
     status: String,
+    canUseGoogle: Boolean,
 });
 
 const { locale, t } = useLocale();
@@ -31,7 +33,10 @@ const submit = () => {
     <AuthLayout :title="t('auth.loginTitle')" :subtitle="t('auth.loginSubtitle')">
         <template #alert>
             <AppAlert v-if="status" variant="success">{{ status }}</AppAlert>
+            <AppAlert v-if="$page.props.errors?.google" variant="danger">{{ $page.props.errors.google }}</AppAlert>
         </template>
+
+        <GoogleButton v-if="canUseGoogle" class="mb-4" />
 
         <form @submit.prevent="submit" class="space-y-4">
             <AppInput

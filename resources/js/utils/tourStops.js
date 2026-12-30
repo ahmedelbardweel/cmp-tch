@@ -394,6 +394,13 @@ const staff = [
         ],
     },
     {
+        page: 'System/Google', href: '/system/google', nav: '/system/google', icon: 'account',
+        title: ['الدخول بجوجل', 'Google sign-in'], text: ['ليدخل المعلمون ويسجّلوا بحساب جوجل، بلا كلمة مرور.', 'Lets teachers sign in and register with their Google account, without a password.'],
+        steps: [
+            ['main form', 'بيانات الربط', 'Connection details', 'تأخذ المعرّف والمفتاح السري من موقع جوجل، والخطوات مكتوبة بجانبها. ثم فعّل الزر.', 'Get the ID and the secret from Google; the steps are written beside them. Then turn it on.'],
+        ],
+    },
+    {
         page: 'System/Update', href: '/system/update', nav: '/system/update', icon: 'refresh',
         title: ['تحديث الموقع', 'Site update'], text: ['تحتاجها فقط عندما يظهر لك تنبيه بعد إضافة ميزة جديدة. تضغط الزر مرة واحدة، ولا يحذف بياناتك.', 'Open it after a new version is published. If there is an update you will find a button. It does not delete data.'],
         steps: [

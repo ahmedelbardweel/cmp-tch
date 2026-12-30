@@ -36,7 +36,7 @@ class ContentResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const KEPT = ['roles', 'permissions', 'role_permission', 'payment_gateways', 'migrations'];
+    private const KEPT = ['roles', 'permissions', 'role_permission', 'payment_gateways', 'google_sign_ins', 'migrations'];
 
     /** Tables that hold no data of the site */
     private const SYSTEM = ['cache', 'cache_locks', 'sqlite_sequence'];

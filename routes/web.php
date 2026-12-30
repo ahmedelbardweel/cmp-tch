@@ -16,6 +16,8 @@ use App\Http\Controllers\DatabaseUpdateController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EducationalSettingsController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\GoogleSettingsController;
+use App\Http\Controllers\GoogleSignInController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
@@ -70,6 +72,12 @@ Route::prefix('store')->group(function () {
 Route::middleware('guest')->group(function () {
     Route::post('/register/otp/send', [RegistrationOtpController::class, 'sendOtp'])->middleware('throttle:10,1,otp-send')->name('register.otp.send');
     Route::post('/register/otp/verify', [RegistrationOtpController::class, 'verifyAndRegister'])->middleware('throttle:20,1,otp-verify')->name('register.otp.verify');
+
+    // Teachers sign in or register with their Google account
+    Route::get('/auth/google', [GoogleSignInController::class, 'redirect'])->middleware('throttle:20,1,google')->name('google.redirect');
+    Route::get('/auth/google/callback', [GoogleSignInController::class, 'callback'])->middleware('throttle:20,1,google-callback')->name('google.callback');
+    Route::get('/register/google', [GoogleSignInController::class, 'create'])->name('google.register');
+    Route::post('/register/google', [GoogleSignInController::class, 'store'])->middleware('throttle:20,1,google-register')->name('google.register.store');
 });
 
 // Pending / rejected / blocked device screen (authenticated, active, before device approval)
@@ -137,6 +145,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // Activity Logs
     Route::get('/system/update', [DatabaseUpdateController::class, 'index'])->name('system.update');
     Route::post('/system/update', [DatabaseUpdateController::class, 'store'])->middleware('throttle:6,1,update')->name('system.update.run');
+    Route::get('/system/google', [GoogleSettingsController::class, 'show'])->name('system.google');
+    Route::put('/system/google', [GoogleSettingsController::class, 'update'])->middleware('throttle:20,1,google-settings')->name('system.google.update');
     Route::get('/system/reset', [ContentResetController::class, 'index'])->name('system.reset');
     Route::get('/system/reset/backup', [ContentResetController::class, 'backup'])->middleware('throttle:6,1,backup')->name('system.reset.backup');
     Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1,reset')->name('system.reset.run');

@@ -8,9 +8,11 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import GenderPicker from '../../Components/UI/GenderPicker.vue';
+import GoogleButton from '../../Components/UI/GoogleButton.vue';
+import SaudiPhoneInput from '../../Components/UI/SaudiPhoneInput.vue';
 import AvatarPicker from '../../Components/UI/AvatarPicker.vue';
 
-defineProps({ canAddAvatar: Boolean, canSetGender: Boolean });
+defineProps({ canAddAvatar: Boolean, canSetGender: Boolean, canUseGoogle: Boolean });
 
 const { locale, t } = useLocale();
 
@@ -180,6 +182,8 @@ const verifyAndRegister = () => {
             <AppAlert v-if="otpMessage && step === 2" variant="success">{{ otpMessage }}</AppAlert>
         </template>
 
+        <GoogleButton v-if="canUseGoogle && step === 1" class="mb-4" />
+
         <form v-if="step === 1" @submit.prevent="requestOtp" class="space-y-4">
             <AvatarPicker
                 v-if="canAddAvatar"
@@ -220,41 +224,7 @@ const verifyAndRegister = () => {
                     <p v-else class="text-xs sm:text-sm text-ink-secondary">{{ locale === 'ar' ? 'لنعرض لك الملفات بالصيغة المناسبة.' : 'So files appear in the right wording.' }}</p>
                 </div>
 
-                <!-- Saudi Mobile Number -->
-                <div class="space-y-1.5 sm:col-span-2">
-                    <label for="register-phone" class="block text-sm font-medium text-ink">
-                        {{ locale === 'ar' ? 'رقم الجوال السعودي' : 'Saudi Mobile Number' }}
-                        <span class="text-accent">*</span>
-                    </label>
-                    <div dir="ltr" class="flex items-stretch">
-                        <span class="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-s-[5px] border border-e-0 border-border bg-surface-subtle text-sm font-semibold text-ink-secondary select-none shrink-0">
-                            <span>🇸🇦</span>
-                            <span class="font-mono">+966</span>
-                        </span>
-                        <input
-                            id="register-phone"
-                            v-model="form.phone"
-                            type="tel"
-                            inputmode="tel"
-                            autocomplete="tel-national"
-                            placeholder="501234567"
-                            maxlength="12"
-                            required
-                            :aria-invalid="form.errors.phone ? 'true' : undefined"
-                            :class="[
-                                'w-full min-h-[44px] rounded-e-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 font-mono',
-                                form.errors.phone
-                                    ? 'border-danger focus:border-danger focus:ring-danger/15'
-                                    : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
-                            ]"
-                        />
-                    </div>
-                    <p v-if="form.errors.phone" class="text-xs text-danger">{{ form.errors.phone }}</p>
-                    <p v-else class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                        {{ locale === 'ar' ? 'أدخل 9 أرقام تبدأ بـ 5 — مثال:' : 'Enter 9 digits starting with 5 — e.g.' }}
-                        <span class="font-mono font-medium text-ink" dir="ltr">501234567</span>
-                    </p>
-                </div>
+                <SaudiPhoneInput v-model="form.phone" class="sm:col-span-2" :error="form.errors.phone" />
 
                 <AppInput
                     id="register-password"

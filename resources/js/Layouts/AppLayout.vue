@@ -276,6 +276,7 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'إعدادات الموقع' : 'Site Settings',
             items: [
                 { href: '/landing-management', label: isAr ? 'الصفحة الرئيسية' : 'Home Page', show: can('landing.manage') },
+                { href: '/system/google', label: isAr ? 'الدخول بجوجل' : 'Google Sign-in', show: page.props.auth?.user?.role?.slug === 'admin' },
                 { href: '/system/update', label: isAr ? 'تحديث الموقع' : 'Site Update', show: page.props.auth?.user?.role?.slug === 'admin' },
                 { href: '/api-docs', label: isAr ? 'دليل المبرمجين (API)' : 'API Reference', show: can('landing.manage') },
             ],

@@ -18,7 +18,7 @@ use RuntimeException;
 /**
  * Empties the whole site, so that the owner starts from nothing and adds everything.
  * It can be repeated while the site is tried out, and closes by itself once someone has paid online.
- * Only what is needed to sign in and to be paid stays: admin accounts with their devices, permissions and payment keys.
+ * Only what is needed to sign in and to be paid stays: admin accounts with their devices, permissions, and the keys of payments and of Google.
  */
 class ContentReset
 {
