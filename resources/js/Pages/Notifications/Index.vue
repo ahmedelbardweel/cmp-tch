@@ -1,4 +1,5 @@
 <script setup>
+import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -11,22 +12,27 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import FormField from '../../Components/Form/FormField.vue';
 import FormChoice from '../../Components/Form/FormChoice.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import AppButton from '../../Components/UI/AppButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 
 const props = defineProps({
     roles: Array,
     users: Array,
+    // How many people a message to everyone reaches
+    everyone: { type: Number, default: 0 },
     broadcasts: Object,
     mail: Object,
 });
 
-const { locale, t } = useNames();
+const { locale, t, nameOf } = useNames();
+// Coming back from the second page of the list, the list is open
+const tab = ref(props.broadcasts?.current_page > 1 ? 'sent' : 'new');
 
 const form = useForm({
     target_type: 'all',
     target_role_id: props.roles?.[0]?.id || '',
-    target_user_id: props.users?.[0]?.id || '',
+    target_user_id: '',
     channel: 'both',
     type: 'info',
     title: '',
@@ -34,12 +40,43 @@ const form = useForm({
     action_url: '',
 });
 
+// ---- Who gets it
+const personSearch = ref('');
+const people = computed(() => {
+    const words = personSearch.value.trim().toLowerCase();
+    return props.users.filter((u) => !words || u.id === form.target_user_id || `${u.name} ${u.email}`.toLowerCase().includes(words));
+});
+const person = computed(() => props.users.find((u) => u.id === Number(form.target_user_id)));
+const role = computed(() => props.roles.find((r) => r.id === Number(form.target_role_id)));
+const reach = computed(() => ({ all: props.everyone, role: role.value?.people ?? 0, user: person.value ? 1 : 0 })[form.target_type]);
+
+// ---- The page it opens: chosen by name, or any address
+const pages = computed(() => [
+    ['', t('لا تفتح صفحة', 'No page')],
+    ['/library', t('موادي', 'My subjects')],
+    ['/courses', t('الرخصة المهنية', 'Professional licence')],
+    ['/subscriptions', t('الباقات والاشتراك', 'Plans')],
+    ['/store', t('المتجر', 'Store')],
+    ['other', t('رابط آخر', 'Another address')],
+]);
+const chosenPage = ref('');
+const choosePage = (value) => {
+    chosenPage.value = value;
+    form.action_url = value === 'other' ? '' : value;
+};
+
 const submit = () => {
+    if (reach.value > 1 && !confirm(t(`سيصل هذا الإشعار إلى ${reach.value} مستخدم، ولا يمكن سحبه بعد الإرسال. هل ترسله؟`, `This will reach ${reach.value} users and cannot be taken back. Send it?`))) return;
     form.post('/notifications-management/send', {
         preserveScroll: true,
-        onSuccess: () => form.reset('title', 'body', 'action_url'),
+        onSuccess: () => {
+            form.reset('title', 'body', 'action_url');
+            chosenPage.value = '';
+        },
     });
 };
+
+const tones = { info: 'border-s-primary', success: 'border-s-success', warning: 'border-s-accent', danger: 'border-s-danger' };
 
 const channelLabel = (ch) => {
     if (locale.value === 'ar') {
@@ -52,7 +89,7 @@ const targetLabel = (b) => {
     if (b.target_type === 'all') return locale.value === 'ar' ? 'جميع المستخدمين' : 'All Users';
     if (b.target_type === 'role') {
         return locale.value === 'ar'
-            ? `دور: ${b.target_role?.name_ar || '-'}`
+            ? `${b.target_role?.name_ar || '-'}`
             : `Role: ${b.target_role?.name_en || '-'}`;
     }
     return `${b.target_user?.name || '-'} (${b.target_user?.email || ''})`;
@@ -66,6 +103,20 @@ const targetLabel = (b) => {
         :title="locale === 'ar' ? 'الإشعارات' : 'Notifications'"
         :intro="locale === 'ar' ? 'أرسل تنبيهًا للمعلمين في الموقع أو على بريدهم.' : 'Send teachers an alert on the site or by email.'"
     >
+        <template #toolbar>
+            <div role="tablist" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full">
+                <button
+                    v-for="[key, label] in [['new', t('إشعار جديد', 'New alert')], ['sent', t(`المرسلة (${broadcasts.total})`, `Sent (${broadcasts.total})`)]]"
+                    :key="key"
+                    type="button"
+                    role="tab"
+                    :aria-selected="tab === key"
+                    :class="['min-h-[44px] px-5 max-sm:flex-1 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
+                    @click="tab = key"
+                >{{ label }}</button>
+            </div>
+        </template>
+
         <AppAlert v-if="mail.waiting" variant="info">
             {{ locale === 'ar' ? `رسائل بريد في الطريق: ${mail.waiting}. تُرسل تلقائيًا، ولا حاجة لإبقاء الصفحة مفتوحة.` : `Emails on their way: ${mail.waiting}. They are sent automatically and you can leave this page.` }}
         </AppAlert>
@@ -73,68 +124,67 @@ const targetLabel = (b) => {
             {{ locale === 'ar' ? `رسائل بريد لم تصل خلال آخر 7 أيام رغم تكرار المحاولة: ${mail.failed}. تأكد من بيانات خادم البريد وحد الإرسال اليومي.` : `Emails that could not be delivered in the last 7 days after several attempts: ${mail.failed}. Check the mail server settings and its daily limit.` }}
         </AppAlert>
 
-        <!-- Manual Notification Composer -->
-        <FormCard :title="t('إشعار جديد', 'New alert')" :submit="t('إرسال الإشعار', 'Send alert')" :busy="form.processing" :busy-text="t('جارٍ الإرسال...', 'Sending...')" @submit="submit">
-            <FormSection :title="t('لمن؟', 'To')">
+        <FormCard v-if="tab === 'new'" :title="t('إشعار جديد', 'New alert')" @submit="submit">
+            <FormSection :title="t('1. لمن؟', '1. To')">
                 <FormField class="wide" :error="form.errors.target_type">
-                    <FormChoice v-model="form.target_type" :label="t('لمن؟', 'To')" :options="[['all', t('الجميع', 'Everyone')], ['role', t('دور', 'A role')], ['user', t('شخص واحد', 'One person')]]" />
+                    <FormChoice v-model="form.target_type" :label="t('لمن؟', 'To')" :options="[['all', t('الجميع', 'Everyone')], ['role', t('فئة', 'A group')], ['user', t('شخص واحد', 'One person')]]" />
                 </FormField>
                 <AppSelect
                     v-if="form.target_type === 'role'"
                     v-model="form.target_role_id"
                     class="wide"
-                    :label="t('الدور', 'Role')"
-                    :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))"
+                    :label="t('الفئة', 'Group')"
+                    :options="roles.map((r) => ({ value: r.id, label: `${nameOf(r)} (${r.people})` }))"
                     :error="form.errors.target_role_id"
                     required
                 />
-                <AppSelect
-                    v-if="form.target_type === 'user'"
-                    v-model="form.target_user_id"
-                    class="wide"
-                    add="user"
-                    :label="t('الشخص', 'Person')"
-                    :options="users.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))"
-                    :error="form.errors.target_user_id"
-                    required
-                />
+                <template v-if="form.target_type === 'user'">
+                    <AppInput v-model="personSearch" :label="t('ابحث عنه', 'Search')" :placeholder="t('الاسم أو البريد', 'Name or email')" />
+                    <AppSelect
+                        v-model="form.target_user_id"
+                        add="user"
+                        :label="t('الشخص', 'Person')"
+                        :options="[{ value: '', label: people.length ? t('اختر الشخص', 'Choose a person') : t('لا أحد بهذا الاسم', 'No one by this name') }, ...people.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))]"
+                        :error="form.errors.target_user_id"
+                        required
+                    />
+                </template>
             </FormSection>
 
-            <FormSection :title="t('الرسالة', 'Message')">
+            <FormSection :title="t('2. الرسالة', '2. Message')">
                 <AppInput v-model="form.title" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: ملفات جديدة على المنصة', 'e.g. New files on the site')" :error="form.errors.title" required />
                 <AppTextarea v-model="form.body" class="wide" :rows="4" :label="t('النص', 'Text')" :placeholder="t('مثال: أضفنا أوراق عمل بايثون للصف الثالث المتوسط', 'e.g. We added Python worksheets')" :error="form.errors.body" required />
-                <AppInput v-model="form.action_url" class="wide" dir="ltr" :label="t('صفحة تفتح عند الضغط', 'Page it opens')" :hint="t('مثل /library أو رابط كامل.', 'Such as /library, or a full address.')" :error="form.errors.action_url" placeholder="/library" />
+                <AppSelect :model-value="chosenPage" :class="chosenPage === 'other' ? '' : 'wide'" :label="t('عند الضغط عليه يفتح', 'Pressing it opens')" :options="pages.map(([value, label]) => ({ value, label }))" :error="chosenPage === 'other' ? '' : form.errors.action_url" @update:model-value="choosePage" />
+                <AppInput v-if="chosenPage === 'other'" v-model="form.action_url" dir="ltr" :label="t('الرابط', 'Address')" placeholder="https://" :error="form.errors.action_url" required />
             </FormSection>
 
-            <FormSection :title="t('الإرسال', 'Delivery')">
-                <AppSelect
-                    v-model="form.channel"
-                    :label="t('يصل عبر', 'Sent by')"
-                    :options="[
-                        { value: 'both', label: t('الموقع والبريد', 'Site and email') },
-                        { value: 'site', label: t('الموقع فقط', 'Site only') },
-                        { value: 'email', label: t('البريد فقط', 'Email only') },
-                    ]"
-                    :error="form.errors.channel"
-                />
-                <AppSelect
-                    v-model="form.type"
-                    :label="t('النوع', 'Type')"
-                    :options="[
-                        { value: 'info', label: t('معلومة', 'Information') },
-                        { value: 'success', label: t('خبر سار', 'Good news') },
-                        { value: 'warning', label: t('تنبيه', 'Warning') },
-                        { value: 'danger', label: t('عاجل', 'Urgent') },
-                    ]"
-                    :error="form.errors.type"
-                />
+            <FormSection :title="t('3. كيف يصل؟', '3. How')">
+                <FormField class="wide" :label="t('يصل عبر', 'Sent by')" :error="form.errors.channel">
+                    <FormChoice v-model="form.channel" :label="t('يصل عبر', 'Sent by')" :options="[['both', t('الموقع والبريد', 'Site & email')], ['site', t('الموقع فقط', 'Site only')], ['email', t('البريد فقط', 'Email only')]]" />
+                </FormField>
+                <FormField v-if="form.channel !== 'email'" class="wide" :label="t('لون الإشعار', 'Look')" :error="form.errors.type">
+                    <FormChoice v-model="form.type" :label="t('لون الإشعار', 'Look')" :options="[['info', t('عادي', 'Normal')], ['success', t('خبر سار', 'Good news')], ['warning', t('تنبيه', 'Warning')], ['danger', t('عاجل', 'Urgent')]]" />
+                </FormField>
             </FormSection>
+
+            <FormSection v-if="form.title || form.body" :title="t('كما سيظهر', 'Preview')">
+                <div :class="['wide rounded-[5px] border border-border border-s-4 bg-canvas p-4 space-y-1', tones[form.type]]">
+                    <p class="text-sm font-bold text-ink break-words">{{ form.title }}</p>
+                    <p class="text-sm text-ink-secondary leading-relaxed whitespace-pre-line break-words">{{ form.body }}</p>
+                </div>
+            </FormSection>
+
+            <template #buttons>
+                <AppButton type="submit" class="min-h-[44px] px-6 max-sm:w-full" :disabled="form.processing || !reach">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الإشعار', 'Send alert') }}</AppButton>
+                <p class="text-sm text-ink-secondary">{{ reach ? t(`عدد من سيصلهم: ${reach}`, `People it reaches: ${reach}`) : form.target_type === 'user' ? t('اختر الشخص أولًا.', 'Choose a person first.') : t('لا يوجد أحد في هذه الفئة.', 'No one is in this group.') }}</p>
+            </template>
         </FormCard>
 
         <!-- Broadcast History -->
         <AppCard
+            v-else
             data-tour="list"
-            :title="locale === 'ar' ? 'سجل الإشعارات المرسلة يدوياً' : 'Sent Notifications History'"
+            :title="t('الإشعارات المرسلة', 'Sent alerts')"
             :padding="false"
         >
             <!-- Mobile Cards -->

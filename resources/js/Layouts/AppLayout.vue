@@ -219,7 +219,6 @@ const sidebarGroups = computed(() => {
             items: [
                 { href: '/subscriptions', label: isAr ? 'الباقات' : 'Plans', show: true },
                 { href: '/subscriptions/history', label: isAr ? 'المشتركون' : 'Subscribers', show: true },
-                { href: '/content-access', label: isAr ? 'المجاني والطلاب' : 'Free & Students', show: can('subscriptions.manage') },
                 { href: '/coupons', label: isAr ? 'كوبونات الخصم' : 'Coupons', show: can('coupons.view') },
                 { href: '/finance', label: isAr ? 'الفواتير والإيرادات' : 'Invoices & Revenue', show: can('finance.view') },
                 { href: '/payment-gateways', label: isAr ? 'بوابة الدفع' : 'Payment Gateway', show: can('payments.manage') },
@@ -228,10 +227,10 @@ const sidebarGroups = computed(() => {
         {
             key: 'usersSecurity',
             icon: 'users',
-            label: isAr ? 'المستخدمون والأجهزة' : 'Users & Devices',
+            label: isAr ? 'المستخدمون والصلاحيات' : 'Users & Permissions',
             items: [
-                { href: '/users', label: isAr ? 'المستخدمون' : 'Users', show: can('users.view') },
-                { href: '/devices', label: isAr ? 'الأجهزة' : 'Devices', show: can('devices.view') },
+                // One page with two tabs
+                { href: can('users.view') ? '/users' : '/devices', label: isAr ? 'المستخدمون والأجهزة' : 'Users & Devices', show: can('users.view') || can('devices.view') },
                 { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
                 { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Log', show: can('activity_logs.view') },
             ],
@@ -417,6 +416,9 @@ const isActive = (href) => {
     }
     if (href === '/content') {
         return cleanUrl === '/content' || /^\/content\/(create|\d+)/.test(cleanUrl);
+    }
+    if (href === '/users' && cleanUrl === '/devices') {
+        return true;
     }
     if (href === '/library') {
         return cleanUrl === '/library' || cleanUrl.startsWith('/library/content/');

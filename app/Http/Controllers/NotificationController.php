@@ -23,7 +23,9 @@ class NotificationController extends Controller
     public function index(MailOutbox $outbox): Response
     {
         return Inertia::render('Notifications/Index', [
-            'roles' => Role::all(['id', 'slug', 'name_ar', 'name_en']),
+            // How many people each choice reaches
+            'roles' => Role::withCount(['users as people' => fn ($q) => $q->where('is_active', true)])->get(['id', 'slug', 'name_ar', 'name_en']),
+            'everyone' => User::where('is_active', true)->count(),
             'users' => User::orderBy('name')->get(['id', 'name', 'email']),
             'broadcasts' => NotificationBroadcast::with([
                 'sender:id,name',

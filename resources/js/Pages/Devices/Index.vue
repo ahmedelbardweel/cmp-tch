@@ -2,21 +2,24 @@
 import { reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronDown, Clock, Monitor, MoreVertical, Smartphone, Trash2, User as UserIcon } from 'lucide-vue-next';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AccountTabs from '../../Components/UI/AccountTabs.vue';
+import SearchBox from '../../Components/UI/SearchBox.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
 const props = defineProps({
     users: Object,
     filters: Object,
     currentDeviceId: Number,
+    pendingDevices: { type: Number, default: 0 },
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 const { isMobilePlatform, statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 const filterForm = ref({
     search: props.filters?.search || '',
@@ -47,12 +50,6 @@ const toggleUser = (id) => {
 };
 
 const applyFilters = () => router.get('/devices', filterForm.value, { preserveState: true, replace: true });
-const clearFilters = () => {
-    filterForm.value.search = '';
-    filterForm.value.status = '';
-    router.get('/devices', {}, { preserveState: true, replace: true });
-};
-
 const act = (devOrId, action) => {
     const id = typeof devOrId === 'object' ? devOrId.id : devOrId;
     const name = typeof devOrId === 'object' ? devOrId.device_name : `#${id}`;
@@ -102,13 +99,15 @@ const formatDate = (value) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'الأجهزة' : 'Devices'" />
+    <Head :title="t('الأجهزة', 'Devices')" />
 
     <AppLayout
-        :title="locale === 'ar' ? 'الأجهزة' : 'Devices'"
+        :title="t('المستخدمون والأجهزة', 'Users & devices')"
         :intro="locale === 'ar' ? 'كل حساب يعمل على عدد محدد من الأجهزة. راجع الجديد منها واعتمده.' : 'Each account works on a limited number of devices. Review and approve new ones.'"
     >
         <template #toolbar>
+            <AccountTabs active="devices" :pending="pendingDevices" :search="filters?.search || ''" />
+            <SearchBox v-model="filterForm.search" class="w-full sm:flex-1" :label="t('ابحث في الأجهزة', 'Search devices')" :placeholder="t('الاسم أو البريد أو الجهاز', 'Name, email or device')" @search="applyFilters" />
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
@@ -122,8 +121,6 @@ const formatDate = (value) => {
                 </div>
             </form>
         </template>
-        <!-- Filters -->
-
         <!-- Grouped By User -->
         <div v-if="users?.data?.length" class="space-y-3">
             <div

@@ -182,7 +182,6 @@ class ContentExperienceTest extends TestCase
         $this->file('ملف');
         $this->signIn(Role::ADMIN);
         $this->get('/content/create')->assertInertia(fn (Page $page) => $page->where('canWrite', false));
-        $this->get('/content-access')->assertInertia(fn (Page $page) => $page->where('ready', false));
         $this->post('/content', [
             ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
             'content_type_id' => ContentType::value('id'), 'title' => 'x', 'body' => 'y',

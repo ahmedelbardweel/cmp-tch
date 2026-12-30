@@ -11,6 +11,8 @@ import ActionBar from '../../Components/UI/ActionBar.vue';
 import FormCard from '../../Components/Form/FormCard.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AccountTabs from '../../Components/UI/AccountTabs.vue';
+import SearchBox from '../../Components/UI/SearchBox.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -22,9 +24,11 @@ const props = defineProps({
     stages: Array,
     available: Array,
     filters: Object,
+    pendingDevices: { type: Number, default: 0 },
 });
 
 const { locale, t } = useNames();
+const canDevices = (usePage().props.auth?.user?.permissions || []).includes('devices.view');
 const showCreate = ref(wantsAdd(usePage().url));
 const subscribeTarget = ref(null);
 
@@ -114,16 +118,18 @@ const deleteUser = (user) => {
 </script>
 
 <template>
-    <Head :title="locale === 'ar' ? 'المستخدمون' : 'Users'" />
+    <Head :title="t('المستخدمون والأجهزة', 'Users & devices')" />
 
     <AppLayout
-        :title="locale === 'ar' ? 'المستخدمون' : 'Users'"
+        :title="t('المستخدمون والأجهزة', 'Users & devices')"
         :intro="locale === 'ar' ? 'ابحث عن معلم لتفعّل اشتراكه أو تعدّل حسابه.' : 'Find a teacher to give a plan or edit the account.'"
     >
         <template #actions>
             <AppButton data-tour="add" :variant="showCreate ? 'secondary' : 'primary'" :aria-expanded="showCreate" @click="showCreate = !showCreate">{{ showCreate ? t('إغلاق', 'Close') : t('+ إضافة مستخدم', '+ Add user') }}</AppButton>
         </template>
         <template #toolbar>
+            <AccountTabs active="users" :pending="pendingDevices" :search="filters?.search || ''" />
+            <SearchBox v-model="filterForm.search" class="w-full sm:flex-1" :label="t('ابحث عن مستخدم', 'Search users')" :placeholder="t('الاسم أو البريد أو الجوال', 'Name, email or phone')" @search="applyFilters" />
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الدور' : 'Role' }}</label>
@@ -194,7 +200,7 @@ const deleteUser = (user) => {
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Devices' }}</dt>
                             <dd class="mt-0.5 font-semibold text-ink tabular-nums">
-                                {{ u.approved_devices_count }} / {{ u.max_devices }}
+                                <component :is="canDevices ? Link : 'span'" :href="`/devices?search=${encodeURIComponent(u.email)}`" class="text-primary-dark underline underline-offset-4">{{ u.approved_devices_count }} / {{ u.max_devices }}</component>
                             </dd>
                         </div>
                         <div>
@@ -264,7 +270,7 @@ const deleteUser = (user) => {
                                 </AppBadge>
                                 <span v-else class="text-xs text-ink-muted">{{ locale === 'ar' ? 'غير مشترك' : 'None' }}</span>
                             </td>
-                            <td class="px-4 py-3 text-ink-secondary">{{ u.approved_devices_count }} / {{ u.max_devices }}</td>
+                            <td class="px-4 py-3"><component :is="canDevices ? Link : 'span'" :href="`/devices?search=${encodeURIComponent(u.email)}`" :title="t('أجهزته', 'Devices')" class="tabular-nums text-primary-dark underline underline-offset-4">{{ u.approved_devices_count }} / {{ u.max_devices }}</component></td>
                             <td class="px-4 py-3">
                                 <AppBadge :variant="u.is_active ? 'success' : 'danger'">
                                     {{ u.is_active ? (locale === 'ar' ? 'نشط' : 'Active') : (locale === 'ar' ? 'معطل' : 'Inactive') }}

@@ -6,7 +6,6 @@ use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ContentAttachmentController;
-use App\Http\Controllers\ContentAccessController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CourseStandardController;
@@ -171,8 +170,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::patch('/subscriptions/plans/{plan}/toggle', [SubscriptionController::class, 'togglePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.toggle');
 
     // What is free for teachers and what students can see
-    Route::get('/content-access', [ContentAccessController::class, 'index'])->middleware('permission:subscriptions.manage')->name('content-access.index');
-    Route::put('/content-access', [ContentAccessController::class, 'update'])->middleware('permission:subscriptions.manage')->name('content-access.update');
+    // Free or for subscribers is chosen on each file now
+    Route::redirect('/content-access', '/content');
 
     // Discount Coupons
     Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->name('coupons.validate');
@@ -183,7 +182,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
 
     // Finance, Invoices & Payment Gateways
     Route::get('/finance', [FinanceController::class, 'index'])->middleware('permission:finance.view')->name('finance.index');
-    Route::get('/finance/export', [FinanceController::class, 'exportCsv'])->middleware('permission:finance.view')->name('finance.export');
+    Route::get('/finance/export', [FinanceController::class, 'export'])->middleware('permission:finance.view')->name('finance.export');
     Route::post('/finance/invoices/{invoice}/mark-paid', [FinanceController::class, 'markPaid'])->middleware('permission:finance.manage')->name('finance.invoices.paid');
     Route::post('/finance/transactions/{transaction}/refund', [FinanceController::class, 'refund'])->middleware('permission:finance.manage')->name('finance.transactions.refund');
     Route::get('/payment-gateways', [FinanceController::class, 'gateways'])->middleware('permission:payments.manage')->name('payment-gateways.index');

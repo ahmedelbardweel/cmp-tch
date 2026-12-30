@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Models\UserDevice;
 use App\Services\ActivityLogger;
 use App\Services\DeviceManager;
 use App\Services\SubjectBrowser;
@@ -56,6 +57,7 @@ class UserController extends Controller
             'roles' => Role::all(['id', 'slug', 'name_ar', 'name_en']),
             'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(),
             'filters' => $request->only(['search', 'role', 'status']),
+            'pendingDevices' => UserDevice::where('status', UserDevice::STATUS_PENDING)->count(),
             ...$this->subjectChoices(),
         ]);
     }

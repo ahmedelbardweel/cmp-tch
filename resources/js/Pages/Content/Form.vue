@@ -70,6 +70,17 @@ const form = useForm({
     attachments_female: [],
 });
 
+// With no choice made yet, the rule of the service is the answer shown
+const service = computed(() => props.contentTypes.find((type) => type.id === Number(form.content_type_id)));
+const freeAccess = computed({
+    get: () => form.free_access || (service.value?.free_scope === 'all' ? '1' : '0'),
+    set: (value) => { form.free_access = value; },
+});
+const forStudents = computed({
+    get: () => form.for_students || (service.value?.for_students ? '1' : '0'),
+    set: (value) => { form.for_students = value; },
+});
+
 // ---- Where the file goes
 const cascade = reactive({ curriculum_id: null, semesters: [], grades: [], tracks: [], subjects: [] });
 const cascadeKeys = ['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id'];
@@ -292,7 +303,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     </div>
                 </div>
                 <FormField class="wide" data-tour="who" :label="t('من يفتحه؟', 'Who can open it?')">
-                    <FormChoice v-model="form.free_access" :label="t('من يفتحه؟', 'Who can open it?')" :options="[['', t('حسب الخدمة', 'As the service')], ['1', t('الجميع مجانًا', 'Everyone, free')], ['0', t('المشتركون', 'Subscribers')]]" />
+                    <FormChoice v-model="freeAccess" :label="t('من يفتحه؟', 'Who can open it?')" :options="[['1', t('الجميع مجانًا', 'Everyone, free')], ['0', t('المشتركون', 'Subscribers')]]" />
                 </FormField>
             </FormSection>
 
@@ -349,7 +360,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                 </summary>
                 <FormSection class="!pt-1">
                     <AppTextarea v-model="form.description" class="wide" :placeholder="t('مثال: ورقة من صفحتين عن أنواع المتغيرات في بايثون مع نموذج الإجابة', 'e.g. Two pages on Python variable types, with an answer key')" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
-                    <AppSelect v-model="form.for_students" :label="t('صفحة الطلاب', 'Student page')" :options="[{ value: '', label: t('حسب الخدمة', 'Follow the service') }, { value: '1', label: t('يظهر للطلاب', 'Show to students') }, { value: '0', label: t('لا يظهر للطلاب', 'Hide from students') }]" :error="form.errors.for_students" />
+                    <AppSelect v-model="forStudents" :label="t('صفحة الطلاب', 'Student page')" :options="[{ value: '1', label: t('يظهر للطلاب', 'Show to students') }, { value: '0', label: t('لا يظهر للطلاب', 'Hide from students') }]" :error="form.errors.for_students" />
                     <AppSelect v-model="form.question_type_id" add="questionType" :label="t('نوع الأسئلة', 'Question type')" :options="[{ value: '', label: t('بدون تحديد', 'Not set') }, ...questionTypes.map((q) => ({ value: q.id, label: nameOf(q) }))]" :error="form.errors.question_type_id" />
                     <AppSelect v-model="form.difficulty_level_id" add="difficulty" :label="t('مستوى الصعوبة', 'Difficulty')" :options="[{ value: '', label: t('بدون تحديد', 'Not set') }, ...difficultyLevels.map((d) => ({ value: d.id, label: nameOf(d) }))]" :error="form.errors.difficulty_level_id" />
                 </FormSection>

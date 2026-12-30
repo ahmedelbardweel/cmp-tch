@@ -11,7 +11,6 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
-import IconCard from '../../Components/UI/IconCard.vue';
 import CardArrow from '../../Components/UI/CardArrow.vue';
 import AddServices from '../../Components/Content/AddServices.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
@@ -72,23 +71,37 @@ const list = computed(() => {
     };
     if (kind.value) return {
         title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('الخدمات التي يختار المعلم منها، مرتبة كما تظهر له.', 'The services teachers choose from, in the order they see.') : t('تظهر عند إضافة محتوى.', 'Shown when content is added.'),
-        back: { href: `${base}?section=taxonomies`, label: t('الخدمات وأنواع الأسئلة', 'Services & question types') }, add: kind.value === 'content_type' ? t('إضافة خدمة', 'Add service') : t('إضافة نوع', 'Add'), icon: taxonomyMeta.value.icon, items: taxonomyMeta.value.items, url: `taxonomy/${kind.value}`,
+        back: home.value, add: kind.value === 'content_type' ? t('إضافة خدمة', 'Add service') : t('إضافة نوع', 'Add'), icon: taxonomyMeta.value.icon, items: taxonomyMeta.value.items, url: `taxonomy/${kind.value}`,
         warning: t('سيُزال من القائمة.', 'This item will be removed from the list.'),
     };
     return null;
 });
 
-const menu = computed(() => (section.value === 'taxonomies'
-    ? Object.entries(kinds.value).map(([key, row]) => ({ href: `${base}?section=taxonomies&kind=${key}`, icon: row.icon, title: row.label, note: t(`العدد: ${row.items.length}`, `${row.items.length} items`) }))
-    : [
-        { href: `${base}?section=stages`, icon: 'edu', title: t('المراحل والصفوف', 'Stages & grades'), note: t(`المراحل: ${props.stages.length} · الصفوف: ${props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)}`, `${props.stages.length} stages`) },
-        { href: `${base}?section=tracks`, icon: 'track', title: t('المسارات', 'Tracks'), note: t(`العدد: ${props.tracks.length}`, `${props.tracks.length} tracks`) },
-        { href: `${base}?section=subjects`, icon: 'library', title: t('المواد الدراسية', 'Subjects'), note: t(`العدد: ${props.subjects.length}`, `${props.subjects.length} subjects`) },
-        { href: `${base}?section=taxonomies`, icon: 'file', title: t('الخدمات وأنواع الأسئلة', 'Services & question types'), note: t(`الخدمات: ${props.contentTypes.length}`, `${props.contentTypes.length} services`) },
-    ]));
-const view = computed(() => list.value || (section.value === 'taxonomies'
-    ? { title: t('الخدمات وأنواع الأسئلة', 'Services & question types'), intro: t('اختر القائمة التي تريد تعديلها.', 'Choose a list to edit.'), back: home.value }
-    : { title: home.value.label, intro: t('القوائم الأساسية التي يُبنى عليها الموقع. تُعدّل مرة في بداية العام غالبًا.', 'The basic lists of the site, usually edited once a year.'), back: null }));
+// What each list is for, and where it shows. The two last ones only describe questions.
+const menu = computed(() => {
+    const card = (path, icon, title, note, count) => ({ href: `${base}?section=${path}`, icon, title, note, count });
+    return [
+        {
+            title: t('أساس الموقع', 'The basics'),
+            note: t('منها تختار عند إضافة مادة أو محتوى.', 'You choose from these when adding a subject or content.'),
+            rows: [
+                card('stages', 'edu', t('المراحل والصفوف', 'Stages & grades'), t('مثل المتوسطة، وداخلها الأول والثاني والثالث.', 'Such as middle school, with its three grades inside.'), props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)),
+                card('tracks', 'track', t('المسارات', 'Tracks'), t('للثانوية فقط، مثل مسار علوم الحاسب والهندسة.', 'High school only, such as computer science and engineering.'), props.tracks.length),
+                card('subjects', 'library', t('أسماء المواد', 'Subject names'), t('مثل المهارات الرقمية. تضيف الاسم هنا مرة، ثم تختاره لأي صف.', 'Such as Digital Skills. Add the name once, then choose it for any grade.'), props.subjects.length),
+                card('taxonomies&kind=content_type', 'file', t('الخدمات', 'Services'), t('مثل تحضير الدرس وبنك الأسئلة. هي الأيقونات التي يراها المعلم داخل المادة.', 'Such as lesson plans. These are the icons teachers see inside a subject.'), props.contentTypes.length),
+            ],
+        },
+        {
+            title: t('وصف الأسئلة (اختياري)', 'Describing questions (optional)'),
+            note: t('خانتان إضافيتان عند رفع اختبار أو بنك أسئلة.', 'Two extra fields when adding an exam or question bank.'),
+            rows: [
+                card('taxonomies&kind=question_type', 'question', t('أنواع الأسئلة', 'Question types'), t('مثل اختيار من متعدد، وصواب وخطأ.', 'Such as multiple choice, and true or false.'), props.questionTypes.length),
+                card('taxonomies&kind=difficulty_level', 'level', t('مستويات الصعوبة', 'Difficulty levels'), t('مثل سهل ومتوسط وصعب.', 'Such as easy, medium and hard.'), props.difficultyLevels.length),
+            ],
+        },
+    ];
+});
+const view = computed(() => list.value || { title: home.value.label, intro: t('الأسماء التي يُبنى عليها الموقع. تجهّزها مرة، ثم تعمل من «المواد والمحتوى».', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
 
 // Forms
 const stageForm = useForm({ name_ar: '', name_en: '', has_tracks: false, sort_order: 0 });
@@ -179,9 +192,24 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
             <AppButton data-tour="add" :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? t('إغلاق', 'Close') : `+ ${list.add}` }}</AppButton>
         </template>
 
-        <div v-if="!list" class="grid grid-cols-2 gap-3">
-            <IconCard v-for="row in menu" :key="row.href" v-bind="row" />
-        </div>
+        <template v-if="!list">
+            <section v-for="part in menu" :key="part.title" class="space-y-3">
+                <div>
+                    <h2 class="text-base font-bold text-ink">{{ part.title }}</h2>
+                    <p class="text-sm text-ink-secondary">{{ part.note }}</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Link v-for="row in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-start gap-3 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
+                        <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="row.icon" size="w-5 h-5" /></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-center gap-2 text-sm font-bold text-ink leading-relaxed">{{ row.title }} <span class="px-1.5 rounded-[4px] bg-surface-subtle border border-border text-xs text-ink-secondary tabular-nums">{{ row.count }}</span></span>
+                            <span class="block text-xs text-ink-secondary leading-relaxed mt-0.5">{{ row.note }}</span>
+                        </span>
+                        <CardArrow class="self-center" />
+                    </Link>
+                </div>
+            </section>
+        </template>
 
         <template v-else>
             <FormCard v-if="adding" data-tour="form" :title="list.add" :submit="entry.save" :busy="entry.form.processing" @submit="entry.send" @cancel="adding = false">

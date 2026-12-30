@@ -63,6 +63,7 @@ class DeviceController extends Controller
         return Inertia::render('Devices/Index', [
             'users' => $users,
             'filters' => $request->only(['status', 'search']),
+            'pendingDevices' => UserDevice::where('status', UserDevice::STATUS_PENDING)->count(),
             'currentDeviceId' => $request->attributes->get('current_device')?->id,
         ]);
     }

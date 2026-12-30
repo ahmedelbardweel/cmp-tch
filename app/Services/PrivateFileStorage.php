@@ -31,6 +31,9 @@ class PrivateFileStorage
         'public-media' => ['mp4', 'webm', 'jpg', 'jpeg', 'png', 'gif', 'webp'],
     ];
 
+    /** What every browser can show by itself. Office files are only downloaded. */
+    public const VIEWABLE = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg'];
+
     public function __construct(private readonly R2StorageService $r2) {}
 
     public function newKey(string $folder, string $extension): string
@@ -123,19 +126,21 @@ class PrivateFileStorage
 
     public function response(string $path, string $filename, bool $inline = false): Response
     {
+        $type = self::VIEWABLE[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+
         if ($this->isR2($path)) {
             abort_unless($this->r2->isConfigured(), 404);
             $key = substr($path, strlen(self::R2));
 
             return redirect()->away($inline
-                ? $this->r2->presignedStreamUrl($key, 600)
+                ? $this->r2->presignedStreamUrl($key, 600, $type)
                 : $this->r2->presignedDownloadUrl($key, $filename, 600));
         }
 
         $fullPath = $this->localPath($path);
         abort_if($fullPath === null, 404);
 
-        return $inline ? response()->file($fullPath) : response()->download($fullPath, $filename);
+        return $inline ? response()->file($fullPath, $type ? ['Content-Type' => $type] : []) : response()->download($fullPath, $filename);
     }
 
     /** Absolute path of a file kept on this server, or null when it is missing or lives on R2. */

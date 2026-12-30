@@ -1,11 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import SearchBox from '../../Components/UI/SearchBox.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 
 const props = defineProps({
@@ -13,27 +14,32 @@ const props = defineProps({
     invoices: Object,
     transactions: Object,
     filters: Object,
+    period: { type: Object, default: null },
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 const activeTab = ref(props.filters?.tab || 'invoices');
 const filterForm = ref({
     search: props.filters?.search || '',
     status: props.filters?.status || '',
+    from: props.filters?.from || '',
+    to: props.filters?.to || '',
 });
+const days = () => ({ from: filterForm.value.from || undefined, to: filterForm.value.to || undefined });
 
 const switchTab = (tab) => {
     activeTab.value = tab;
     filterForm.value.status = '';
     filterForm.value.search = '';
-    router.get('/finance', { tab }, { preserveState: true, replace: true });
+    router.get('/finance', { tab, ...days() }, { preserveState: true, replace: true });
 };
 
 const applyFilters = () => {
     router.get('/finance', {
         tab: activeTab.value,
-        search: filterForm.value.search,
-        status: filterForm.value.status,
+        search: filterForm.value.search || undefined,
+        status: filterForm.value.status || undefined,
+        ...days(),
     }, { preserveState: true, replace: true });
 };
 
@@ -47,11 +53,31 @@ const refundTxn = (txnId) => {
     }
 };
 
-const clearFilters = () => {
-    filterForm.value.search = '';
-    filterForm.value.status = '';
-    router.get('/finance', { tab: activeTab.value }, { preserveState: true, replace: true });
+// This month, last month, this year: the days accountants ask for most
+const pad = (n) => String(n).padStart(2, '0');
+const ranges = computed(() => {
+    const now = new Date();
+    const [year, month] = [now.getFullYear(), now.getMonth()];
+    const range = (y, m, y2, m2) => ({ from: `${y}-${pad(m + 1)}-01`, to: `${y2}-${pad(m2 + 1)}-${pad(new Date(y2, m2 + 1, 0).getDate())}` });
+    const last = new Date(year, month - 1, 1);
+    return [
+        { label: t('هذا الشهر', 'This month'), ...range(year, month, year, month) },
+        { label: t('الشهر الماضي', 'Last month'), ...range(last.getFullYear(), last.getMonth(), last.getFullYear(), last.getMonth()) },
+        { label: t('هذا العام', 'This year'), ...range(year, 0, year, 11) },
+        { label: t('كل الفترات', 'All time'), from: '', to: '' },
+    ];
+});
+const isRange = (range) => filterForm.value.from === range.from && filterForm.value.to === range.to;
+const pickRange = ({ from, to }) => {
+    Object.assign(filterForm.value, { from, to });
+    applyFilters();
 };
+
+// The file holds the invoices of the chosen days and status
+const exportUrl = computed(() => {
+    const query = new URLSearchParams(Object.entries({ ...days(), status: activeTab.value === 'invoices' ? filterForm.value.status : '' }).filter(([, value]) => value));
+    return `/finance/export${query.size ? `?${query}` : ''}`;
+});
 
 const statusLabel = (status) => {
     const ar = {
@@ -86,10 +112,8 @@ const typeLabel = (type) => {
         :intro="locale === 'ar' ? 'ما دخل من الاشتراكات والمتجر، وفاتورة كل عملية.' : 'What came in from plans and the store, with every invoice.'"
     >
         <template #actions>
-            <a href="/finance/export" class="w-full sm:w-auto">
-                <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
-                    {{ locale === 'ar' ? 'تصدير CSV' : 'Export CSV' }}
-                </AppButton>
+            <a :href="exportUrl" data-tour="export" class="w-full sm:w-auto">
+                <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px]">{{ t('تنزيل Excel', 'Download Excel') }}</AppButton>
             </a>
         </template>
         <template #toolbar>
@@ -127,7 +151,21 @@ const typeLabel = (type) => {
                 </button>
             </div>
 
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
+            <div data-tour="period" class="w-full space-y-3">
+                <div class="grid grid-cols-2 gap-2.5 sm:max-w-md">
+                    <label v-for="[key, label] in [['from', t('من تاريخ', 'From')], ['to', t('إلى تاريخ', 'To')]]" :key="key" class="min-w-0 block space-y-1.5 text-sm font-medium text-ink">
+                        <span class="block">{{ label }}</span>
+                        <input v-model="filterForm[key]" type="date" class="w-full min-w-0 min-h-[44px] rounded-[5px] border border-border bg-surface px-3 text-[16px] font-normal text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" @change="applyFilters" />
+                    </label>
+                </div>
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+                    <button v-for="range in ranges" :key="range.label" type="button" :aria-pressed="isRange(range)" :class="['min-h-[40px] px-3.5 rounded-[5px] border text-sm transition-colors cursor-pointer', isRange(range) ? 'border-primary bg-primary-soft text-primary-dark font-semibold' : 'border-border bg-surface text-ink-secondary hover:text-ink']" @click="pickRange(range)">{{ range.label }}</button>
+                </div>
+                <p v-if="period" class="text-sm text-ink">{{ t('المدفوع في هذه الفترة:', 'Paid in these days:') }} <strong class="tabular-nums">{{ period.total.toLocaleString('en-US', { minimumFractionDigits: 2 }) }} {{ t('ر.س', 'SAR') }}</strong> · {{ t('الفواتير المدفوعة:', 'Paid invoices:') }} <strong class="tabular-nums">{{ period.count }}</strong></p>
+            </div>
+
+            <SearchBox v-model="filterForm.search" class="w-full sm:flex-1" :label="t('ابحث في القائمة', 'Search the list')" :placeholder="t('رقم الفاتورة أو اسم المشترك', 'Invoice number or subscriber')" @search="applyFilters" />
+            <form data-tour="status" @submit.prevent="applyFilters" class="max-sm:w-full [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="finance-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
                     <select id="finance-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">

@@ -2,15 +2,13 @@
 
 namespace App\Services;
 
-use App\Models\ContentAttachment;
-use App\Models\ContentItem;
 use App\Models\Curriculum;
 use App\Models\Subscription;
 use App\Models\TeacherSubject;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
-/** The subjects a teacher chose, ready to show as cards, and what is new in them. */
+/** The subjects a teacher chose, ready to show as cards. */
 class TeacherSubjectList
 {
     public function __construct(
@@ -55,40 +53,5 @@ class TeacherSubjectList
                 ];
             })
             ->values();
-    }
-
-    /**
-     * @param  Collection<int, array<string, mixed>>  $mine  what cards() returned
-     * @return Collection<int, ContentItem> the newest published files of these subjects
-     */
-    public function newest(User $user, Collection $mine, int $limit = 6): Collection
-    {
-        if ($mine->isEmpty()) {
-            return collect();
-        }
-
-        $items = ContentItem::query()
-            ->where('status', ContentItem::STATUS_PUBLISHED)
-            ->where(function ($query) use ($mine) {
-                foreach ($mine as $row) {
-                    $query->orWhere(fn ($q) => $q
-                        ->where('grade_id', $row['grade_id'])
-                        ->where('subject_id', $row['subject_id'])
-                        ->when($row['academic_track_id'], fn ($w, $track) => $w
-                            ->where(fn ($t) => $t->where('academic_track_id', $track)->orWhereNull('academic_track_id'))));
-                }
-            })
-            ->with([
-                'grade:id,name_ar,name_en',
-                'subject:id,name_ar,name_en',
-                'contentType:id,slug,name_ar,name_en',
-                ContentAttachment::listed(),
-            ])
-            ->latest('published_at')
-            ->latest('id')
-            ->limit($limit)
-            ->get();
-
-        return $this->access->markDownloadable($user, $items);
     }
 }

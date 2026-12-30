@@ -261,16 +261,10 @@ class AccessLevelsTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_admin_sets_the_rules_and_plans_and_teachers_cannot(): void
+    public function test_admin_sets_the_plans(): void
     {
-        $type = ContentType::where('slug', 'exam')->first();
-        $rules = ['types' => [['id' => $type->id, 'free_scope' => 'none', 'for_students' => true]]];
-        $this->actingAs($this->teacher)->put('/content-access', $rules)->assertForbidden();
-        $this->actingAs($this->teacher)->get('/content-access')->assertForbidden();
-
-        $this->actingAs($this->admin)->get('/content-access')->assertOk();
-        $this->put('/content-access', $rules)->assertSessionHasNoErrors();
-        $this->assertSame(['none', true], [$type->fresh()->free_scope, $type->fresh()->for_students]);
+        // Free or for subscribers is chosen on each file, so the old page leads to the content
+        $this->actingAs($this->admin)->get('/content-access')->assertRedirect('/content');
 
         $plan = ['name_ar' => 'الرخصة', 'name_en' => 'License', 'price' => 99, 'duration_days' => 90, 'max_devices' => 2, 'covers_content' => false, 'includes_courses' => true, 'subjects_limit' => 3];
         $this->post('/subscriptions/plans', $plan)->assertSessionHasNoErrors();
@@ -313,8 +307,7 @@ class AccessLevelsTest extends TestCase
             ->component('TeacherHome')
             ->where('freeAccount', true)
             ->has('subjects', 1)
-            ->has('newest', 1)
-            ->where('newest.0.grade_id', $this->first->grade_id));
+            ->where('subjects.0.grade_id', $this->first->grade_id));
 
         $this->teacher->subscriptions()->create([
             'plan_id' => $this->plan()->id, 'status' => 'active',

@@ -117,7 +117,8 @@ class R2StorageService
         return $this->endpoint().$uriPath.'?'.$canonicalQuery.'&X-Amz-Signature='.$signature;
     }
 
-    public function presignedStreamUrl(string $key, int $ttlSeconds = 3600): string
+    /** @param  ?string  $type  shown in the browser as this type, whatever type the file was uploaded with */
+    public function presignedStreamUrl(string $key, int $ttlSeconds = 3600, ?string $type = null): string
     {
         $uriPath = $this->canonicalPath($key);
         $host = parse_url($this->endpoint(), PHP_URL_HOST);
@@ -131,6 +132,7 @@ class R2StorageService
             'X-Amz-Date' => $amzDate,
             'X-Amz-Expires' => (string) $ttlSeconds,
             'X-Amz-SignedHeaders' => 'host',
+            ...($type ? ['response-content-type' => $type, 'response-content-disposition' => 'inline'] : []),
         ];
         ksort($queryParams);
 

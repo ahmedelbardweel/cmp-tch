@@ -8,6 +8,7 @@ use App\Models\ContentItem;
 use App\Models\Curriculum;
 use App\Models\EducationalStage;
 use App\Models\Semester;
+use App\Support\AccessColumns;
 use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -103,7 +104,7 @@ class SubjectBrowser
                 'grade:id,name_ar,name_en',
                 'semester:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
-                'contentType:id,slug,name_ar,name_en',
+                'contentType:id,slug,name_ar,name_en'.(AccessColumns::ready() ? ',free_scope' : ''),
                 ContentAttachment::listed(),
             ])
             ->latest($publishedOnly ? 'published_at' : 'created_at')
@@ -237,7 +238,7 @@ class SubjectBrowser
             ->when($publishedOnly, fn ($q) => $q->where('status', ContentItem::STATUS_PUBLISHED))
             ->when($forStudents, fn ($q) => $q->forStudents())
             ->with([
-                'contentType:id,slug,name_ar,name_en',
+                'contentType:id,slug,name_ar,name_en'.(AccessColumns::ready() ? ',free_scope' : ''),
                 ContentAttachment::listed(),
                 ...($publishedOnly ? [] : ['creator:id,name']),
             ])

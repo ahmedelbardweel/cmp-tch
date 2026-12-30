@@ -110,7 +110,7 @@ class DashboardController extends Controller
         return true;
     }
 
-    /** The teacher's first page: subscription, subjects, then what is new. */
+    /** The teacher's first page: subscription, then subjects. */
     private function teacherHome(User $user): Response
     {
         // An admin updates the database after a new version is live; sign-in must work until then
@@ -119,12 +119,10 @@ class DashboardController extends Controller
         $semester = $year ? $this->browser->currentSemester($this->browser->semesters($year->id)) : null;
 
         $subjects = $hasSubjects ? $this->subjects->cards($user, $year?->id, $semester?->id) : collect();
-        $newest = $this->subjects->newest($user, $subjects);
 
         return Inertia::render('TeacherHome', [
             'subjects' => $subjects,
             'semester' => $semester,
-            'newest' => $newest,
             'subscriptions' => $user->activeSubscriptions(),
         ]);
     }

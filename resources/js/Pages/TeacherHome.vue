@@ -9,12 +9,10 @@ import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import SubjectCard from '../Components/Content/SubjectCard.vue';
-import TeacherFile from '../Components/Content/TeacherFile.vue';
 
 const props = defineProps({
     subjects: Array,
     semester: Object,
-    newest: Array,
     subscriptions: Array,
 });
 
@@ -25,7 +23,6 @@ const firstName = computed(() => (page.props.auth?.user?.name || '').trim().spli
 const open = computed(() => props.subjects.filter((row) => row.curriculum_id && row.files_count));
 const plan = computed(() => props.subscriptions[0]);
 const planNames = computed(() => [...new Set(props.subscriptions.map((s) => nameOf(s.plan)))].join(t('، ', ', ')));
-const hasContentPlan = computed(() => props.subscriptions.some((s) => s.plan?.covers_content !== false));
 const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) => new Date(s.ends_at))))
     .toLocaleDateString(locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
 </script>
@@ -69,13 +66,6 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                     <Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton>{{ subjects.length ? t('فتح موادي', 'Open my subjects') : t('اختيار موادي', 'Choose my subjects') }}</AppButton></Link>
                 </div>
             </AppCard>
-        </section>
-
-        <section data-tour="newest" v-if="newest.length" class="space-y-3">
-            <h2 class="text-base font-bold text-ink">{{ t('أحدث الملفات في موادك', 'Newest files in your subjects') }}</h2>
-            <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
-                <TeacherFile v-for="file in newest" :key="file.id" :file="file" :has-plan="hasContentPlan" show-place />
-            </div>
         </section>
     </AppLayout>
 </template>

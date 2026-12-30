@@ -56,7 +56,6 @@ const teacher = [
             ['[data-tour="access"]', 'ما يفتحه لك حسابك', 'What your account opens', 'هنا تعرف هل حسابك مجاني أم مشترك، وإلى متى.', 'See whether your account is free or subscribed, and until when.'],
             search('بحث واحد لكل الموقع: اكتب كلمة من اسم الملف أو المادة، مثل: بايثون، واضغط النتيجة لتفتحها.', 'One search for everything: type a word from a file or subject, such as Python, then press a result to open it.'),
             ['main [data-tour="subjects"]', 'موادك', 'Your subjects', 'المواد التي تدرّسها هذا الفصل. اضغط المادة لتفتح ملفاتها.', 'The subjects you teach this semester. Press one to open its files.'],
-            ['main [data-tour="newest"]', 'أحدث الملفات', 'Newest files', 'آخر ما أُضيف في موادك، وتحمّله من هنا مباشرة.', 'The latest files in your subjects, ready to download here.'],
         ],
     },
     {
@@ -195,8 +194,8 @@ const staff = [
         page: 'Content/Attachments', href: '/content/attachments', nav: '/content/attachments', icon: 'paperclip',
         title: ['كل الملفات', 'All files'], text: ['كل ملف مرفوع في الموقع في قائمة واحدة.', 'Every uploaded file in one list.'],
         steps: [
-            [TOOLBAR, 'الصيغة', 'Format', 'اعرض صيغة واحدة مثل PDF.', 'Show one format such as PDF.'],
-            [['main article', EMPTY], 'الملف', 'A file', 'اسمه ومكانه في الموقع، وأزرار الفتح والتنزيل والحذف.', 'Its name and place on the site, with open, download, and delete.'],
+            [TOOLBAR, 'البحث والتصفية', 'Search & filter', 'ابحث باسم الملف، أو اعرض صفًا واحدًا أو صيغة واحدة مثل PDF.', 'Search by file name, or show one grade or one format such as PDF.'],
+            [['main article', EMPTY], 'الملف', 'A file', 'اسمه وصفّه ومادته. «فتح» يعرض ملفات PDF والصور في المتصفح، وباقي الصيغ لها زر التنزيل.', 'Its name and place on the site, with open, download, and delete.'],
         ],
     },
     {
@@ -206,12 +205,13 @@ const staff = [
             ['main a[href*="section=stages"]', 'المراحل والصفوف', 'Stages & grades', 'المراحل، مثل المتوسطة، والصفوف داخل كل مرحلة.', 'Stages, such as middle school, and the grades in each.'],
             ['main a[href*="section=tracks"]', 'المسارات', 'Tracks', 'مسارات الثانوية، مثل مسار علوم الحاسب والهندسة.', 'High school tracks, such as computer science and engineering.'],
             ['main a[href*="section=subjects"]', 'المواد الدراسية', 'Subjects', 'أسماء المواد التي تختار منها عند إضافة مادة إلى صف.', 'The names you choose from when adding a subject to a grade.'],
-            ['main a[href*="section=taxonomies"]', 'الخدمات وأنواع الأسئلة', 'Services & question types', 'الخدمات التعليمية، وأنواع الأسئلة، ومستويات الصعوبة.', 'Services, question types, and difficulty levels.'],
+            ['main a[href*="kind=content_type"]', 'الخدمات', 'Services', 'الأيقونات التي يراها المعلم داخل المادة، مثل تحضير الدرس.', 'The icons teachers see inside a subject, such as lesson plans.'],
+            ['main a[href*="kind=question_type"]', 'وصف الأسئلة', 'Describing questions', 'أنواع الأسئلة ومستويات الصعوبة. اختيارية، وتظهر عند رفع اختبار.', 'Question types and difficulty levels. Optional, for exams.'],
         ],
     },
     {
         page: 'Edu/Setup', when: (p, url) => url.includes('section=stages'), href: '/edu/setup?section=stages', nav: '/edu/setup', icon: 'edu',
-        title: ['داخل القائمة', 'Inside a list'], text: ['القوائم الأربع كلها بهذا الشكل.', 'All four lists look like this.'],
+        title: ['داخل القائمة', 'Inside a list'], text: ['كل القوائم بهذا الشكل.', 'All the lists look like this.'],
         steps: [
             ['main [data-tour="group"]', 'العناصر', 'The items', 'كل بطاقة عنصر، وسلة المهملات تحذفه. اضغط المرحلة لترى صفوفها.', 'Each card is an item, and the bin deletes it. Press a stage to see its grades.'],
             [FORM, 'إضافة عنصر', 'Adding an item', 'زر الإضافة في الأعلى يفتح هذا النموذج. اكتب الاسم واحفظ.', 'The add button at the top opens this form. Type the name and save.', ADD],
@@ -260,14 +260,6 @@ const staff = [
         ],
     },
     {
-        page: 'Subscriptions/ContentAccess', href: '/content-access', nav: '/content-access', icon: 'key',
-        title: ['المجاني والطلاب', 'Free & students'], text: ['ما يُفتح للمعلم دون اشتراك، وما يراه الطلاب.', 'What opens to teachers without a plan, and what students see.'],
-        steps: [
-            ['main form details', 'إعداد كل خدمة', 'Each service', 'لكل خدمة اختر: مجانية أم للمشتركين، وهل تظهر في صفحة الطلاب.', 'For each service choose free or subscribers only, and whether students see it.'],
-            ['main form [type="submit"]', 'الحفظ', 'Saving', 'لا يتغير شيء قبل الحفظ. ولا تُظهر الاختبارات للطلاب، فصفحتهم مفتوحة للجميع.', 'Nothing changes until you save. Do not show exams to students, because their page is open to everyone.'],
-        ],
-    },
-    {
         page: 'Coupons/Index', href: '/coupons', nav: '/coupons', icon: 'percent',
         title: ['كوبونات الخصم', 'Coupons'], text: ['أكواد يكتبها المعلم عند الاشتراك فينقص السعر.', 'Codes teachers enter when subscribing to pay less.'],
         steps: [
@@ -281,9 +273,10 @@ const staff = [
         page: 'Finance/Index', href: '/finance', nav: '/finance', icon: 'wallet',
         title: ['الفواتير والإيرادات', 'Invoices & revenue'], text: ['ما دخل من الاشتراكات والمتجر، وفاتورة كل عملية.', 'What came in from plans and the store, with every invoice.'],
         steps: [
-            [ACTIONS, 'تصدير', 'Export', 'ينزّل الفواتير في ملف يُفتح ببرنامج Excel.', 'Downloads the invoices in a file that opens in Excel.'],
+            [`${ACTIONS} [data-tour="export"]`, 'تنزيل Excel', 'Download Excel', 'ينزّل ملف Excel فيه فواتير الفترة التي اخترتها.', 'Downloads an Excel file with the invoices of the days you chose.'],
+            ['main [data-tour="period"]', 'الفترة', 'Days', 'اختر من تاريخ إلى تاريخ، أو اضغط «هذا الشهر». القائمة وملف Excel يتبعان ما تختاره.', 'Choose from and to dates, or press This month. The list and the Excel file follow your choice.'],
             ['main [role="tablist"]', 'الفواتير والمعاملات', 'Invoices & payments', 'الفواتير هي ما طُلب من المعلم دفعه، والمعاملات هي حركة المال الفعلية.', 'Invoices are what teachers were asked to pay. Payments are the money that moved.'],
-            [`${TOOLBAR} form`, 'الحالة', 'Status', 'اعرض المدفوعة أو المعلقة فقط.', 'Show only paid or unpaid ones.'],
+            ['main [data-tour="status"]', 'الحالة', 'Status', 'اعرض المدفوعة أو المعلقة فقط.', 'Show only paid or unpaid ones.'],
             ['main [data-tour="totals"]', 'الملخص', 'Summary', 'صافي الإيرادات، وإيرادات الشهر، وما أُعيد للمعلمين، والضريبة.', 'Net revenue, this month, refunds, and tax.'],
             [['main tbody tr:has(button)', 'main tbody tr:has(td + td)', 'main [data-tour="row"]', EMPTY], 'الفاتورة', 'An invoice', 'رقمها وصاحبها والمبلغ والحالة. «تأكيد السداد» للفاتورة المعلقة إذا وصلك المبلغ بطريقة أخرى.', 'Its number, owner, amount, and status. Confirm an unpaid one if the money reached you another way.'],
         ],
@@ -299,7 +292,8 @@ const staff = [
         page: 'Users/Index', href: '/users', nav: '/users', icon: 'users',
         title: ['المستخدمون', 'Users'], text: ['حسابات المعلمين والموظفين.', 'Accounts of teachers and staff.'],
         steps: [
-            [TOOLBAR, 'التصفية', 'Filter', 'اعرض دورًا أو حالة محددة.', 'Show one role or status.'],
+            ['main [data-tour="account-tabs"]', 'المستخدمون والأجهزة', 'Users & devices', 'تنتقل بين الحسابات وأجهزتها. الرقم يعني أجهزة تنتظر موافقتك.', 'Move between accounts and their devices. A number means devices waiting for you.'],
+            [`${TOOLBAR} [role="search"]`, 'البحث', 'Search', 'اكتب اسم المعلم أو بريده أو جواله، ثم اضغط «بحث».', 'Type a name, email or phone, then press Search.'],
             [ROW, 'المستخدم', 'A user', 'من هنا تفعّل له اشتراكًا، وتفتح تفاصيله، وتعطّل حسابه أو تحذفه.', 'Give a plan, open the details, disable the account, or delete it.'],
             [FORM, 'إضافة مستخدم', 'Adding a user', 'زر «+ إضافة مستخدم» يفتح هذا النموذج: الاسم والبريد وكلمة المرور والدور.', 'The "+ Add user" button opens this form: name, email, password, and role.', ADD],
         ],
@@ -315,10 +309,10 @@ const staff = [
         ],
     },
     {
-        page: 'Devices/Index', href: '/devices', nav: '/devices', icon: 'device',
+        page: 'Devices/Index', href: '/devices', nav: '/users', icon: 'device',
         title: ['الأجهزة', 'Devices'], text: ['كل حساب يعمل على عدد محدد من الأجهزة، حتى لا يتشاركه أكثر من معلم.', 'Each account works on a limited number of devices, so it is not shared.'],
         steps: [
-            [TOOLBAR, 'الحالة', 'Status', 'اختر «بانتظار الاعتماد» لترى ما يحتاج موافقتك.', 'Choose "Pending" to see what needs your approval.'],
+            [`${TOOLBAR} form:not([role="search"])`, 'الحالة', 'Status', 'اختر «بانتظار الاعتماد» لترى ما يحتاج موافقتك.', 'Choose "Pending" to see what needs your approval.'],
             [['main [data-tour="row"]', EMPTY], 'أجهزة المعلم', 'Devices of a user', '«اعتماد» يسمح للجهاز، و«رفض» يرد الطلب، و«حظر» يمنعه نهائيًا، و«خروج عن بُعد» ينهي دخوله الآن.', 'Approve allows a device, reject refuses it, block stops it for good, and remote sign-out ends its session now.'],
         ],
     },
@@ -350,8 +344,8 @@ const staff = [
         page: 'Notifications/Index', href: '/notifications-management', nav: '/notifications-management', icon: 'bell',
         title: ['إرسال الإشعارات', 'Send notifications'], text: ['ترسل تنبيهًا للمعلمين داخل الموقع أو على بريدهم.', 'Send teachers an alert on the site or by email.'],
         steps: [
-            ['main form', 'إشعار جديد', 'A new alert', 'اختر من يصله: الجميع أو دور أو شخص واحد، ثم طريقة الإرسال، ثم اكتب العنوان والنص وأرسل.', 'Choose who gets it: everyone, a role, or one person. Then choose how, write it, and send.'],
-            ['main [data-tour="list"]', 'ما أُرسل', 'Sent alerts', 'كل إشعار أرسلته، ومن استلمه ومتى.', 'Every alert you sent, who got it, and when.'],
+            ['main form', 'إشعار جديد', 'A new alert', 'ثلاث خطوات: لمن يصل، ثم الرسالة، ثم كيف يصل. وترى شكله وعدد من سيصلهم قبل الإرسال.', 'Three steps: who gets it, the message, and how it is sent. You see how it looks and how many it reaches first.'],
+            ['main [role="tablist"]', 'المرسلة', 'Sent alerts', 'هنا كل إشعار أرسلته، ومن استلمه ومتى.', 'Every alert you sent, who got it, and when.'],
         ],
     },
     {
@@ -400,7 +394,7 @@ const staff = [
     },
     {
         page: 'System/Update', href: '/system/update', nav: '/system/update', icon: 'refresh',
-        title: ['تحديث الموقع', 'Site update'], text: ['افتحها بعد نشر نسخة جديدة. إن كان هناك تحديث فستجد زرًا له، ولا يحذف بياناتك.', 'Open it after a new version is published. If there is an update you will find a button. It does not delete data.'],
+        title: ['تحديث الموقع', 'Site update'], text: ['تحتاجها فقط عندما يظهر لك تنبيه بعد إضافة ميزة جديدة. تضغط الزر مرة واحدة، ولا يحذف بياناتك.', 'Open it after a new version is published. If there is an update you will find a button. It does not delete data.'],
         steps: [
             ['main [data-tour="reset"]', 'بدء الموقع من جديد', 'Start over', 'انتبه: يحذف كل البيانات ما عدا حسابات المديرين. يعرض لك ما سيُحذف ويطلب تأكيدك أولًا.', 'Careful: this deletes all data except admin accounts. It first shows what will be deleted and asks you to confirm.'],
         ],

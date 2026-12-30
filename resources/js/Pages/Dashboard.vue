@@ -42,7 +42,6 @@ const sections = computed(() => {
         { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والمحتوى', 'Subjects & content'), note: t('أضف المحتوى حسب الخدمة', 'Add content by service') },
         { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الرخصة المهنية', 'Professional licence'), note: t('دوراتها ودروسها', 'Its courses and lessons') },
         { href: '/subscriptions', icon: 'billing', show: can('subscriptions.view'), title: t('الباقات', 'Plans'), note: t('الأسعار وما تفتحه كل باقة', 'Prices and what each plan opens') },
-        { href: '/content-access', icon: 'key', show: can('subscriptions.manage'), title: t('المجاني والطلاب', 'Free & students'), note: t('ما يُفتح دون اشتراك', 'What opens without a plan') },
         { href: '/users', icon: 'users', show: can('users.view'), title: t('المستخدمون', 'Users'), note: t('الحسابات والصلاحيات', 'Accounts and roles') },
         { href: '/coupons', icon: 'percent', show: can('coupons.view'), title: t('كوبونات الخصم', 'Coupons'), note: t('أكواد الخصم وحدودها', 'Codes and limits') },
         { href: '/notifications-management', icon: 'bell', show: can('notifications.manage'), title: t('الإشعارات', 'Notifications'), note: t('أرسل تنبيهًا للمعلمين', 'Send an alert to teachers') },
