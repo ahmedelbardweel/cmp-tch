@@ -1,12 +1,16 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormField from '../../Components/Form/FormField.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import CourseCover from '../../Components/Content/CourseCover.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -20,7 +24,7 @@ const props = defineProps({
     canUseStandards: Boolean,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
 
@@ -125,82 +129,43 @@ const deleteCourse = (courseId) => {
         :intro="opened ? [lessonsCount(opened), opened.instructor_name].filter(Boolean).join(' · ') : locale === 'ar' ? 'أضف دورة، ثم قسّمها إلى معايير، ثم ارفع دروس كل معيار.' : 'Add a course, divide it into standards, then upload the lessons of each one.'"
     >
         <template v-if="!opened" #actions>
-            <AppButton data-tour="add" variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="showAddCourse = !showAddCourse">
-                {{ showAddCourse
-                    ? (locale === 'ar' ? 'إغلاق نموذج الإضافة' : 'Close Form')
-                    : (locale === 'ar' ? '+ إضافة دورة' : '+ Add Course') }}
-            </AppButton>
+            <AppButton data-tour="add" :variant="showAddCourse ? 'secondary' : 'primary'" :aria-expanded="showAddCourse" @click="showAddCourse = !showAddCourse">{{ showAddCourse ? t('إغلاق', 'Close') : t('+ إضافة دورة', '+ Add course') }}</AppButton>
         </template>
 
         <!-- Add Course Form -->
-        <AppCard
+        <FormCard
             v-if="showAddCourse && !opened"
             data-tour="form"
-            :title="locale === 'ar' ? 'إضافة دورة جديدة' : 'Create Professional Course'"
-            :subtitle="locale === 'ar' ? 'أدخل بيانات الدورة، ثم أضف معاييرها ودروسها بعد الحفظ.' : 'Enter the course details, then upload video lessons and handouts inside it.'"
+            :title="t('دورة جديدة', 'New course')"
+            :submit="t('حفظ الدورة', 'Save course')"
+            :busy="courseForm.processing"
+            @submit="submitCourse"
+            @cancel="showAddCourse = false"
         >
-            <form @submit.prevent="submitCourse" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    <AppInput
-                        v-model="courseForm.title_ar"
-                        :label="locale === 'ar' ? 'عنوان الدورة (عربي)' : 'Course Title (AR)'"
-                        :placeholder="locale === 'ar' ? 'مثال: دورة الرخصة المهنية للحاسب' : 'Professional License Course'"
-                        :error="courseForm.errors.title_ar"
-                        required
-                    />
-                    <AppInput
-                        v-model="courseForm.title_en"
-                        :label="locale === 'ar' ? 'العنوان (إنجليزي — اختياري)' : 'Title (EN — optional)'"
-                        placeholder="CS Professional Course"
-                        :error="courseForm.errors.title_en"
-                    />
-                    <AppInput
-                        v-model="courseForm.instructor_name"
-                        :label="locale === 'ar' ? 'اسم المدرب (اختياري)' : 'Instructor (optional)'"
-                        :placeholder="locale === 'ar' ? 'أ. أحمد محمد' : 'Instructor Name'"
-                        :error="courseForm.errors.instructor_name"
-                    />
-                </div>
-                <AppTextarea
-                    v-model="courseForm.description_ar"
-                    :label="locale === 'ar' ? 'نبذة عن الدورة' : 'Course Description'"
-                    :placeholder="locale === 'ar' ? 'مثال: دورة تجهّز معلم الحاسب لاختبار الرخصة المهنية' : 'e.g. Prepares computer teachers for the licence exam'"
-                    :error="courseForm.errors.description_ar"
-                    :rows="3"
-                />
-                <div v-if="canAddCover" class="space-y-1.5">
-                    <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'صورة الغلاف (اختيارية)' : 'Cover image (optional)' }}</p>
-                    <div class="flex items-center gap-3">
+            <FormSection :title="t('الدورة', 'Course')">
+                <AppInput v-model="courseForm.title_ar" :label="t('العنوان', 'Title')" :placeholder="t('مثال: دورة الرخصة المهنية للحاسب', 'e.g. Professional licence course')" :error="courseForm.errors.title_ar" required />
+                <AppInput v-model="courseForm.title_en" dir="ltr" :label="t('العنوان بالإنجليزية', 'Title in English')" placeholder="CS Professional Course" :error="courseForm.errors.title_en" />
+                <AppInput v-model="courseForm.instructor_name" class="wide" :label="t('المدرب', 'Instructor')" :placeholder="t('مثال: أ. أحمد محمد', 'e.g. Ahmed Mohammed')" :error="courseForm.errors.instructor_name" />
+                <AppTextarea v-model="courseForm.description_ar" class="wide" :label="t('نبذة', 'About')" :placeholder="t('مثال: دورة تجهّز معلم الحاسب لاختبار الرخصة المهنية', 'e.g. Prepares computer teachers for the licence exam')" :error="courseForm.errors.description_ar" :rows="3" />
+            </FormSection>
+
+            <FormSection v-if="canAddCover" :title="t('الغلاف', 'Cover')" optional>
+                <FormField class="wide" :hint="t('الأفضل صورة عرضية، مثل 1280 × 720.', 'A wide image works best, such as 1280 × 720.')" :error="courseForm.errors.cover_file">
+                    <div class="flex flex-wrap items-center gap-3">
                         <CourseCover :src="coverPreview || null" small class="w-32 shrink-0 rounded-[5px] border border-border" />
-                        <div class="space-y-2">
-                            <div class="flex flex-wrap gap-2">
-                                <label class="relative inline-flex items-center justify-center min-h-[40px] px-3 text-xs font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-primary/30">
-                                    {{ coverPreview ? (locale === 'ar' ? 'تغيير الصورة' : 'Change image') : (locale === 'ar' ? 'اختيار صورة' : 'Choose image') }}
-                                    <input type="file" :accept="IMAGES" class="sr-only" @change="chooseNewCover" />
-                                </label>
-                                <AppButton v-if="coverPreview" size="sm" variant="ghost" class="min-h-[40px]" @click="dropNewCover">{{ locale === 'ar' ? 'إزالة' : 'Remove' }}</AppButton>
-                            </div>
-                            <p class="text-xs text-ink-secondary leading-relaxed">{{ locale === 'ar' ? 'الأفضل صورة عرضية، مثل 1280 × 720. بلا صورة يظهر غلاف جاهز.' : 'A wide image works best, such as 1280 × 720. Without one, a ready cover is shown.' }}</p>
-                        </div>
+                        <label class="relative inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-primary/30">
+                            {{ coverPreview ? t('تغيير الصورة', 'Change image') : t('اختيار صورة', 'Choose image') }}
+                            <input type="file" :accept="IMAGES" class="sr-only" @change="chooseNewCover" />
+                        </label>
+                        <AppButton v-if="coverPreview" variant="ghost" class="min-h-[44px]" @click="dropNewCover">{{ t('إزالة', 'Remove') }}</AppButton>
                     </div>
-                    <p v-if="courseForm.errors.cover_file" class="text-xs text-danger">{{ courseForm.errors.cover_file }}</p>
-                </div>
-                <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
-                    <input type="checkbox" v-model="courseForm.is_published" class="w-4 h-4 rounded-[5px] border-border shrink-0" />
-                    <span class="leading-snug">{{ locale === 'ar' ? 'نشر الدورة مباشرة وإظهارها للمعلمين' : 'Publish immediately and make visible to teachers' }}</span>
-                </label>
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                    <AppButton type="submit" variant="primary" :disabled="courseForm.processing" class="w-full sm:w-auto min-h-[44px]">
-                        {{ courseForm.processing
-                            ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...')
-                            : (locale === 'ar' ? 'حفظ الدورة' : 'Save Course') }}
-                    </AppButton>
-                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[44px]" @click="showAddCourse = false">
-                        {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-                    </AppButton>
-                </div>
-            </form>
-        </AppCard>
+                </FormField>
+            </FormSection>
+
+            <FormSection :title="t('الظهور', 'Visibility')">
+                <FormCheck v-model="courseForm.is_published" class="wide" :label="t('تظهر للمعلمين فور الحفظ', 'Teachers see it once saved')" />
+            </FormSection>
+        </FormCard>
 
         <!-- Courses List -->
         <input ref="coverInput" type="file" :accept="IMAGES" class="hidden" @change="sendCover" />

@@ -3,7 +3,9 @@ import { onMounted, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
-import AppButton from '../UI/AppButton.vue';
+import FormCard from '../Form/FormCard.vue';
+import FormSection from '../Form/FormSection.vue';
+import FormFile from '../Form/FormFile.vue';
 import AppInput from '../UI/AppInput.vue';
 import UploadProgressBar from '../UI/UploadProgressBar.vue';
 
@@ -23,12 +25,12 @@ const uploadError = ref('');
 
 const root = ref(null);
 onMounted(() => {
-    root.value?.scrollIntoView({ block: 'nearest' });
-    root.value?.querySelector('input')?.focus({ preventScroll: true });
+    root.value?.$el.scrollIntoView({ block: 'nearest' });
+    root.value?.$el.querySelector('input')?.focus({ preventScroll: true });
 });
 
-const choose = (event) => {
-    form.file = event.target.files?.[0] || null;
+const choose = (file) => {
+    form.file = file;
     if (form.file && !form.title) form.title = form.file.name.replace(/\.[^.]+$/, '').slice(0, 200);
 };
 
@@ -63,24 +65,12 @@ const submit = async () => {
 </script>
 
 <template>
-    <form ref="root" class="scroll-mt-20 p-4 rounded-[5px] border border-border bg-surface space-y-3" @submit.prevent="submit">
-        <h4 class="text-sm font-semibold text-ink">{{ isTest ? t('اختبار جديد', 'New test') : t('ملف جديد', 'New file') }}</h4>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <AppInput v-model="form.title" :label="t('الاسم', 'Name')" :placeholder="isTest ? t('مثال: نموذج 1', 'e.g. Model 1') : t('مثال: ملخص المعيار', 'e.g. Standard summary')" :error="form.errors.title" required />
-            <AppInput v-model="form.url" dir="ltr" :label="isTest ? t('رابط الاختبار (فورمز أو غيره)', 'Test link (Forms or other)') : t('رابط الملف', 'File link')" placeholder="https://forms.gle/..." :error="form.errors.url" />
-            <div class="space-y-1.5">
-                <label class="block text-sm font-medium text-ink">
-                    {{ t('أو ارفع ملفًا', 'Or upload a file') }}
-                    <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" class="mt-1.5 font-normal w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:text-white cursor-pointer" @change="choose" />
-                </label>
-                <p v-if="form.errors.file" class="text-xs text-danger">{{ form.errors.file }}</p>
-            </div>
-        </div>
-        <p v-if="uploadError" class="text-xs text-danger font-medium">{{ uploadError }}</p>
-        <UploadProgressBar :processing="sending || form.processing" :progress="progress || form.progress" />
-        <div class="flex items-center gap-2">
-            <AppButton type="submit" class="min-h-[42px]" :disabled="sending || form.processing">{{ t('حفظ', 'Save') }}</AppButton>
-            <AppButton variant="secondary" class="min-h-[42px]" @click="emit('close')">{{ t('إلغاء', 'Cancel') }}</AppButton>
-        </div>
-    </form>
+    <FormCard ref="root" class="scroll-mt-20" :title="isTest ? t('اختبار جديد', 'New test') : t('ملف جديد', 'New file')" :busy="sending || form.processing" :error="uploadError" @submit="submit" @cancel="emit('close')">
+        <FormSection>
+            <AppInput v-model="form.title" class="wide" :label="t('الاسم', 'Name')" :placeholder="isTest ? t('مثال: نموذج 1', 'e.g. Model 1') : t('مثال: ملخص المعيار', 'e.g. Standard summary')" :error="form.errors.title" required />
+            <FormFile :label="t('رفع ملف', 'Upload a file')" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" :error="form.errors.file" @choose="choose" />
+            <AppInput v-model="form.url" dir="ltr" :label="t('أو رابط', 'Or a link')" placeholder="https://forms.gle/..." :error="form.errors.url" />
+        </FormSection>
+        <template #status><UploadProgressBar :processing="sending || form.processing" :progress="progress || form.progress" /></template>
+    </FormCard>
 </template>

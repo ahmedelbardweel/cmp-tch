@@ -44,10 +44,10 @@ class EducationalContentTest extends TestCase
         $cm = $this->createUserWithRole(Role::CONTENT_MANAGER);
         $headers = ['X-Device-ID' => 'test-device-cm-001'];
 
-        $this->actingAs($cm)->withHeaders($headers)->get('/edu/stages-grades')->assertOk();
-        $this->actingAs($cm)->withHeaders($headers)->get('/edu/tracks')->assertOk();
-        $this->actingAs($cm)->withHeaders($headers)->get('/edu/subjects')->assertOk();
-        $this->actingAs($cm)->withHeaders($headers)->get('/edu/content-types')->assertOk();
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/stages-grades')->assertRedirect('/edu/setup?section=stages');
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/tracks')->assertRedirect('/edu/setup?section=tracks');
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/subjects')->assertRedirect('/edu/setup?section=subjects');
+        $this->actingAs($cm)->withHeaders($headers)->get('/edu/content-types')->assertRedirect('/edu/setup?section=taxonomies');
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/years')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/builder')->assertRedirect('/content');
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/distribution')->assertRedirect('/content');

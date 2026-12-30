@@ -1,14 +1,19 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { ChevronDown } from 'lucide-vue-next';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
-import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import FileDrop from '../../Components/Content/FileDrop.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormField from '../../Components/Form/FormField.vue';
+import FormChoice from '../../Components/Form/FormChoice.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { groupTypes } from '../../utils/fileTypeGroups';
@@ -34,9 +39,6 @@ const { locale, t, nameOf } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canReview = computed(() => can('content.review'));
 const typeGroups = computed(() => groupTypes(props.contentTypes, locale.value));
-const selectClass =
-    'w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary disabled:bg-surface-subtle disabled:text-ink-muted';
-
 const start = (key) => props.item?.[key] || props.prefill?.[key] || '';
 
 const yesNo = (value) => (value === null || value === undefined ? '' : value ? '1' : '0');
@@ -123,7 +125,6 @@ onMounted(fetchCascade);
 const kind = ref(props.item?.has_text && !props.item.attachments?.length ? 'text' : 'file');
 const kinds = computed(() => [['file', t('رفع ملف', 'Upload a file')], ['text', t('كتابة نص أو أسئلة', 'Write text or questions')]]);
 const versions = computed(() => [['attachments', t('نسخة المعلم', 'Version for men')], ['attachments_female', t('نسخة المعلمة', 'Version for women')]]);
-const choice = (on) => ['min-h-[42px] px-2 text-sm font-medium transition-colors cursor-pointer', on ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink'];
 const split = (on) => {
     form.two_versions = on;
     // What was here before is taken as the man's wording; the list beside each file changes it
@@ -216,213 +217,141 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ item.review_note }}
         </div>
 
-        <form class="space-y-4 sm:space-y-5" novalidate @submit.prevent>
+        <FormCard sticky :error="problem">
             <!-- Place -->
-            <AppCard data-tour="place">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <h2 class="text-sm font-semibold text-ink">{{ t('مكان المحتوى', 'Where it goes') }}</h2>
-                        <p v-if="!editingPlace" class="text-sm text-ink-secondary mt-1">
-                            {{ loadedPlace ? placeText.join(t(' ← ', ' → ')) : t('جارٍ التحميل…', 'Loading…') }}
-                        </p>
-                    </div>
-                    <AppButton v-if="placeKnown" size="sm" variant="secondary" @click="editingPlace = !editingPlace">
-                        {{ editingPlace ? t('تم', 'Done') : t('تغيير المكان', 'Change') }}
-                    </AppButton>
+            <FormSection data-tour="place" :title="t('المكان', 'Place')">
+                <div v-if="!editingPlace" class="wide flex flex-wrap items-center justify-between gap-3">
+                    <p class="min-w-0 text-sm text-ink leading-relaxed">{{ loadedPlace ? placeText.join(t(' ← ', ' → ')) : t('جارٍ التحميل…', 'Loading…') }}</p>
+                    <AppButton size="sm" variant="secondary" class="min-h-[40px]" @click="editingPlace = true">{{ t('تغيير', 'Change') }}</AppButton>
                 </div>
+                <template v-else>
+                    <AppSelect v-model="form.academic_year_id" :label="t('العام الدراسي', 'Academic year')" :error="form.errors.academic_year_id" @update:model-value="changed('academic_year_id')">
+                        <AddOption kind="year" @added="choose('academic_year_id', $event)" />
+                        <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
+                    </AppSelect>
+                    <AppSelect v-model="form.semester_id" :label="t('الفصل الدراسي', 'Semester')" :error="form.errors.semester_id" required @update:model-value="changed('semester_id')">
+                        <AddOption kind="semester" :extra="{ academic_year_id: form.academic_year_id }" @added="choose('semester_id', $event)" />
+                        <option value="" disabled>{{ t('اختر الفصل', 'Choose') }}</option>
+                        <option v-for="s in cascade.semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                    </AppSelect>
+                    <AppSelect v-model="form.educational_stage_id" :label="t('المرحلة', 'Stage')" :error="form.errors.educational_stage_id" required @update:model-value="changed('educational_stage_id')">
+                        <AddOption kind="stage" @added="choose('educational_stage_id', $event)" />
+                        <option value="" disabled>{{ t('اختر المرحلة', 'Choose') }}</option>
+                        <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                    </AppSelect>
+                    <AppSelect v-model="form.grade_id" :label="t('الصف', 'Grade')" :disabled="!form.educational_stage_id" :error="form.errors.grade_id" required @update:model-value="changed('grade_id')">
+                        <AddOption kind="grade" :extra="{ educational_stage_id: form.educational_stage_id }" @added="choose('grade_id', $event)" />
+                        <option value="" disabled>{{ t('اختر الصف', 'Choose') }}</option>
+                        <option v-for="g in cascade.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
+                    </AppSelect>
+                    <AppSelect v-if="cascade.tracks.length" v-model="form.academic_track_id" :label="t('المسار', 'Track')" :error="form.errors.academic_track_id" @update:model-value="changed('academic_track_id')">
+                        <AddOption kind="track" :extra="{ educational_stage_id: form.educational_stage_id }" @added="choose('academic_track_id', $event)" />
+                        <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
+                        <option v-for="tr in cascade.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
+                    </AppSelect>
+                    <AppSelect v-model="form.subject_id" :label="t('المادة', 'Subject')" :disabled="!form.grade_id || !form.semester_id" :error="form.errors.subject_id" required @update:model-value="changed('subject_id')">
+                        <AddOption
+                            kind="gradeSubject"
+                            :names="otherSubjects"
+                            :extra="{ academic_year_id: form.academic_year_id, semester_id: form.semester_id, educational_stage_id: form.educational_stage_id, grade_id: form.grade_id, academic_track_id: form.academic_track_id }"
+                            @added="choose('subject_id', $event)"
+                        />
+                        <option value="" disabled>
+                            {{ form.grade_id && form.semester_id && !cascade.subjects.length ? t('لا توجد مواد لهذا الصف', 'No subjects for this grade') : t('اختر المادة', 'Choose') }}
+                        </option>
+                        <option v-for="s in cascade.subjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                    </AppSelect>
+                </template>
+            </FormSection>
 
-                <div v-if="editingPlace" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                    <label class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('العام الدراسي', 'Academic year') }}</span>
-                        <select v-model="form.academic_year_id" :class="selectClass" @change="changed('academic_year_id')">
-                            <AddOption kind="year" @added="choose('academic_year_id', $event)" />
-                            <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
-                        </select>
-                    </label>
-                    <label class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('الفصل الدراسي', 'Semester') }}</span>
-                        <select v-model="form.semester_id" :class="selectClass" @change="changed('semester_id')">
-                            <AddOption kind="semester" :extra="{ academic_year_id: form.academic_year_id }" @added="choose('semester_id', $event)" />
-                            <option value="" disabled>{{ t('اختر الفصل', 'Choose') }}</option>
-                            <option v-for="s in cascade.semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                        </select>
-                    </label>
-                    <label class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</span>
-                        <select v-model="form.educational_stage_id" :class="selectClass" @change="changed('educational_stage_id')">
-                            <AddOption kind="stage" @added="choose('educational_stage_id', $event)" />
-                            <option value="" disabled>{{ t('اختر المرحلة', 'Choose') }}</option>
-                            <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                        </select>
-                    </label>
-                    <label class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
-                        <select v-model="form.grade_id" :class="selectClass" :disabled="!form.educational_stage_id" @change="changed('grade_id')">
-                            <AddOption kind="grade" :extra="{ educational_stage_id: form.educational_stage_id }" @added="choose('grade_id', $event)" />
-                            <option value="" disabled>{{ t('اختر الصف', 'Choose') }}</option>
-                            <option v-for="g in cascade.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
-                        </select>
-                    </label>
-                    <label v-if="cascade.tracks.length" class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
-                        <select v-model="form.academic_track_id" :class="selectClass" @change="changed('academic_track_id')">
-                            <AddOption kind="track" :extra="{ educational_stage_id: form.educational_stage_id }" @added="choose('academic_track_id', $event)" />
-                            <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
-                            <option v-for="tr in cascade.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
-                        </select>
-                    </label>
-                    <label class="space-y-1.5 block">
-                        <span class="block text-sm font-medium text-ink">{{ t('المادة', 'Subject') }}</span>
-                        <select v-model="form.subject_id" :class="selectClass" :disabled="!form.grade_id || !form.semester_id" @change="changed('subject_id')">
-                            <AddOption
-                                kind="gradeSubject"
-                                :names="otherSubjects"
-                                :extra="{ academic_year_id: form.academic_year_id, semester_id: form.semester_id, educational_stage_id: form.educational_stage_id, grade_id: form.grade_id, academic_track_id: form.academic_track_id }"
-                                @added="choose('subject_id', $event)"
-                            />
-                            <option value="" disabled>
-                                {{ form.grade_id && form.semester_id && !cascade.subjects.length ? t('لا توجد مواد لهذا الصف', 'No subjects for this grade') : t('اختر المادة', 'Choose') }}
-                            </option>
-                            <option v-for="s in cascade.subjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                        </select>
-                    </label>
-                </div>
-            </AppCard>
+            <!-- Service and title -->
+            <FormSection :title="t('التعريف', 'About')">
+                <AppSelect v-model="form.content_type_id" class="wide" data-tour="type" :label="t('الخدمة', 'Service')" :error="form.errors.content_type_id" required>
+                    <AddOption kind="contentType" @added="form.content_type_id = $event" />
+                    <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
+                    <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
+                        <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
+                    </optgroup>
+                </AppSelect>
+                <AppInput id="file-title" v-model="form.title" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: مقدمة في التقنية', 'e.g. Introduction to technology')" :error="form.errors.title" required />
+            </FormSection>
 
-            <AppCard>
-                <div class="space-y-5">
-                    <!-- 1. Service -->
-                    <fieldset class="space-y-2" data-tour="type">
-                        <legend class="text-sm font-semibold text-ink">{{ t('الخدمة', 'Service') }}</legend>
-                        <select v-model="form.content_type_id" :aria-label="t('الخدمة', 'Service')" :class="selectClass">
-                            <AddOption kind="contentType" @added="form.content_type_id = $event" />
-                            <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
-                            <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
-                                <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                            </optgroup>
-                        </select>
-                        <p v-if="form.errors.content_type_id" class="text-xs text-danger">{{ form.errors.content_type_id }}</p>
-                    </fieldset>
+            <!-- The file, or text -->
+            <FormSection data-tour="upload" :title="t('المحتوى', 'Content')">
+                <FormChoice v-if="canWrite" v-model="kind" :class="canSplit ? '' : 'wide'" :label="t('المحتوى', 'Content')" :options="kinds" />
+                <FormChoice v-if="canSplit" data-tour="versions" :class="canWrite ? '' : 'wide'" :model-value="form.two_versions" :label="t('لمن هذا المحتوى؟', 'Who is this content for?')" :options="[[false, t('للجميع', 'Everyone')], [true, t('معلم / معلمة', 'Men / women')]]" @update:model-value="split" />
+                <p v-if="canSplit && form.two_versions" class="wide text-xs text-ink-secondary">{{ t('كل حساب يرى نسخته، وإن وُجدت نسخة واحدة رآها الاثنان.', 'Each account sees its own version. If there is only one, both see it.') }}</p>
 
-                    <!-- 2. Title -->
-                    <AppInput id="file-title" v-model="form.title" :label="t('العنوان', 'Title')" :placeholder="t('مثال: مقدمة في التقنية', 'e.g. Introduction to technology')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
+                <template v-if="canWrite && kind === 'text'">
+                    <AppTextarea
+                        v-model="form.body"
+                        :class="form.two_versions ? '' : 'wide'"
+                        :label="form.two_versions ? t('نسخة المعلم', 'Version for men') : t('النص أو الأسئلة', 'Text or questions')"
+                        :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
+                        :rows="10"
+                        :error="form.errors.body"
+                    />
+                    <AppTextarea
+                        v-if="form.two_versions"
+                        v-model="form.body_female"
+                        :label="t('نسخة المعلمة', 'Version for women')"
+                        :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
+                        :rows="10"
+                        :error="form.errors.body_female"
+                    />
+                </template>
+                <template v-else>
+                    <ul v-if="item?.attachments?.length" class="wide space-y-2">
+                        <li v-for="att in item.attachments" :key="att.id" class="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
+                            <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="flex-1 min-w-32 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
+                            <AppSelect v-if="form.two_versions" v-model="form.audiences[att.id]" :aria-label="t('نسخة من؟', 'Whose version?')">
+                                <option value="male">{{ t('نسخة المعلم', 'For men') }}</option>
+                                <option value="female">{{ t('نسخة المعلمة', 'For women') }}</option>
+                                <option value="">{{ t('للاثنين', 'Both') }}</option>
+                            </AppSelect>
+                            <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton size="sm" variant="danger" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
+                        </li>
+                    </ul>
+                    <template v-if="form.two_versions">
+                        <FormField v-for="[key, label] in versions" :key="key" :label="label">
+                            <FileDrop :data-version="key" :files="form[key]" @choose="useFiles($event, key)" />
+                        </FormField>
+                    </template>
+                    <FileDrop v-else class="wide" :files="form.attachments" :more="Boolean(item?.attachments?.length)" @choose="useFiles($event)" />
+                </template>
+                <p v-if="fileError" class="wide text-xs text-danger">{{ fileError }}</p>
+            </FormSection>
 
-                    <!-- 3. The file, or text -->
-                    <div data-tour="upload" class="space-y-3">
-                        <p class="text-sm font-semibold text-ink">{{ t('المحتوى', 'Content') }}</p>
-                        <div v-if="canWrite" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('المحتوى', 'Content')">
-                            <button v-for="[key, label] in kinds" :key="key" type="button" :aria-pressed="kind === key" :class="choice(kind === key)" @click="kind = key">{{ label }}</button>
-                        </div>
-                        <div v-if="canSplit" data-tour="versions" class="space-y-1.5">
-                            <p class="text-sm font-medium text-ink">{{ kind === 'text' ? t('هذا النص لمن؟', 'Who is this text for?') : t('هذا الملف لمن؟', 'Who is this file for?') }}</p>
-                            <div class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('لمن هذا المحتوى؟', 'Who is this content for?')">
-                                <button type="button" :aria-pressed="!form.two_versions" :class="choice(!form.two_versions)" @click="split(false)">{{ t('للمعلم والمعلمة', 'Both') }}</button>
-                                <button type="button" :aria-pressed="form.two_versions" :class="choice(form.two_versions)" @click="split(true)">{{ t('نسخة لكل منهما', 'A version for each') }}</button>
-                            </div>
-                            <p v-if="form.two_versions" class="text-xs text-ink-secondary">{{ t('كل حساب يرى نسخته. وإن ملأت خانة واحدة رآها الاثنان، مع كتابة صيغتها.', 'Each account sees its own version. If you fill only one, both see it with its wording written on it.') }}</p>
-                        </div>
+            <details class="group/fold" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.free_access || form.for_students)">
+                <summary class="min-h-[56px] flex items-center justify-between gap-3 text-sm font-bold text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    {{ t('خيارات إضافية', 'More options') }}
+                    <ChevronDown class="w-4 h-4 text-ink-muted transition-transform group-open/fold:rotate-180" :stroke-width="1.75" aria-hidden="true" />
+                </summary>
+                <FormSection class="!pt-1">
+                    <AppTextarea v-model="form.description" class="wide" :placeholder="t('مثال: ورقة من صفحتين عن أنواع المتغيرات في بايثون مع نموذج الإجابة', 'e.g. Two pages on Python variable types, with an answer key')" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
+                    <AppSelect v-model="form.free_access" :label="t('لمن بلا اشتراك', 'Without a plan')" :options="[{ value: '', label: t('حسب الخدمة', 'Follow the service') }, { value: '1', label: t('مجاني', 'Free') }, { value: '0', label: t('للمشتركين فقط', 'Subscribers only') }]" :error="form.errors.free_access" />
+                    <AppSelect v-model="form.for_students" :label="t('صفحة الطلاب', 'Student page')" :options="[{ value: '', label: t('حسب الخدمة', 'Follow the service') }, { value: '1', label: t('يظهر للطلاب', 'Show to students') }, { value: '0', label: t('لا يظهر للطلاب', 'Hide from students') }]" :error="form.errors.for_students" />
+                    <AppSelect v-model="form.question_type_id" add="questionType" :label="t('نوع الأسئلة', 'Question type')" :options="[{ value: '', label: t('بدون تحديد', 'Not set') }, ...questionTypes.map((q) => ({ value: q.id, label: nameOf(q) }))]" :error="form.errors.question_type_id" />
+                    <AppSelect v-model="form.difficulty_level_id" add="difficulty" :label="t('مستوى الصعوبة', 'Difficulty')" :options="[{ value: '', label: t('بدون تحديد', 'Not set') }, ...difficultyLevels.map((d) => ({ value: d.id, label: nameOf(d) }))]" :error="form.errors.difficulty_level_id" />
+                </FormSection>
+            </details>
 
-                        <template v-if="canWrite && kind === 'text'">
-                            <div :class="['grid grid-cols-1 gap-3', form.two_versions ? 'lg:grid-cols-2' : '']">
-                                <AppTextarea
-                                    v-model="form.body"
-                                    :label="form.two_versions ? t('نسخة المعلم', 'Version for men') : t('النص أو الأسئلة', 'Text or questions')"
-                                    :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
-                                    :rows="10"
-                                    :error="form.errors.body"
-                                />
-                                <AppTextarea
-                                    v-if="form.two_versions"
-                                    v-model="form.body_female"
-                                    :label="t('نسخة المعلمة', 'Version for women')"
-                                    :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
-                                    :rows="10"
-                                    :error="form.errors.body_female"
-                                />
-                            </div>
-                            <p class="text-xs text-ink-secondary">{{ t('يقرؤه المعلم داخل الموقع. ويمكنك إرفاق ملف معه.', 'Teachers read it on the site. You can attach a file as well.') }}</p>
-                        </template>
-                        <template v-else>
-                            <ul v-if="item?.attachments?.length" class="space-y-2">
-                                <li v-for="att in item.attachments" :key="att.id" class="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
-                                    <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="flex-1 min-w-32 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
-                                    <select v-if="form.two_versions" v-model="form.audiences[att.id]" :aria-label="t('نسخة من؟', 'Whose version?')" class="min-h-10 rounded-[5px] border border-border bg-surface px-2 text-[16px] text-ink focus:outline-none focus:border-primary">
-                                        <option value="male">{{ t('نسخة المعلم', 'For men') }}</option>
-                                        <option value="female">{{ t('نسخة المعلمة', 'For women') }}</option>
-                                        <option value="">{{ t('للاثنين', 'Both') }}</option>
-                                    </select>
-                                    <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton size="sm" variant="danger" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
-                                </li>
-                            </ul>
-                            <div v-if="form.two_versions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div v-for="[key, label] in versions" :key="key" class="flex flex-col gap-1.5">
-                                    <p class="text-sm font-medium text-ink">{{ label }}</p>
-                                    <FileDrop class="flex-1" :data-version="key" :files="form[key]" @choose="useFiles($event, key)" />
-                                </div>
-                            </div>
-                            <FileDrop v-else :files="form.attachments" :more="Boolean(item?.attachments?.length)" @choose="useFiles($event)" />
-                        </template>
-                        <p v-if="fileError" class="text-xs text-danger">{{ fileError }}</p>
-                        <UploadProgressBar :processing="uploading || (form.processing && newFiles.length > 0)" :progress="uploadProgress || form.progress" />
-                    </div>
-
-                    <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.free_access || form.for_students)">
-                        <summary class="min-h-[44px] px-4 py-3 text-sm font-medium text-ink-secondary cursor-pointer">{{ t('خيارات إضافية', 'More options') }}</summary>
-                        <div class="px-4 pb-4 space-y-3">
-                            <AppTextarea v-model="form.description" :placeholder="t('مثال: ورقة من صفحتين عن أنواع المتغيرات في بايثون مع نموذج الإجابة', 'e.g. Two pages on Python variable types, with an answer key')" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <label class="space-y-1.5 block">
-                                    <span class="block text-sm font-medium text-ink">{{ t('للمعلم بدون اشتراك', 'Without a subscription') }}</span>
-                                    <select v-model="form.free_access" :class="selectClass">
-                                        <option value="">{{ t('حسب الخدمة', 'Follow the service') }}</option>
-                                        <option value="1">{{ t('مجاني', 'Free') }}</option>
-                                        <option value="0">{{ t('للمشتركين فقط', 'Subscribers only') }}</option>
-                                    </select>
-                                </label>
-                                <label class="space-y-1.5 block">
-                                    <span class="block text-sm font-medium text-ink">{{ t('صفحة الطلاب', 'Student page') }}</span>
-                                    <select v-model="form.for_students" :class="selectClass">
-                                        <option value="">{{ t('حسب الخدمة', 'Follow the service') }}</option>
-                                        <option value="1">{{ t('يظهر للطلاب', 'Show to students') }}</option>
-                                        <option value="0">{{ t('لا يظهر للطلاب', 'Hide from students') }}</option>
-                                    </select>
-                                </label>
-                                <label class="space-y-1.5 block">
-                                    <span class="block text-sm font-medium text-ink">{{ t('نوع الأسئلة', 'Question type') }}</span>
-                                    <select v-model="form.question_type_id" :class="selectClass">
-                                        <AddOption kind="questionType" @added="form.question_type_id = $event" />
-                                        <option value="">{{ t('بدون تحديد', 'Not set') }}</option>
-                                        <option v-for="q in questionTypes" :key="q.id" :value="q.id">{{ nameOf(q) }}</option>
-                                    </select>
-                                </label>
-                                <label class="space-y-1.5 block">
-                                    <span class="block text-sm font-medium text-ink">{{ t('مستوى الصعوبة', 'Difficulty') }}</span>
-                                    <select v-model="form.difficulty_level_id" :class="selectClass">
-                                        <AddOption kind="difficulty" @added="form.difficulty_level_id = $event" />
-                                        <option value="">{{ t('بدون تحديد', 'Not set') }}</option>
-                                        <option v-for="d in difficultyLevels" :key="d.id" :value="d.id">{{ nameOf(d) }}</option>
-                                    </select>
-                                </label>
-                            </div>
-                        </div>
-                    </details>
-
-                    <p v-if="problem" role="alert" class="text-sm text-danger">{{ problem }}</p>
-
-                    <div class="flex flex-wrap gap-2">
-                        <template v-if="!item">
-                            <AppButton v-if="canReview" data-tour="publish" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
-                            <AppButton v-else data-tour="approval" :disabled="busy" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
-                            <AppButton variant="secondary" :disabled="busy" @click="submit('draft')">{{ t('حفظ كمسودة', 'Save as draft') }}</AppButton>
-                        </template>
-                        <template v-else>
-                            <AppButton v-if="waiting && canReview" :disabled="busy" @click="submit('published')">{{ t('حفظ واعتماد ونشر', 'Save, approve & publish') }}</AppButton>
-                            <AppButton v-else-if="waiting" :disabled="busy" @click="submit('in_review')">{{ t('حفظ وإرسال للاعتماد', 'Save & send for approval') }}</AppButton>
-                            <AppButton :variant="waiting ? 'secondary' : 'primary'" :disabled="busy" @click="submit()">{{ t('حفظ التعديلات', 'Save changes') }}</AppButton>
-                        </template>
-                    </div>
-                </div>
-            </AppCard>
-        </form>
+            <template #status>
+                <UploadProgressBar :processing="uploading || (form.processing && newFiles.length > 0)" :progress="uploadProgress || form.progress" />
+            </template>
+            <template #buttons>
+                <template v-if="!item">
+                    <AppButton v-if="canReview" data-tour="publish" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
+                    <AppButton v-else data-tour="approval" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
+                    <AppButton variant="secondary" class="min-h-[44px] px-5" :disabled="busy" @click="submit('draft')">{{ t('حفظ كمسودة', 'Save as draft') }}</AppButton>
+                </template>
+                <template v-else>
+                    <AppButton v-if="waiting && canReview" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
+                    <AppButton v-else-if="waiting" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('in_review')">{{ t('حفظ وإرسال للاعتماد', 'Save & send for approval') }}</AppButton>
+                    <AppButton :variant="waiting ? 'secondary' : 'primary'" class="min-h-[44px] px-5" :disabled="busy" @click="submit()">{{ t('حفظ التعديلات', 'Save changes') }}</AppButton>
+                </template>
+                <Link :href="backUrl" class="inline-flex items-center min-h-[44px] px-3 text-sm font-medium text-ink-secondary hover:text-ink">{{ t('إلغاء', 'Cancel') }}</Link>
+            </template>
+        </FormCard>
     </AppLayout>
 </template>

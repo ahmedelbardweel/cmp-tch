@@ -1,12 +1,15 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { ChevronDown } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import { groupTypes } from '../../utils/fileTypeGroups';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
-import AppButton from '../../Components/UI/AppButton.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
+import FormChoice from '../../Components/Form/FormChoice.vue';
 
 const props = defineProps({ types: Array, ready: Boolean });
 
@@ -18,8 +21,8 @@ const form = useForm({
     types: props.types.map((type) => ({ id: type.id, free_scope: type.free_scope || 'none', for_students: Boolean(type.for_students) })),
 });
 const scopes = [
-    ['none', t('للمشتركين فقط', 'Subscribers only')],
-    ['all', t('مجانية للجميع', 'Free for everyone')],
+    ['none', t('للمشتركين', 'Subscribers')],
+    ['all', t('مجانية', 'Free')],
 ];
 const save = () => form.put('/content-access', { preserveScroll: true });
 </script>
@@ -31,34 +34,29 @@ const save = () => form.put('/content-access', { preserveScroll: true });
         <AppCard v-if="!ready">
             <p class="text-sm text-ink">{{ t('حدّث قاعدة البيانات أولاً من صفحة «تحديث الموقع» لتظهر هذه الإعدادات.', 'Update the database first to use these settings.') }}</p>
         </AppCard>
-        <AppCard
+        <FormCard
             v-else
-            :title="t('ما يحصل عليه كل زائر', 'Who gets what')"
-            :subtitle="t('اختر لكل خدمة: مجانية أم للمشتركين، وهل تظهر للطلاب. ولجعل محتوى واحد مجانيًا افتح «تعديل» في بطاقته.', 'For each service, choose free or subscribers only, and whether students see it. To make one item free, open Edit on its card.')"
+            sticky
+            :title="t('الخدمات', 'Services')"
+            :note="t('صفحة الطلاب مفتوحة للجميع، فلا تُظهر فيها الاختبارات ونماذج الإجابة.', 'The student page is open to everyone, so keep tests and answer keys out of it.')"
+            :busy="form.processing"
+            :error="Object.values(form.errors)[0]"
+            @submit="save"
         >
-            <form class="space-y-4" @submit.prevent="save">
-                <details v-for="(group, g) in groups" :key="group.key" :open="g === 0" class="group rounded-[5px] border border-border">
-                    <summary class="min-h-[48px] px-4 flex items-center justify-between gap-3 cursor-pointer font-bold text-sm text-ink">
-                        {{ groups.length > 1 ? group.name : t('الخدمات', 'Services') }}
-                        <span class="text-xs font-normal text-ink-muted tabular-nums">{{ group.types.length }}</span>
-                    </summary>
-                    <div class="px-4 divide-y divide-border-subtle border-t border-border-subtle">
-                        <div v-for="type in group.types" :key="type.id" class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 sm:items-center">
-                            <p :id="`type-${type.id}`" class="flex items-center gap-3 font-semibold text-sm text-ink"><FileTypeIcon :slug="type.slug" box="w-9 h-9" icon="w-4 h-4" /> {{ nameOf(type) }}</p>
-                            <select v-model="rowOf(type).free_scope" :aria-labelledby="`type-${type.id}`" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary">
-                                <option v-for="[value, label] in scopes" :key="value" :value="value">{{ label }}</option>
-                            </select>
-                            <label class="flex items-center gap-3 min-h-[42px] text-sm text-ink cursor-pointer">
-                                <input v-model="rowOf(type).for_students" type="checkbox" class="w-5 h-5 shrink-0" />
-                                {{ t('يظهر للطلاب', 'Shown to students') }}
-                            </label>
-                        </div>
+            <details v-for="(group, g) in groups" :key="group.key" :open="g === 0" class="group/fold">
+                <summary class="min-h-[56px] flex items-center gap-3 cursor-pointer font-bold text-sm text-ink list-none [&::-webkit-details-marker]:hidden">
+                    <span class="flex-1">{{ groups.length > 1 ? group.name : t('كل الخدمات', 'All services') }}</span>
+                    <span class="text-xs font-normal text-ink-muted tabular-nums">{{ group.types.length }}</span>
+                    <ChevronDown class="w-4 h-4 text-ink-muted transition-transform group-open/fold:rotate-180" :stroke-width="1.75" aria-hidden="true" />
+                </summary>
+                <div class="pb-4 divide-y divide-border-subtle">
+                    <div v-for="type in group.types" :key="type.id" class="py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_16rem_11rem] gap-2.5 sm:gap-4 sm:items-center">
+                        <p class="sm:max-lg:col-span-2 flex items-center gap-3 font-medium text-sm text-ink"><FileTypeIcon :slug="type.slug" box="w-9 h-9" icon="w-4 h-4" /> {{ nameOf(type) }}</p>
+                        <FormChoice v-model="rowOf(type).free_scope" :label="nameOf(type)" :options="scopes" />
+                        <FormCheck v-model="rowOf(type).for_students" :label="t('للطلاب أيضًا', 'Students too')" />
                     </div>
-                </details>
-                <p class="text-xs text-ink-secondary">{{ t('صفحة الطلاب مفتوحة للجميع بلا تسجيل، فلا تُظهر فيها الاختبارات ونماذج الإجابة. ويمكن استثناء أي ملف من صفحة تعديله.', 'The student page is open to everyone, so keep tests and answer keys out of it. Any file can be an exception from its edit page.') }}</p>
-                <p v-if="form.hasErrors" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
-                <AppButton type="submit" :disabled="form.processing">{{ t('حفظ', 'Save') }}</AppButton>
-            </form>
-        </AppCard>
+                </div>
+            </details>
+        </FormCard>
     </AppLayout>
 </template>

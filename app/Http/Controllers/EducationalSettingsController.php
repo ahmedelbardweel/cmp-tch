@@ -42,13 +42,6 @@ class EducationalSettingsController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? "أُضيفت الخدمات الجاهزة، وعددها {$count}." : "{$count} services added.");
     }
 
-    public function stagesAndGrades(): Response
-    {
-        return Inertia::render('Edu/StagesGrades', [
-            'stages' => EducationalStage::with('grades')->orderBy('sort_order')->get(),
-        ]);
-    }
-
     public function storeStage(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -101,14 +94,6 @@ class EducationalSettingsController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الصف.' : 'Grade deleted.');
     }
 
-    public function tracks(): Response
-    {
-        return Inertia::render('Edu/Tracks', [
-            'stages' => EducationalStage::orderBy('sort_order')->get(['id', 'name_ar', 'name_en']),
-            'tracks' => AcademicTrack::with('stage:id,name_ar,name_en')->orderBy('sort_order')->get(),
-        ]);
-    }
-
     public function storeTrack(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -135,13 +120,6 @@ class EducationalSettingsController extends Controller
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف المسار.' : 'Track deleted.');
     }
 
-    public function subjects(): Response
-    {
-        return Inertia::render('Edu/Subjects', [
-            'subjects' => Subject::latest()->get(),
-        ]);
-    }
-
     public function storeSubject(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -164,15 +142,6 @@ class EducationalSettingsController extends Controller
         $subject->delete();
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف المادة.' : 'Subject deleted.');
-    }
-
-    public function contentTypes(): Response
-    {
-        return Inertia::render('Edu/ContentTypes', [
-            'contentTypes' => ContentType::ordered(),
-            'questionTypes' => QuestionType::orderBy('id')->get(),
-            'difficultyLevels' => DifficultyLevel::orderBy('sort_order')->get(),
-        ]);
     }
 
     public function storeTaxonomy(Request $request): RedirectResponse

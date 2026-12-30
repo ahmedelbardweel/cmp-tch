@@ -1,13 +1,16 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ChevronDown, ExternalLink, Plus, Save, Trash2 } from 'lucide-vue-next';
-import { useLocale } from '../../composables/useLocale';
+import { ExternalLink, Plus, Trash2 } from 'lucide-vue-next';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
-import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
+import FormFold from '../../Components/Form/FormFold.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
+import FormFile from '../../Components/Form/FormFile.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
@@ -16,7 +19,7 @@ const props = defineProps({
     landing: Object,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 
 const form = useForm({
     hero_badge_ar: props.landing.hero_badge_ar || '',
@@ -94,10 +97,6 @@ const openSections = reactive({
     links: false,
     footer: false,
 });
-
-const toggleSection = (key) => {
-    openSections[key] = !openSections[key];
-};
 
 const sectionErrorKeys = {
     visibility: ['show_about', 'show_pricing', 'show_faq', 'show_contact'],
@@ -209,448 +208,161 @@ const submit = async () => {
 <template>
     <Head :title="locale === 'ar' ? 'الصفحة الرئيسية' : 'Home Page'" />
 
-    <AppLayout
-        :title="locale === 'ar' ? 'الصفحة الرئيسية' : 'Home Page'"
-        :intro="locale === 'ar' ? 'افتح القسم الذي تريد تعديله، ثم اضغط «حفظ التغييرات».' : 'Open a section, edit it, then press Save Changes.'"
-    >
+    <AppLayout :title="t('الصفحة الرئيسية', 'Home Page')" :intro="t('افتح القسم الذي تريد تعديله، ثم احفظ.', 'Open a section, edit it, then save.')">
         <template #actions>
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <a href="/" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
-                    <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
-                        <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                        <span>{{ locale === 'ar' ? 'معاينة الصفحة' : 'Preview Page' }}</span>
-                    </AppButton>
-                </a>
-                <AppButton variant="primary" size="sm" class="flex-1 sm:flex-initial min-h-[42px] sm:min-h-0" :disabled="uploading || form.processing" @click="submit">
-                    <Save class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                    <span>{{ form.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ التغييرات' : 'Save Changes') }}</span>
-                </AppButton>
-            </div>
+            <a href="/" target="_blank" rel="noopener noreferrer">
+                <AppButton variant="secondary"><ExternalLink class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('معاينة', 'Preview') }}</AppButton>
+            </a>
         </template>
 
-        <AppAlert v-if="totalErrors > 0" variant="danger">
-            {{
-                locale === 'ar'
-                    ? `يوجد ${totalErrors} أخطاء في النموذج. تم فتح الأقسام التي تحتوي على أخطاء تلقائياً لتعديلها.`
-                    : `There are ${totalErrors} validation error(s). Affected sections have been expanded automatically.`
-            }}
-        </AppAlert>
+        <AppAlert v-if="totalErrors > 0" variant="danger">{{ t(`حقول تحتاج تصحيحًا: ${totalErrors}. فتحنا لك أقسامها.`, `Fields to fix: ${totalErrors}. Their sections are open.`) }}</AppAlert>
 
-        <form @submit.prevent="submit" class="space-y-3.5">
-            <!-- 1. Section Visibility -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('visibility')"
-                    :aria-expanded="openSections.visibility"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="flex flex-wrap items-center gap-2 min-w-0">
-                        <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '1. إظهار وإخفاء الأقسام' : '1. Section Visibility' }}
-                        </h2>
-                        <AppBadge v-if="sectionHasError('visibility')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.visibility ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.visibility" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                        <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
-                            <input v-model="form.show_about" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
-                            <span>{{ locale === 'ar' ? 'إظهار قسم «من نحن»' : 'Show About Us Section' }}</span>
-                        </label>
-                        <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
-                            <input v-model="form.show_pricing" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
-                            <span>{{ locale === 'ar' ? 'إظهار قسم الباقات والاشتراكات' : 'Show Plans & Pricing Section' }}</span>
-                        </label>
-                        <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
-                            <input v-model="form.show_faq" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
-                            <span>{{ locale === 'ar' ? 'إظهار قسم الأسئلة الشائعة' : 'Show FAQ Section' }}</span>
-                        </label>
-                        <label class="flex items-center gap-3 min-h-[46px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
-                            <input v-model="form.show_contact" type="checkbox" class="w-4 h-4 rounded-[5px] border-border text-primary shrink-0" />
-                            <span>{{ locale === 'ar' ? 'إظهار قسم «تواصل معنا»' : 'Show Contact Us Section' }}</span>
-                        </label>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 2. Hero Section -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('hero')"
-                    :aria-expanded="openSections.hero"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="flex flex-wrap items-center gap-2 min-w-0">
-                        <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '2. القسم الرئيسي (Hero) وفيديو الخلفية' : '2. Hero Section & Background Video' }}
-                        </h2>
-                        <AppBadge v-if="sectionHasError('hero')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.hero ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.hero" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.hero_badge_ar" dir="rtl" placeholder="مثال: منصة معلمي الحاسب" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.hero_badge_ar" />
-                        <AppInput v-model="form.hero_badge_en" dir="ltr" placeholder="e.g. For computer teachers" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.hero_badge_en" />
-                        <AppInput v-model="form.hero_title_ar" dir="rtl" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Hero Title (AR)'" :error="form.errors.hero_title_ar" required />
-                        <AppInput v-model="form.hero_title_en" dir="ltr" placeholder="e.g. All a teacher needs" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Hero Title (EN)'" :error="form.errors.hero_title_en" required />
-                        <AppTextarea v-model="form.hero_subtitle_ar" dir="rtl" :rows="3" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Subtitle (AR)'" :error="form.errors.hero_subtitle_ar" />
-                        <AppTextarea v-model="form.hero_subtitle_en" dir="ltr" :rows="3" placeholder="e.g. Ready lesson plans, exams and worksheets for Digital Skills" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.hero_subtitle_en" />
-                        <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" placeholder="مثال: الاشتراكات" :label="locale === 'ar' ? 'الزر الأساسي (عربي)' : 'Primary CTA (AR)'" :error="form.errors.hero_cta_primary_ar" />
-                        <AppInput v-model="form.hero_cta_primary_en" dir="ltr" placeholder="e.g. Subscriptions" :label="locale === 'ar' ? 'الزر الأساسي (إنجليزي)' : 'Primary CTA (EN)'" :error="form.errors.hero_cta_primary_en" />
-                        <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" placeholder="مثال: تسجيل الدخول" :label="locale === 'ar' ? 'الزر الثانوي (عربي)' : 'Secondary CTA (AR)'" :error="form.errors.hero_cta_secondary_ar" />
-                        <AppInput v-model="form.hero_cta_secondary_en" dir="ltr" placeholder="e.g. Login" :label="locale === 'ar' ? 'الزر الثانوي (إنجليزي)' : 'Secondary CTA (EN)'" :error="form.errors.hero_cta_secondary_en" />
-                        <AppInput
-                            v-model="form.hero_video_url"
-                            dir="ltr"
-                            :label="locale === 'ar' ? 'رابط فيديو الخلفية (MP4 / WebM)' : 'Hero Video URL (MP4 / WebM)'"
-                            placeholder="/videos/hero.mp4"
-                            :error="form.errors.hero_video_url"
-                        />
-                        <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-ink">
-                                {{ locale === 'ar' ? 'أو رفع فيديو خفيف (MP4 / WebM)' : 'Or Upload Lightweight Video (MP4 / WebM)' }}
-                            </label>
-                            <input
-                                type="file"
-                                accept="video/mp4,video/webm"
-                                @change="form.hero_video_file = $event.target.files?.[0] || null"
-                                class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-primary-dark"
-                            />
-                            <p v-if="uploadError || form.errors.hero_video_file" class="text-xs text-danger">{{ uploadError || form.errors.hero_video_file }}</p>
+        <!-- novalidate: the browser cannot point at a field inside a closed section, the site opens it instead -->
+        <form class="space-y-3" novalidate @submit.prevent="submit">
+            <FormFold v-model:open="openSections.visibility" :title="t('إظهار الأقسام', 'Shown sections')" :error="sectionHasError('visibility')">
+                <FormSection>
+                    <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
+                    <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
+                    <FormCheck v-model="form.show_faq" :label="t('الأسئلة الشائعة', 'Questions')" />
+                    <FormCheck v-model="form.show_contact" :label="t('تواصل معنا', 'Contact us')" />
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.hero" :title="t('أعلى الصفحة', 'Top of the page')" :error="sectionHasError('hero')">
+                <FormSection :title="t('العنوان', 'Title')">
+                    <AppInput v-model="form.hero_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
+                    <AppInput v-model="form.hero_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. All a teacher needs" :error="form.errors.hero_title_en" required />
+                </FormSection>
+                <FormSection :title="t('الوصف', 'Text')">
+                    <AppTextarea v-model="form.hero_subtitle_ar" dir="rtl" :rows="3" :label="t('بالعربية', 'Arabic')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
+                    <AppTextarea v-model="form.hero_subtitle_en" dir="ltr" :rows="3" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Ready lesson plans, exams and worksheets for Digital Skills" :error="form.errors.hero_subtitle_en" />
+                </FormSection>
+                <FormSection :title="t('عبارة فوق العنوان', 'Line above')">
+                    <AppInput v-model="form.hero_badge_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: منصة معلمي الحاسب" :error="form.errors.hero_badge_ar" />
+                    <AppInput v-model="form.hero_badge_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. For computer teachers" :error="form.errors.hero_badge_en" />
+                </FormSection>
+                <FormSection :title="t('الزر الأول', 'First button')">
+                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_primary_ar" />
+                    <AppInput v-model="form.hero_cta_primary_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Subscriptions" :error="form.errors.hero_cta_primary_en" />
+                </FormSection>
+                <FormSection :title="t('الزر الثاني', 'Second button')">
+                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: تسجيل الدخول" :error="form.errors.hero_cta_secondary_ar" />
+                    <AppInput v-model="form.hero_cta_secondary_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Login" :error="form.errors.hero_cta_secondary_en" />
+                </FormSection>
+                <FormSection :title="t('فيديو الخلفية', 'Background video')">
+                    <FormFile :label="t('رفع فيديو', 'Upload a video')" accept="video/mp4,video/webm" :hint="t('MP4 أو WebM خفيف.', 'A light MP4 or WebM.')" :error="uploadError || form.errors.hero_video_file" @choose="form.hero_video_file = $event" />
+                    <AppInput v-model="form.hero_video_url" dir="ltr" :label="t('أو رابط', 'Or a link')" placeholder="/videos/hero.mp4" :error="form.errors.hero_video_url" />
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.about" :title="t('من نحن', 'About us')" :error="sectionHasError('about')" :count="form.about_points.length">
+                <FormSection :title="t('العنوان', 'Title')">
+                    <AppInput v-model="form.about_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: منصة لمعلمي الحاسب" :error="form.errors.about_title_ar" />
+                    <AppInput v-model="form.about_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Built by computer teachers" :error="form.errors.about_title_en" />
+                </FormSection>
+                <FormSection :title="t('عبارة فوق العنوان', 'Line above')">
+                    <AppInput v-model="form.about_badge_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: من نحن" :error="form.errors.about_badge_ar" />
+                    <AppInput v-model="form.about_badge_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. About us" :error="form.errors.about_badge_en" />
+                </FormSection>
+                <FormSection :title="t('النص', 'Text')">
+                    <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" :label="t('بالعربية', 'Arabic')" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :error="form.errors.about_body_ar" />
+                    <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Ready computing files, arranged by grade and subject" :error="form.errors.about_body_en" />
+                </FormSection>
+                <FormSection :title="t('البطاقات', 'Cards')">
+                    <div v-for="(row, idx) in form.about_points" :key="idx" class="wide rounded-[5px] border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
+                            <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
+                            <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="removeAboutPoint(idx)"><Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />{{ t('حذف', 'Delete') }}</AppButton>
+                        </div>
+                        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <AppInput v-model="row.title_ar" dir="rtl" :label="t('العنوان', 'Title (Arabic)')" placeholder="مثال: ملفات جاهزة للطباعة" :error="form.errors[`about_points.${idx}.title_ar`]" required />
+                            <AppInput v-model="row.title_en" dir="ltr" :label="t('العنوان بالإنجليزية', 'Title (English)')" placeholder="e.g. Ready to print" :error="form.errors[`about_points.${idx}.title_en`]" required />
+                            <AppTextarea v-model="row.desc_ar" dir="rtl" :label="t('الوصف', 'Text (Arabic)')" placeholder="مثال: أوراق عمل واختبارات بايثون مع نماذج الإجابة" :error="form.errors[`about_points.${idx}.desc_ar`]" :rows="2" required />
+                            <AppTextarea v-model="row.desc_en" dir="ltr" :label="t('الوصف بالإنجليزية', 'Text (English)')" placeholder="e.g. Python worksheets and exams with answer keys" :error="form.errors[`about_points.${idx}.desc_en`]" :rows="2" required />
                         </div>
                     </div>
-                </div>
-            </section>
-
-            <!-- 3. About Us Section -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('about')"
-                    :aria-expanded="openSections.about"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="flex flex-wrap items-center gap-2 min-w-0">
-                        <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '3. قسم «من نحن» (About Us)' : '3. About Us Section' }}
-                        </h2>
-                        <AppBadge variant="neutral">{{ form.about_points.length }}</AppBadge>
-                        <AppBadge v-if="sectionHasError('about')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.about ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.about" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.about_badge_ar" dir="rtl" placeholder="مثال: من نحن" :label="locale === 'ar' ? 'الشارة (عربي)' : 'Badge (AR)'" :error="form.errors.about_badge_ar" />
-                        <AppInput v-model="form.about_badge_en" dir="ltr" placeholder="e.g. About us" :label="locale === 'ar' ? 'الشارة (إنجليزي)' : 'Badge (EN)'" :error="form.errors.about_badge_en" />
-                        <AppInput v-model="form.about_title_ar" dir="rtl" placeholder="مثال: منصة لمعلمي الحاسب" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.about_title_ar" />
-                        <AppInput v-model="form.about_title_en" dir="ltr" placeholder="e.g. Built by computer teachers" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.about_title_en" />
-                        <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :label="locale === 'ar' ? 'النص التعريفي (عربي)' : 'About Body (AR)'" :error="form.errors.about_body_ar" />
-                        <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" placeholder="e.g. Ready computing files, arranged by grade, unit and lesson" :label="locale === 'ar' ? 'النص التعريفي (إنجليزي)' : 'About Body (EN)'" :error="form.errors.about_body_en" />
-                    </div>
-
-                    <div class="space-y-3 pt-2 border-t border-border-subtle">
-                        <div class="text-xs sm:text-sm font-semibold text-primary-dark">
-                            {{ locale === 'ar' ? 'بطاقات ومرتكزات «من نحن»' : 'About Pillars / Cards' }}
+                    <div class="wide"><AppButton variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addAboutPoint"><Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('إضافة بطاقة', 'Add a card') }}</AppButton></div>
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.pricing" :title="t('عناوين الباقات', 'Plan titles')" :error="sectionHasError('pricing')" :note="t('الباقات نفسها تُعدّل من صفحة «الباقات».', 'The plans themselves are edited on the Plans page.')">
+                <FormSection :title="t('العنوان', 'Title')">
+                    <AppInput v-model="form.pricing_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: باقات الاشتراك" :error="form.errors.pricing_title_ar" />
+                    <AppInput v-model="form.pricing_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Subscription plans" :error="form.errors.pricing_title_en" />
+                </FormSection>
+                <FormSection :title="t('الوصف', 'Text')">
+                    <AppInput v-model="form.pricing_subtitle_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: اختر الباقة المناسبة لمقرراتك" :error="form.errors.pricing_subtitle_ar" />
+                    <AppInput v-model="form.pricing_subtitle_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Choose the plan for your subjects" :error="form.errors.pricing_subtitle_en" />
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.faq" :title="t('الأسئلة الشائعة', 'Questions')" :error="sectionHasError('faq')" :count="form.faqs.length">
+                <FormSection :title="t('العنوان', 'Title')">
+                    <AppInput v-model="form.faq_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: الأسئلة الشائعة" :error="form.errors.faq_title_ar" />
+                    <AppInput v-model="form.faq_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. FAQ" :error="form.errors.faq_title_en" />
+                </FormSection>
+                <FormSection :title="t('الأسئلة', 'Questions')">
+                    <div v-for="(row, idx) in form.faqs" :key="idx" class="wide rounded-[5px] border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
+                            <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
+                            <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="removeFaq(idx)"><Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
-
-                        <div
-                            v-for="(point, idx) in form.about_points"
-                            :key="idx"
-                            class="p-4 rounded-[5px] bg-canvas border border-border space-y-3"
-                        >
-                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
-                                <span class="text-xs sm:text-sm font-semibold text-primary-dark">
-                                    {{ locale === 'ar' ? `بطاقة #${idx + 1}` : `Card #${idx + 1}` }}
-                                </span>
-                                <AppButton type="button" variant="danger" size="sm" @click="removeAboutPoint(idx)">
-                                    <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                                    <span>{{ locale === 'ar' ? 'حذف' : 'Remove' }}</span>
-                                </AppButton>
-                            </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <AppInput v-model="point.title_ar" dir="rtl" placeholder="مثال: ملفات جاهزة للطباعة" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors[`about_points.${idx}.title_ar`]" required />
-                                <AppInput v-model="point.title_en" dir="ltr" placeholder="e.g. Ready to print" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors[`about_points.${idx}.title_en`]" required />
-                                <AppTextarea v-model="point.desc_ar" dir="rtl" :rows="3" placeholder="مثال: أوراق عمل واختبارات بايثون مع نماذج الإجابة" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Description (AR)'" :error="form.errors[`about_points.${idx}.desc_ar`]" />
-                                <AppTextarea v-model="point.desc_en" dir="ltr" :rows="3" placeholder="e.g. Python worksheets and exams with answer keys" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Description (EN)'" :error="form.errors[`about_points.${idx}.desc_en`]" />
-                            </div>
-                        </div>
-
-                        <AppButton type="button" variant="soft" class="w-full sm:w-auto min-h-[44px]" @click="addAboutPoint">
-                            <Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />
-                            <span>{{ locale === 'ar' ? 'إضافة بطاقة جديدة' : 'Add New Card' }}</span>
-                        </AppButton>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Pricing Headings -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('pricing')"
-                    :aria-expanded="openSections.pricing"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-sm sm:text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? '4. عناوين قسم الباقات والاشتراكات' : '4. Plans & Subscriptions Headings' }}
-                            </h2>
-                            <AppBadge v-if="sectionHasError('pricing')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                        </div>
-                        <p class="text-xs text-ink-muted mt-0.5">
-                            {{ locale === 'ar' ? 'الباقات نفسها تُجلب تلقائياً من صفحة الاشتراكات والباقات' : 'Plans are loaded live from Subscriptions & Plans' }}
-                        </p>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.pricing ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.pricing" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.pricing_title_ar" dir="rtl" placeholder="مثال: باقات الاشتراك" :label="locale === 'ar' ? 'العنوان (عربي)' : 'Title (AR)'" :error="form.errors.pricing_title_ar" />
-                        <AppInput v-model="form.pricing_title_en" dir="ltr" placeholder="e.g. Subscription plans" :label="locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (EN)'" :error="form.errors.pricing_title_en" />
-                        <AppInput v-model="form.pricing_subtitle_ar" dir="rtl" placeholder="مثال: اختر الباقة المناسبة لمقرراتك" :label="locale === 'ar' ? 'الوصف (عربي)' : 'Subtitle (AR)'" :error="form.errors.pricing_subtitle_ar" />
-                        <AppInput v-model="form.pricing_subtitle_en" dir="ltr" placeholder="e.g. Choose the plan for your subjects" :label="locale === 'ar' ? 'الوصف (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.pricing_subtitle_en" />
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. FAQ Editor -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('faq')"
-                    :aria-expanded="openSections.faq"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="flex flex-wrap items-center gap-2 min-w-0">
-                        <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '5. الأسئلة الشائعة (FAQ)' : '5. Frequently Asked Questions (FAQ)' }}
-                        </h2>
-                        <AppBadge variant="neutral">{{ form.faqs.length }}</AppBadge>
-                        <AppBadge v-if="sectionHasError('faq')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.faq ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.faq" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.faq_title_ar" dir="rtl" placeholder="مثال: الأسئلة الشائعة" :label="locale === 'ar' ? 'عنوان القسم (عربي)' : 'Section Title (AR)'" :error="form.errors.faq_title_ar" />
-                        <AppInput v-model="form.faq_title_en" dir="ltr" placeholder="e.g. FAQ" :label="locale === 'ar' ? 'عنوان القسم (إنجليزي)' : 'Section Title (EN)'" :error="form.errors.faq_title_en" />
-                    </div>
-
-                    <div
-                        v-for="(faq, idx) in form.faqs"
-                        :key="idx"
-                        class="p-4 rounded-[5px] bg-canvas border border-border space-y-3.5"
-                    >
-                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
-                            <span class="text-xs sm:text-sm font-semibold text-primary-dark">
-                                {{ locale === 'ar' ? `السؤال #${idx + 1}` : `FAQ #${idx + 1}` }}
-                            </span>
-                            <AppButton type="button" variant="danger" size="sm" @click="removeFaq(idx)">
-                                <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                                <span>{{ locale === 'ar' ? 'حذف السؤال' : 'Remove' }}</span>
-                            </AppButton>
-                        </div>
-
-                        <div class="space-y-3">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <AppInput
-                                    v-model="faq.q_ar"
-                                    dir="rtl"
-                                    placeholder="مثال: هل توجد ملفات مجانية؟"
-                                    :label="locale === 'ar' ? 'السؤال (عربي)' : 'Question (AR)'"
-                                    :error="form.errors[`faqs.${idx}.q_ar`]"
-                                    required
-                                />
-                                <AppInput
-                                    v-model="faq.q_en"
-                                    dir="ltr"
-                                    placeholder="e.g. Is there a free plan?"
-                                    :label="locale === 'ar' ? 'السؤال (إنجليزي)' : 'Question (EN)'"
-                                    :error="form.errors[`faqs.${idx}.q_en`]"
-                                    required
-                                />
-                            </div>
-                            <AppTextarea
-                                v-model="faq.a_ar"
-                                dir="rtl"
-                                :rows="4"
-                                placeholder="مثال: نعم، كل ملف عليه علامة «مجاني»"
-                                :label="locale === 'ar' ? 'الإجابة (عربي)' : 'Answer (AR)'"
-                                :error="form.errors[`faqs.${idx}.a_ar`]"
-                            />
-                            <AppTextarea
-                                v-model="faq.a_en"
-                                dir="ltr"
-                                :rows="4"
-                                placeholder="e.g. Yes, the first lesson is free"
-                                :label="locale === 'ar' ? 'الإجابة (إنجليزي)' : 'Answer (EN)'"
-                                :error="form.errors[`faqs.${idx}.a_en`]"
-                            />
+                        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <AppInput v-model="row.q_ar" dir="rtl" :label="t('السؤال', 'Question (Arabic)')" placeholder="مثال: هل توجد ملفات مجانية؟" :error="form.errors[`faqs.${idx}.q_ar`]" required />
+                            <AppInput v-model="row.q_en" dir="ltr" :label="t('السؤال بالإنجليزية', 'Question (English)')" placeholder="e.g. Is there a free plan?" :error="form.errors[`faqs.${idx}.q_en`]" required />
+                            <AppTextarea v-model="row.a_ar" dir="rtl" :label="t('الإجابة', 'Answer (Arabic)')" placeholder="مثال: نعم، كل ملف عليه علامة «مجاني»" :error="form.errors[`faqs.${idx}.a_ar`]" :rows="3" required />
+                            <AppTextarea v-model="row.a_en" dir="ltr" :label="t('الإجابة بالإنجليزية', 'Answer (English)')" placeholder="e.g. Yes, every file marked Free" :error="form.errors[`faqs.${idx}.a_en`]" :rows="3" required />
                         </div>
                     </div>
+                    <div class="wide"><AppButton variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFaq"><Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('إضافة سؤال', 'Add a question') }}</AppButton></div>
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.contact" :title="t('تواصل معنا', 'Contact us')" :error="sectionHasError('contact')">
+                <FormSection :title="t('بيانات التواصل', 'Details')">
+                    <AppInput v-model="form.contact_whatsapp" type="tel" dir="ltr" :label="t('واتساب', 'WhatsApp')" placeholder="966504883472" :error="form.errors.contact_whatsapp" :hint="t('يبدأ بـ 966 وبلا علامة +', 'Starts with 966, no + sign')" />
+                    <AppInput v-model="form.contact_phone" type="tel" dir="ltr" :label="t('الجوال', 'Phone')" placeholder="00966504883472" :error="form.errors.contact_phone" />
+                    <AppInput v-model="form.contact_email" type="email" dir="ltr" :label="t('البريد الإلكتروني', 'Email')" placeholder="support@cmp-tch.com" :error="form.errors.contact_email" class="wide" />
+                </FormSection>
+                <FormSection :title="t('الموقع', 'Location')">
+                    <AppInput v-model="form.contact_location_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: الرياض، المملكة العربية السعودية" :error="form.errors.contact_location_ar" />
+                    <AppInput v-model="form.contact_location_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Riyadh, Saudi Arabia" :error="form.errors.contact_location_en" />
+                </FormSection>
+                <FormSection :title="t('العنوان', 'Title')">
+                    <AppInput v-model="form.contact_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: يسعدنا سماع رأيك" :error="form.errors.contact_title_ar" />
+                    <AppInput v-model="form.contact_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. We would love to hear from you" :error="form.errors.contact_title_en" />
+                </FormSection>
+                <FormSection :title="t('الوصف', 'Text')">
+                    <AppInput v-model="form.contact_subtitle_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: نرد على رسالتك خلال يوم عمل" :error="form.errors.contact_subtitle_ar" />
+                    <AppInput v-model="form.contact_subtitle_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. We reply within one working day" :error="form.errors.contact_subtitle_en" />
+                </FormSection>
+                <FormSection :title="t('عبارة فوق العنوان', 'Line above')">
+                    <AppInput v-model="form.contact_badge_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: تواصل معنا" :error="form.errors.contact_badge_ar" />
+                    <AppInput v-model="form.contact_badge_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Contact us" :error="form.errors.contact_badge_en" />
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.socials" :title="t('حسابات التواصل', 'Social links')" :error="sectionHasError('socials')" :note="t('الرابط الفارغ تختفي أيقونته.', 'An empty link hides its icon.')">
+                <FormSection>
+                    <AppInput v-model="form.social_whatsapp" type="url" dir="ltr" :label="t('واتساب', 'WhatsApp')" placeholder="https://wa.me/966504883472" :error="form.errors.social_whatsapp" />
+                    <AppInput v-model="form.social_twitter" type="url" dir="ltr" :label="t('إكس (تويتر)', 'X (Twitter)')" placeholder="https://x.com/..." :error="form.errors.social_twitter" />
+                    <AppInput v-model="form.social_instagram" type="url" dir="ltr" :label="t('إنستغرام', 'Instagram')" placeholder="https://instagram.com/..." :error="form.errors.social_instagram" />
+                    <AppInput v-model="form.social_youtube" type="url" dir="ltr" :label="t('يوتيوب', 'YouTube')" placeholder="https://youtube.com/..." :error="form.errors.social_youtube" />
+                    <AppInput v-model="form.social_telegram" type="url" dir="ltr" :label="t('تيليجرام', 'Telegram')" placeholder="https://t.me/..." :error="form.errors.social_telegram" />
+                    <AppInput v-model="form.social_tiktok" type="url" dir="ltr" :label="t('تيك توك', 'TikTok')" placeholder="https://tiktok.com/@..." :error="form.errors.social_tiktok" />
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.links" :title="t('روابط الشريط العلوي', 'Top bar links')" :error="sectionHasError('links')">
+                <FormSection>
+                    <AppInput v-model="form.blog_url" type="url" dir="ltr" :label="t('المدونة', 'Blog')" placeholder="https://blog.example.com" :error="form.errors.blog_url" />
+                    <AppInput v-model="form.login_url" dir="ltr" :label="t('صفحة تسجيل الدخول', 'Login page')" placeholder="/login" :error="form.errors.login_url" :hint="t('فارغ = صفحة الموقع المعتادة.', 'Blank = the usual page.')" />
+                </FormSection>
+            </FormFold>
+            <FormFold v-model:open="openSections.footer" :title="t('أسفل الصفحة', 'Footer')" :error="sectionHasError('footer')">
+                <FormSection :title="t('نص الحقوق', 'Copyright')">
+                    <AppInput v-model="form.footer_text_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: جميع الحقوق محفوظة لمعلم الحاسب" :error="form.errors.footer_text_ar" />
+                    <AppInput v-model="form.footer_text_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. All rights reserved" :error="form.errors.footer_text_en" />
+                </FormSection>
+            </FormFold>
 
-                    <AppButton type="button" variant="soft" class="w-full sm:w-auto min-h-[44px]" @click="addFaq">
-                        <Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />
-                        <span>{{ locale === 'ar' ? 'إضافة سؤال جديد' : 'Add New Question' }}</span>
-                    </AppButton>
-                </div>
-            </section>
-
-            <!-- 6. Contact Us Section -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('contact')"
-                    :aria-expanded="openSections.contact"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-sm sm:text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? '6. قسم «تواصل معنا» ومعلومات الاتصال' : '6. Contact Us Section & Details' }}
-                            </h2>
-                            <AppBadge v-if="sectionHasError('contact')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                        </div>
-                        <p class="text-xs text-ink-muted mt-0.5">
-                            {{ locale === 'ar' ? 'تحكّم بالعنوان والموقع والبريد ورقم الجوال والواتساب؛ وتُحفظ الرسائل في صفحة رسائل التواصل.' : 'Manage heading, location, email, phone & WhatsApp; incoming messages appear in Contact Messages.' }}
-                        </p>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.contact ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.contact" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.contact_badge_ar" dir="rtl" placeholder="مثال: تواصل معنا" :label="locale === 'ar' ? 'الشارة العلوية (عربي)' : 'Badge (AR)'" :error="form.errors.contact_badge_ar" />
-                        <AppInput v-model="form.contact_badge_en" dir="ltr" placeholder="e.g. Contact us" :label="locale === 'ar' ? 'الشارة العلوية (إنجليزي)' : 'Badge (EN)'" :error="form.errors.contact_badge_en" />
-                        <AppInput v-model="form.contact_title_ar" dir="rtl" placeholder="مثال: يسعدنا سماع رأيك" :label="locale === 'ar' ? 'العنوان الرئيسي (عربي)' : 'Title (AR)'" :error="form.errors.contact_title_ar" />
-                        <AppInput v-model="form.contact_title_en" dir="ltr" placeholder="e.g. We would love to hear from you" :label="locale === 'ar' ? 'العنوان الرئيسي (إنجليزي)' : 'Title (EN)'" :error="form.errors.contact_title_en" />
-                        <AppInput v-model="form.contact_subtitle_ar" dir="rtl" placeholder="مثال: نرد على رسالتك خلال يوم عمل" :label="locale === 'ar' ? 'الوصف المختصر (عربي)' : 'Subtitle (AR)'" :error="form.errors.contact_subtitle_ar" />
-                        <AppInput v-model="form.contact_subtitle_en" dir="ltr" placeholder="e.g. We reply within one working day" :label="locale === 'ar' ? 'الوصف المختصر (إنجليزي)' : 'Subtitle (EN)'" :error="form.errors.contact_subtitle_en" />
-                        <AppInput v-model="form.contact_location_ar" dir="rtl" placeholder="مثال: الرياض، المملكة العربية السعودية" :label="locale === 'ar' ? 'الموقع (عربي)' : 'Location (AR)'" :error="form.errors.contact_location_ar" />
-                        <AppInput v-model="form.contact_location_en" dir="ltr" placeholder="e.g. Riyadh, Saudi Arabia" :label="locale === 'ar' ? 'الموقع (إنجليزي)' : 'Location (EN)'" :error="form.errors.contact_location_en" />
-                        <AppInput v-model="form.contact_email" type="email" dir="ltr" :label="locale === 'ar' ? 'البريد الإلكتروني للتواصل' : 'Contact Email'" placeholder="support@cmp-tch.com" :error="form.errors.contact_email" />
-                        <AppInput v-model="form.contact_phone" type="tel" dir="ltr" :label="locale === 'ar' ? 'رقم الجوال للاتصال' : 'Phone Number'" placeholder="00966504883472" :error="form.errors.contact_phone" />
-                        <AppInput v-model="form.contact_whatsapp" type="tel" dir="ltr" :label="locale === 'ar' ? 'رقم الواتساب (بصيغة دولية بدون +)' : 'WhatsApp Number (international digits)'" placeholder="966504883472" :error="form.errors.contact_whatsapp" />
-                    </div>
-                </div>
-            </section>
-
-            <!-- 7. Footer Social Media Icons -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('socials')"
-                    :aria-expanded="openSections.socials"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-sm sm:text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? '7. أيقونات التواصل الاجتماعي في الفوتر' : '7. Footer Social Media Links' }}
-                            </h2>
-                            <AppBadge v-if="sectionHasError('socials')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                        </div>
-                        <p class="text-xs text-ink-muted mt-0.5">
-                            {{ locale === 'ar' ? 'اترك أي رابط فارغاً لإخفاء أيقونته تلقائياً من الفوتر.' : 'Leave any URL blank to automatically hide its icon from the footer.' }}
-                        </p>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.socials ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.socials" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.social_whatsapp" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط واتساب (WhatsApp)' : 'WhatsApp URL'" placeholder="https://wa.me/966504883472" :error="form.errors.social_whatsapp" />
-                        <AppInput v-model="form.social_twitter" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط تويتر / X' : 'Twitter / X URL'" placeholder="https://x.com/..." :error="form.errors.social_twitter" />
-                        <AppInput v-model="form.social_instagram" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط إنستغرام (Instagram)' : 'Instagram URL'" placeholder="https://instagram.com/..." :error="form.errors.social_instagram" />
-                        <AppInput v-model="form.social_youtube" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط يوتيوب (YouTube)' : 'YouTube URL'" placeholder="https://youtube.com/..." :error="form.errors.social_youtube" />
-                        <AppInput v-model="form.social_telegram" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط تيليجرام (Telegram)' : 'Telegram URL'" placeholder="https://t.me/..." :error="form.errors.social_telegram" />
-                        <AppInput v-model="form.social_tiktok" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط تيك توك (TikTok)' : 'TikTok URL'" placeholder="https://tiktok.com/@..." :error="form.errors.social_tiktok" />
-                    </div>
-                </div>
-            </section>
-
-            <!-- 8. External Links (Blog & Login URL) -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('links')"
-                    :aria-expanded="openSections.links"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-sm sm:text-base font-semibold text-ink">
-                                {{ locale === 'ar' ? '8. روابط الشريط العلوي (المدونة وتسجيل الدخول)' : '8. Top Navbar Links (Blog & Login)' }}
-                            </h2>
-                            <AppBadge v-if="sectionHasError('links')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                        </div>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.links ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.links" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput
-                            v-model="form.blog_url"
-                            type="url"
-                            dir="ltr"
-                            :label="locale === 'ar' ? 'رابط المدونة الخارجية' : 'External Blog URL'"
-                            placeholder="https://blog.example.com"
-                            :error="form.errors.blog_url"
-                        />
-                        <AppInput
-                            v-model="form.login_url"
-                            dir="ltr"
-                            :label="locale === 'ar' ? 'رابط صفحة تسجيل الدخول (اتركه فارغاً للافتراضي /login)' : 'Login Page URL (leave blank for /login)'"
-                            placeholder="/login"
-                            :error="form.errors.login_url"
-                        />
-                    </div>
-                </div>
-            </section>
-
-            <!-- 9. Footer Text -->
-            <section class="bg-surface border border-border rounded-[5px] overflow-hidden">
-                <button
-                    type="button"
-                    @click="toggleSection('footer')"
-                    :aria-expanded="openSections.footer"
-                    class="w-full min-h-[52px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-surface-subtle transition cursor-pointer"
-                >
-                    <div class="flex flex-wrap items-center gap-2 min-w-0">
-                        <h2 class="text-sm sm:text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? '9. نص حقوق التذييل (Footer)' : '9. Footer Copyright Text' }}
-                        </h2>
-                        <AppBadge v-if="sectionHasError('footer')" variant="danger">{{ locale === 'ar' ? 'يتطلب مراجعة' : 'Has errors' }}</AppBadge>
-                    </div>
-                    <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200', openSections.footer ? 'rotate-180' : '']" :stroke-width="1.75" />
-                </button>
-                <div v-show="openSections.footer" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="form.footer_text_ar" dir="rtl" placeholder="مثال: جميع الحقوق محفوظة لمعلم الحاسب" :label="locale === 'ar' ? 'نص التذييل (عربي)' : 'Footer Text (AR)'" :error="form.errors.footer_text_ar" />
-                        <AppInput v-model="form.footer_text_en" dir="ltr" placeholder="e.g. All rights reserved" :label="locale === 'ar' ? 'نص التذييل (إنجليزي)' : 'Footer Text (EN)'" :error="form.errors.footer_text_en" />
-                    </div>
-                </div>
-            </section>
-
-            <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
-
-            <!-- Bottom Actions Bar -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
-                <a href="/" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto">
-                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[44px]">
-                        <ExternalLink class="w-4 h-4 shrink-0" :stroke-width="1.75" />
-                        <span>{{ locale === 'ar' ? 'معاينة الصفحة' : 'Preview Page' }}</span>
-                    </AppButton>
-                </a>
-                <AppButton type="submit" variant="primary" :disabled="uploading || form.processing" class="w-full sm:w-auto min-h-[44px]">
-                    <Save class="w-4 h-4 shrink-0" :stroke-width="1.75" />
-                    <span>{{ form.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ جميع التغييرات' : 'Save All Changes') }}</span>
-                </AppButton>
+            <!-- Stays in sight while the page is scrolled -->
+            <div class="sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-[5px] border border-border bg-surface-subtle space-y-3">
+                <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
+                <AppButton type="submit" class="min-h-[44px] px-6 max-sm:w-full" :disabled="uploading || form.processing">{{ uploading || form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
             </div>
         </form>
     </AppLayout>

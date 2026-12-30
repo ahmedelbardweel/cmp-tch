@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { Eye, EyeOff } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 
@@ -56,21 +56,25 @@ const props = defineProps({
 
 defineEmits(['update:modelValue']);
 
+// The class goes to the whole field; step, min, maxlength and the like go to the input itself
+defineOptions({ inheritAttrs: false });
+const uid = useId();
 const { locale } = useLocale();
 const isPassword = computed(() => props.type === 'password');
 const revealed = ref(false);
 </script>
 
 <template>
-    <div class="space-y-1.5">
-        <label v-if="label" :for="id" class="block text-sm font-medium text-ink">
+    <div :class="['space-y-1.5 min-w-0', $attrs.class]">
+        <label v-if="label" :for="id || uid" class="block text-sm font-medium text-ink">
             {{ label }}
             <span v-if="required" class="text-accent">*</span>
         </label>
 
-        <div class="relative">
+        <div class="relative" :dir="dir">
         <input
-            :id="id"
+            v-bind="{ ...$attrs, class: undefined }"
+            :id="id || uid"
             :type="isPassword && revealed ? 'text' : type"
             :dir="dir"
             :inputmode="inputmode"
@@ -83,7 +87,7 @@ const revealed = ref(false);
             :aria-invalid="error ? 'true' : undefined"
             :class="[
                 isPassword ? 'pe-11' : '',
-                'w-full rounded-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-surface-subtle disabled:text-ink-muted',
+                'w-full min-h-[44px] rounded-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-surface-subtle disabled:text-ink-muted',
                 error
                     ? 'border-danger focus:border-danger focus:ring-danger/15'
                     : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',

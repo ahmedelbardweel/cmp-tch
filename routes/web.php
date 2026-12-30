@@ -232,21 +232,22 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::middleware('permission:edu_settings.manage')->prefix('edu')->group(function () {
         Route::get('/setup', [EducationalSettingsController::class, 'setup'])->name('edu.setup');
         Route::post('/services', [EducationalSettingsController::class, 'addServices'])->middleware('throttle:6,1')->name('edu.services.add');
-        Route::get('/stages-grades', [EducationalSettingsController::class, 'stagesAndGrades'])->name('edu.stages-grades');
+        // The older pages of the same lists
+        Route::get('/stages-grades', fn () => redirect('/edu/setup?section=stages'))->name('edu.stages-grades');
         Route::post('/stages', [EducationalSettingsController::class, 'storeStage'])->name('edu.stages.store');
         Route::delete('/stages/{stage}', [EducationalSettingsController::class, 'destroyStage'])->name('edu.stages.destroy');
         Route::post('/grades', [EducationalSettingsController::class, 'storeGrade'])->name('edu.grades.store');
         Route::delete('/grades/{grade}', [EducationalSettingsController::class, 'destroyGrade'])->name('edu.grades.destroy');
 
-        Route::get('/tracks', [EducationalSettingsController::class, 'tracks'])->name('edu.tracks');
+        Route::get('/tracks', fn () => redirect('/edu/setup?section=tracks'))->name('edu.tracks');
         Route::post('/tracks', [EducationalSettingsController::class, 'storeTrack'])->name('edu.tracks.store');
         Route::delete('/tracks/{track}', [EducationalSettingsController::class, 'destroyTrack'])->name('edu.tracks.destroy');
 
-        Route::get('/subjects', [EducationalSettingsController::class, 'subjects'])->name('edu.subjects');
+        Route::get('/subjects', fn () => redirect('/edu/setup?section=subjects'))->name('edu.subjects');
         Route::post('/subjects', [EducationalSettingsController::class, 'storeSubject'])->name('edu.subjects.store');
         Route::delete('/subjects/{subject}', [EducationalSettingsController::class, 'destroySubject'])->name('edu.subjects.destroy');
 
-        Route::get('/content-types', [EducationalSettingsController::class, 'contentTypes'])->name('edu.content-types');
+        Route::get('/content-types', fn () => redirect('/edu/setup?section=taxonomies'))->name('edu.content-types');
         Route::post('/taxonomy', [EducationalSettingsController::class, 'storeTaxonomy'])->name('edu.taxonomy.store');
         Route::delete('/taxonomy/{kind}/{id}', [EducationalSettingsController::class, 'destroyTaxonomy'])->name('edu.taxonomy.destroy');
     });

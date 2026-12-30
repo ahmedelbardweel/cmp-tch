@@ -1,14 +1,19 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ExternalLink, Eye, EyeOff, FolderPlus, Pencil, Plus, ShoppingBag, Trash2, Upload, Link2 } from 'lucide-vue-next';
-import { useLocale } from '../../composables/useLocale';
+import { ExternalLink, Eye, EyeOff, Pencil, Plus, ShoppingBag, Trash2 } from 'lucide-vue-next';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormField from '../../Components/Form/FormField.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
+import FormChoice from '../../Components/Form/FormChoice.vue';
+import FormFile from '../../Components/Form/FormFile.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
@@ -21,7 +26,7 @@ const props = defineProps({
     hasCloudStorage: Boolean,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 
 const showProductForm = ref(false);
 const editingProductId = ref(null);
@@ -75,6 +80,8 @@ const productForm = useForm({
 const r2Uploading = ref(false);
 const r2Progress = ref(null);
 const r2Error = ref('');
+const saving = computed(() => r2Uploading.value || productForm.processing);
+const sent = computed(() => r2Progress.value || productForm.progress);
 
 const openCreateProduct = () => {
     editingProductId.value = null;
@@ -135,8 +142,8 @@ const saveProduct = async () => {
             r2Progress.value = null;
             r2Error.value =
                 locale.value === 'ar'
-                    ? 'تعذر الرفع المباشر إلى Cloudflare R2. تأكد من إضافة سياسة CORS في إعدادات الباكت ثم أعد المحاولة.'
-                    : 'Direct upload to Cloudflare R2 failed. Please verify the bucket CORS policy and try again.';
+                    ? 'تعذّر رفع الملف. حاول مرة أخرى، أو استخدم رابطًا.'
+                    : 'The file could not be uploaded. Try again, or use a link.';
             return;
         } finally {
             r2Uploading.value = false;
@@ -205,208 +212,106 @@ const deleteProduct = (p) => {
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <a href="/store" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
-                    <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
+                    <AppButton variant="secondary" class="w-full sm:w-auto">
                         <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                         <span>{{ locale === 'ar' ? 'عرض المتجر' : 'View Store' }}</span>
                     </AppButton>
                 </a>
                 <Link href="/store-orders" class="flex-1 sm:flex-initial">
-                    <AppButton variant="secondary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0">
+                    <AppButton variant="secondary" class="w-full sm:w-auto">
                         <span>{{ locale === 'ar' ? 'طلبات المتجر' : 'Orders' }}</span>
                     </AppButton>
                 </Link>
-                <AppButton data-tour="add" variant="primary" size="sm" class="w-full sm:w-auto min-h-[42px] sm:min-h-0" @click="openCreateProduct">
-                    <Plus class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
-                    <span>{{ locale === 'ar' ? 'إضافة منتج جديد' : 'Add Product' }}</span>
-                </AppButton>
+                <AppButton data-tour="add" :variant="showProductForm ? 'secondary' : 'primary'" :aria-expanded="showProductForm" @click="showProductForm ? (showProductForm = false) : openCreateProduct()">{{ showProductForm ? t('إغلاق', 'Close') : t('+ إضافة منتج', '+ Add product') }}</AppButton>
             </div>
         </template>
 
         <div class="space-y-6">
-            <!-- Categories Card -->
-            <AppCard data-tour="categories" :title="locale === 'ar' ? 'تصنيفات المتجر' : 'Store Categories'">
-                <div class="space-y-4">
-                    <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="addCategory">
-                        <div class="sm:col-span-5">
-                            <AppInput v-model="categoryForm.name_ar" dir="rtl" placeholder="مثال: عروض تقديمية" :label="locale === 'ar' ? 'اسم التصنيف (عربي)' : 'Category Name (AR)'" :error="categoryForm.errors.name_ar" required />
-                        </div>
-                        <div class="sm:col-span-5">
-                            <AppInput v-model="categoryForm.name_en" dir="ltr" placeholder="e.g. Presentations" :label="locale === 'ar' ? 'اسم التصنيف (إنجليزي)' : 'Category Name (EN)'" :error="categoryForm.errors.name_en" />
-                        </div>
-                        <div class="sm:col-span-2">
-                            <AppButton type="submit" variant="primary" class="w-full min-h-[44px]" :disabled="categoryForm.processing">
-                                <FolderPlus class="w-4 h-4 shrink-0" :stroke-width="1.75" />
-                                <span>{{ locale === 'ar' ? 'إضافة' : 'Add' }}</span>
-                            </AppButton>
-                        </div>
-                    </form>
-
-                    <div v-if="categories.length" class="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
-                        <div
-                            v-for="cat in categories"
-                            :key="cat.id"
-                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] bg-canvas border border-border text-sm"
-                        >
+            <FormCard data-tour="categories" :title="t('التصنيفات', 'Categories')" :submit="t('إضافة التصنيف', 'Add category')" :busy="categoryForm.processing" @submit="addCategory">
+                <FormSection v-if="categories.length">
+                    <div class="wide flex flex-wrap gap-2">
+                        <div v-for="cat in categories" :key="cat.id" class="inline-flex items-center gap-2 min-h-[40px] ps-3 rounded-[5px] bg-surface-subtle border border-border text-sm">
                             <span class="font-medium text-ink">{{ locale === 'ar' ? cat.name_ar : (cat.name_en || cat.name_ar) }}</span>
-                            <span class="text-xs text-ink-muted tabular-nums">({{ cat.products_count ?? 0 }})</span>
-                            <button
-                                type="button"
-                                @click="deleteCategory(cat)"
-                                class="text-danger hover:opacity-80 cursor-pointer p-0.5 max-sm:w-9 max-sm:h-9 max-sm:-my-1 max-sm:-me-2.5 inline-flex items-center justify-center"
-                                :title="locale === 'ar' ? 'حذف التصنيف' : 'Delete'"
-                            >
+                            <span class="text-xs text-ink-muted tabular-nums">{{ cat.products_count ?? 0 }}</span>
+                            <button type="button" class="w-10 h-10 inline-flex items-center justify-center text-danger hover:opacity-80 cursor-pointer" :aria-label="t(`حذف ${cat.name_ar}`, `Delete ${cat.name_en || cat.name_ar}`)" @click="deleteCategory(cat)">
                                 <Trash2 class="w-3.5 h-3.5" :stroke-width="1.75" />
                             </button>
                         </div>
                     </div>
-                </div>
-            </AppCard>
+                </FormSection>
+                <FormSection>
+                    <AppInput v-model="categoryForm.name_ar" dir="rtl" :label="t('تصنيف جديد', 'New category')" placeholder="مثال: عروض تقديمية" :error="categoryForm.errors.name_ar" required />
+                    <AppInput v-model="categoryForm.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" placeholder="e.g. Presentations" :error="categoryForm.errors.name_en" />
+                </FormSection>
+            </FormCard>
 
             <!-- Add / Edit Product Form -->
-            <AppCard
+            <FormCard
                 v-if="showProductForm"
+                :key="editingProductId || 'new'"
                 data-tour="form"
-                :title="editingProductId ? (locale === 'ar' ? 'تعديل منتج' : 'Edit Product') : (locale === 'ar' ? 'إضافة منتج جديد للمتجر' : 'Add New Store Product')"
+                :title="editingProductId ? t('تعديل المنتج', 'Edit product') : t('منتج جديد', 'New product')"
+                :submit="t('حفظ المنتج', 'Save product')"
+                :busy="saving"
+                :busy-text="sent ? t(`جارٍ الرفع ${Math.round(sent.percentage || 0)}%`, `Uploading ${Math.round(sent.percentage || 0)}%`) : ''"
+                :error="r2Error"
+                @submit="saveProduct"
+                @cancel="showProductForm = false"
             >
-                <form class="space-y-4" @submit.prevent="saveProduct">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <AppInput v-model="productForm.title_ar" dir="rtl" placeholder="مثال: حقيبة بايثون للمبتدئين" :label="locale === 'ar' ? 'اسم المنتج (عربي) *' : 'Title (AR) *'" :error="productForm.errors.title_ar" required />
-                        <AppInput v-model="productForm.title_en" dir="ltr" placeholder="e.g. Python starter pack" :label="locale === 'ar' ? 'اسم المنتج (إنجليزي)' : 'Title (EN)'" :error="productForm.errors.title_en" />
-
-                        <AppSelect
-                            v-model="productForm.category_id"
-                            add="category"
-                            :label="locale === 'ar' ? 'التصنيف' : 'Category'"
-                            :options="[
-                                { value: '', label: locale === 'ar' ? '— بدون تصنيف —' : '— No Category —' },
-                                ...categories.map((c) => ({ value: String(c.id), label: locale === 'ar' ? c.name_ar : (c.name_en || c.name_ar) })),
-                            ]"
-                            :error="productForm.errors.category_id"
-                        />
-
-                        <AppInput v-model="productForm.file_format" dir="ltr" :label="locale === 'ar' ? 'صيغة الملف (مثال: PPTX / PDF / ZIP)' : 'File Format (PPTX / PDF / ZIP)'" placeholder="PPTX" :error="productForm.errors.file_format" />
-
-                        <AppInput v-model="productForm.price" type="number" step="0.01" dir="ltr" placeholder="49" :label="locale === 'ar' ? 'السعر (ريال سعودي) *' : 'Price (SAR) *'" :error="productForm.errors.price" required />
-                        <AppInput v-model="productForm.compare_at_price" type="number" step="0.01" dir="ltr" placeholder="79" :label="locale === 'ar' ? 'السعر قبل الخصم (اختياري)' : 'Compare-at Price (optional)'" :error="productForm.errors.compare_at_price" />
-
-                        <AppInput v-model="productForm.summary_ar" dir="rtl" placeholder="مثال: عروض وأوراق عمل لوحدة البرمجة" :label="locale === 'ar' ? 'وصف مختصر (عربي)' : 'Short Summary (AR)'" :error="productForm.errors.summary_ar" />
-                        <AppInput v-model="productForm.summary_en" dir="ltr" placeholder="e.g. Slides and worksheets" :label="locale === 'ar' ? 'وصف مختصر (إنجليزي)' : 'Short Summary (EN)'" :error="productForm.errors.summary_en" />
-
-                        <AppTextarea v-model="productForm.description_ar" dir="rtl" :rows="4" placeholder="مثال: 5 عروض تقديمية و10 أوراق عمل واختبار مع نموذج الإجابة" :label="locale === 'ar' ? 'التفاصيل والمحتويات (عربي)' : 'Full Description (AR)'" :error="productForm.errors.description_ar" />
-                        <AppTextarea v-model="productForm.description_en" dir="ltr" :rows="4" placeholder="e.g. 5 presentations, 10 worksheets and an exam with its key" :label="locale === 'ar' ? 'التفاصيل والمحتويات (إنجليزي)' : 'Full Description (EN)'" :error="productForm.errors.description_en" />
-
-                        <AppInput v-model="productForm.cover_image_url" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط صورة الغلاف (اختياري)' : 'Cover Image URL (optional)'" placeholder="https://..." :error="productForm.errors.cover_image_url" />
-                        <AppInput v-model="productForm.preview_url" type="url" dir="ltr" :label="locale === 'ar' ? 'رابط معاينة عينة مجانية (اختياري)' : 'Free Preview URL (optional)'" placeholder="https://..." :error="productForm.errors.preview_url" />
-                    </div>
-
-                    <!-- Dual File Source: External URL OR Direct Upload -->
-                    <div class="p-4 rounded-[5px] bg-canvas border border-border space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-sm font-semibold text-primary-dark">
-                                {{ locale === 'ar' ? 'طريقة تسليم الملف الرقمي للمشتري بعد الدفع' : 'Digital File Delivery Method' }}
-                            </span>
-                            <AppBadge :variant="hasCloudStorage ? 'success' : 'accent'">
-                                {{ hasCloudStorage ? (locale === 'ar' ? 'التخزين السحابي R2/S3 متصل' : 'R2/S3 Connected') : (locale === 'ar' ? 'وضع الرابط الخارجي / المحلي' : 'External / Local Mode') }}
-                            </AppBadge>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <button
-                                type="button"
-                                @click="productForm.file_source = 'external'"
-                                :class="[
-                                    'min-h-[46px] px-4 rounded-[5px] border text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer',
-                                    productForm.file_source === 'external'
-                                        ? 'bg-primary text-white border-primary'
-                                        : 'bg-surface text-ink-secondary border-border hover:bg-surface-subtle',
-                                ]"
-                            >
-                                <Link2 class="w-4 h-4 shrink-0" :stroke-width="1.8" />
-                                <span>{{ locale === 'ar' ? 'رابط ملف خارجي آمن (Drive / R2)' : 'External File URL' }}</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="productForm.file_source = 'upload'"
-                                :class="[
-                                    'min-h-[46px] px-4 rounded-[5px] border text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer',
-                                    productForm.file_source === 'upload'
-                                        ? 'bg-primary text-white border-primary'
-                                        : 'bg-surface text-ink-secondary border-border hover:bg-surface-subtle',
-                                ]"
-                            >
-                                <Upload class="w-4 h-4 shrink-0" :stroke-width="1.8" />
-                                <span>{{ locale === 'ar' ? 'رفع ملف مباشر (PPTX / PDF / ZIP)' : 'Direct File Upload' }}</span>
-                            </button>
-                        </div>
-
-                        <div v-if="productForm.file_source === 'external'">
-                            <AppInput
-                                v-model="productForm.file_url"
-                                type="url"
-                                dir="ltr"
-                                :label="locale === 'ar' ? 'رابط تحميل الملف (مخفي عن الزوار ويُسلَّم فقط بعد الدفع) *' : 'Protected File URL *'"
-                                placeholder="https://..."
-                                :error="productForm.errors.file_url"
-                            />
-                        </div>
-
-                        <div v-else class="space-y-2">
-                            <AppAlert v-if="!hasCloudStorage" variant="warning">
-                                {{
-                                    locale === 'ar'
-                                        ? 'ملاحظة لاستضافة Vercel: لحفظ الملفات المرفوعة بشكل دائم على السيرفر المباشر، أضف متغيرات Cloudflare R2 / S3 في إعدادات Vercel، أو استخدم «رابط ملف خارجي» حالياً.'
-                                        : 'Vercel note: configure Cloudflare R2 / S3 environment variables for permanent direct uploads, or use External File URL.'
-                                }}
-                            </AppAlert>
-                            <label class="block text-sm font-medium text-ink">
-                                {{ locale === 'ar' ? 'اختر ملف العرض (حتى 50MB: PPTX, PDF, ZIP, DOCX)' : 'Upload Presentation File (up to 50MB)' }}
-                            </label>
-                            <input
-                                type="file"
-                                accept=".pptx,.ppt,.pdf,.zip,.rar,.docx,.doc,.xlsx,.xls"
-                                @change="productForm.file_upload = $event.target.files?.[0] || null"
-                                class="w-full min-h-[44px] rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-primary-dark"
-                            />
-                            <p v-if="productForm.errors.file_upload" class="text-xs text-danger">{{ productForm.errors.file_upload }}</p>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border-subtle items-end">
-                            <AppInput v-model="productForm.max_downloads" type="number" min="1" max="100" dir="ltr" placeholder="5" :label="locale === 'ar' ? 'الحد الأقصى للتحميلات لكل طلب' : 'Max Downloads / Order'" :error="productForm.errors.max_downloads" />
-
-                            <label class="flex items-center gap-2.5 min-h-[44px] px-3 rounded-[5px] border border-border bg-surface text-sm cursor-pointer">
-                                <input v-model="productForm.is_active" type="checkbox" class="w-4 h-4 rounded-[4px] border-border text-primary" />
-                                <span>{{ locale === 'ar' ? 'ظاهر في المتجر' : 'Visible in Store' }}</span>
-                            </label>
-
-                            <label class="flex items-center gap-2.5 min-h-[44px] px-3 rounded-[5px] border border-border bg-surface text-sm cursor-pointer">
-                                <input v-model="productForm.is_featured" type="checkbox" class="w-4 h-4 rounded-[4px] border-border text-primary" />
-                                <span>{{ locale === 'ar' ? 'تمييز العرض' : 'Featured' }}</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <p v-if="r2Error" class="text-xs text-danger font-medium">{{ r2Error }}</p>
-
-                    <UploadProgressBar
-                        :processing="r2Uploading || productForm.processing"
-                        :progress="r2Progress || productForm.progress"
+                <FormSection :title="t('المنتج', 'Product')">
+                    <AppInput v-model="productForm.title_ar" class="wide" dir="rtl" :label="t('الاسم', 'Name')" placeholder="مثال: حقيبة بايثون للمبتدئين" :error="productForm.errors.title_ar" required />
+                    <AppInput v-model="productForm.summary_ar" class="wide" dir="rtl" :label="t('وصف مختصر', 'Short description')" placeholder="مثال: عروض وأوراق عمل لوحدة البرمجة" :error="productForm.errors.summary_ar" />
+                    <AppTextarea v-model="productForm.description_ar" class="wide" dir="rtl" :rows="3" :label="t('ماذا يحتوي؟', 'What is inside?')" placeholder="مثال: 5 عروض تقديمية و10 أوراق عمل واختبار مع نموذج الإجابة" :error="productForm.errors.description_ar" />
+                    <AppSelect
+                        v-model="productForm.category_id"
+                        add="category"
+                        :label="t('التصنيف', 'Category')"
+                        :options="[
+                            { value: '', label: t('بلا تصنيف', 'No category') },
+                            ...categories.map((c) => ({ value: String(c.id), label: locale === 'ar' ? c.name_ar : (c.name_en || c.name_ar) })),
+                        ]"
+                        :error="productForm.errors.category_id"
                     />
+                    <AppInput v-model="productForm.file_format" dir="ltr" :label="t('نوع الملف', 'File type')" placeholder="PPTX" :error="productForm.errors.file_format" />
+                </FormSection>
 
-                    <div class="flex flex-wrap items-center gap-2.5 pt-2">
-                        <AppButton type="submit" variant="primary" class="min-h-[44px]" :disabled="r2Uploading || productForm.processing">
-                            {{
-                                (r2Uploading || productForm.processing) && (r2Progress || productForm.progress)
-                                    ? (locale === 'ar' ? `جاري الرفع ${Math.round((r2Progress || productForm.progress).percentage || 0)}%` : `Uploading ${Math.round((r2Progress || productForm.progress).percentage || 0)}%`)
-                                    : (productForm.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ المنتج' : 'Save Product'))
-                            }}
-                        </AppButton>
-                        <AppButton type="button" variant="secondary" class="min-h-[44px]" @click="showProductForm = false">
-                            {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-                        </AppButton>
-                    </div>
-                </form>
-            </AppCard>
+                <FormSection :title="t('السعر', 'Price')">
+                    <AppInput v-model="productForm.price" type="number" step="0.01" min="0" dir="ltr" placeholder="49" :label="t('السعر (ر.س)', 'Price (SAR)')" :error="productForm.errors.price" required />
+                    <AppInput v-model="productForm.compare_at_price" type="number" step="0.01" min="0" dir="ltr" placeholder="79" :label="t('قبل الخصم (ر.س)', 'Before discount (SAR)')" :error="productForm.errors.compare_at_price" />
+                </FormSection>
+
+                <FormSection :title="t('الملف', 'File')" :note="t('لا يصل إلا لمن دفع.', 'Only buyers get it.')">
+                    <FormField class="wide" :error="productForm.errors.file_source">
+                        <FormChoice v-model="productForm.file_source" :label="t('الملف', 'File')" :options="[['upload', t('رفع ملف', 'Upload')], ['external', t('رابط', 'Link')]]" />
+                    </FormField>
+                    <AppInput v-if="productForm.file_source === 'external'" v-model="productForm.file_url" class="wide" type="url" dir="ltr" :label="t('رابط الملف', 'File link')" placeholder="https://..." :error="productForm.errors.file_url" />
+                    <template v-else>
+                        <AppAlert v-if="!hasCloudStorage" class="wide" variant="warning">{{ t('حفظ الملفات المرفوعة غير مفعّل على الموقع بعد. استخدم الرابط الآن.', 'Uploads are not kept on this site yet. Use a link for now.') }}</AppAlert>
+                        <FormFile class="wide" :label="t('الملف', 'File')" accept=".pptx,.ppt,.pdf,.zip,.rar,.docx,.doc,.xlsx,.xls" :hint="t('PowerPoint أو PDF أو Word أو Excel أو ZIP، حتى 50 ميجابايت.', 'PowerPoint, PDF, Word, Excel or ZIP, up to 50 MB.')" :error="productForm.errors.file_upload" @choose="productForm.file_upload = $event" />
+                    </template>
+                    <AppInput v-model="productForm.max_downloads" type="number" min="1" max="100" dir="ltr" placeholder="5" :label="t('مرات التحميل لكل طلب', 'Downloads per order')" :error="productForm.errors.max_downloads" />
+                </FormSection>
+
+                <FormSection :title="t('الصور والمعاينة', 'Images')" optional>
+                    <AppInput v-model="productForm.cover_image_url" type="url" dir="ltr" :label="t('رابط صورة الغلاف', 'Cover image link')" placeholder="https://..." :error="productForm.errors.cover_image_url" />
+                    <AppInput v-model="productForm.preview_url" type="url" dir="ltr" :label="t('رابط عينة مجانية', 'Free sample link')" placeholder="https://..." :error="productForm.errors.preview_url" />
+                </FormSection>
+
+                <FormSection :title="t('بالإنجليزية', 'In English')" optional>
+                    <AppInput v-model="productForm.title_en" dir="ltr" :label="t('الاسم', 'Name')" placeholder="e.g. Python starter pack" :error="productForm.errors.title_en" />
+                    <AppInput v-model="productForm.summary_en" dir="ltr" :label="t('وصف مختصر', 'Short description')" placeholder="e.g. Slides and worksheets" :error="productForm.errors.summary_en" />
+                    <AppTextarea v-model="productForm.description_en" class="wide" dir="ltr" :rows="3" :label="t('ماذا يحتوي؟', 'What is inside?')" placeholder="e.g. 5 presentations, 10 worksheets and an exam with its key" :error="productForm.errors.description_en" />
+                </FormSection>
+
+                <FormSection :title="t('الظهور', 'Visibility')">
+                    <FormCheck v-model="productForm.is_active" :label="t('ظاهر في المتجر', 'Shown in the store')" />
+                    <FormCheck v-model="productForm.is_featured" :label="t('منتج مميز', 'Featured')" />
+                </FormSection>
+
+                <template #status>
+                    <UploadProgressBar :processing="saving" :progress="sent" />
+                </template>
+            </FormCard>
 
             <!-- Products List -->
             <div v-if="products.length" class="space-y-3">

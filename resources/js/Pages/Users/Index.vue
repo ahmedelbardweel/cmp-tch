@@ -2,12 +2,14 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { wantsAdd } from '../../utils/quickAdd';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
@@ -22,7 +24,7 @@ const props = defineProps({
     filters: Object,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 const showCreate = ref(wantsAdd(usePage().url));
 const subscribeTarget = ref(null);
 
@@ -119,9 +121,7 @@ const deleteUser = (user) => {
         :intro="locale === 'ar' ? 'ابحث عن معلم لتفعّل اشتراكه أو تعدّل حسابه.' : 'Find a teacher to give a plan or edit the account.'"
     >
         <template #actions>
-            <AppButton data-tour="add" variant="primary" size="sm" @click="showCreate = !showCreate">
-                {{ showCreate ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة مستخدم' : '+ Add User') }}
-            </AppButton>
+            <AppButton data-tour="add" :variant="showCreate ? 'secondary' : 'primary'" :aria-expanded="showCreate" @click="showCreate = !showCreate">{{ showCreate ? t('إغلاق', 'Close') : t('+ إضافة مستخدم', '+ Add user') }}</AppButton>
         </template>
         <template #toolbar>
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
@@ -144,24 +144,17 @@ const deleteUser = (user) => {
         </template>
 
         <!-- Create User Panel -->
-        <AppCard data-tour="form" v-if="showCreate" :title="locale === 'ar' ? 'إضافة مستخدم جديد' : 'Add New User'">
-            <form @submit.prevent="submitCreate" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <AppInput v-model="createForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="createForm.errors.name" required />
-                <AppInput v-model="createForm.email" type="email" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="createForm.errors.email" required />
-                <AppInput v-model="createForm.password" type="password" :placeholder="locale === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'" :label="locale === 'ar' ? 'كلمة المرور' : 'Password'" :error="createForm.errors.password" required />
-                <AppSelect
-                    v-model="createForm.role_id"
-                    :label="locale === 'ar' ? 'الدور' : 'Role'"
-                    :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))"
-                />
-                <AppInput v-model="createForm.max_devices" type="number" :placeholder="locale === 'ar' ? 'مثال: 2' : 'e.g. 2'" :label="locale === 'ar' ? 'الحد الأقصى للأجهزة' : 'Max Devices'" />
-                <div class="flex items-end">
-                    <AppButton type="submit" variant="primary" :disabled="createForm.processing" class="w-full">
-                        {{ locale === 'ar' ? 'حفظ المستخدم' : 'Create User' }}
-                    </AppButton>
-                </div>
-            </form>
-        </AppCard>
+        <FormCard v-if="showCreate" data-tour="form" :title="t('مستخدم جديد', 'New user')" :submit="t('حفظ المستخدم', 'Save user')" :busy="createForm.processing" @submit="submitCreate" @cancel="showCreate = false">
+            <FormSection :title="t('الحساب', 'Account')">
+                <AppInput v-model="createForm.name" class="wide" :label="t('الاسم', 'Name')" :placeholder="t('مثال: أحمد محمد', 'e.g. Ahmed Mohammed')" :error="createForm.errors.name" required />
+                <AppInput v-model="createForm.email" type="email" dir="ltr" :label="t('البريد الإلكتروني', 'Email')" placeholder="name@example.com" :error="createForm.errors.email" required />
+                <AppInput v-model="createForm.password" type="password" autocomplete="new-password" :label="t('كلمة المرور', 'Password')" :placeholder="t('8 أحرف على الأقل', 'At least 8 characters')" :error="createForm.errors.password" required />
+            </FormSection>
+            <FormSection :title="t('الصلاحية', 'Access')">
+                <AppSelect v-model="createForm.role_id" :label="t('الدور', 'Role')" :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))" :error="createForm.errors.role_id" required />
+                <AppInput v-model="createForm.max_devices" type="number" dir="ltr" placeholder="2" :label="t('عدد الأجهزة', 'Devices')" :error="createForm.errors.max_devices" />
+            </FormSection>
+        </FormCard>
 
         <!-- Filters -->
 
@@ -324,52 +317,32 @@ const deleteUser = (user) => {
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             @click.self="closeSubscribeModal"
         >
-            <div class="w-full max-w-md max-h-full overflow-y-auto bg-surface border border-border rounded-[5px] p-5 space-y-4">
-                <div class="flex items-center justify-between gap-2 border-b border-border-subtle pb-3">
-                    <div>
-                        <h3 class="text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? 'تفعيل اشتراك للمستخدم' : 'Activate User Subscription' }}
-                        </h3>
-                        <p class="text-xs text-ink-muted mt-0.5">
-                            {{ subscribeTarget.name }} ({{ subscribeTarget.email }})
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        @click="closeSubscribeModal"
-                        class="text-ink-muted hover:text-ink text-lg leading-none cursor-pointer"
-                    >
-                        ×
-                    </button>
-                </div>
-
-                <form @submit.prevent="submitSubscribeModal" class="space-y-4">
+            <FormCard
+                class="w-full max-w-md max-h-full overflow-y-auto"
+                :title="t('تفعيل اشتراك', 'Activate a plan')"
+                :note="`${subscribeTarget.name} (${subscribeTarget.email})`"
+                :submit="t('تفعيل الاشتراك', 'Activate')"
+                :busy="subModalForm.processing"
+                :disabled="!subModalForm.plan_id || (needsSubjects && !subModalForm.subjects.length)"
+                @submit="submitSubscribeModal"
+                @cancel="closeSubscribeModal"
+            >
+                <FormSection>
                     <AppSelect
                         v-model="subModalForm.plan_id"
+                        class="wide"
                         add="plan"
-                        :label="locale === 'ar' ? 'اختر الباقة' : 'Select Plan'"
+                        :label="t('الباقة', 'Plan')"
                         :options="(plans || []).map((p) => ({
                             value: p.id,
                             label: `${locale === 'ar' ? p.name_ar : p.name_en} (${p.price} ${p.currency})`,
                         }))"
+                        :error="subModalForm.errors.plan_id"
                     />
-                    <SubjectPicks v-if="needsSubjects" v-model="subModalForm.subjects" :plan="chosenPlan" :stages="stages" :available="available" />
-                    <AppInput
-                        v-model="subModalForm.coupon_code"
-                        :label="locale === 'ar' ? 'كوبون خصم (اختياري)' : 'Coupon Code (optional)'"
-                        placeholder="WELCOME20"
-                    />
-
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <AppButton type="button" variant="secondary" @click="closeSubscribeModal">
-                            {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-                        </AppButton>
-                        <AppButton type="submit" variant="primary" :disabled="subModalForm.processing || !subModalForm.plan_id || (needsSubjects && !subModalForm.subjects.length)">
-                            {{ locale === 'ar' ? 'تفعيل الاشتراك' : 'Activate' }}
-                        </AppButton>
-                    </div>
-                </form>
-            </div>
+                    <div v-if="needsSubjects" class="wide"><SubjectPicks v-model="subModalForm.subjects" :plan="chosenPlan" :stages="stages" :available="available" /></div>
+                    <AppInput v-model="subModalForm.coupon_code" class="wide" dir="ltr" :label="t('كوبون خصم', 'Coupon')" placeholder="WELCOME20" :error="subModalForm.errors.coupon_code" />
+                </FormSection>
+            </FormCard>
         </div>
     </AppLayout>
 </template>

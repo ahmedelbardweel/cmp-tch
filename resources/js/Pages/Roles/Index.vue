@@ -1,10 +1,11 @@
 <script setup>
 import { reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
-import AppCard from '../../Components/UI/AppCard.vue';
-import AppButton from '../../Components/UI/AppButton.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 
 const props = defineProps({
@@ -12,7 +13,7 @@ const props = defineProps({
     permissions: Array,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 
 const selections = reactive(
     Object.fromEntries(props.roles.map((r) => [r.id, [...r.permissions]]))
@@ -38,42 +39,32 @@ const saveRole = (roleId) => {
         :intro="locale === 'ar' ? 'حدّد ما يستطيع كل دور فعله، ثم احفظ.' : 'Choose what each role can do, then save.'"
     >
         <div class="space-y-5">
-            <AppCard
+            <FormCard
                 v-for="role in roles"
-                data-tour="row"
                 :key="role.id"
+                data-tour="row"
                 :title="locale === 'ar' ? role.name_ar : role.name_en"
-                :subtitle="locale === 'ar' ? role.description_ar : role.description_en"
+                :note="(locale === 'ar' ? role.description_ar : role.description_en) || ''"
+                :submit="t('حفظ الصلاحيات', 'Save permissions')"
+                :disabled="role.slug === 'admin'"
+                @submit="saveRole(role.id)"
             >
                 <template #header>
-                    <AppBadge variant="primary">
-                        {{ role.users_count }} {{ locale === 'ar' ? 'مستخدم' : 'users' }}
-                    </AppBadge>
+                    <AppBadge variant="primary">{{ t(`المستخدمون: ${role.users_count}`, `Users: ${role.users_count}`) }}</AppBadge>
                 </template>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    <label
-                        v-for="perm in permissions"
-                        :key="perm.slug"
-                        class="flex items-center gap-2.5 p-2.5 rounded-[5px] border border-border bg-canvas text-sm cursor-pointer"
-                    >
-                        <input
-                            type="checkbox"
-                            :checked="role.slug === 'admin' || selections[role.id].includes(perm.slug)"
+                <FormSection>
+                    <div class="wide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        <FormCheck
+                            v-for="perm in permissions"
+                            :key="perm.slug"
+                            :model-value="role.slug === 'admin' || selections[role.id].includes(perm.slug)"
                             :disabled="role.slug === 'admin'"
-                            @change="toggle(role.id, perm.slug)"
-                            class="rounded-[5px] border-border text-primary"
+                            :label="locale === 'ar' ? perm.name_ar : perm.name_en"
+                            @update:model-value="toggle(role.id, perm.slug)"
                         />
-                        <span class="text-ink">{{ locale === 'ar' ? perm.name_ar : perm.name_en }}</span>
-                    </label>
-                </div>
-
-                <div v-if="role.slug !== 'admin'" class="mt-4">
-                    <AppButton variant="primary" size="sm" @click="saveRole(role.id)">
-                        {{ locale === 'ar' ? 'حفظ صلاحيات الدور' : 'Save Role Permissions' }}
-                    </AppButton>
-                </div>
-            </AppCard>
+                    </div>
+                </FormSection>
+            </FormCard>
         </div>
     </AppLayout>
 </template>

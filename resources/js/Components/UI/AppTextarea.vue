@@ -1,4 +1,7 @@
 <script setup>
+import { useId } from 'vue';
+
+const uid = useId();
 defineProps({
     modelValue: {
         type: String,
@@ -28,6 +31,10 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    hint: {
+        type: String,
+        default: '',
+    },
     dir: {
         type: String,
         default: undefined,
@@ -39,13 +46,13 @@ defineEmits(['update:modelValue']);
 
 <template>
     <div class="space-y-1.5">
-        <label v-if="label" :for="id" class="block text-sm font-medium text-ink">
+        <label v-if="label" :for="id || uid" class="block text-sm font-medium text-ink">
             {{ label }}
             <span v-if="required" class="text-accent">*</span>
         </label>
 
         <textarea
-            :id="id"
+            :id="id || uid"
             :rows="rows"
             :required="required"
             :aria-invalid="error ? 'true' : undefined"
@@ -62,5 +69,6 @@ defineEmits(['update:modelValue']);
         />
 
         <p v-if="error" class="text-xs text-danger">{{ error }}</p>
+        <p v-else-if="hint" class="text-xs text-ink-muted">{{ hint }}</p>
     </div>
 </template>

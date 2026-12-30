@@ -17,7 +17,7 @@ const ADD = `${ACTIONS} [data-tour="add"]`;
 // An empty list is explained too, on the box that says it is empty
 const EMPTY = 'main > :last-child';
 const ROW = ['main tbody tr:has(button, a)', 'main [data-tour="row"]', EMPTY];
-const part = (n) => `${FORM} form > div:nth-of-type(${n})`;
+const part = (n) => `${FORM} form > div > section:nth-of-type(${n})`;
 
 const bell = ['header [data-tour="bell"]', 'الإشعارات', 'Notifications', 'يظهر رقم عند وصول جديد. اضغط الجرس لترى آخر الإشعارات.', 'A number shows when something is new. Press the bell to see the latest.'];
 const looks = ['header [data-tour="looks"]', 'اللغة والمظهر', 'Language & look', 'من هنا تغيّر لغة الموقع، وتختار المظهر الفاتح أو الداكن.', 'Change the language, and choose the light or dark look.'];
@@ -264,7 +264,7 @@ const staff = [
         page: 'Subscriptions/ContentAccess', href: '/content-access', nav: '/content-access', icon: 'key',
         title: ['المجاني والطلاب', 'Free & students'], text: ['ما يُفتح للمعلم دون اشتراك، وما يراه الطلاب.', 'What opens to teachers without a plan, and what students see.'],
         steps: [
-            ['main form > details', 'إعداد كل خدمة', 'Each service', 'لكل خدمة اختر: مجانية أم للمشتركين، وهل تظهر في صفحة الطلاب.', 'For each service choose free or subscribers only, and whether students see it.'],
+            ['main form details', 'إعداد كل خدمة', 'Each service', 'لكل خدمة اختر: مجانية أم للمشتركين، وهل تظهر في صفحة الطلاب.', 'For each service choose free or subscribers only, and whether students see it.'],
             ['main form [type="submit"]', 'الحفظ', 'Saving', 'لا يتغير شيء قبل الحفظ. ولا تُظهر الاختبارات للطلاب، فصفحتهم مفتوحة للجميع.', 'Nothing changes until you save. Do not show exams to students, because their page is open to everyone.'],
         ],
     },
@@ -293,7 +293,7 @@ const staff = [
         page: 'Finance/Gateways', href: '/payment-gateways', nav: '/payment-gateways', icon: 'shield',
         title: ['بوابة الدفع', 'Payment gateway'], text: ['الربط مع Paylink الذي تصل به مدفوعات المعلمين إلى حسابك.', 'The Paylink connection that brings payments to your account.'],
         steps: [
-            ['main form', 'بيانات الربط', 'Connection details', 'تأخذ المعرّف والمفتاح السري من حسابك في Paylink. الوضع التجريبي للاختبار، والمباشر يستقبل مالًا حقيقيًا.', 'Get the ID and secret key from your Paylink account. Sandbox is for testing. Live takes real money.'],
+            ['main form', 'بيانات الربط', 'Connection details', 'تأخذ المعرّف والمفتاح السري من حسابك في Paylink. الوضع التجريبي للاختبار، والحقيقي يستقبل المدفوعات.', 'Get the ID and secret key from your Paylink account. Sandbox is for testing. Live takes real money.'],
         ],
     },
     {
@@ -371,7 +371,7 @@ const staff = [
         steps: [
             ['main [data-tour="categories"]', 'التصنيفات', 'Categories', 'أقسام المتجر، مثل: عروض تقديمية. أضفها أولًا.', 'Parts of the store, such as presentations. Add them first.'],
             ['main [data-tour="row"]', 'المنتج', 'A product', 'سعره ومبيعاته. تعدّله أو تخفيه من المتجر أو تحذفه.', 'Its price and sales. Edit it, hide it from the store, or delete it.'],
-            [FORM, 'إضافة منتج', 'Adding a product', 'زر «إضافة منتج جديد» يفتح هذا النموذج: الاسم والسعر والوصف والملف. الملف لا يصل المشتري إلا بعد الدفع.', 'The "Add product" button opens this form: name, price, details, and file. Buyers get the file only after paying.', ADD],
+            [FORM, 'إضافة منتج', 'Adding a product', 'زر «+ إضافة منتج» يفتح هذا النموذج: الاسم والسعر والوصف والملف. الملف لا يصل المشتري إلا بعد الدفع.', 'The "Add product" button opens this form: name, price, details, and file. Buyers get the file only after paying.', ADD],
         ],
     },
     {
@@ -387,7 +387,7 @@ const staff = [
         page: 'Landing/Edit', href: '/landing-management', nav: '/landing-management', icon: 'site',
         title: ['الصفحة الرئيسية', 'Home page'], text: ['نصوص الصفحة التي يراها الزائر أول ما يفتح الموقع.', 'Texts of the page visitors see first.'],
         steps: [
-            [ACTIONS, 'المعاينة والحفظ', 'Preview & save', 'عاين الصفحة كما يراها الزائر. لا يتغير شيء قبل «حفظ التغييرات».', 'See the page as visitors do. Nothing changes until you press Save Changes.'],
+            [ACTIONS, 'المعاينة', 'Preview', 'عاين الصفحة كما يراها الزائر. لا يتغير شيء قبل «حفظ التغييرات».', 'See the page as visitors do. Nothing changes until you press Save Changes.'],
             ['main form > section:nth-of-type(1)', 'إظهار الأقسام', 'Show sections', 'أظهر أو أخفِ «من نحن» والباقات والأسئلة والتواصل.', 'Show or hide About, plans, questions, and contact.'],
             ['main form > section:nth-of-type(2)', 'أعلى الصفحة', 'Top of the page', 'العنوان الكبير والوصف والأزرار وفيديو الخلفية. اضغط أي قسم لفتحه.', 'The main title, text, buttons, and background video. Press a section to open it.'],
             ['main form > section:nth-of-type(3)', 'من نحن', 'About us', 'نص التعريف بالموقع وبطاقاته.', 'The text about the site and its cards.'],

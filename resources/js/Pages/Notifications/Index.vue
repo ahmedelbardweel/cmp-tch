@@ -1,12 +1,15 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
-import AppButton from '../../Components/UI/AppButton.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormField from '../../Components/Form/FormField.vue';
+import FormChoice from '../../Components/Form/FormChoice.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
@@ -18,7 +21,7 @@ const props = defineProps({
     mail: Object,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 
 const form = useForm({
     target_type: 'all',
@@ -71,92 +74,62 @@ const targetLabel = (b) => {
         </AppAlert>
 
         <!-- Manual Notification Composer -->
-        <AppCard
-            :title="locale === 'ar' ? 'إرسال إشعار يدوي' : 'Send Manual Notification'"
-            :subtitle="locale === 'ar' ? 'أرسل إشعاراً عبر الموقع أو البريد الإلكتروني لجميع المستخدمين أو لدور محدد أو لمستخدم بعينه' : 'Send a site or email notification to all users, a specific role, or an individual user'"
-        >
-            <form @submit.prevent="submit" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <AppSelect
-                        v-model="form.target_type"
-                        :label="locale === 'ar' ? 'الجمهور المستهدف' : 'Target Audience'"
-                        :options="[
-                            { value: 'all', label: locale === 'ar' ? 'جميع المستخدمين' : 'All Users' },
-                            { value: 'role', label: locale === 'ar' ? 'حسب الدور (Role)' : 'By Role' },
-                            { value: 'user', label: locale === 'ar' ? 'مستخدم محدد' : 'Specific User' },
-                        ]"
-                    />
-
-                    <AppSelect
-                        v-if="form.target_type === 'role'"
-                        v-model="form.target_role_id"
-                        :label="locale === 'ar' ? 'اختر الدور' : 'Select Role'"
-                        :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))"
-                        :error="form.errors.target_role_id"
-                    />
-
-                    <AppSelect
-                        v-if="form.target_type === 'user'"
-                        v-model="form.target_user_id"
-                        add="user"
-                        :label="locale === 'ar' ? 'اختر المستخدم' : 'Select User'"
-                        :options="users.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))"
-                        :error="form.errors.target_user_id"
-                    />
-
-                    <AppSelect
-                        v-model="form.channel"
-                        :label="locale === 'ar' ? 'قناة الإرسال' : 'Delivery Channel'"
-                        :options="[
-                            { value: 'both', label: locale === 'ar' ? 'الموقع + البريد الإلكتروني' : 'Site + Email' },
-                            { value: 'site', label: locale === 'ar' ? 'إشعارات الموقع فقط' : 'Website Only' },
-                            { value: 'email', label: locale === 'ar' ? 'البريد الإلكتروني فقط' : 'Email Only' },
-                        ]"
-                    />
-
-                    <AppSelect
-                        v-model="form.type"
-                        :label="locale === 'ar' ? 'نوع الإشعار' : 'Notification Type'"
-                        :options="[
-                            { value: 'info', label: locale === 'ar' ? 'معلومة (Info)' : 'Info' },
-                            { value: 'success', label: locale === 'ar' ? 'نجاح (Success)' : 'Success' },
-                            { value: 'warning', label: locale === 'ar' ? 'تنبيه (Warning)' : 'Warning' },
-                            { value: 'danger', label: locale === 'ar' ? 'عاجل (Important)' : 'Important' },
-                        ]"
-                    />
-
-                    <AppInput
-                        v-model="form.action_url"
-                        :label="locale === 'ar' ? 'رابط توجيه (اختياري)' : 'Action URL (optional)'"
-                        :hint="locale === 'ar' ? 'صفحة من الموقع مثل /library أو /store، أو رابط كامل' : 'A page such as /library or /store, or a full address'"
-                        :error="form.errors.action_url"
-                        placeholder="/library"
-                        dir="ltr"
-                    />
-                </div>
-
-                <AppInput
-                    v-model="form.title"
-                    :label="locale === 'ar' ? 'عنوان الإشعار' : 'Notification Title'"
-                    :placeholder="locale === 'ar' ? 'مثال: تحديث جديد على المنصة' : 'e.g. Platform Update Notice'"
-                    :error="form.errors.title"
+        <FormCard :title="t('إشعار جديد', 'New alert')" :submit="t('إرسال الإشعار', 'Send alert')" :busy="form.processing" :busy-text="t('جارٍ الإرسال...', 'Sending...')" @submit="submit">
+            <FormSection :title="t('لمن؟', 'To')">
+                <FormField class="wide" :error="form.errors.target_type">
+                    <FormChoice v-model="form.target_type" :label="t('لمن؟', 'To')" :options="[['all', t('الجميع', 'Everyone')], ['role', t('دور', 'A role')], ['user', t('شخص واحد', 'One person')]]" />
+                </FormField>
+                <AppSelect
+                    v-if="form.target_type === 'role'"
+                    v-model="form.target_role_id"
+                    class="wide"
+                    :label="t('الدور', 'Role')"
+                    :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))"
+                    :error="form.errors.target_role_id"
                     required
                 />
-
-                <AppTextarea
-                    v-model="form.body"
-                    :rows="4"
-                    :label="locale === 'ar' ? 'نص الإشعار' : 'Notification Message'"
-                    :placeholder="locale === 'ar' ? 'مثال: أضفنا أوراق عمل بايثون للصف الثالث المتوسط' : 'e.g. We added Python worksheets'"
-                    :error="form.errors.body"
+                <AppSelect
+                    v-if="form.target_type === 'user'"
+                    v-model="form.target_user_id"
+                    class="wide"
+                    add="user"
+                    :label="t('الشخص', 'Person')"
+                    :options="users.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))"
+                    :error="form.errors.target_user_id"
                     required
                 />
+            </FormSection>
 
-                <AppButton type="submit" variant="primary" :disabled="form.processing">
-                    {{ locale === 'ar' ? 'إرسال الإشعار الآن' : 'Send Notification Now' }}
-                </AppButton>
-            </form>
-        </AppCard>
+            <FormSection :title="t('الرسالة', 'Message')">
+                <AppInput v-model="form.title" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: ملفات جديدة على المنصة', 'e.g. New files on the site')" :error="form.errors.title" required />
+                <AppTextarea v-model="form.body" class="wide" :rows="4" :label="t('النص', 'Text')" :placeholder="t('مثال: أضفنا أوراق عمل بايثون للصف الثالث المتوسط', 'e.g. We added Python worksheets')" :error="form.errors.body" required />
+                <AppInput v-model="form.action_url" class="wide" dir="ltr" :label="t('صفحة تفتح عند الضغط', 'Page it opens')" :hint="t('مثل /library أو رابط كامل.', 'Such as /library, or a full address.')" :error="form.errors.action_url" placeholder="/library" />
+            </FormSection>
+
+            <FormSection :title="t('الإرسال', 'Delivery')">
+                <AppSelect
+                    v-model="form.channel"
+                    :label="t('يصل عبر', 'Sent by')"
+                    :options="[
+                        { value: 'both', label: t('الموقع والبريد', 'Site and email') },
+                        { value: 'site', label: t('الموقع فقط', 'Site only') },
+                        { value: 'email', label: t('البريد فقط', 'Email only') },
+                    ]"
+                    :error="form.errors.channel"
+                />
+                <AppSelect
+                    v-model="form.type"
+                    :label="t('النوع', 'Type')"
+                    :options="[
+                        { value: 'info', label: t('معلومة', 'Information') },
+                        { value: 'success', label: t('خبر سار', 'Good news') },
+                        { value: 'warning', label: t('تنبيه', 'Warning') },
+                        { value: 'danger', label: t('عاجل', 'Urgent') },
+                    ]"
+                    :error="form.errors.type"
+                />
+            </FormSection>
+        </FormCard>
 
         <!-- Broadcast History -->
         <AppCard

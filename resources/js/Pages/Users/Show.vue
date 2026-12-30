@@ -1,13 +1,16 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
@@ -29,7 +32,7 @@ const props = defineProps({
     currentDeviceId: Number,
 });
 
-const { locale } = useLocale();
+const { locale, t } = useNames();
 const { statusLabel, statusVariant, lastSeen } = useDeviceLabels();
 
 const subForm = useForm({
@@ -119,114 +122,75 @@ const deviceAction = (deviceId, action) => {
 
         <!-- Summary & Edit -->
         <div data-tour="user-details" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <AppCard :title="locale === 'ar' ? 'تعديل البيانات والحد الأقصى للأجهزة' : 'Edit Profile & Device Limit'">
-                <form @submit.prevent="editForm.put(`/users/${managedUser.id}`, { preserveScroll: true })" class="space-y-4">
-                    <AppInput v-model="editForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم' : 'Name'" :error="editForm.errors.name" required />
-                    <AppInput v-model="editForm.email" type="email" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email'" :error="editForm.errors.email" required />
-                    <AppInput v-model="editForm.password" type="password" :placeholder="locale === 'ar' ? 'اتركها فارغة إن لم ترد تغييرها' : 'Leave blank to keep the current one'" :label="locale === 'ar' ? 'كلمة مرور جديدة (اختياري)' : 'New Password (optional)'" />
-                    <AppInput v-model="editForm.max_devices" type="number" :placeholder="locale === 'ar' ? 'مثال: 2' : 'e.g. 2'" :label="locale === 'ar' ? 'عدد الأجهزة المسموحة' : 'Max Allowed Devices'" />
-                    <AppButton type="submit" variant="primary" :disabled="editForm.processing">
-                        {{ locale === 'ar' ? 'حفظ التغييرات' : 'Save Changes' }}
-                    </AppButton>
-                </form>
-            </AppCard>
+            <FormCard :title="t('البيانات', 'Details')" :submit="t('حفظ البيانات', 'Save details')" :busy="editForm.processing" @submit="editForm.put(`/users/${managedUser.id}`, { preserveScroll: true })">
+                <FormSection>
+                    <AppInput v-model="editForm.name" class="wide" :label="t('الاسم', 'Name')" :placeholder="t('مثال: أحمد محمد', 'e.g. Ahmed Mohammed')" :error="editForm.errors.name" required />
+                    <AppInput v-model="editForm.email" class="wide" type="email" dir="ltr" :label="t('البريد الإلكتروني', 'Email')" placeholder="name@example.com" :error="editForm.errors.email" required />
+                    <AppInput v-model="editForm.password" type="password" autocomplete="new-password" :label="t('كلمة مرور جديدة', 'New password')" :placeholder="t('فارغة = بلا تغيير', 'Blank = no change')" :error="editForm.errors.password" />
+                    <AppInput v-model="editForm.max_devices" type="number" dir="ltr" :label="t('عدد الأجهزة', 'Devices')" placeholder="2" :error="editForm.errors.max_devices" />
+                </FormSection>
+            </FormCard>
 
-            <AppCard :title="locale === 'ar' ? 'الدور والحالة وآخر تسجيل دخول' : 'Role, Status & Last Login'">
-                <div class="space-y-4">
-                    <div class="p-3 rounded-[5px] bg-canvas border border-border text-sm space-y-1">
-                        <p>
-                            <span class="text-ink-muted">{{ locale === 'ar' ? 'الحالة:' : 'Status:' }}</span>
-                            <AppBadge :variant="managedUser.is_active ? 'success' : 'danger'" class="ms-2">
-                                {{ managedUser.is_active ? (locale === 'ar' ? 'نشط' : 'Active') : (locale === 'ar' ? 'معطل' : 'Inactive') }}
-                            </AppBadge>
-                        </p>
-                        <p class="text-xs text-ink-secondary">
-                            {{ locale === 'ar' ? 'آخر تسجيل دخول:' : 'Last login:' }}
-                            {{ managedUser.last_login_at ? new Date(managedUser.last_login_at).toLocaleString() : '-' }}
-                            <span v-if="managedUser.last_login_ip" class="font-mono">({{ managedUser.last_login_ip }})</span>
-                        </p>
+            <FormCard :title="t('الدور والحالة', 'Role and status')" :submit="t('حفظ الدور', 'Save role')" :busy="roleForm.processing" @submit="roleForm.put(`/users/${managedUser.id}/role`, { preserveScroll: true })">
+                <template #header>
+                    <AppBadge :variant="managedUser.is_active ? 'success' : 'danger'">{{ managedUser.is_active ? t('نشط', 'Active') : t('معطّل', 'Disabled') }}</AppBadge>
+                </template>
+                <FormSection>
+                    <AppSelect v-model="roleForm.role_id" class="wide" :label="t('الدور', 'Role')" :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))" :error="roleForm.errors.role_id" />
+                    <div class="wide text-sm">
+                        <p class="text-ink-secondary">{{ t('آخر دخول', 'Last login') }}</p>
+                        <p class="mt-1 text-ink"><bdi>{{ managedUser.last_login_at ? new Date(managedUser.last_login_at).toLocaleString() : '-' }}</bdi> <bdi v-if="managedUser.last_login_ip" class="text-xs text-ink-secondary">({{ managedUser.last_login_ip }})</bdi></p>
                     </div>
-
-                    <form @submit.prevent="roleForm.put(`/users/${managedUser.id}/role`, { preserveScroll: true })" class="space-y-3">
-                        <AppSelect
-                            v-model="roleForm.role_id"
-                            :label="locale === 'ar' ? 'تعيين الدور' : 'Assign Role'"
-                            :options="roles.map((r) => ({ value: r.id, label: locale === 'ar' ? r.name_ar : r.name_en }))"
-                        />
-                        <div class="flex gap-2">
-                            <AppButton type="submit" variant="primary" :disabled="roleForm.processing">
-                                {{ locale === 'ar' ? 'تحديث الدور' : 'Update Role' }}
-                            </AppButton>
-                            <AppButton type="button" variant="secondary" @click="router.patch(`/users/${managedUser.id}/toggle-status`, {}, { preserveScroll: true })">
-                                {{ managedUser.is_active ? (locale === 'ar' ? 'تعطيل الحساب' : 'Deactivate') : (locale === 'ar' ? 'تفعيل الحساب' : 'Activate') }}
-                            </AppButton>
-                        </div>
-                    </form>
-                </div>
-            </AppCard>
+                </FormSection>
+                <template #more>
+                    <AppButton variant="secondary" class="min-h-[44px]" @click="router.patch(`/users/${managedUser.id}/toggle-status`, {}, { preserveScroll: true })">{{ managedUser.is_active ? t('تعطيل الحساب', 'Disable account') : t('تفعيل الحساب', 'Enable account') }}</AppButton>
+                </template>
+            </FormCard>
         </div>
 
         <!-- User Subscription Management -->
-        <AppCard
+        <FormCard
             data-tour="user-plan"
-            :title="locale === 'ar' ? 'تفعيل وإدارة اشتراك المستخدم' : 'Activate & Manage User Subscription'"
-            :subtitle="locale === 'ar' ? 'فعّل باقة لهذا المستخدم أو ألغِ أحد اشتراكاته. الاشتراك الجديد لا يلغي السابق.' : 'Activate a plan for this user or cancel one. A new plan does not cancel the others.'"
+            :title="t('الاشتراك', 'Subscription')"
+            :submit="t('تفعيل الاشتراك', 'Activate')"
+            :busy="subForm.processing"
+            :disabled="!subForm.plan_id || (needsSubjects && !subForm.subjects.length)"
+            @submit="activateSubscription"
         >
-            <div class="space-y-4">
-                <ActiveSubscriptions v-if="activeSubscriptions.length" :subscriptions="activeSubscriptions" :stages="stages" :available="available" @cancel="cancelUserSubscription" />
-
-                <SubjectPicks v-if="needsSubjects" v-model="subForm.subjects" :plan="chosenPlan" :stages="stages" :available="available" />
-
-                <form @submit.prevent="activateSubscription" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                    <AppSelect
-                        v-model="subForm.plan_id"
-                        add="plan"
-                        :label="locale === 'ar' ? 'اختر الباقة' : 'Select Plan'"
-                        :options="(plans || []).map((p) => ({
+            <FormSection v-if="activeSubscriptions.length" :title="t('الحالي', 'Current')">
+                <div class="wide"><ActiveSubscriptions :subscriptions="activeSubscriptions" :stages="stages" :available="available" @cancel="cancelUserSubscription" /></div>
+            </FormSection>
+            <FormSection :title="t('اشتراك جديد', 'New plan')" :note="t('يُضاف إلى اشتراكاته ولا يلغيها.', 'It is added to the others.')">
+                <AppSelect
+                    v-model="subForm.plan_id"
+                    add="plan"
+                    :label="t('الباقة', 'Plan')"
+                    :options="(plans || []).map((p) => ({
                             value: p.id,
                             label: `${locale === 'ar' ? p.name_ar : p.name_en} (${p.price} ${p.currency})`,
                         }))"
-                    />
-                    <AppInput
-                        v-model="subForm.coupon_code"
-                        :label="locale === 'ar' ? 'كوبون خصم (اختياري)' : 'Coupon Code (optional)'"
-                        placeholder="WELCOME20"
-                    />
-                    <AppButton type="submit" variant="primary" :disabled="subForm.processing || !subForm.plan_id || (needsSubjects && !subForm.subjects.length)">
-                        {{ locale === 'ar' ? 'تفعيل الاشتراك الآن' : 'Activate Subscription' }}
-                    </AppButton>
-                </form>
-            </div>
-        </AppCard>
+                    :error="subForm.errors.plan_id"
+                />
+                <AppInput v-model="subForm.coupon_code" dir="ltr" :label="t('كوبون خصم', 'Coupon')" placeholder="WELCOME20" :error="subForm.errors.coupon_code" />
+                <div v-if="needsSubjects" class="wide"><SubjectPicks v-model="subForm.subjects" :plan="chosenPlan" :stages="stages" :available="available" /></div>
+            </FormSection>
+        </FormCard>
 
         <!-- Dynamic Permissions -->
-        <AppCard
+        <FormCard
             data-tour="user-permissions"
-            :title="locale === 'ar' ? 'منح وسحب الصلاحيات بشكل ديناميكي' : 'Dynamic User Permissions'"
-            :subtitle="managedUser.role?.slug === 'admin' ? (locale === 'ar' ? 'مدير النظام يمتلك جميع الصلاحيات تلقائياً' : 'Admin automatically holds all permissions') : ''"
+            :title="t('الصلاحيات', 'Permissions')"
+            :note="managedUser.role?.slug === 'admin' ? t('مدير النظام له كل الصلاحيات.', 'An admin has every permission.') : ''"
+            :submit="t('حفظ الصلاحيات', 'Save permissions')"
+            :disabled="managedUser.role?.slug === 'admin'"
+            @submit="savePermissions"
         >
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                <label
-                    v-for="perm in permissions"
-                    :key="perm.slug"
-                    class="flex items-center gap-2.5 p-2.5 rounded-[5px] border border-border bg-canvas cursor-pointer text-sm"
-                >
-                    <input
-                        type="checkbox"
-                        :checked="isEffective(perm.slug)"
-                        :disabled="managedUser.role?.slug === 'admin'"
-                        @change="togglePermission(perm.slug)"
-                        class="rounded-[5px] border-border text-primary"
-                    />
-                    <span class="text-ink">{{ locale === 'ar' ? perm.name_ar : perm.name_en }}</span>
-                </label>
-            </div>
-            <div v-if="managedUser.role?.slug !== 'admin'" class="mt-4">
-                <AppButton variant="primary" @click="savePermissions">
-                    {{ locale === 'ar' ? 'حفظ الصلاحيات' : 'Save Permissions' }}
-                </AppButton>
-            </div>
-        </AppCard>
+            <FormSection>
+                <div class="wide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <FormCheck v-for="perm in permissions" :key="perm.slug" :model-value="isEffective(perm.slug)" :disabled="managedUser.role?.slug === 'admin'" :label="locale === 'ar' ? perm.name_ar : perm.name_en" @update:model-value="togglePermission(perm.slug)" />
+                </div>
+            </FormSection>
+        </FormCard>
 
         <!-- User Devices -->
         <AppCard data-tour="user-devices" :title="locale === 'ar' ? 'أجهزة المستخدم' : 'User Devices'" :padding="false">

@@ -5,10 +5,12 @@ import { useNames } from '../../composables/useNames';
 import { compressVideo } from '../../utils/compressVideo';
 import { clock, lessonSeconds } from '../../utils/duration';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
-import AppButton from '../UI/AppButton.vue';
 import AppInput from '../UI/AppInput.vue';
 import AppSelect from '../UI/AppSelect.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
+import FormCard from '../Form/FormCard.vue';
+import FormSection from '../Form/FormSection.vue';
+import FormFile from '../Form/FormFile.vue';
 import UploadProgressBar from '../UI/UploadProgressBar.vue';
 
 // Adds a lesson to a course, or edits the one given.
@@ -39,8 +41,8 @@ const standardOptions = computed(() => [
 
 const root = ref(null);
 onMounted(() => {
-    root.value?.scrollIntoView({ block: 'nearest' });
-    root.value?.querySelector('input')?.focus({ preventScroll: true });
+    root.value?.$el.scrollIntoView({ block: 'nearest' });
+    root.value?.$el.querySelector('input')?.focus({ preventScroll: true });
 });
 
 const sending = ref(false);
@@ -65,8 +67,7 @@ const cancel = () => {
 };
 onBeforeUnmount(stop);
 
-const chooseVideo = (event) => {
-    const file = event.target.files?.[0] || null;
+const chooseVideo = (file) => {
     form.video_file = file;
     compressedSummary.value = '';
     if (!file) return;
@@ -145,51 +146,41 @@ const submit = async () => {
     );
 };
 
-const fileInput = 'w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink file:me-3 file:rounded-[5px] file:border-0 file:bg-primary file:px-3 file:py-1 file:text-xs file:text-white cursor-pointer';
 </script>
 
 <template>
-    <div ref="root" class="scroll-mt-20 p-4 rounded-[5px] border border-border bg-surface space-y-3">
-        <h4 class="text-sm font-semibold text-ink">{{ lesson ? t('تعديل الدرس', 'Edit lesson') : t('درس جديد', 'New lesson') }}</h4>
-        <form class="space-y-3" @submit.prevent="submit">
-            <div class="grid grid-cols-1 gap-3" :class="standards.length ? 'md:grid-cols-2' : ''">
-                <AppInput v-model="form.title_ar" :label="t('عنوان الدرس', 'Lesson title')" :placeholder="t('مثال: التحويل بين أنظمة العد', 'e.g. Converting between number systems')" :error="form.errors.title_ar" required />
-                <AppSelect v-if="standards.length" v-model="form.course_standard_id" :label="t('المعيار', 'Standard')" :options="standardOptions" placeholder="" :error="form.errors.course_standard_id" />
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">
-                        {{ lesson?.video_path ? t('استبدال الفيديو (اختياري)', 'Replace the video (optional)') : t('ملف الفيديو (MP4 أو WebM)', 'Video file (MP4 or WebM)') }}
-                        <input type="file" accept=".mp4,.webm,.mov" :class="[fileInput, 'mt-1.5 font-normal']" @change="chooseVideo" />
-                    </label>
-                    <p class="text-xs text-ink-secondary leading-relaxed">{{ t('يُضغط الفيديو الكبير تلقائيًا. أبقِ الصفحة مفتوحة حتى ينتهي الرفع.', 'Large videos are compressed. Keep this page open until the upload ends.') }}</p>
-                    <p v-if="compressedSummary" class="text-xs text-success">{{ t('بعد الضغط:', 'Compressed:') }} <span dir="ltr">{{ compressedSummary }}</span></p>
-                    <p v-if="form.errors.video_file" class="text-xs text-danger">{{ form.errors.video_file }}</p>
-                </div>
-                <AppInput v-model="form.video_url" dir="ltr" :label="t('أو رابط الفيديو (يوتيوب أو Vimeo)', 'Or a video link (YouTube or Vimeo)')" placeholder="https://youtu.be/..." :error="form.errors.video_url" />
-                <AppInput v-model="form.duration" dir="ltr" :label="t('المدة (دقيقة:ثانية)', 'Length (minutes:seconds)')" placeholder="10:27" :hint="t('تُكتب وحدها عند اختيار ملف فيديو.', 'Filled in for you when you choose a video file.')" :error="form.errors.duration" />
-                <div class="space-y-1.5">
-                    <label class="block text-sm font-medium text-ink">
-                        {{ lesson?.attachment_name ? t('استبدال ملف الدرس (اختياري)', 'Replace the lesson file (optional)') : t('ملف مع الدرس (اختياري)', 'A file with the lesson (optional)') }}
-                        <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" :class="[fileInput, 'mt-1.5 font-normal']" @change="form.attachment_file = $event.target.files?.[0] || null" />
-                    </label>
-                    <p v-if="lesson?.attachment_name" class="text-xs text-ink-secondary break-words">{{ t('الحالي:', 'Current:') }} {{ lesson.attachment_name }}</p>
-                    <p v-if="form.errors.attachment_file" class="text-xs text-danger">{{ form.errors.attachment_file }}</p>
-                </div>
-            </div>
-
-            <AppTextarea v-model="form.description" :rows="2" :label="t('ملخص الدرس (اختياري)', 'Lesson summary (optional)')" :placeholder="t('مثال: شرح النظام الثنائي والسداسي عشر مع أمثلة', 'e.g. Binary and hexadecimal, with examples')" :error="form.errors.description" />
-
-            <p v-if="uploadError" class="text-xs text-danger font-medium">{{ uploadError }}</p>
+    <FormCard
+        ref="root"
+        class="scroll-mt-20"
+        :title="lesson ? t('تعديل الدرس', 'Edit lesson') : t('درس جديد', 'New lesson')"
+        :submit="t('حفظ الدرس', 'Save lesson')"
+        :busy="busy"
+        :busy-text="compressing ? t('جارٍ الضغط...', 'Compressing...') : shownProgress ? t(`جارٍ الرفع ${percent}%`, `Uploading ${percent}%`) : ''"
+        :error="uploadError"
+        @submit="submit"
+        @cancel="cancel"
+    >
+        <FormSection :title="t('الدرس', 'Lesson')">
+            <AppInput v-model="form.title_ar" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: التحويل بين أنظمة العد', 'e.g. Converting between number systems')" :error="form.errors.title_ar" required />
+            <AppSelect v-if="standards.length" v-model="form.course_standard_id" class="wide" :label="t('المعيار', 'Standard')" :options="standardOptions" placeholder="" :error="form.errors.course_standard_id" />
+            <AppTextarea v-model="form.description" class="wide" :rows="2" :label="t('ملخص', 'Summary')" :placeholder="t('مثال: شرح النظام الثنائي والسداسي عشر مع أمثلة', 'e.g. Binary and hexadecimal, with examples')" :error="form.errors.description" />
+        </FormSection>
+        <FormSection :title="t('الفيديو', 'Video')" :note="t('أبقِ الصفحة مفتوحة حتى ينتهي الرفع.', 'Keep this page open until the upload ends.')">
+            <FormFile
+                :label="lesson?.video_path ? t('استبدال الفيديو', 'Replace the video') : t('رفع فيديو', 'Upload a video')"
+                accept=".mp4,.webm,.mov"
+                :hint="compressedSummary ? t(`بعد الضغط: ${compressedSummary}`, `Compressed: ${compressedSummary}`) : t('MP4 أو WebM.', 'MP4 or WebM.')"
+                :error="form.errors.video_file"
+                @choose="chooseVideo"
+            />
+            <AppInput v-model="form.video_url" dir="ltr" :label="t('أو رابط', 'Or a link')" placeholder="https://youtu.be/..." :hint="t('يوتيوب أو Vimeo.', 'YouTube or Vimeo.')" :error="form.errors.video_url" />
+            <AppInput v-model="form.duration" dir="ltr" :label="t('المدة', 'Length')" placeholder="10:27" :hint="t('دقيقة:ثانية', 'minutes:seconds')" :error="form.errors.duration" />
+        </FormSection>
+        <FormSection :title="t('ملف مع الدرس', 'Lesson file')" optional>
+            <FormFile class="wide" :label="t('الملف', 'File')" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" :current="lesson?.attachment_name || ''" :hint="t('PDF أو Word أو PowerPoint أو ZIP.', 'PDF, Word, PowerPoint or ZIP.')" :error="form.errors.attachment_file" @choose="form.attachment_file = $event" />
+        </FormSection>
+        <template #status>
             <UploadProgressBar :processing="busy" :label="compressing ? t('جارٍ ضغط الفيديو...', 'Compressing the video...') : ''" :progress="shownProgress" />
-
-            <div class="flex items-center gap-2">
-                <AppButton type="submit" class="min-h-[42px]" :disabled="busy">
-                    {{ compressing ? t('جارٍ الضغط...', 'Compressing...') : busy && shownProgress ? t(`جارٍ الرفع ${percent}%`, `Uploading ${percent}%`) : t('حفظ الدرس', 'Save lesson') }}
-                </AppButton>
-                <AppButton variant="secondary" class="min-h-[42px]" @click="cancel">{{ t('إلغاء', 'Cancel') }}</AppButton>
-            </div>
-        </form>
-    </div>
+        </template>
+    </FormCard>
 </template>

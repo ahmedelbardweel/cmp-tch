@@ -5,9 +5,11 @@ import { Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import { groupTypes } from '../../utils/fileTypeGroups';
 import AppLayout from '../../Layouts/AppLayout.vue';
-import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
-import AddOption from '../../Components/UI/AddOption.vue';
+import AppSelect from '../../Components/UI/AppSelect.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
+import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
 import IconCard from '../../Components/UI/IconCard.vue';
@@ -149,6 +151,15 @@ const submitTaxonomy = () => {
     });
 };
 
+// The open form: all five ask for a name, and some for one thing more
+const entry = computed(() => {
+    if (stage.value) return { form: gradeForm, send: submitGrade, name: t('اسم الصف', 'Grade'), eg: [t('مثال: السادس الابتدائي', 'e.g. السادس الابتدائي'), 'Grade 6'], save: t('حفظ الصف', 'Save grade') };
+    if (section.value === 'stages') return { form: stageForm, send: submitStage, name: t('اسم المرحلة', 'Stage'), eg: [t('مثال: الابتدائية', 'e.g. الابتدائية'), 'Primary'], save: t('حفظ المرحلة', 'Save stage') };
+    if (section.value === 'tracks') return { form: trackForm, send: submitTrack, name: t('اسم المسار', 'Track'), eg: [t('مثال: المسار العام', 'e.g. المسار العام'), 'General Track'], save: t('حفظ المسار', 'Save track') };
+    if (section.value === 'subjects') return { form: subjectForm, send: submitSubject, name: t('اسم المادة', 'Subject'), eg: [t('مثال: المهارات الرقمية', 'e.g. المهارات الرقمية'), 'Digital Skills'], save: t('حفظ المادة', 'Save subject') };
+    return { form: taxonomyForm, send: submitTaxonomy, name: t('الاسم', 'Name'), eg: [taxonomyMeta.value?.placeholder, 'Worksheet'], save: kind.value === 'content_type' ? t('حفظ الخدمة', 'Save service') : t('حفظ', 'Save') };
+});
+
 const confirmDelete = (url, itemName = '', impactNote = '') => {
     const label = itemName ? ` «${itemName}»` : '';
     const extra = impactNote ? `\n${impactNote}` : '';
@@ -175,77 +186,23 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
         </div>
 
         <template v-else>
-            <AppCard data-tour="form" v-if="adding" :title="list.add">
-                <form v-if="stage" @submit.prevent="submitGrade" class="space-y-3.5">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                        <AppInput v-model="gradeForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم الصف (عربي)' : 'Grade Name (AR)'" placeholder="السادس الابتدائي" :error="gradeForm.errors.name_ar" required />
-                        <AppInput v-model="gradeForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Grade Name (EN — optional)'" placeholder="Grade 6" :error="gradeForm.errors.name_en" />
-                        <AppInput v-model="gradeForm.sort_order" type="number" dir="ltr" placeholder="1" :label="locale === 'ar' ? 'ترتيب العرض (رقم)' : 'Sort Order'" :error="gradeForm.errors.sort_order" />
-                    </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <AppButton type="submit" variant="primary" :disabled="gradeForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ الصف' : 'Save Grade' }}</AppButton>
-                        <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="adding = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
-                    </div>
-                </form>
-                <form v-else-if="section === 'stages'" @submit.prevent="submitStage" class="space-y-3.5">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                        <AppInput v-model="stageForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المرحلة (عربي)' : 'Stage Name (AR)'" placeholder="الابتدائية" :error="stageForm.errors.name_ar" required />
-                        <AppInput v-model="stageForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Stage Name (EN — optional)'" placeholder="Primary" :error="stageForm.errors.name_en" />
-                        <AppInput v-model="stageForm.sort_order" type="number" dir="ltr" placeholder="1" :label="locale === 'ar' ? 'ترتيب العرض' : 'Sort Order'" :error="stageForm.errors.sort_order" />
-                    </div>
-                    <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-[5px] border border-border bg-canvas text-sm text-ink cursor-pointer">
-                        <input type="checkbox" v-model="stageForm.has_tracks" class="w-4 h-4 rounded-[5px] border-border shrink-0" />
-                        <span>{{ locale === 'ar' ? 'هذه المرحلة تدعم المسارات والتخصصات (مثل المرحلة الثانوية)' : 'This stage supports tracks & specialties' }}</span>
-                    </label>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <AppButton type="submit" variant="primary" :disabled="stageForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ المرحلة' : 'Save Stage' }}</AppButton>
-                        <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="adding = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
-                    </div>
-                </form>
-                <form v-else-if="section === 'tracks'" @submit.prevent="submitTrack" class="space-y-3.5">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    <div class="space-y-1.5">
-                        <label for="track-stage-select" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'المرحلة المرتبطة' : 'Linked Stage' }}</label>
-                        <select
-                            id="track-stage-select"
-                            v-model="trackForm.educational_stage_id"
-                            class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
-                        >
-                            <AddOption kind="stage" @added="trackForm.educational_stage_id = $event" />
-                            <option value="">{{ locale === 'ar' ? 'عام' : 'General' }}</option>
-                            <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                        </select>
-                    </div>
-                    <AppInput v-model="trackForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المسار (عربي)' : 'Track Name (AR)'" placeholder="المسار العام" :error="trackForm.errors.name_ar" required />
-                    <AppInput v-model="trackForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Track Name (EN — optional)'" placeholder="General Track" :error="trackForm.errors.name_en" />
-                </div>
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <AppButton type="submit" variant="primary" :disabled="trackForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ المسار' : 'Save Track' }}</AppButton>
-                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="adding = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
-                </div>
-            </form>
-                <form v-else-if="section === 'subjects'" @submit.prevent="submitSubject" class="space-y-3.5">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    <AppInput v-model="subjectForm.code" dir="ltr" :label="locale === 'ar' ? 'الرمز (اختياري)' : 'Code (optional)'" placeholder="CS101" :error="subjectForm.errors.code" />
-                    <AppInput v-model="subjectForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'اسم المادة (عربي)' : 'Subject Name (AR)'" placeholder="المهارات الرقمية" :error="subjectForm.errors.name_ar" required />
-                    <AppInput v-model="subjectForm.name_en" dir="ltr" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Subject Name (EN — optional)'" placeholder="Digital Skills" :error="subjectForm.errors.name_en" />
-                </div>
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <AppButton type="submit" variant="primary" :disabled="subjectForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ المادة' : 'Save Subject' }}</AppButton>
-                    <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="adding = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
-                </div>
-            </form>
-                <form v-else @submit.prevent="submitTaxonomy" class="space-y-3.5">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        <AppInput v-model="taxonomyForm.name_ar" dir="rtl" :label="locale === 'ar' ? 'الاسم (عربي)' : 'Name (AR)'" :placeholder="taxonomyMeta.placeholder" :error="taxonomyForm.errors.name_ar" required />
-                        <AppInput v-model="taxonomyForm.name_en" dir="ltr" placeholder="e.g. Worksheet" :label="locale === 'ar' ? 'الاسم (إنجليزي — اختياري)' : 'Name (EN — optional)'" :error="taxonomyForm.errors.name_en" />
-                    </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <AppButton type="submit" variant="primary" :disabled="taxonomyForm.processing" class="w-full sm:w-auto min-h-[42px]">{{ locale === 'ar' ? 'حفظ' : 'Save' }}</AppButton>
-                        <AppButton type="button" variant="secondary" class="w-full sm:w-auto min-h-[42px]" @click="adding = false">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
-                    </div>
-                </form>
-            </AppCard>
+            <FormCard v-if="adding" data-tour="form" :title="list.add" :submit="entry.save" :busy="entry.form.processing" @submit="entry.send" @cancel="adding = false">
+                <FormSection>
+                    <AppInput v-model="entry.form.name_ar" dir="rtl" :label="entry.name" :placeholder="entry.eg[0]" :error="entry.form.errors.name_ar" required />
+                    <AppInput v-model="entry.form.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" :placeholder="entry.eg[1]" :error="entry.form.errors.name_en" />
+                    <AppInput v-if="section === 'stages'" v-model="entry.form.sort_order" type="number" dir="ltr" placeholder="1" :label="t('الترتيب', 'Order')" :error="entry.form.errors.sort_order" />
+                    <FormCheck v-if="section === 'stages' && !stage" v-model="stageForm.has_tracks" class="wide" :label="t('فيها مسارات، مثل المرحلة الثانوية', 'It has tracks, like high school')" />
+                    <AppSelect
+                        v-if="section === 'tracks'"
+                        v-model="trackForm.educational_stage_id"
+                        add="stage"
+                        :label="t('المرحلة', 'Stage')"
+                        :options="[{ value: '', label: t('كل المراحل', 'All stages') }, ...stages.map((s) => ({ value: s.id, label: nameOf(s) }))]"
+                        :error="trackForm.errors.educational_stage_id"
+                    />
+                    <AppInput v-if="section === 'subjects'" v-model="subjectForm.code" dir="ltr" :label="t('الرمز', 'Code')" placeholder="CS101" :error="subjectForm.errors.code" />
+                </FormSection>
+            </FormCard>
 
             <AddServices v-if="kind === 'content_type' && missingServices" :count="missingServices" />
             <section v-for="group in groups" data-tour="group" :key="group.key" class="space-y-3">

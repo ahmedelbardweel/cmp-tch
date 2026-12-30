@@ -7,8 +7,11 @@ import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import AppSelect from '../../Components/UI/AppSelect.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
+import FormCard from '../../Components/Form/FormCard.vue';
+import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import FillSite from '../../Components/Content/FillSite.vue';
 import FilesBadge from '../../Components/Content/FilesBadge.vue';
@@ -38,9 +41,6 @@ const page = usePage();
 const { locale, t, nameOf, subjectName, filesCount } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canPlan = computed(() => can('curriculum.manage'));
-const selectClass =
-    'w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary';
-
 // The open service is in the address, so the back button returns to the cards
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.curriculum?.service_ids?.includes(ct.id) || props.files.some((f) => f.content_type_id === ct.id)));
 const openType = computed(() => {
@@ -191,45 +191,41 @@ const removeWeek = (week) => {
                 <FillSite v-if="canFill" />
             </AppCard>
             <template v-else>
-                <AppCard data-tour="form" v-if="addingSubject" :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')">
-                    <form class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end" @submit.prevent="addSubject">
-                        <label class="space-y-1.5 block">
-                            <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
-                            <select v-model="subjectForm.grade_id" required :class="selectClass" @change="subjectForm.academic_track_id = ''">
-                                <AddOption
-                                    kind="grade"
-                                    :choices="{ field: 'educational_stage_id', label: t('المرحلة', 'Stage'), options: stages.map((s) => ({ id: s.id, label: nameOf(s) })) }"
-                                    @added="subjectForm.grade_id = $event; subjectForm.academic_track_id = ''"
-                                />
-                                <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>
-                                <optgroup v-for="s in stages" :key="s.id" :label="nameOf(s)">
-                                    <option v-for="g in s.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
-                                </optgroup>
-                            </select>
-                        </label>
-                        <label class="space-y-1.5 block">
-                            <span class="block text-sm font-medium text-ink">{{ t('المادة', 'Subject') }}</span>
-                            <select v-model="subjectForm.subject_id" required :class="selectClass">
-                                <AddOption kind="subject" @added="subjectForm.subject_id = $event" />
-                                <option value="" disabled>{{ t('اختر المادة', 'Choose a subject') }}</option>
-                                <option v-for="s in allSubjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
-                            </select>
-                        </label>
-                        <label v-if="stage?.tracks?.length" class="space-y-1.5 block">
-                            <span class="block text-sm font-medium text-ink">{{ t('المسار', 'Track') }}</span>
-                            <select v-model="subjectForm.academic_track_id" :class="selectClass">
-                                <AddOption kind="track" :extra="{ educational_stage_id: stage.id }" @added="subjectForm.academic_track_id = $event" />
-                                <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
-                                <option v-for="tr in stage.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
-                            </select>
-                        </label>
-                        <p v-if="Object.keys(subjectForm.errors).length" class="sm:col-span-3 text-sm text-danger">{{ Object.values(subjectForm.errors)[0] }}</p>
-                        <div class="flex gap-2 sm:col-span-3">
-                            <AppButton type="submit" :disabled="subjectForm.processing || !subjectForm.subject_id || !subjectForm.grade_id">{{ t('إضافة المادة', 'Add subject') }}</AppButton>
-                            <AppButton variant="secondary" @click="addingSubject = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
-                        </div>
-                    </form>
-                </AppCard>
+                <FormCard
+                    v-if="addingSubject"
+                    data-tour="form"
+                    :title="t('إضافة مادة إلى صف', 'Add a subject to a grade')"
+                    :submit="t('إضافة المادة', 'Add subject')"
+                    :busy="subjectForm.processing"
+                    :disabled="!subjectForm.subject_id || !subjectForm.grade_id"
+                    :error="Object.values(subjectForm.errors)[0]"
+                    @submit="addSubject"
+                    @cancel="addingSubject = false"
+                >
+                    <FormSection>
+                        <AppSelect v-model="subjectForm.grade_id" :label="t('الصف', 'Grade')" required @update:model-value="subjectForm.academic_track_id = ''">
+                            <AddOption
+                                kind="grade"
+                                :choices="{ field: 'educational_stage_id', label: t('المرحلة', 'Stage'), options: stages.map((s) => ({ id: s.id, label: nameOf(s) })) }"
+                                @added="subjectForm.grade_id = $event; subjectForm.academic_track_id = ''"
+                            />
+                            <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>
+                            <optgroup v-for="s in stages" :key="s.id" :label="nameOf(s)">
+                                <option v-for="g in s.grades" :key="g.id" :value="g.id">{{ nameOf(g) }}</option>
+                            </optgroup>
+                        </AppSelect>
+                        <AppSelect v-model="subjectForm.subject_id" :label="t('المادة', 'Subject')" required>
+                            <AddOption kind="subject" @added="subjectForm.subject_id = $event" />
+                            <option value="" disabled>{{ t('اختر المادة', 'Choose a subject') }}</option>
+                            <option v-for="s in allSubjects" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
+                        </AppSelect>
+                        <AppSelect v-if="stage?.tracks?.length" v-model="subjectForm.academic_track_id" :label="t('المسار', 'Track')">
+                            <AddOption kind="track" :extra="{ educational_stage_id: stage.id }" @added="subjectForm.academic_track_id = $event" />
+                            <option value="">{{ t('جميع المسارات', 'All tracks') }}</option>
+                            <option v-for="tr in stage.tracks" :key="tr.id" :value="tr.id">{{ nameOf(tr) }}</option>
+                        </AppSelect>
+                    </FormSection>
+                </FormCard>
 
                 <section v-for="group in cardGroups" data-tour="stage" :key="group.id" class="space-y-3">
                     <h2 class="text-base font-bold text-ink">{{ nameOf(group) }}</h2>
@@ -281,25 +277,26 @@ const removeWeek = (week) => {
 
             <template v-else>
                 <template v-if="tab === 'types'">
-                    <AppCard v-if="addingService" data-tour="form" :title="t('إضافة خدمة إلى المادة', 'Add a service to the subject')">
-                        <form class="space-y-3" @submit.prevent="addService">
-                            <label class="block space-y-1.5 sm:max-w-md">
-                                <span class="block text-sm font-medium text-ink">{{ t('الخدمة', 'Service') }}</span>
-                                <select v-model="serviceForm.content_type_id" required :class="selectClass">
-                                    <AddOption kind="contentType" @added="serviceForm.content_type_id = $event" />
-                                    <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
-                                    <optgroup v-for="group in newServices" :key="group.key" :label="group.name">
-                                        <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                                    </optgroup>
-                                </select>
-                                <span v-if="serviceForm.errors.content_type_id" class="block text-xs text-danger">{{ serviceForm.errors.content_type_id }}</span>
-                            </label>
-                            <div class="flex gap-2">
-                                <AppButton type="submit" :disabled="serviceForm.processing || !serviceForm.content_type_id">{{ t('إضافة الخدمة', 'Add service') }}</AppButton>
-                                <AppButton variant="secondary" @click="addingService = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
-                            </div>
-                        </form>
-                    </AppCard>
+                    <FormCard
+                        v-if="addingService"
+                        data-tour="form"
+                        :title="t('إضافة خدمة إلى المادة', 'Add a service to the subject')"
+                        :submit="t('إضافة الخدمة', 'Add service')"
+                        :busy="serviceForm.processing"
+                        :disabled="!serviceForm.content_type_id"
+                        @submit="addService"
+                        @cancel="addingService = false"
+                    >
+                        <FormSection>
+                            <AppSelect v-model="serviceForm.content_type_id" class="wide" :label="t('الخدمة', 'Service')" :error="serviceForm.errors.content_type_id" required>
+                                <AddOption kind="contentType" @added="serviceForm.content_type_id = $event" />
+                                <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
+                                <optgroup v-for="group in newServices" :key="group.key" :label="group.name">
+                                    <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
+                                </optgroup>
+                            </AppSelect>
+                        </FormSection>
+                    </FormCard>
                     <FileTypeCards v-if="usedTypes.length" :types="usedTypes" :files="files" :url="typeUrl" />
                     <AppCard v-else-if="!addingService">
                         <div class="text-center py-6 space-y-3">
@@ -310,19 +307,18 @@ const removeWeek = (week) => {
                 </template>
 
                 <!-- Weekly plan -->
-                <AppCard v-else data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
+                <template v-else>
+                <FormCard v-if="addingWeek" :title="t('أسبوع جديد', 'New week')" :submit="t('حفظ الأسبوع', 'Save week')" :busy="weekForm.processing" @submit="saveWeek" @cancel="addingWeek = false">
+                    <FormSection>
+                        <AppInput v-model="weekForm.week_number" type="number" min="1" dir="ltr" placeholder="3" :label="t('رقم الأسبوع', 'Week number')" :error="weekForm.errors.week_number" required />
+                        <AppInput v-model="weekForm.title_ar" :placeholder="t('مثال: الجمل الشرطية', 'e.g. Conditions')" :label="t('العنوان', 'Title')" :error="weekForm.errors.title_ar" required />
+                        <AppInput v-model="weekForm.notes" class="wide" :label="t('ملاحظات', 'Notes')" :placeholder="t('مثال: اختبار قصير', 'e.g. Short quiz')" :error="weekForm.errors.notes" />
+                    </FormSection>
+                </FormCard>
+                <AppCard data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
                     <template v-if="canPlan && !addingWeek" #header>
                         <AppButton size="sm" @click="openWeekForm">+ {{ t('إضافة أسبوع', 'Add week') }}</AppButton>
                     </template>
-                    <form v-if="addingWeek" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 mb-4 border-b border-border-subtle" @submit.prevent="saveWeek">
-                        <AppInput v-model="weekForm.week_number" type="number" :placeholder="t('مثال: 3', 'e.g. 3')" :label="t('رقم الأسبوع', 'Week number')" :error="weekForm.errors.week_number" required />
-                        <AppInput v-model="weekForm.title_ar" :placeholder="t('مثال: الأسبوع الثالث: الجمل الشرطية', 'e.g. Week 3: Conditions')" :label="t('عنوان الأسبوع', 'Title')" :error="weekForm.errors.title_ar" required />
-                        <AppInput v-model="weekForm.notes" :label="t('ملاحظات (اختياري)', 'Notes (optional)')" :placeholder="t('مثال: اختبار قصير', 'e.g. Short quiz')" />
-                        <div class="flex gap-2 sm:col-span-2">
-                            <AppButton type="submit" :disabled="weekForm.processing">{{ t('حفظ الأسبوع', 'Save week') }}</AppButton>
-                            <AppButton variant="secondary" @click="addingWeek = false">{{ t('إغلاق', 'Close') }}</AppButton>
-                        </div>
-                    </form>
                     <ul v-if="weeks.length" class="divide-y divide-border-subtle">
                         <li v-for="week in weeks" :key="week.id" class="py-3 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-3 min-w-0">
@@ -337,6 +333,7 @@ const removeWeek = (week) => {
                     </ul>
                     <p v-else class="text-sm text-ink-muted text-center py-6">{{ t('لم يُضف توزيع لهذه المادة بعد.', 'No weekly plan yet.') }}</p>
                 </AppCard>
+                </template>
             </template>
         </template>
     </AppLayout>
