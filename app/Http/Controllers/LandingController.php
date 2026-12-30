@@ -79,7 +79,7 @@ class LandingController extends Controller
             'hero_badge_ar' => ['nullable', 'string', 'max:120'],
             'hero_badge_en' => ['nullable', 'string', 'max:120'],
             'hero_title_ar' => ['required', 'string', 'max:200'],
-            'hero_title_en' => ['required', 'string', 'max:200'],
+            'hero_title_en' => ['nullable', 'string', 'max:200'],
             'hero_subtitle_ar' => ['nullable', 'string', 'max:1000'],
             'hero_subtitle_en' => ['nullable', 'string', 'max:1000'],
             'hero_cta_primary_ar' => ['nullable', 'string', 'max:80'],
@@ -99,9 +99,9 @@ class LandingController extends Controller
             'about_body_en' => ['nullable', 'string', 'max:2000'],
             'about_points' => ['nullable', 'array'],
             'about_points.*.title_ar' => ['required', 'string', 'max:120'],
-            'about_points.*.title_en' => ['required', 'string', 'max:120'],
+            'about_points.*.title_en' => ['nullable', 'string', 'max:120'],
             'about_points.*.desc_ar' => ['required', 'string', 'max:300'],
-            'about_points.*.desc_en' => ['required', 'string', 'max:300'],
+            'about_points.*.desc_en' => ['nullable', 'string', 'max:300'],
 
             'show_features' => ['required', 'boolean'],
             'features_title_ar' => ['nullable', 'string', 'max:160'],
@@ -110,9 +110,9 @@ class LandingController extends Controller
             'features_subtitle_en' => ['nullable', 'string', 'max:255'],
             'features' => ['nullable', 'array'],
             'features.*.title_ar' => ['required', 'string', 'max:120'],
-            'features.*.title_en' => ['required', 'string', 'max:120'],
+            'features.*.title_en' => ['nullable', 'string', 'max:120'],
             'features.*.desc_ar' => ['required', 'string', 'max:300'],
-            'features.*.desc_en' => ['required', 'string', 'max:300'],
+            'features.*.desc_en' => ['nullable', 'string', 'max:300'],
 
             'show_pricing' => ['required', 'boolean'],
             'pricing_title_ar' => ['nullable', 'string', 'max:160'],
@@ -125,9 +125,9 @@ class LandingController extends Controller
             'faq_title_en' => ['nullable', 'string', 'max:160'],
             'faqs' => ['nullable', 'array'],
             'faqs.*.q_ar' => ['required', 'string', 'max:200'],
-            'faqs.*.q_en' => ['required', 'string', 'max:200'],
+            'faqs.*.q_en' => ['nullable', 'string', 'max:200'],
             'faqs.*.a_ar' => ['required', 'string', 'max:500'],
-            'faqs.*.a_en' => ['required', 'string', 'max:500'],
+            'faqs.*.a_en' => ['nullable', 'string', 'max:500'],
 
             'show_cta' => ['required', 'boolean'],
             'cta_title_ar' => ['nullable', 'string', 'max:180'],
@@ -173,6 +173,7 @@ class LandingController extends Controller
             );
         }
 
+        $data['hero_title_en'] = ($data['hero_title_en'] ?? null) ?: $data['hero_title_ar'];
         unset($data['hero_video_file'], $data['r2_hero_video_key']);
         $settings->update($data);
         Cache::forget('landing_page_data');

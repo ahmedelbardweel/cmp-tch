@@ -128,7 +128,7 @@ const remove = (couponOrId) => {
                     <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'قيمة الخصم' : 'Discount' }}</dt>
-                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ c.type === 'percent' ? `${c.value}%` : `${c.value} SAR` }}</dd>
+                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ c.type === 'percent' ? `${c.value}%` : `${c.value} ر.س` }}</dd>
                         </div>
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'مرات الاستخدام' : 'Usage' }}</dt>
@@ -180,7 +180,7 @@ const remove = (couponOrId) => {
                         <tr v-for="c in coupons.data" :key="c.id">
                             <td class="px-4 py-3 font-mono font-semibold text-primary-dark">{{ c.code }}</td>
                             <td class="px-4 py-3 text-ink">
-                                {{ c.type === 'percent' ? `${c.value}%` : `${c.value} SAR` }}
+                                {{ c.type === 'percent' ? `${c.value}%` : `${c.value} ر.س` }}
                             </td>
                             <td class="px-4 py-3 text-xs text-ink-secondary">
                                 <AppBadge :variant="c.allowed_plan_ids?.length ? 'accent' : 'primary'">

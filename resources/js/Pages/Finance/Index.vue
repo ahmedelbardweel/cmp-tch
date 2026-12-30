@@ -193,7 +193,7 @@ const typeLabel = (type) => {
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
                     {{ summary.net_revenue }}
-                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs font-medium text-success">
                     {{ locale === 'ar' ? `المدفوعة: ${summary.paid_invoices}` : `Paid: ${summary.paid_invoices}` }}
@@ -204,7 +204,7 @@ const typeLabel = (type) => {
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'إيرادات الشهر' : 'Monthly Revenue' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
                     {{ summary.monthly_revenue }}
-                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs text-ink-secondary">
                     {{ locale === 'ar' ? `المعلقة: ${summary.pending_invoices}` : `Pending: ${summary.pending_invoices}` }}
@@ -215,10 +215,10 @@ const typeLabel = (type) => {
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'الاستردادات' : 'Total Refunds' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-danger tabular-nums leading-tight">
                     {{ summary.total_refunds }}
-                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs text-ink-secondary">
-                    {{ locale === 'ar' ? `الخصومات: ${summary.total_discounts} SAR` : `Discounts: ${summary.total_discounts} SAR` }}
+                    {{ locale === 'ar' ? `الخصومات: ${summary.total_discounts} ر.س` : `Discounts: ${summary.total_discounts} SAR` }}
                 </p>
             </div>
 
@@ -226,7 +226,7 @@ const typeLabel = (type) => {
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'ضريبة القيمة المضافة (15%)' : 'VAT Collected (15%)' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-accent tabular-nums leading-tight">
                     {{ summary.total_vat }}
-                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">SAR</span>
+                    <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs text-ink-secondary">
                     {{ locale === 'ar' ? 'مشمولة بالمدفوعة' : 'In paid invoices' }}
@@ -254,7 +254,7 @@ const typeLabel = (type) => {
                     <dl class="grid grid-cols-3 gap-2 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'الإجمالي' : 'Total' }}</dt>
-                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ inv.total }} {{ inv.currency }}</dd>
+                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ inv.total }} ر.س</dd>
                         </div>
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'الضريبة' : 'VAT' }}</dt>
@@ -316,7 +316,7 @@ const typeLabel = (type) => {
                                 {{ Number(inv.discount_amount) > 0 ? `-${inv.discount_amount}` : '-' }}
                             </td>
                             <td class="px-4 py-3 text-ink-secondary">{{ inv.tax_amount }}</td>
-                            <td class="px-4 py-3 font-semibold text-ink">{{ inv.total }} {{ inv.currency }}</td>
+                            <td class="px-4 py-3 font-semibold text-ink">{{ inv.total }} ر.س</td>
                             <td class="px-4 py-3">
                                 <AppBadge :variant="inv.status === 'paid' ? 'success' : inv.status === 'pending' ? 'accent' : 'danger'">
                                     {{ statusLabel(inv.status) }}
@@ -362,7 +362,7 @@ const typeLabel = (type) => {
                     <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ' : 'Amount' }}</dt>
-                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ txn.amount }} {{ txn.currency }}</dd>
+                            <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ txn.amount }} ر.س</dd>
                         </div>
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'بوابة الدفع' : 'Gateway' }}</dt>
@@ -415,7 +415,7 @@ const typeLabel = (type) => {
                                 <AppBadge :variant="txn.type === 'refund' ? 'danger' : 'primary'">{{ typeLabel(txn.type) }}</AppBadge>
                             </td>
                             <td class="px-4 py-3 text-xs text-ink-secondary">{{ txn.gateway_code || '-' }}</td>
-                            <td class="px-4 py-3 font-semibold text-ink">{{ txn.amount }} {{ txn.currency }}</td>
+                            <td class="px-4 py-3 font-semibold text-ink">{{ txn.amount }} ر.س</td>
                             <td class="px-4 py-3">
                                 <AppBadge :variant="txn.status === 'completed' ? 'success' : txn.status === 'refunded' ? 'accent' : 'danger'">
                                     {{ statusLabel(txn.status) }}

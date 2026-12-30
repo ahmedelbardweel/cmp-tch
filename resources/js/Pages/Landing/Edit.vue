@@ -228,25 +228,12 @@ const submit = async () => {
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.hero" :title="t('أعلى الصفحة', 'Top of the page')" :error="sectionHasError('hero')">
-                <FormSection :title="t('العنوان', 'Title')">
-                    <AppInput v-model="form.hero_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
-                    <AppInput v-model="form.hero_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. All a teacher needs" :error="form.errors.hero_title_en" required />
-                </FormSection>
-                <FormSection :title="t('الوصف', 'Text')">
-                    <AppTextarea v-model="form.hero_subtitle_ar" dir="rtl" :rows="3" :label="t('بالعربية', 'Arabic')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
-                    <AppTextarea v-model="form.hero_subtitle_en" dir="ltr" :rows="3" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Ready lesson plans, exams and worksheets for Digital Skills" :error="form.errors.hero_subtitle_en" />
-                </FormSection>
-                <FormSection :title="t('عبارة فوق العنوان', 'Line above')">
-                    <AppInput v-model="form.hero_badge_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: منصة معلمي الحاسب" :error="form.errors.hero_badge_ar" />
-                    <AppInput v-model="form.hero_badge_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. For computer teachers" :error="form.errors.hero_badge_en" />
-                </FormSection>
-                <FormSection :title="t('الزر الأول', 'First button')">
-                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_primary_ar" />
-                    <AppInput v-model="form.hero_cta_primary_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Subscriptions" :error="form.errors.hero_cta_primary_en" />
-                </FormSection>
-                <FormSection :title="t('الزر الثاني', 'Second button')">
-                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: تسجيل الدخول" :error="form.errors.hero_cta_secondary_ar" />
-                    <AppInput v-model="form.hero_cta_secondary_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Login" :error="form.errors.hero_cta_secondary_en" />
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.hero_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
+                    <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
+                    <AppInput v-model="form.hero_badge_ar" dir="rtl" :label="t('عبارة فوق العنوان', 'Line above')" placeholder="مثال: منصة معلمي الحاسب" :error="form.errors.hero_badge_ar" />
+                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_primary_ar" />
+                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: تسجيل الدخول" :error="form.errors.hero_cta_secondary_ar" />
                 </FormSection>
                 <FormSection :title="t('فيديو الخلفية', 'Background video')">
                     <FormFile :label="t('رفع فيديو', 'Upload a video')" accept="video/mp4,video/webm" :hint="t('MP4 أو WebM خفيف.', 'A light MP4 or WebM.')" :error="uploadError || form.errors.hero_video_file" @choose="form.hero_video_file = $event" />
@@ -254,17 +241,10 @@ const submit = async () => {
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.about" :title="t('من نحن', 'About us')" :error="sectionHasError('about')" :count="form.about_points.length">
-                <FormSection :title="t('العنوان', 'Title')">
-                    <AppInput v-model="form.about_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: منصة لمعلمي الحاسب" :error="form.errors.about_title_ar" />
-                    <AppInput v-model="form.about_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Built by computer teachers" :error="form.errors.about_title_en" />
-                </FormSection>
-                <FormSection :title="t('عبارة فوق العنوان', 'Line above')">
-                    <AppInput v-model="form.about_badge_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: من نحن" :error="form.errors.about_badge_ar" />
-                    <AppInput v-model="form.about_badge_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. About us" :error="form.errors.about_badge_en" />
-                </FormSection>
-                <FormSection :title="t('النص', 'Text')">
-                    <AppTextarea v-model="form.about_body_ar" dir="rtl" :rows="4" :label="t('بالعربية', 'Arabic')" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :error="form.errors.about_body_ar" />
-                    <AppTextarea v-model="form.about_body_en" dir="ltr" :rows="4" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Ready computing files, arranged by grade and subject" :error="form.errors.about_body_en" />
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.about_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: منصة لمعلمي الحاسب" :error="form.errors.about_title_ar" />
+                    <AppInput v-model="form.about_badge_ar" dir="rtl" :label="t('عبارة فوق العنوان', 'Line above')" placeholder="مثال: من نحن" :error="form.errors.about_badge_ar" />
+                    <AppTextarea v-model="form.about_body_ar" class="wide" dir="rtl" :rows="4" :label="t('النص', 'Text')" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :error="form.errors.about_body_ar" />
                 </FormSection>
                 <FormSection :title="t('البطاقات', 'Cards')">
                     <div v-for="(row, idx) in form.about_points" :key="idx" class="wide rounded-[5px] border border-border">
@@ -272,30 +252,23 @@ const submit = async () => {
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
                             <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="removeAboutPoint(idx)"><Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
-                        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 grid gap-4">
                             <AppInput v-model="row.title_ar" dir="rtl" :label="t('العنوان', 'Title (Arabic)')" placeholder="مثال: ملفات جاهزة للطباعة" :error="form.errors[`about_points.${idx}.title_ar`]" required />
-                            <AppInput v-model="row.title_en" dir="ltr" :label="t('العنوان بالإنجليزية', 'Title (English)')" placeholder="e.g. Ready to print" :error="form.errors[`about_points.${idx}.title_en`]" required />
                             <AppTextarea v-model="row.desc_ar" dir="rtl" :label="t('الوصف', 'Text (Arabic)')" placeholder="مثال: أوراق عمل واختبارات بايثون مع نماذج الإجابة" :error="form.errors[`about_points.${idx}.desc_ar`]" :rows="2" required />
-                            <AppTextarea v-model="row.desc_en" dir="ltr" :label="t('الوصف بالإنجليزية', 'Text (English)')" placeholder="e.g. Python worksheets and exams with answer keys" :error="form.errors[`about_points.${idx}.desc_en`]" :rows="2" required />
                         </div>
                     </div>
                     <div class="wide"><AppButton variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addAboutPoint"><Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('إضافة بطاقة', 'Add a card') }}</AppButton></div>
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.pricing" :title="t('عناوين الباقات', 'Plan titles')" :error="sectionHasError('pricing')" :note="t('الباقات نفسها تُعدّل من صفحة «الباقات».', 'The plans themselves are edited on the Plans page.')">
-                <FormSection :title="t('العنوان', 'Title')">
-                    <AppInput v-model="form.pricing_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: باقات الاشتراك" :error="form.errors.pricing_title_ar" />
-                    <AppInput v-model="form.pricing_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Subscription plans" :error="form.errors.pricing_title_en" />
-                </FormSection>
-                <FormSection :title="t('الوصف', 'Text')">
-                    <AppInput v-model="form.pricing_subtitle_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: اختر الباقة المناسبة لمقرراتك" :error="form.errors.pricing_subtitle_ar" />
-                    <AppInput v-model="form.pricing_subtitle_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Choose the plan for your subjects" :error="form.errors.pricing_subtitle_en" />
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.pricing_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: باقات الاشتراك" :error="form.errors.pricing_title_ar" />
+                    <AppInput v-model="form.pricing_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: اختر الباقة المناسبة لمقرراتك" :error="form.errors.pricing_subtitle_ar" />
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.faq" :title="t('الأسئلة الشائعة', 'Questions')" :error="sectionHasError('faq')" :count="form.faqs.length">
-                <FormSection :title="t('العنوان', 'Title')">
-                    <AppInput v-model="form.faq_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: الأسئلة الشائعة" :error="form.errors.faq_title_ar" />
-                    <AppInput v-model="form.faq_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. FAQ" :error="form.errors.faq_title_en" />
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.faq_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: الأسئلة الشائعة" :error="form.errors.faq_title_ar" />
                 </FormSection>
                 <FormSection :title="t('الأسئلة', 'Questions')">
                     <div v-for="(row, idx) in form.faqs" :key="idx" class="wide rounded-[5px] border border-border">
@@ -303,11 +276,9 @@ const submit = async () => {
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
                             <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="removeFaq(idx)"><Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
-                        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 grid gap-4">
                             <AppInput v-model="row.q_ar" dir="rtl" :label="t('السؤال', 'Question (Arabic)')" placeholder="مثال: هل توجد ملفات مجانية؟" :error="form.errors[`faqs.${idx}.q_ar`]" required />
-                            <AppInput v-model="row.q_en" dir="ltr" :label="t('السؤال بالإنجليزية', 'Question (English)')" placeholder="e.g. Is there a free plan?" :error="form.errors[`faqs.${idx}.q_en`]" required />
                             <AppTextarea v-model="row.a_ar" dir="rtl" :label="t('الإجابة', 'Answer (Arabic)')" placeholder="مثال: نعم، كل ملف عليه علامة «مجاني»" :error="form.errors[`faqs.${idx}.a_ar`]" :rows="3" required />
-                            <AppTextarea v-model="row.a_en" dir="ltr" :label="t('الإجابة بالإنجليزية', 'Answer (English)')" placeholder="e.g. Yes, every file marked Free" :error="form.errors[`faqs.${idx}.a_en`]" :rows="3" required />
                         </div>
                     </div>
                     <div class="wide"><AppButton variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFaq"><Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('إضافة سؤال', 'Add a question') }}</AppButton></div>
@@ -319,21 +290,11 @@ const submit = async () => {
                     <AppInput v-model="form.contact_phone" type="tel" dir="ltr" :label="t('الجوال', 'Phone')" placeholder="00966504883472" :error="form.errors.contact_phone" />
                     <AppInput v-model="form.contact_email" type="email" dir="ltr" :label="t('البريد الإلكتروني', 'Email')" placeholder="support@cmp-tch.com" :error="form.errors.contact_email" class="wide" />
                 </FormSection>
-                <FormSection :title="t('الموقع', 'Location')">
-                    <AppInput v-model="form.contact_location_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: الرياض، المملكة العربية السعودية" :error="form.errors.contact_location_ar" />
-                    <AppInput v-model="form.contact_location_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Riyadh, Saudi Arabia" :error="form.errors.contact_location_en" />
-                </FormSection>
-                <FormSection :title="t('العنوان', 'Title')">
-                    <AppInput v-model="form.contact_title_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: يسعدنا سماع رأيك" :error="form.errors.contact_title_ar" />
-                    <AppInput v-model="form.contact_title_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. We would love to hear from you" :error="form.errors.contact_title_en" />
-                </FormSection>
-                <FormSection :title="t('الوصف', 'Text')">
-                    <AppInput v-model="form.contact_subtitle_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: نرد على رسالتك خلال يوم عمل" :error="form.errors.contact_subtitle_ar" />
-                    <AppInput v-model="form.contact_subtitle_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. We reply within one working day" :error="form.errors.contact_subtitle_en" />
-                </FormSection>
-                <FormSection :title="t('عبارة فوق العنوان', 'Line above')">
-                    <AppInput v-model="form.contact_badge_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: تواصل معنا" :error="form.errors.contact_badge_ar" />
-                    <AppInput v-model="form.contact_badge_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. Contact us" :error="form.errors.contact_badge_en" />
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.contact_location_ar" dir="rtl" :label="t('الموقع', 'Location')" placeholder="مثال: الرياض، المملكة العربية السعودية" :error="form.errors.contact_location_ar" />
+                    <AppInput v-model="form.contact_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: يسعدنا سماع رأيك" :error="form.errors.contact_title_ar" />
+                    <AppInput v-model="form.contact_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: نرد على رسالتك خلال يوم عمل" :error="form.errors.contact_subtitle_ar" />
+                    <AppInput v-model="form.contact_badge_ar" dir="rtl" :label="t('عبارة فوق العنوان', 'Line above')" placeholder="مثال: تواصل معنا" :error="form.errors.contact_badge_ar" />
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.socials" :title="t('حسابات التواصل', 'Social links')" :error="sectionHasError('socials')" :note="t('الرابط الفارغ تختفي أيقونته.', 'An empty link hides its icon.')">
@@ -353,9 +314,8 @@ const submit = async () => {
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.footer" :title="t('أسفل الصفحة', 'Footer')" :error="sectionHasError('footer')">
-                <FormSection :title="t('نص الحقوق', 'Copyright')">
-                    <AppInput v-model="form.footer_text_ar" dir="rtl" :label="t('بالعربية', 'Arabic')" placeholder="مثال: جميع الحقوق محفوظة لمعلم الحاسب" :error="form.errors.footer_text_ar" />
-                    <AppInput v-model="form.footer_text_en" dir="ltr" :label="t('بالإنجليزية', 'English')" placeholder="e.g. All rights reserved" :error="form.errors.footer_text_en" />
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.footer_text_ar" class="wide" dir="rtl" :label="t('نص الحقوق', 'Copyright')" placeholder="مثال: جميع الحقوق محفوظة لمعلم الحاسب" :error="form.errors.footer_text_ar" />
                 </FormSection>
             </FormFold>
 

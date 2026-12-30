@@ -119,12 +119,12 @@ class SubscriptionController extends Controller
 
         $plan = SubscriptionPlan::create([
             ...$data,
-            'slug' => Str::slug($data['name_en']).'-'.Str::lower(Str::random(4)),
+            'slug' => (Str::slug($data['name_en']) ?: 'plan').'-'.Str::lower(Str::random(4)),
             'currency' => 'SAR',
             'is_active' => true,
         ]);
 
-        ActivityLogger::log('subscriptions', 'plan.created', "Created subscription plan {$plan->name_en}", $request->user(), $plan, [], $request);
+        ActivityLogger::log('subscriptions', 'plan.created', "Created subscription plan {$plan->name_ar}", $request->user(), $plan, [], $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم إضافة الباقة بنجاح.' : 'Plan created successfully.');
     }
@@ -134,7 +134,7 @@ class SubscriptionController extends Controller
         $data = $this->validatePlan($request);
         $plan->update($data);
 
-        ActivityLogger::log('subscriptions', 'plan.updated', "Updated subscription plan {$plan->name_en}", $request->user(), $plan, [], $request);
+        ActivityLogger::log('subscriptions', 'plan.updated', "Updated subscription plan {$plan->name_ar}", $request->user(), $plan, [], $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث إعدادات الباقة بنجاح.' : 'Plan updated successfully.');
     }
@@ -143,7 +143,7 @@ class SubscriptionController extends Controller
     {
         $data = $request->validate([
             'name_ar' => ['required', 'string', 'max:120'],
-            'name_en' => ['required', 'string', 'max:120'],
+            'name_en' => ['nullable', 'string', 'max:120'],
             'description_ar' => ['nullable', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:255'],
             'price' => ['required', 'numeric', 'min:0'],
@@ -185,7 +185,7 @@ class SubscriptionController extends Controller
                 'allowed_course_ids' => $includesCourses ? $ids('allowed_course_ids') : null,
             ] : []),
             'name_ar' => $data['name_ar'],
-            'name_en' => $data['name_en'],
+            'name_en' => ($data['name_en'] ?? null) ?: $data['name_ar'],
             'description_ar' => ($data['description_ar'] ?? null) ?: null,
             'description_en' => ($data['description_en'] ?? null) ?: null,
             'price' => $data['price'],
@@ -204,7 +204,7 @@ class SubscriptionController extends Controller
     {
         $plan->update(['is_active' => ! $plan->is_active]);
 
-        ActivityLogger::log('subscriptions', 'plan.toggled', "Toggled plan {$plan->name_en}", $request->user(), $plan, ['is_active' => $plan->is_active], $request);
+        ActivityLogger::log('subscriptions', 'plan.toggled', "Toggled plan {$plan->name_ar}", $request->user(), $plan, ['is_active' => $plan->is_active], $request);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تم تحديث حالة الباقة.' : 'Plan status updated.');
     }

@@ -21,14 +21,12 @@ const { locale, t } = useNames();
 
 const yearForm = useForm({
     name_ar: '',
-    name_en: '',
     is_current: false,
 });
 
 const semesterForm = useForm({
     academic_year_id: '',
     name_ar: '',
-    name_en: '',
     sort_order: 1,
 });
 
@@ -36,7 +34,6 @@ const adding = ref(''); // '' | 'year' | 'semester'
 const cloneSourceId = ref(null);
 const cloneForm = useForm({
     name_ar: '',
-    name_en: '',
 });
 
 const submitYear = () => {
@@ -49,7 +46,7 @@ const submitYear = () => {
 const submitSemester = () => {
     semesterForm.post('/curriculum/semesters', {
         preserveScroll: true,
-        onSuccess: () => { semesterForm.reset('name_ar', 'name_en'); adding.value = ''; },
+        onSuccess: () => { semesterForm.reset('name_ar'); adding.value = ''; },
     });
 };
 
@@ -64,7 +61,6 @@ const setCurrentSemester = (id) => {
 const openClone = (year) => {
     cloneSourceId.value = year.id;
     cloneForm.name_ar = '';
-    cloneForm.name_en = '';
 };
 
 const submitClone = () => {
@@ -100,8 +96,7 @@ const deleteSemester = (id) => {
         <div data-tour="form" v-if="adding">
             <FormCard v-if="adding === 'year'" :title="t('عام دراسي جديد', 'New academic year')" :submit="t('حفظ العام', 'Save year')" :busy="yearForm.processing" @submit="submitYear" @cancel="adding = ''">
                 <FormSection>
-                    <AppInput v-model="yearForm.name_ar" :label="t('اسم العام', 'Year')" :placeholder="t('مثال: 1448–1449 هـ', 'e.g. 1448–1449 H')" :error="yearForm.errors.name_ar" required />
-                    <AppInput v-model="yearForm.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" placeholder="2026–2027" :error="yearForm.errors.name_en" />
+                    <AppInput v-model="yearForm.name_ar" class="wide" :label="t('اسم العام', 'Year')" :placeholder="t('مثال: 1448–1449 هـ', 'e.g. 1448–1449 H')" :error="yearForm.errors.name_ar" required />
                     <FormCheck v-model="yearForm.is_current" class="wide" :label="t('هذا هو العام الحالي', 'This is the current year')" />
                 </FormSection>
             </FormCard>
@@ -118,8 +113,7 @@ const deleteSemester = (id) => {
                         required
                     />
                     <AppInput v-model="semesterForm.sort_order" type="number" dir="ltr" placeholder="1" :label="t('الترتيب', 'Order')" :error="semesterForm.errors.sort_order" />
-                    <AppInput v-model="semesterForm.name_ar" :label="t('اسم الفصل', 'Semester')" :placeholder="t('مثال: الأول', 'e.g. First')" :error="semesterForm.errors.name_ar" required />
-                    <AppInput v-model="semesterForm.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" placeholder="Term 1" :error="semesterForm.errors.name_en" />
+                    <AppInput v-model="semesterForm.name_ar" class="wide" :label="t('اسم الفصل', 'Semester')" :placeholder="t('مثال: الأول', 'e.g. First')" :error="semesterForm.errors.name_ar" required />
                 </FormSection>
             </FormCard>
         </div>
@@ -135,8 +129,7 @@ const deleteSemester = (id) => {
             @cancel="cloneSourceId = null"
         >
             <FormSection>
-                <AppInput v-model="cloneForm.name_ar" :label="t('اسم العام', 'Year')" :placeholder="t('مثال: 1449–1450 هـ', 'e.g. 1449–1450 H')" :error="cloneForm.errors.name_ar" required />
-                <AppInput v-model="cloneForm.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" placeholder="2027–2028" :error="cloneForm.errors.name_en" />
+                <AppInput v-model="cloneForm.name_ar" class="wide" :label="t('اسم العام', 'Year')" :placeholder="t('مثال: 1449–1450 هـ', 'e.g. 1449–1450 H')" :error="cloneForm.errors.name_ar" required />
             </FormSection>
         </FormCard>
 

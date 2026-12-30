@@ -20,7 +20,7 @@ const ROW = ['main tbody tr:has(button, a)', 'main [data-tour="row"]', EMPTY];
 const part = (n) => `${FORM} form > div > section:nth-of-type(${n})`;
 
 const bell = ['header [data-tour="bell"]', 'الإشعارات', 'Notifications', 'يظهر رقم عند وصول جديد. اضغط الجرس لترى آخر الإشعارات.', 'A number shows when something is new. Press the bell to see the latest.'];
-const looks = ['header [data-tour="looks"]', 'اللغة والمظهر', 'Language & look', 'من هنا تغيّر لغة الموقع، وتختار المظهر الفاتح أو الداكن.', 'Change the language, and choose the light or dark look.'];
+const looks = ['header [data-tour="looks"]', 'المظهر', 'Light & dark', 'من هنا تختار المظهر الفاتح أو الداكن.', 'Choose the light or dark look.'];
 const search = (ar, en) => ['header [data-tour="search"]', 'البحث', 'Search', ar, en];
 const me = ['header [data-tour="me"]', 'حسابك', 'Your account', 'اضغط الدائرة لترى بياناتك، وتعدّل حسابك، وتسجّل الخروج.', 'Press the circle to see your details, edit your account, and log out.'];
 const menu = (ar, en) => [['aside nav', 'header [data-tour="menu"]'], 'القائمة', 'The menu', ar, en];

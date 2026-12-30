@@ -10,13 +10,8 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = session('locale', config('app.locale', 'ar'));
-
-        if (! in_array($locale, ['ar', 'en'], true)) {
-            $locale = 'ar';
-        }
-
-        app()->setLocale($locale);
+        // The site is in Arabic only, whatever an older visit chose
+        app()->setLocale('ar');
 
         return $next($request);
     }

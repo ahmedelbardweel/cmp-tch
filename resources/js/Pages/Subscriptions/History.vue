@@ -107,7 +107,7 @@ const statusLabel = (status) => {
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ المدفوع' : 'Amount' }}</dt>
                             <dd class="mt-0.5 font-bold text-ink tabular-nums">
-                                {{ sub.final_price }} {{ sub.currency }}
+                                {{ sub.final_price }} ر.س
                                 <span v-if="Number(sub.discount_amount) > 0" class="block text-[11px] font-medium text-success">
                                     {{ locale === 'ar' ? `خصم -${sub.discount_amount}` : `Discount -${sub.discount_amount}` }}
                                 </span>
@@ -187,7 +187,7 @@ const statusLabel = (status) => {
                                 <span v-else class="text-xs text-ink-muted">-</span>
                             </td>
                             <td class="px-4 py-3 text-ink">
-                                <span class="font-semibold">{{ sub.final_price }} {{ sub.currency }}</span>
+                                <span class="font-semibold">{{ sub.final_price }} ر.س</span>
                                 <span v-if="Number(sub.discount_amount) > 0" class="block text-xs text-success">
                                     -{{ sub.discount_amount }}
                                 </span>

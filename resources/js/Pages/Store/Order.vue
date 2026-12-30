@@ -68,7 +68,7 @@ const simulatePayment = (status) => {
                         </div>
                         <div class="flex justify-between gap-2">
                             <span class="text-ink-muted">{{ locale === 'ar' ? 'الإجمالي المدفوع' : 'Total Paid' }}</span>
-                            <span class="font-bold text-primary-dark tabular-nums">{{ order.total }} {{ order.currency }}</span>
+                            <span class="font-bold text-primary-dark tabular-nums">{{ order.total }} ر.س</span>
                         </div>
                         <div class="flex justify-between gap-2">
                             <span class="text-ink-muted">{{ locale === 'ar' ? 'التحميلات المتبقية' : 'Remaining Downloads' }}</span>
@@ -103,7 +103,7 @@ const simulatePayment = (status) => {
                             {{ locale === 'ar' ? 'إتمام الدفع للطلب' : 'Complete Order Payment' }}
                         </h1>
                         <p class="text-sm text-ink-secondary">
-                            {{ locale === 'ar' ? `رقم الطلب: ${order.order_number} — الإجمالي: ${order.total} ${order.currency}` : `Order #${order.order_number} — Total: ${order.total} ${order.currency}` }}
+                            {{ locale === 'ar' ? `رقم الطلب: ${order.order_number} — الإجمالي: ${order.total} ر.س` : `Order #${order.order_number} — Total: ${order.total} ر.س` }}
                         </p>
                     </div>
 

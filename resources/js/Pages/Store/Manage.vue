@@ -240,8 +240,7 @@ const deleteProduct = (p) => {
                     </div>
                 </FormSection>
                 <FormSection>
-                    <AppInput v-model="categoryForm.name_ar" dir="rtl" :label="t('تصنيف جديد', 'New category')" placeholder="مثال: عروض تقديمية" :error="categoryForm.errors.name_ar" required />
-                    <AppInput v-model="categoryForm.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" placeholder="e.g. Presentations" :error="categoryForm.errors.name_en" />
+                    <AppInput v-model="categoryForm.name_ar" class="wide" dir="rtl" :label="t('تصنيف جديد', 'New category')" placeholder="مثال: عروض تقديمية" :error="categoryForm.errors.name_ar" required />
                 </FormSection>
             </FormCard>
 
@@ -297,12 +296,6 @@ const deleteProduct = (p) => {
                     <AppInput v-model="productForm.preview_url" type="url" dir="ltr" :label="t('رابط عينة مجانية', 'Free sample link')" placeholder="https://..." :error="productForm.errors.preview_url" />
                 </FormSection>
 
-                <FormSection :title="t('بالإنجليزية', 'In English')" optional>
-                    <AppInput v-model="productForm.title_en" dir="ltr" :label="t('الاسم', 'Name')" placeholder="e.g. Python starter pack" :error="productForm.errors.title_en" />
-                    <AppInput v-model="productForm.summary_en" dir="ltr" :label="t('وصف مختصر', 'Short description')" placeholder="e.g. Slides and worksheets" :error="productForm.errors.summary_en" />
-                    <AppTextarea v-model="productForm.description_en" class="wide" dir="ltr" :rows="3" :label="t('ماذا يحتوي؟', 'What is inside?')" placeholder="e.g. 5 presentations, 10 worksheets and an exam with its key" :error="productForm.errors.description_en" />
-                </FormSection>
-
                 <FormSection :title="t('الظهور', 'Visibility')">
                     <FormCheck v-model="productForm.is_active" :label="t('ظاهر في المتجر', 'Shown in the store')" />
                     <FormCheck v-model="productForm.is_featured" :label="t('منتج مميز', 'Featured')" />
@@ -330,7 +323,7 @@ const deleteProduct = (p) => {
                         <p class="text-xs text-ink-secondary">{{ [p.category && (locale === 'ar' ? p.category.name_ar : (p.category.name_en || p.category.name_ar)), p.file_source === 'upload' ? (locale === 'ar' ? 'ملف مرفوع' : 'Uploaded') : (locale === 'ar' ? 'رابط خارجي' : 'External URL')].filter(Boolean).join(' · ') }}</p>
 
                         <p class="text-xs sm:text-sm text-ink-secondary">
-                            <span class="font-bold text-ink tabular-nums">{{ p.price }} {{ p.currency }}</span>
+                            <span class="font-bold text-ink tabular-nums">{{ p.price }} ر.س</span>
                             <span class="mx-2 text-ink-muted">•</span>
                             <span>{{ locale === 'ar' ? `المبيعات: ${p.sales_count}` : `Sales: ${p.sales_count}` }}</span>
                             <span class="mx-2 text-ink-muted">•</span>

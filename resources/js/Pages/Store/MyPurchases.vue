@@ -61,7 +61,7 @@ const statusLabel = (status) => {
                     <p class="text-xs text-ink-muted">
                         <span class="font-mono" dir="ltr">{{ order.order_number }}</span>
                         <span class="mx-1.5">•</span>
-                        <span class="tabular-nums font-medium text-ink">{{ order.total }} {{ order.currency }}</span>
+                        <span class="tabular-nums font-medium text-ink">{{ order.total }} ر.س</span>
                         <span class="mx-1.5">•</span>
                         <span>{{ locale === 'ar' ? `التحميلات: ${order.download_count} / ${order.max_downloads}` : `Downloads: ${order.download_count} / ${order.max_downloads}` }}</span>
                     </p>

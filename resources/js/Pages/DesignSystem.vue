@@ -4,7 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { useLocale } from '../composables/useLocale';
 import { useTheme } from '../composables/useTheme';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
-import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
+import ThemeToggle from '../Components/UI/ThemeToggle.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import AppInput from '../Components/UI/AppInput.vue';
 import AppSelect from '../Components/UI/AppSelect.vue';
@@ -107,7 +107,7 @@ const scrollTo = (key) => {
                 </Link>
 
                 <div class="flex items-center gap-2">
-                    <ThemeLocaleControls />
+                    <ThemeToggle />
                     <Link
                         href="/"
                         class="hidden sm:inline-flex px-3.5 py-1.5 text-sm text-ink-secondary hover:text-ink rounded-[5px] border border-transparent hover:border-border transition"

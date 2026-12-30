@@ -104,11 +104,11 @@ const menu = computed(() => {
 const view = computed(() => list.value || { title: home.value.label, intro: t('الأسماء التي يُبنى عليها الموقع. تجهّزها مرة، ثم تعمل من «المواد والمحتوى».', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
 
 // Forms
-const stageForm = useForm({ name_ar: '', name_en: '', has_tracks: false, sort_order: 0 });
-const gradeForm = useForm({ educational_stage_id: '', name_ar: '', name_en: '', sort_order: 0 });
-const trackForm = useForm({ educational_stage_id: '', name_ar: '', name_en: '', sort_order: 0 });
-const subjectForm = useForm({ code: '', name_ar: '', name_en: '' });
-const taxonomyForm = useForm({ kind: '', name_ar: '', name_en: '' });
+const stageForm = useForm({ name_ar: '', has_tracks: false, sort_order: 0 });
+const gradeForm = useForm({ educational_stage_id: '', name_ar: '', sort_order: 0 });
+const trackForm = useForm({ educational_stage_id: '', name_ar: '', sort_order: 0 });
+const subjectForm = useForm({ code: '', name_ar: '' });
+const taxonomyForm = useForm({ kind: '', name_ar: '' });
 
 const submitStage = () => {
     stageForm.post('/edu/stages', {
@@ -125,7 +125,7 @@ const submitGrade = () => {
     gradeForm.post('/edu/grades', {
         preserveScroll: true,
         onSuccess: () => {
-            gradeForm.reset('name_ar', 'name_en', 'sort_order');
+            gradeForm.reset('name_ar', 'sort_order');
             adding.value = false;
         },
     });
@@ -135,7 +135,7 @@ const submitTrack = () => {
     trackForm.post('/edu/tracks', {
         preserveScroll: true,
         onSuccess: () => {
-            trackForm.reset('name_ar', 'name_en', 'sort_order');
+            trackForm.reset('name_ar', 'sort_order');
             adding.value = false;
         },
     });
@@ -156,7 +156,7 @@ const submitTaxonomy = () => {
     taxonomyForm.post('/edu/taxonomy', {
         preserveScroll: true,
         onSuccess: () => {
-            taxonomyForm.reset('name_ar', 'name_en');
+            taxonomyForm.reset('name_ar');
             adding.value = false;
         },
     });
@@ -214,8 +214,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
         <template v-else>
             <FormCard v-if="adding" data-tour="form" :title="list.add" :submit="entry.save" :busy="entry.form.processing" @submit="entry.send" @cancel="adding = false">
                 <FormSection>
-                    <AppInput v-model="entry.form.name_ar" dir="rtl" :label="entry.name" :placeholder="entry.eg[0]" :error="entry.form.errors.name_ar" required />
-                    <AppInput v-model="entry.form.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" :placeholder="entry.eg[1]" :error="entry.form.errors.name_en" />
+                    <AppInput v-model="entry.form.name_ar" :class="kind || section === 'stages' ? 'wide' : ''" dir="rtl" :label="entry.name" :placeholder="entry.eg[0]" :error="entry.form.errors.name_ar" required />
                     <AppInput v-if="section === 'stages'" v-model="entry.form.sort_order" type="number" dir="ltr" placeholder="1" :label="t('الترتيب', 'Order')" :error="entry.form.errors.sort_order" />
                     <FormCheck v-if="section === 'stages' && !stage" v-model="stageForm.has_tracks" class="wide" :label="t('فيها مسارات، مثل المرحلة الثانوية', 'It has tracks, like high school')" />
                     <AppSelect

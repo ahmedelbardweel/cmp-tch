@@ -140,19 +140,10 @@ class User extends Authenticatable implements MustVerifyEmail
                 ->contains(fn (User $admin) => $admin->hasSeen('setup'));
     }
 
-    /** The language to write to this person in */
+    /** The language to write to this person in. The site is in Arabic only. */
     public function mailLocale(): string
     {
-        return $this->locale ?? app()->getLocale();
-    }
-
-    /** Remember the language this person reads the site in, for messages sent when they are not here. */
-    public function rememberLocale(string $locale): void
-    {
-        if ($this->locale !== $locale) {
-            // The column is missing until an admin updates the database, and signing in must work before that
-            rescue(fn () => static::whereKey($this->id)->toBase()->update(['locale' => $locale]), report: false);
-        }
+        return 'ar';
     }
 
     public function sendPasswordResetNotification($token): void

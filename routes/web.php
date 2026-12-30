@@ -35,20 +35,8 @@ use App\Http\Controllers\TeacherReviewController;
 use App\Http\Controllers\TeacherStartController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\UserController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-
-Route::post('/locale', function (Request $request) {
-    $validated = $request->validate([
-        'locale' => ['required', 'in:ar,en'],
-    ]);
-
-    session(['locale' => $validated['locale']]);
-    $request->user()?->rememberLocale($validated['locale']);
-
-    return back();
-})->name('locale.update');
 
 Route::get('/', [LandingController::class, 'show'])->name('home');
 Route::get('/media/{path}', MediaController::class)->where('path', '.*')->name('media');

@@ -167,15 +167,16 @@ class NotificationDeliveryTest extends TestCase
         $this->assertTrue(app(MailOutbox::class)->waiting()->exists());
     }
 
-    public function test_password_reset_email_opens_the_reset_page_in_the_readers_language(): void
+    public function test_password_reset_email_opens_the_reset_page_in_arabic(): void
     {
-        foreach (['ar' => 'اختيار كلمة مرور جديدة', 'en' => 'Choose a new password'] as $locale => $button) {
+        // The site is in Arabic only, whatever language an account kept from before
+        foreach (['ar', 'en'] as $locale) {
             $this->teacher->forceFill(['locale' => $locale])->save();
             $this->teacher->sendPasswordResetNotification('the-token');
             $mail = collect($this->outgoing())->last();
 
-            $this->assertStringContainsString($button, $mail->getHtmlBody());
-            $this->assertStringContainsString($locale === 'ar' ? 'dir="rtl"' : 'dir="ltr"', $mail->getHtmlBody());
+            $this->assertStringContainsString('اختيار كلمة مرور جديدة', $mail->getHtmlBody());
+            $this->assertStringContainsString('dir="rtl"', $mail->getHtmlBody());
             preg_match('#href="([^"]*reset-password[^"]*)"#', $mail->getHtmlBody(), $match);
             $this->get(html_entity_decode($match[1]))->assertOk()
                 ->assertInertia(fn (AssertableInertia $page) => $page->component('Auth/ResetPassword')->where('token', 'the-token')->where('email', $this->teacher->email));
@@ -238,7 +239,7 @@ class NotificationDeliveryTest extends TestCase
         $mails = collect($this->outgoing())->keyBy(fn (Email $m) => $m->getTo()[0]->getAddress());
         $this->assertEqualsCanonicalizing([$this->admin->email, $this->teacher->email, $english->email], $mails->keys()->all());
         $this->assertStringContainsString('href="'.url('/library').'"', $mails[$this->teacher->email]->getHtmlBody());
-        $this->assertStringContainsString('See the details', $mails[$english->email]->getHtmlBody());
+        $this->assertStringContainsString('عرض التفاصيل', $mails[$english->email]->getHtmlBody());
         $this->assertStringContainsString('عرض التفاصيل', $mails[$this->teacher->email]->getHtmlBody());
 
         // Written to one person, so it is delivered
@@ -333,14 +334,13 @@ class NotificationDeliveryTest extends TestCase
         $this->assertStringNotContainsString('user.updated', $mails[1]->getHtmlBody());
     }
 
-    public function test_language_is_remembered_and_the_site_works_before_the_database_update(): void
+    public function test_the_site_stays_arabic_and_works_before_the_database_update(): void
     {
-        $this->actingAs($this->teacher)->post('/locale', ['locale' => 'en'])->assertRedirect();
-        $this->assertSame('en', $this->teacher->fresh()->locale);
+        $this->post('/locale', ['locale' => 'en'])->assertNotFound();
+        $this->withSession(['locale' => 'en'])->get('/')->assertInertia(fn (AssertableInertia $page) => $page->where('locale', 'ar'));
 
         Schema::table('users', fn ($table) => $table->dropColumn('locale'));
         $teacher = $this->teacher->fresh();
-        $this->actingAs($teacher)->post('/locale', ['locale' => 'ar'])->assertRedirect();
         $this->actingAs($teacher)->get('/dashboard')->assertOk();
         $teacher->sendPasswordResetNotification('t');
         $this->assertCount(1, $this->outgoing());

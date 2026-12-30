@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
-import ThemeLocaleControls from './ThemeLocaleControls.vue';
+import ThemeToggle from './ThemeToggle.vue';
 
 // The bar at the top of the landing page and of every other public page.
 defineProps({
@@ -86,7 +86,7 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
             </nav>
 
             <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                <ThemeLocaleControls :force-dark="overlay" />
+                <ThemeToggle :force-dark="overlay" />
                 <component
                     :is="!page.props.auth?.user && loginUrl.startsWith('http') ? 'a' : Link"
                     :href="page.props.auth?.user ? '/dashboard' : loginUrl"

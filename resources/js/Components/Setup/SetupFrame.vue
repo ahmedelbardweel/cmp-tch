@@ -2,7 +2,7 @@
 import { Check } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import BrandLogo from '../UI/BrandLogo.vue';
-import ThemeLocaleControls from '../UI/ThemeLocaleControls.vue';
+import ThemeToggle from '../UI/ThemeToggle.vue';
 
 // The page around first sign-in steps: logo and skip above, where the person is, and the buttons below
 defineProps({
@@ -22,7 +22,7 @@ const { t } = useNames();
                 <BrandLogo size="sm" />
                 <div class="flex items-center gap-1.5">
                     <button v-if="skippable" type="button" :disabled="busy" class="min-h-[40px] px-2.5 text-sm text-ink-secondary hover:text-ink cursor-pointer" @click="emit('skip')">{{ t('تخطي', 'Skip') }}</button>
-                    <ThemeLocaleControls />
+                    <ThemeToggle />
                 </div>
             </div>
         </header>

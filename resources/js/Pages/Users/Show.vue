@@ -167,7 +167,7 @@ const deviceAction = (deviceId, action) => {
                     :label="t('الباقة', 'Plan')"
                     :options="(plans || []).map((p) => ({
                             value: p.id,
-                            label: `${locale === 'ar' ? p.name_ar : p.name_en} (${p.price} ${p.currency})`,
+                            label: `${locale === 'ar' ? p.name_ar : p.name_en} (${p.price} ر.س)`,
                         }))"
                     :error="subForm.errors.plan_id"
                 />

@@ -1,7 +1,8 @@
 import { computed, watchEffect } from 'vue';
-import { router, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import { messages } from '../i18n/messages';
 
+/** The site is in Arabic. The server decides the language, and nobody switches it from a page. */
 export function useLocale() {
     const page = usePage();
 
@@ -28,24 +29,9 @@ export function useLocale() {
         return current;
     };
 
-    const setLocale = (next) => {
-        if (next === locale.value) return;
-        if (typeof document !== 'undefined') {
-            document.documentElement.lang = next;
-            document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr';
-        }
-        router.post('/locale', { locale: next }, { preserveScroll: true, preserveState: true });
-    };
-
-    const toggleLocale = () => {
-        setLocale(locale.value === 'ar' ? 'en' : 'ar');
-    };
-
     return {
         locale,
         isRtl,
         t,
-        setLocale,
-        toggleLocale,
     };
 }

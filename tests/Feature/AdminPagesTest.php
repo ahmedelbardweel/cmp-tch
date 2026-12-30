@@ -128,4 +128,24 @@ class AdminPagesTest extends TestCase
             ->where('everyone', User::where('is_active', true)->count())
             ->where('roles', fn ($roles) => collect($roles)->firstWhere('slug', 'teacher')['people'] === User::where('is_active', true)->where('role_id', $teacher->role_id)->count()));
     }
+
+    public function test_forms_save_with_arabic_only(): void
+    {
+        $this->post('/subscriptions/plans', ['name_ar' => 'باقة المهارات الرقمية', 'price' => 99, 'duration_days' => 30, 'max_devices' => 2])->assertSessionHasNoErrors();
+        $plan = \App\Models\SubscriptionPlan::where('name_ar', 'باقة المهارات الرقمية')->firstOrFail();
+        $this->assertSame($plan->name_ar, $plan->name_en);
+        $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)+$/', $plan->slug);
+
+        $this->put('/landing-management', [
+            'hero_title_ar' => 'كل ما يحتاجه معلم الحاسب',
+            'show_about' => true, 'show_features' => false, 'show_pricing' => true, 'show_faq' => true, 'show_cta' => false, 'show_contact' => true,
+            'about_points' => [['title_ar' => 'ملفات جاهزة', 'title_en' => '', 'desc_ar' => 'أوراق عمل بايثون', 'desc_en' => '']],
+            'faqs' => [['q_ar' => 'هل توجد ملفات مجانية؟', 'q_en' => '', 'a_ar' => 'نعم', 'a_en' => '']],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('كل ما يحتاجه معلم الحاسب', \App\Models\LandingSetting::current()->hero_title_ar);
+        $this->get('/')->assertOk();
+
+        $this->post('/store-management/categories', ['name_ar' => 'عروض تقديمية'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('store_categories', ['name_ar' => 'عروض تقديمية']);
+    }
 }

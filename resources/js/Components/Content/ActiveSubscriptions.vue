@@ -41,7 +41,7 @@ const includes = (sub) => {
                     <AppBadge v-if="sub.coupon" variant="accent">{{ sub.coupon.code }}</AppBadge>
                 </div>
                 <p class="text-xs text-ink-secondary">{{ t('يشمل:', 'Includes:') }} {{ includes(sub).join(t('، ', ', ')) }}</p>
-                <p class="text-xs text-ink-muted">{{ t('ينتهي في', 'Ends on') }} {{ date(sub.ends_at) }} — {{ sub.final_price }} {{ sub.currency }}</p>
+                <p class="text-xs text-ink-muted">{{ t('ينتهي في', 'Ends on') }} {{ date(sub.ends_at) }} — {{ sub.final_price }} ر.س</p>
             </div>
             <AppButton variant="secondary" size="sm" @click="$emit('cancel', sub.id)">{{ t('إلغاء الاشتراك', 'Cancel') }}</AppButton>
         </li>

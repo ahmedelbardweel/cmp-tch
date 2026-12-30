@@ -60,12 +60,12 @@ const simulateCallback = (status) => {
                         </div>
                         <div class="flex justify-between">
                             <span class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ الأساسي' : 'Subtotal' }}</span>
-                            <span class="text-ink">{{ invoice?.subtotal }} {{ invoice?.currency }}</span>
+                            <span class="text-ink">{{ invoice?.subtotal }} ر.س</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-ink-muted">{{ locale === 'ar' ? 'كوبون الخصم' : 'Discount Coupon' }}</span>
                             <span v-if="Number(invoice?.discount_amount) > 0" class="text-success font-medium">
-                                -{{ invoice?.discount_amount }} {{ invoice?.currency }}
+                                -{{ invoice?.discount_amount }} ر.س
                                 <span v-if="invoice?.coupon?.code" class="font-mono text-xs ms-1">({{ invoice.coupon.code }})</span>
                             </span>
                             <span v-else class="text-ink-muted text-xs">
@@ -74,11 +74,11 @@ const simulateCallback = (status) => {
                         </div>
                         <div class="flex justify-between text-xs text-ink-muted">
                             <span>{{ locale === 'ar' ? 'شامل ضريبة القيمة المضافة (15%)' : 'Includes VAT (15%)' }}</span>
-                            <span>{{ invoice?.tax_amount }} {{ invoice?.currency }}</span>
+                            <span>{{ invoice?.tax_amount }} ر.س</span>
                         </div>
                         <div class="pt-3 border-t border-border flex justify-between text-base font-bold text-primary-dark">
                             <span>{{ locale === 'ar' ? 'الإجمالي المستحق' : 'Total Due' }}</span>
-                            <span>{{ invoice?.total }} {{ invoice?.currency }}</span>
+                            <span>{{ invoice?.total }} ر.س</span>
                         </div>
                     </div>
 

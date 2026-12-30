@@ -108,7 +108,7 @@ const tabs = [
             <div data-tour="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي مبيعات المتجر' : 'Store Revenue' }}</p>
-                    <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums">{{ stats?.revenue ?? 0 }} <span class="text-xs font-medium text-ink-muted">SAR</span></p>
+                    <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums">{{ stats?.revenue ?? 0 }} <span class="text-xs font-medium text-ink-muted">ر.س</span></p>
                 </div>
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الطلبات المدفوعة' : 'Paid Orders' }}</p>
@@ -145,7 +145,7 @@ const tabs = [
 
                         <div class="text-end shrink-0">
                             <AppBadge :variant="statusVariant(order.status)" class="mb-1.5">{{ statusLabel(order.status) }}</AppBadge>
-                            <p class="text-lg font-bold text-primary-dark tabular-nums">{{ order.total }} {{ order.currency }}</p>
+                            <p class="text-lg font-bold text-primary-dark tabular-nums">{{ order.total }} ر.س</p>
                             <p class="text-xs text-ink-muted">
                                 {{ locale === 'ar' ? `التحميلات: ${order.download_count} / ${order.max_downloads}` : `Downloads: ${order.download_count} / ${order.max_downloads}` }}
                             </p>

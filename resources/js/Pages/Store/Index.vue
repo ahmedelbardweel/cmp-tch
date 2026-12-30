@@ -162,7 +162,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                             <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-border-subtle flex items-center justify-between gap-3">
                                 <div class="flex items-baseline gap-1.5 flex-wrap">
                                     <span class="text-xl font-bold text-primary-dark tabular-nums">{{ product.price }}</span>
-                                    <span class="text-xs font-medium text-ink-secondary">{{ product.currency }}</span>
+                                    <span class="text-xs font-medium text-ink-secondary">ر.س</span>
                                     <span v-if="product.compare_at_price && Number(product.compare_at_price) > Number(product.price)" class="text-xs text-ink-muted line-through tabular-nums">
                                         {{ product.compare_at_price }}
                                     </span>

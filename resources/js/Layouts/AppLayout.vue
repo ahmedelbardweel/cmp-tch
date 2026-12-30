@@ -4,7 +4,7 @@ import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowDown, ArrowRight, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
-import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
+import ThemeToggle from '../Components/UI/ThemeToggle.vue';
 import NotificationBell from '../Components/UI/NotificationBell.vue';
 import AskGender from '../Components/Content/AskGender.vue';
 import FreeNotice from '../Components/Content/FreeNotice.vue';
@@ -466,7 +466,7 @@ const logout = () => logoutForm.post('/logout');
 
                 <div class="md:flex-1 md:justify-end flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <NotificationBell v-if="user" data-tour="bell" />
-                    <ThemeLocaleControls data-tour="looks" />
+                    <ThemeToggle data-tour="looks" />
                     <AccountMenu
                         v-if="user"
                         data-tour="me"

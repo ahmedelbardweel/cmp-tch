@@ -314,19 +314,19 @@ onUnmounted(() => {
                                     <template v-if="couponResults[plan.id]?.valid">
                                         <div class="flex items-baseline gap-2 flex-wrap">
                                             <span class="text-3xl font-bold text-accent tabular-nums">{{ Number(couponResults[plan.id].final_price).toFixed(2) }}</span>
-                                            <span class="text-sm font-medium text-ink-secondary">{{ plan.currency }}</span>
+                                            <span class="text-sm font-medium text-ink-secondary">ر.س</span>
                                             <span class="text-sm text-ink-muted line-through tabular-nums">{{ plan.price }}</span>
                                         </div>
                                         <span class="inline-block text-xs font-medium text-success bg-success-soft px-2 py-0.5 rounded-[5px]">
                                             {{ locale === 'ar'
-                                                ? `وفّرت ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ${plan.currency}`
-                                                : `You save ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ${plan.currency}` }}
+                                                ? `وفّرت ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ر.س`
+                                                : `You save ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ر.س` }}
                                         </span>
                                     </template>
                                     <template v-else>
                                         <div class="flex items-baseline gap-1.5">
                                             <span class="text-3xl font-bold text-primary-dark tabular-nums">{{ plan.price }}</span>
-                                            <span class="text-sm font-medium text-ink-secondary">{{ plan.currency }}</span>
+                                            <span class="text-sm font-medium text-ink-secondary">ر.س</span>
                                         </div>
                                     </template>
                                     <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-secondary">

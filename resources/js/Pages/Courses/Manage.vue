@@ -40,7 +40,6 @@ const standardsCount = (course) => (locale.value === 'ar' ? `عدد المعاي
 
 const courseForm = useForm({
     title_ar: '',
-    title_en: '',
     instructor_name: '',
     description_ar: '',
     is_published: true,
@@ -144,8 +143,7 @@ const deleteCourse = (courseId) => {
         >
             <FormSection :title="t('الدورة', 'Course')">
                 <AppInput v-model="courseForm.title_ar" :label="t('العنوان', 'Title')" :placeholder="t('مثال: دورة الرخصة المهنية للحاسب', 'e.g. Professional licence course')" :error="courseForm.errors.title_ar" required />
-                <AppInput v-model="courseForm.title_en" dir="ltr" :label="t('العنوان بالإنجليزية', 'Title in English')" placeholder="CS Professional Course" :error="courseForm.errors.title_en" />
-                <AppInput v-model="courseForm.instructor_name" class="wide" :label="t('المدرب', 'Instructor')" :placeholder="t('مثال: أ. أحمد محمد', 'e.g. Ahmed Mohammed')" :error="courseForm.errors.instructor_name" />
+                <AppInput v-model="courseForm.instructor_name" :label="t('المدرب', 'Instructor')" :placeholder="t('مثال: أ. أحمد محمد', 'e.g. Ahmed Mohammed')" :error="courseForm.errors.instructor_name" />
                 <AppTextarea v-model="courseForm.description_ar" class="wide" :label="t('نبذة', 'About')" :placeholder="t('مثال: دورة تجهّز معلم الحاسب لاختبار الرخصة المهنية', 'e.g. Prepares computer teachers for the licence exam')" :error="courseForm.errors.description_ar" :rows="3" />
             </FormSection>
 

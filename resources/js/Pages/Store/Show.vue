@@ -116,7 +116,7 @@ const submitCheckout = () => {
                                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'السعر شامل التحميل الفوري' : 'Instant Download Price' }}</p>
                                     <div class="flex items-baseline gap-2 mt-1">
                                         <span class="text-3xl font-bold text-primary-dark tabular-nums">{{ product.price }}</span>
-                                        <span class="text-sm font-medium text-ink-secondary">{{ product.currency }}</span>
+                                        <span class="text-sm font-medium text-ink-secondary">ر.س</span>
                                         <span v-if="product.compare_at_price && Number(product.compare_at_price) > Number(product.price)" class="text-sm text-ink-muted line-through tabular-nums">
                                             {{ product.compare_at_price }}
                                         </span>
@@ -248,7 +248,7 @@ const submitCheckout = () => {
                                 </h3>
                                 <span v-if="item.file_format" class="shrink-0 text-[11px] font-mono text-accent font-semibold uppercase">{{ item.file_format }}</span>
                             </div>
-                            <CardArrow :text="`${item.price} ${item.currency}`" />
+                            <CardArrow :text="`${item.price} ر.س`" />
                         </Link>
                     </div>
                 </div>

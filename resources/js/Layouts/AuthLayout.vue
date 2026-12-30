@@ -1,7 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
-import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
+import ThemeToggle from '../Components/UI/ThemeToggle.vue';
 
 /**
  * Shared frame of the sign-in and sign-up pages. On a phone the form fills the
@@ -19,7 +19,7 @@ defineProps({
     <div class="auth-page min-h-dvh bg-surface sm:bg-canvas flex flex-col">
         <header class="w-full max-w-5xl mx-auto flex items-center justify-between gap-3 px-5 py-3 sm:p-4 border-b border-border-subtle sm:border-0">
             <Link href="/" class="sm:invisible min-h-[44px] inline-flex items-center"><BrandLogo size="md" /></Link>
-            <ThemeLocaleControls class="auth-controls" />
+            <ThemeToggle class="auth-controls" />
         </header>
 
         <main class="flex-1 flex flex-col sm:items-center sm:justify-center px-5 pt-7 pb-10 sm:p-6">

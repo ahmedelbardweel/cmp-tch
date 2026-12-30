@@ -66,7 +66,7 @@ class SubscriptionApiController extends Controller
     {
         $data = $request->validate([
             'name_ar' => ['required', 'string', 'max:120'],
-            'name_en' => ['required', 'string', 'max:120'],
+            'name_en' => ['nullable', 'string', 'max:120'],
             'description_ar' => ['nullable', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:255'],
             'price' => ['required', 'numeric', 'min:0'],
@@ -74,9 +74,10 @@ class SubscriptionApiController extends Controller
             'max_devices' => ['required', 'integer', 'min:1', 'max:50'],
         ]);
 
+        $data['name_en'] = ($data['name_en'] ?? null) ?: $data['name_ar'];
         $plan = SubscriptionPlan::create([
             ...$data,
-            'slug' => Str::slug($data['name_en']).'-'.Str::lower(Str::random(4)),
+            'slug' => (Str::slug($data['name_en']) ?: 'plan').'-'.Str::lower(Str::random(4)),
             'currency' => 'SAR',
             'is_active' => true,
         ]);

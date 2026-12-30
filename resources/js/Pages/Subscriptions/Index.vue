@@ -265,8 +265,7 @@ const contentTypeLabelsFor = (ids) => {
             @cancel="showPlanModal = false"
         >
             <FormSection :title="t('الباقة', 'Plan')">
-                <AppInput v-model="planForm.name_ar" :label="t('الاسم', 'Name')" placeholder="مثال: باقة المهارات الرقمية" :error="planForm.errors.name_ar" required />
-                <AppInput v-model="planForm.name_en" dir="ltr" :label="t('الاسم بالإنجليزية', 'Name in English')" placeholder="e.g. Digital Skills plan" :error="planForm.errors.name_en" required />
+                <AppInput v-model="planForm.name_ar" class="wide" :label="t('الاسم', 'Name')" placeholder="مثال: باقة المهارات الرقمية" :error="planForm.errors.name_ar" required />
                 <AppInput v-model="planForm.description_ar" class="wide" :label="t('وصف مختصر', 'Short description')" placeholder="مثال: ملفات مقرر واحد لفصل دراسي كامل" :error="planForm.errors.description_ar" />
                 <AppInput v-model="planForm.price" type="number" step="0.01" min="0" dir="ltr" placeholder="99" :label="t('السعر (ر.س)', 'Price (SAR)')" :error="planForm.errors.price" required />
                 <AppInput v-model="planForm.duration_days" type="number" min="1" dir="ltr" placeholder="120" :label="t('المدة (بالأيام)', 'Length (days)')" :error="planForm.errors.duration_days" required />
@@ -373,11 +372,11 @@ const contentTypeLabelsFor = (ids) => {
                                 <template v-if="couponPreview[plan.id]">
                                     <span class="text-sm line-through text-ink-muted tabular-nums">{{ plan.price }}</span>
                                     <span class="text-2xl sm:text-3xl font-bold text-accent tabular-nums">{{ couponPreview[plan.id].final_price }}</span>
-                                    <span class="text-sm font-semibold text-ink-secondary">{{ plan.currency }}</span>
+                                    <span class="text-sm font-semibold text-ink-secondary">ر.س</span>
                                 </template>
                                 <template v-else>
                                     <span class="text-2xl sm:text-3xl font-bold text-primary-dark tabular-nums">{{ plan.price }}</span>
-                                    <span class="text-sm font-semibold text-ink-secondary">{{ plan.currency }}</span>
+                                    <span class="text-sm font-semibold text-ink-secondary">ر.س</span>
                                 </template>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-secondary">
@@ -456,7 +455,7 @@ const contentTypeLabelsFor = (ids) => {
                                 </AppButton>
                             </form>
                             <p v-if="couponPreview[plan.id]" class="text-xs text-success">
-                                {{ couponPreview[plan.id].message }} (-{{ couponPreview[plan.id].discount_amount }} {{ plan.currency }})
+                                {{ couponPreview[plan.id].message }} (-{{ couponPreview[plan.id].discount_amount }} ر.س)
                             </p>
                             <p v-else-if="couponErrors[plan.id]" class="text-xs text-danger">
                                 {{ couponErrors[plan.id] }}
