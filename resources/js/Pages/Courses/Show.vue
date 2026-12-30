@@ -104,9 +104,10 @@ const directVideoSrc = computed(() => {
         <div v-if="sections.length" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <!-- Main Video Player & Controls -->
             <div v-if="currentLesson" data-tour="lesson" class="lg:col-span-8 lg:sticky lg:top-20 space-y-4">
-                <AppCard :padding="false">
+                <!-- On a phone the video reaches both edges of the screen -->
+                <AppCard :padding="false" class="max-sm:-mx-3 max-sm:rounded-none max-sm:border-x-0">
                     <!-- Video Area -->
-                    <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] rounded-t-[5px] overflow-hidden">
+                    <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] sm:rounded-t-[5px] overflow-hidden">
                         <BrandedVideoPlayer
                             v-if="directVideoSrc"
                             :key="directVideoSrc"

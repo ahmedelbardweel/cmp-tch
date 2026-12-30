@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { RotateCcw, RotateCw } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 
 const props = defineProps({
@@ -328,7 +329,7 @@ onBeforeUnmount(() => {
         @mouseleave="isPlaying && (showControls = false)"
         @contextmenu.prevent
         @pointerdown.capture="onPointerDown"
-        :class="['bg-[#141919] select-none overflow-hidden group', fillsScreen ? 'fixed inset-0 z-[70]' : 'relative w-full aspect-video']"
+        :class="['bg-[#141919] select-none overflow-hidden group', fillsScreen ? 'fixed inset-0 z-[70]' : 'relative w-full aspect-[4/3] sm:aspect-video']"
     >
         <video
             ref="videoRef"
@@ -353,7 +354,7 @@ onBeforeUnmount(() => {
         />
 
         <!-- Loading more video -->
-        <div v-if="isBuffering" class="pointer-events-none absolute inset-0 pb-24 sm:pb-10 flex items-center justify-center" role="status" :aria-label="locale === 'ar' ? 'جارٍ التحميل' : 'Loading'">
+        <div v-if="isBuffering" class="pointer-events-none absolute inset-0 sm:pb-10 flex items-center justify-center" role="status" :aria-label="locale === 'ar' ? 'جارٍ التحميل' : 'Loading'">
             <span class="w-12 h-12 rounded-full border-4 border-white/25 border-t-[#C87828] animate-spin" />
         </div>
 
@@ -370,7 +371,7 @@ onBeforeUnmount(() => {
             type="button"
             @click="togglePlay"
             aria-label="Play video"
-            class="absolute inset-0 pb-24 sm:pb-10 flex items-center justify-center bg-[#141919]/30 transition cursor-pointer"
+            class="max-sm:hidden absolute inset-0 pb-10 flex items-center justify-center bg-[#141919]/30 transition cursor-pointer"
         >
             <span class="w-14 h-14 rounded-[5px] bg-[#C87828] hover:bg-[#A6611E] text-white shadow-lg border border-white/20 flex items-center justify-center transition transform hover:scale-105">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 block">
@@ -379,15 +380,54 @@ onBeforeUnmount(() => {
             </span>
         </button>
 
+        <!-- On a phone the main buttons stand in the middle, and leave the picture clear -->
+        <div
+            v-if="!isBuffering && !hasError"
+            :class="['sm:hidden pointer-events-none absolute inset-0 flex items-center justify-center gap-7 text-white transition-opacity duration-200', showControls || !isPlaying ? 'bg-[#141919]/30 opacity-100 [&>*]:pointer-events-auto' : 'opacity-0']"
+        >
+            <button type="button" class="relative w-11 h-11 rounded-full inline-flex items-center justify-center active:bg-white/15 cursor-pointer" :aria-label="locale === 'ar' ? 'رجوع 10 ثوانٍ' : 'Back 10 seconds'" @click="skip(-10)">
+                <RotateCcw class="w-8 h-8 drop-shadow" :stroke-width="1.5" aria-hidden="true" />
+                <span class="absolute inset-0 pt-0.5 flex items-center justify-center text-[10px] font-bold" aria-hidden="true">10</span>
+            </button>
+            <button type="button" class="w-12 h-12 rounded-[5px] bg-[#C87828] active:bg-[#A6611E] shadow-lg inline-flex items-center justify-center cursor-pointer" :aria-label="isPlaying ? (locale === 'ar' ? 'إيقاف مؤقت' : 'Pause') : (locale === 'ar' ? 'تشغيل' : 'Play')" @click="togglePlay">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 block" aria-hidden="true"><path :d="isPlaying ? 'M6.5 5h3.5v14H6.5V5Zm7.5 0h3.5v14H14V5Z' : 'M7.5 5.25v13.5L18.75 12 7.5 5.25Z'" /></svg>
+            </button>
+            <button type="button" class="relative w-11 h-11 rounded-full inline-flex items-center justify-center active:bg-white/15 cursor-pointer" :aria-label="locale === 'ar' ? 'تقديم 10 ثوانٍ' : 'Forward 10 seconds'" @click="skip(10)">
+                <RotateCw class="w-8 h-8 drop-shadow" :stroke-width="1.5" aria-hidden="true" />
+                <span class="absolute inset-0 pt-0.5 flex items-center justify-center text-[10px] font-bold" aria-hidden="true">10</span>
+            </button>
+        </div>
+
         <!-- Custom Branded Controls Bar -->
         <div
             :class="[
-                'pointer-events-none absolute inset-x-0 bottom-0 px-3 sm:px-4 pt-6 sm:pt-8 pb-2 sm:pb-3 bg-gradient-to-t from-[#141919]/95 via-[#1B2222]/85 to-transparent transition-opacity duration-200 space-y-1.5 sm:space-y-2.5',
+                'pointer-events-none absolute inset-x-0 bottom-0 ps-3 pe-1.5 sm:px-4 pt-6 sm:pt-8 pb-0.5 sm:pb-3 bg-gradient-to-t from-[#141919]/95 via-[#1B2222]/85 to-transparent transition-opacity duration-200 space-y-1.5 sm:space-y-2.5',
                 showControls || !isPlaying ? 'opacity-100 [&>*]:pointer-events-auto' : 'opacity-0',
             ]"
         >
+            <!-- Sound panel on a phone -->
+            <div v-if="volumeOpen" class="sm:hidden flex items-center gap-3 h-11 px-2 rounded-[5px] bg-[#141919] border border-white/15 text-white">
+                <button type="button" class="h-10 px-2 shrink-0 text-xs font-medium underline underline-offset-4 cursor-pointer" @click="toggleMute(); scheduleHide()">
+                    {{ isMuted ? (locale === 'ar' ? 'تشغيل الصوت' : 'Unmute') : (locale === 'ar' ? 'كتم' : 'Mute') }}
+                </button>
+                <input
+                    v-if="canSetVolume"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    :value="isMuted ? 0 : volume"
+                    @input="onVolumeChange"
+                    :aria-label="locale === 'ar' ? 'مستوى الصوت' : 'Volume'"
+                    class="flex-1 min-w-0 h-10 accent-[#C87828] cursor-pointer"
+                />
+                <p v-else class="flex-1 text-xs text-white/85" :dir="locale === 'ar' ? 'rtl' : 'ltr'">{{ locale === 'ar' ? 'ارفع الصوت أو اخفضه من أزرار الجوال الجانبية.' : 'Use the side buttons of your phone to change the volume.' }}</p>
+            </div>
+
+            <!-- One row on a phone, two on a computer -->
+            <div class="max-sm:flex max-sm:items-center max-sm:gap-1.5 sm:space-y-2.5">
             <!-- Seek / Progress Bar -->
-            <div class="flex items-center gap-2">
+            <div class="flex-1 min-w-0 flex items-center gap-3">
             <span class="sm:hidden text-xs tabular-nums text-white/85">{{ formatTime(currentTime) }}</span>
             <div class="relative flex-1 flex items-center h-6 sm:h-3 group/seek">
                 <div class="w-full h-1.5 rounded-[5px] bg-white/20 overflow-hidden relative">
@@ -419,29 +459,10 @@ onBeforeUnmount(() => {
             <span class="sm:hidden text-xs tabular-nums text-white/85">{{ formatTime(duration) }}</span>
             </div>
 
-            <!-- Sound panel on a phone -->
-            <div v-if="volumeOpen" class="sm:hidden flex items-center gap-3 h-11 px-2 rounded-[5px] bg-[#141919] border border-white/15 text-white">
-                <button type="button" class="h-10 px-2 shrink-0 text-xs font-medium underline underline-offset-4 cursor-pointer" @click="toggleMute(); scheduleHide()">
-                    {{ isMuted ? (locale === 'ar' ? 'تشغيل الصوت' : 'Unmute') : (locale === 'ar' ? 'كتم' : 'Mute') }}
-                </button>
-                <input
-                    v-if="canSetVolume"
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    :value="isMuted ? 0 : volume"
-                    @input="onVolumeChange"
-                    :aria-label="locale === 'ar' ? 'مستوى الصوت' : 'Volume'"
-                    class="flex-1 min-w-0 h-10 accent-[#C87828] cursor-pointer"
-                />
-                <p v-else class="flex-1 text-xs text-white/85" :dir="locale === 'ar' ? 'rtl' : 'ltr'">{{ locale === 'ar' ? 'ارفع الصوت أو اخفضه من أزرار الجوال الجانبية.' : 'Use the side buttons of your phone to change the volume.' }}</p>
-            </div>
-
             <!-- Controls Row -->
-            <div class="flex items-center justify-between gap-2 sm:gap-3 text-white">
+            <div class="shrink-0 flex items-center justify-between gap-3 text-white">
                 <!-- Left Controls: Play, Skip, Time -->
-                <div class="flex items-center gap-2">
+                <div class="max-sm:hidden flex items-center gap-2">
                     <button
                         type="button"
                         @click="togglePlay"
@@ -479,11 +500,11 @@ onBeforeUnmount(() => {
                 </div>
 
                 <!-- Right Controls: Speed, Volume, Fullscreen -->
-                <div class="flex items-center gap-2">
+                <div class="flex items-center sm:gap-2">
                     <button
                         type="button"
                         @click="cycleSpeed"
-                        class="h-10 min-w-10 sm:h-8 px-2.5 max-sm:px-1.5 rounded-[5px] bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
+                        class="h-10 min-w-9 sm:min-w-10 sm:h-8 px-1 sm:px-2.5 rounded-[5px] sm:bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
                         title="Playback speed"
                     >
                         {{ playbackRate }}x
@@ -492,7 +513,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="toggleVolume"
-                        class="sm:hidden w-10 h-10 shrink-0 rounded-[5px] bg-white/10 inline-flex items-center justify-center cursor-pointer"
+                        class="sm:hidden w-9 h-10 shrink-0 rounded-[5px] inline-flex items-center justify-center cursor-pointer"
                         :aria-expanded="volumeOpen"
                         :aria-label="locale === 'ar' ? 'الصوت' : 'Sound'"
                     >
@@ -540,7 +561,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="toggleFullscreen"
-                        class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
+                        class="w-9 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] sm:bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
                         aria-label="Fullscreen"
                     >
                         <svg v-if="!isFullscreen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
@@ -551,6 +572,7 @@ onBeforeUnmount(() => {
                         </svg>
                     </button>
                 </div>
+            </div>
             </div>
         </div>
     </div>
