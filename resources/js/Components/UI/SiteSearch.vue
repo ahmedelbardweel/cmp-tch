@@ -26,7 +26,7 @@ const typed = computed(() => words.value.trim());
 const label = computed(() => (props.teacher ? t('ابحث عن ملف أو مادة', 'Search files and subjects') : t('ابحث في كل الموقع', 'Search the whole site')));
 const placeholder = computed(() => (props.teacher ? t('اسم ملف أو مادة، مثال: بايثون', 'A file or subject, e.g. Python') : t('ملف أو معلم أو فاتورة، مثال: أحمد', 'A file, teacher or invoice, e.g. Ahmed')));
 const kinds = computed(() => (props.teacher
-    ? [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ['store', t('المتجر', 'Store')], ['news', t('الأخبار', 'News')]]
+    ? [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ['store', t('المتجر', 'Store')]]
     : [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['users', t('المستخدمون', 'Users')], ['wallet', t('الفواتير', 'Invoices')], ['store', t('طلبات المتجر', 'Store orders')], ['message', t('الرسائل', 'Messages')]]));
 
 // The same spelling forgiveness as the server

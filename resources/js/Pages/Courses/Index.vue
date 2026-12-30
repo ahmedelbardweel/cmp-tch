@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
@@ -12,7 +12,7 @@ const props = defineProps({
     courses: Array,
 });
 
-const { locale } = useLocale();
+const { locale, you } = useNames();
 const nameOf = (obj, arKey = 'title_ar', enKey = 'title_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
 const sections = computed(() => [
@@ -26,7 +26,7 @@ const sections = computed(() => [
 
     <AppLayout
         :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'"
-        :intro="locale === 'ar' ? 'شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمي الحاسب. تشاهد الدروس متى شئت ويُحفظ تقدمك.' : 'The licence standards and questions, with short courses for computer teachers. Watch any time; your progress is saved.'"
+        :intro="you('شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمي الحاسب. تشاهد الدروس متى شئت ويُحفظ تقدمك.', 'شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمات الحاسب. تشاهدين الدروس متى شئتِ ويُحفظ تقدمك.', 'The licence standards and questions, with short courses for computer teachers. Watch any time; your progress is saved.')"
     >
         <section v-for="section in sections" :key="section.key" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ section.title }}</h2>
@@ -76,8 +76,8 @@ const sections = computed(() => [
 
                     <div class="pt-3 border-t border-border-subtle">
                         <div v-if="!course.open" class="flex flex-wrap gap-2">
-                            <Link v-if="course.free_lessons" :href="`/courses/${course.id}`" class="flex-1"><AppButton class="w-full">{{ locale === 'ar' ? 'جرّب مجانًا' : 'Try free' }}</AppButton></Link>
-                            <Link href="/subscriptions" class="flex-1"><AppButton variant="secondary" class="w-full">{{ locale === 'ar' ? 'اشترك لفتحها' : 'Subscribe' }}</AppButton></Link>
+                            <Link v-if="course.free_lessons" :href="`/courses/${course.id}`" class="flex-1"><AppButton class="w-full">{{ you('جرّب مجانًا', 'جرّبي مجانًا', 'Try free') }}</AppButton></Link>
+                            <Link href="/subscriptions" class="flex-1"><AppButton variant="secondary" class="w-full">{{ you('اشترك لفتحها', 'اشتركي لفتحها', 'Subscribe') }}</AppButton></Link>
                         </div>
                         <Link v-else :href="`/courses/${course.id}`" class="block">
                             <AppButton :variant="course.progress_percent === 100 ? 'secondary' : 'primary'" class="w-full">
@@ -88,7 +88,7 @@ const sections = computed(() => [
                                     {{ locale === 'ar' ? 'متابعة الدورة' : 'Continue Course' }}
                                 </template>
                                 <template v-else>
-                                    {{ locale === 'ar' ? 'ابدأ الدورة' : 'Start Course' }}
+                                    {{ you('ابدأ الدورة', 'ابدئي الدورة', 'Start Course') }}
                                 </template>
                             </AppButton>
                         </Link>

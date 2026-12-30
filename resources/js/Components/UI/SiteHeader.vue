@@ -29,7 +29,6 @@ const links = computed(() => [
     ...nav.value.sections.map((id) => ({ href: path.value === '/' ? `#${id}` : `/#${id}`, label: label(sectionLabels[id]), plain: path.value === '/', section: true })),
     { href: '/students', label: label(['الطلاب', 'Students']) },
     { href: '/store', label: label(['المتجر', 'Store']) },
-    { href: '/news', label: label(['أخبار الموقع', 'News']) },
 ]);
 const isCurrent = (href) => path.value === href || path.value.startsWith(`${href}/`);
 

@@ -50,7 +50,7 @@ const moduleLabels = computed(() => {
     return {
         auth: isAr ? 'المصادقة والدخول' : 'Authentication',
         profile: isAr ? 'الملف الشخصي وأجهزتي' : 'Profile & My Devices',
-        site: isAr ? 'إدارة الموقع والأخبار والآراء' : 'Site, News & Reviews',
+        site: isAr ? 'إدارة الموقع والآراء' : 'Site & Reviews',
         library: isAr ? 'مواد المعلم' : 'Teacher Library',
         content: isAr ? 'المواد والدروس وإعداداتها' : 'Curricula, Content & Edu Setup',
         courses: isAr ? 'التطوير المهني' : 'Professional Courses',

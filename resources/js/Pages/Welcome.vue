@@ -3,9 +3,6 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
     ArrowDown,
-    ChevronLeft,
-    ChevronRight,
-    Megaphone,
 } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import SiteHeader from '../Components/UI/SiteHeader.vue';
@@ -16,7 +13,6 @@ const props = defineProps({
     landing: Object,
     plans: Array,
     reviews: { type: Array, default: () => [] },
-    news: { type: Array, default: () => [] },
     reviewsSummary: { type: Object, default: () => ({ count: 0, average: 0 }) },
     stats: Object,
 });
@@ -28,17 +24,6 @@ const scrollToPricing = () => {
     const el = document.getElementById('pricing');
     if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-};
-
-const formatNewsDate = (value) => {
-    if (!value) return '';
-    try {
-        return new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-SA' : 'en-US', {
-            dateStyle: 'medium',
-        }).format(new Date(value));
-    } catch {
-        return value;
     }
 };
 
@@ -154,24 +139,6 @@ const socialLinks = computed(() => {
     return items.filter((item) => Boolean(item.url && item.url.trim()));
 });
 
-const activeNewsIndex = ref(0);
-let newsTimer = null;
-
-const activeNews = computed(() => {
-    if (!props.news?.length) return null;
-    return props.news[activeNewsIndex.value % props.news.length];
-});
-
-const nextNews = () => {
-    if (!props.news?.length) return;
-    activeNewsIndex.value = (activeNewsIndex.value + 1) % props.news.length;
-};
-
-const prevNews = () => {
-    if (!props.news?.length) return;
-    activeNewsIndex.value = (activeNewsIndex.value - 1 + props.news.length) % props.news.length;
-};
-
 const handleScroll = () => {
     isScrolled.value = window.scrollY > 40;
 };
@@ -179,10 +146,6 @@ const handleScroll = () => {
 onMounted(() => {
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-
-    if (props.news?.length > 1) {
-        newsTimer = setInterval(nextNews, 6000);
-    }
 
     // Load background video on desktop after paint; phones, data-saver and reduced-motion visitors keep the still image
     const saveData = navigator.connection?.saveData;
@@ -196,7 +159,6 @@ onMounted(() => {
 
 onUnmounted(() => {
     window.removeEventListener('scroll', handleScroll);
-    if (newsTimer) clearInterval(newsTimer);
 });
 </script>
 
@@ -204,65 +166,15 @@ onUnmounted(() => {
     <Head :title="t('brand.name')" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <!-- Top News Bar + Navbar -->
+        <!-- Navbar -->
         <div class="fixed top-0 inset-x-0 z-30">
-            <!-- Compact Site News Announcement Bar -->
-            <div
-                v-if="activeNews"
-                class="bg-[#141919] text-white border-b border-white/10"
-            >
-                <div class="max-w-6xl mx-auto px-3 sm:px-6 min-h-[38px] py-1 flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#A65E18] text-white text-[11px] font-semibold shrink-0">
-                            <Megaphone class="w-3 h-3 shrink-0" :stroke-width="2" />
-                            <span>{{ locale === 'ar' ? 'أخبار الموقع' : 'News' }}</span>
-                        </span>
-                        <Link
-                            :href="`/news/${activeNews.slug}`"
-                            class="truncate max-sm:py-2 text-white/95 hover:text-[#E39A4E] transition font-medium"
-                        >
-                            {{ locale === 'ar' ? activeNews.title_ar : (activeNews.title_en || activeNews.title_ar) }}
-                        </Link>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <template v-if="news.length > 1">
-                            <button
-                                type="button"
-                                @click="prevNews"
-                                :aria-label="locale === 'ar' ? 'الخبر السابق' : 'Previous news'"
-                                class="w-9 h-9 sm:w-6 sm:h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
-                            >
-                                <ChevronRight v-if="locale === 'ar'" class="w-3.5 h-3.5" :stroke-width="2" />
-                                <ChevronLeft v-else class="w-3.5 h-3.5" :stroke-width="2" />
-                            </button>
-                            <button
-                                type="button"
-                                @click="nextNews"
-                                :aria-label="locale === 'ar' ? 'الخبر التالي' : 'Next news'"
-                                class="w-9 h-9 sm:w-6 sm:h-6 inline-flex items-center justify-center rounded-[4px] bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
-                            >
-                                <ChevronLeft v-if="locale === 'ar'" class="w-3.5 h-3.5" :stroke-width="2" />
-                                <ChevronRight v-else class="w-3.5 h-3.5" :stroke-width="2" />
-                            </button>
-                        </template>
-                        <Link
-                            href="/news"
-                            class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[4px] border border-white/15 text-[11px] text-white/85 hover:text-white hover:bg-white/10 transition whitespace-nowrap"
-                        >
-                            {{ locale === 'ar' ? 'كل الأخبار' : 'All news' }}
-                        </Link>
-                    </div>
-                </div>
-            </div>
-
             <!-- Navbar (Transparent over Hero, Solid Surface on Scroll) -->
             <SiteHeader :overlay="!isScrolled" />
         </div>
 
         <main class="flex-1">
             <!-- 1. Hero Section (Full 100dvh for Mobile Chrome/Safari + Bottom Stats Cards) -->
-            <section :class="['relative min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-primary-dark', activeNews ? 'pt-26' : 'pt-16']">
+            <section class="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-primary-dark pt-16">
                 <!-- Still image shown immediately, and instead of the video on phones -->
                 <img
                     v-if="landing.hero_video_url"
@@ -675,11 +587,6 @@ onUnmounted(() => {
                             <li>
                                 <Link href="/store" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
                                     {{ locale === 'ar' ? 'المتجر' : 'Store' }}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/news" class="min-h-[44px] sm:min-h-[36px] inline-flex items-center hover:text-white transition">
-                                    {{ locale === 'ar' ? 'أخبار الموقع' : 'Site News' }}
                                 </Link>
                             </li>
                             <li v-if="landing.show_faq && landing.faqs?.length">

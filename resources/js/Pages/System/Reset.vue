@@ -33,7 +33,9 @@ const rows = computed(() => [
     ['messages', t('رسائل التواصل وآراء المعلمين والإشعارات', 'Contact messages, reviews and notifications')],
     ['landing', t('نصوص الصفحة الرئيسية وبيانات التواصل', 'Home page texts and contact details')],
     ['log', t('سجل النشاط', 'Activity log')],
-].map(([key, label]) => ({ key, label, count: props.counts[key] ?? 0 })));
+].map(([key, label]) => ({ key, label, count: props.counts[key] ?? 0 }))
+    // The site has no news any more; old ones are still counted when there are some
+    .filter((row) => row.key !== 'news' || row.count));
 </script>
 
 <template>

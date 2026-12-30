@@ -30,7 +30,8 @@ class RoleController extends Controller
 
         return Inertia::render('Roles/Index', [
             'roles' => $roles,
-            'permissions' => Permission::orderBy('group')->orderBy('id')->get(),
+            // The site has no news any more, but an older database still has its permissions
+            'permissions' => Permission::where('group', '!=', 'news')->orderBy('group')->orderBy('id')->get(),
         ]);
     }
 

@@ -4,6 +4,7 @@
  * Builds the sample files in resources/samples from computer_lessons.php:
  *   php database/data/build-samples.php <folder for the PDF sources>
  * "--documents" instead of the folder writes only the examples and the files of every subject.
+ * A file whose words differ for a woman teacher is written again as <name>-f (see female_wording.php).
  * Word, PowerPoint and Excel files are written directly. Worksheets and quizzes are written as HTML pages
  * to be printed to PDF by a browser (msedge --headless --print-to-pdf).
  */
@@ -20,6 +21,29 @@ if (! str_starts_with($html, '--')) {
 
 const SUBJECTS = ['DIG' => 'المهارات الرقمية', 'CS' => 'التقنية الرقمية', 'DATA' => 'علم البيانات', 'IOT' => 'إنترنت الأشياء', 'AI' => 'الذكاء الاصطناعي', 'CYB' => 'الأمن السيبراني', 'SWE' => 'هندسة البرمجيات', 'AIN' => 'المدخل إلى الذكاء الاصطناعي'];
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
+
+$female = false;
+$wording = require __DIR__.'/female_wording.php';
+
+/** The sentence as it is, or in the woman's wording while her files are written */
+function say(string $text): string
+{
+    global $female, $wording;
+
+    return $female ? $wording($text) : $text;
+}
+
+/** @return array<string, mixed> what $make gives for each ending of the file name; the woman's only when it differs */
+function versions(callable $make): array
+{
+    global $female;
+    $both = ['' => $make()];
+    $female = true;
+    $hers = $make();
+    $female = false;
+
+    return $hers === $both[''] ? $both : $both + ['-f' => $hers];
+}
 
 /** Splits a sentence into [text, isCode]: code and Latin words must keep their left-to-right order. */
 function parts(string $text): array
@@ -59,7 +83,7 @@ function wRun(string $text, bool $bold, int $size, string $color, bool $ltr): st
 function wPara(string $text, bool $bold = false, int $size = 24, string $color = '1F2A2A', int $after = 100, string $align = 'left'): string
 {
     $runs = '';
-    foreach (parts($text) as [$piece, $ltr]) {
+    foreach (parts(say($text)) as [$piece, $ltr]) {
         $run = wRun($piece, $bold, $size, $color, $ltr);
         $runs .= $ltr ? '<w:dir w:val="ltr">'.$run.'</w:dir>' : $run;
     }
@@ -150,7 +174,7 @@ function lessonPlan(array $l): string
     }
     $b .= $h('التهيئة (5 دقائق)').wPara($l['intro']).$h('عرض الدرس (20 دقيقة)');
     $b .= wTable([['الفكرة', 'الشرح'], ...$l['ideas']], [2600, 7200]);
-    $b .= $h('النشاط (12 دقيقة): '.$l['activity'][0]);
+    $b .= $h('النشاط (12 دقيقة): '.say($l['activity'][0]));
     foreach ($l['activity'][1] as $i => $step) {
         $b .= wPara(($i + 1).'. '.$step);
     }
@@ -190,7 +214,7 @@ function example(string $title, array $blocks, string $for = 'المهارات �
 function pText(string $text, int $size, string $color, bool $bold = false, string $align = 'r'): string
 {
     $line = '';
-    foreach (parts($text) as [$piece, $ltr]) {
+    foreach (parts(say($text)) as [$piece, $ltr]) {
         // Marks around code keep its order inside an Arabic line
         $line .= $ltr ? "\u{202A}".$piece."\u{202C}" : $piece;
     }
@@ -391,7 +415,7 @@ function slides(array $l): array
 function h(string $text): string
 {
     $line = '';
-    foreach (parts($text) as [$piece, $ltr]) {
+    foreach (parts(say($text)) as [$piece, $ltr]) {
         $line .= $ltr ? '<bdi dir="ltr">'.htmlspecialchars($piece).'</bdi>' : htmlspecialchars($piece);
     }
 
@@ -418,7 +442,7 @@ pre{margin:0;padding:0 12px;background:#eef2f1;font:14px/1.9 Consolas,monospace}
 
 function worksheet(array $l): string
 {
-    $b = '<div class="name"><span>الاسم:</span><span>الشعبة:</span><span>التاريخ:</span></div><h2>تذكّر</h2><table>';
+    $b = '<div class="name"><span>الاسم:</span><span>الشعبة:</span><span>التاريخ:</span></div><h2>'.h('تذكّر').'</h2><table>';
     foreach ($l['ideas'] as [$k, $v]) {
         $b .= '<tr><td>'.h($k).'</td><td>'.h($v).'</td></tr>';
     }
@@ -427,20 +451,20 @@ function worksheet(array $l): string
         $b .= '<li>'.h($step).'<div class="line"></div><div class="line"></div></li>';
     }
 
-    return $b.'</ol><h2>أجب بأسلوبك</h2><p>'.h($l['essay'][0]).'</p>'.str_repeat('<div class="line"></div>', 3);
+    return $b.'</ol><h2>'.h('أجب بأسلوبك').'</h2><p>'.h($l['essay'][0]).'</p>'.str_repeat('<div class="line"></div>', 3);
 }
 
 function quiz(array $l): string
 {
-    $b = '<div class="name"><span>الاسم:</span><span>الشعبة:</span><span>الدرجة: &nbsp;&nbsp;&nbsp; / 10</span></div><h2>السؤال الأول: اختر الإجابة الصحيحة (6 درجات)</h2><ol>';
+    $b = '<div class="name"><span>الاسم:</span><span>الشعبة:</span><span>الدرجة: &nbsp;&nbsp;&nbsp; / 10</span></div><h2>'.h('السؤال الأول: اختر الإجابة الصحيحة (6 درجات)').'</h2><ol>';
     foreach ($l['mcq'] as [$q, $choices]) {
         $b .= '<li>'.h($q).'<div class="choices">'.implode('', array_map(fn ($i, $c) => '<span>'.LETTERS[$i].') '.h($c).'</span>', array_keys($choices), $choices)).'</div></li>';
     }
-    $b .= '</ol><h2>السؤال الثاني: ضع كلمة صواب أو خطأ (درجتان)</h2><ol>';
+    $b .= '</ol><h2>'.h('السؤال الثاني: ضع كلمة صواب أو خطأ (درجتان)').'</h2><ol>';
     foreach ($l['tf'] as [$t]) {
         $b .= '<li>'.h($t).' ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</li>';
     }
-    $b .= '</ol><h2>السؤال الثالث: أجب عما يلي (درجتان)</h2><p>'.h($l['essay'][0]).'</p>'.str_repeat('<div class="line"></div>', 4);
+    $b .= '</ol><h2>'.h('السؤال الثالث: أجب عما يلي (درجتان)').'</h2><p>'.h($l['essay'][0]).'</p>'.str_repeat('<div class="line"></div>', 4);
     $b .= '<div class="key"><h1>نموذج الإجابة</h1><h2>السؤال الأول</h2><ol>';
     foreach ($l['mcq'] as [, $choices, $right]) {
         $b .= '<li>'.LETTERS[$right].') '.h($choices[$right]).'</li>';
@@ -492,23 +516,37 @@ if (($argv[1] ?? '') === '--zip') {
 }
 
 foreach (require __DIR__.'/example_files.php' as $key => [, $place, $title, $blocks]) {
-    docx("$out/example-$key.docx", $place === 'general' ? example($title, $blocks, 'لمعلم الحاسب | جميع الصفوف') : example($title, $blocks));
+    foreach (versions(fn () => $place === 'general' ? example($title, $blocks, 'لمعلم الحاسب | جميع الصفوف') : example($title, $blocks)) as $end => $body) {
+        docx("$out/example-$key$end.docx", $body);
+    }
 }
 foreach (require __DIR__.'/computer_curricula.php' as $i => $curriculum) {
-    foreach (subjectFiles($curriculum, $i) as $name => $body) {
-        docx("$out/$name.docx", $body);
+    foreach (versions(fn () => subjectFiles($curriculum, $i)) as $end => $files) {
+        foreach ($files as $name => $body) {
+            docx("$out/$name$end.docx", $body);
+        }
     }
 }
 sheets($out);
-pptx("$out/tool-portfolio.pptx", portfolio());
+foreach (versions(portfolio(...)) as $end => $slides) {
+    pptx("$out/tool-portfolio$end.pptx", $slides);
+}
 if ($html === '--documents') {
     exit("documents done\n");
 }
 
 foreach (require __DIR__.'/computer_lessons.php' as $l) {
-    docx("$out/{$l['slug']}-plan.docx", lessonPlan($l));
-    pptx("$out/{$l['slug']}-slides.pptx", slides($l));
-    file_put_contents("$html/{$l['slug']}-worksheet.html", pageHtml('ورقة عمل: '.$l['lesson'], $l, worksheet($l)));
-    file_put_contents("$html/{$l['slug']}-quiz.html", pageHtml('اختبار قصير: '.$l['lesson'], $l, quiz($l)));
+    foreach (versions(fn () => lessonPlan($l)) as $end => $body) {
+        docx("$out/{$l['slug']}-plan$end.docx", $body);
+    }
+    foreach (versions(fn () => slides($l)) as $end => $slides) {
+        pptx("$out/{$l['slug']}-slides$end.pptx", $slides);
+    }
+    foreach (versions(fn () => pageHtml('ورقة عمل: '.$l['lesson'], $l, worksheet($l))) as $end => $page) {
+        file_put_contents("$html/{$l['slug']}-worksheet$end.html", $page);
+    }
+    foreach (versions(fn () => pageHtml('اختبار قصير: '.$l['lesson'], $l, quiz($l))) as $end => $page) {
+        file_put_contents("$html/{$l['slug']}-quiz$end.html", $page);
+    }
 }
 echo "done\n";

@@ -103,7 +103,7 @@ class ContentResetTest extends TestCase
         $admin = $this->signIn(Role::ADMIN);
         UserDevice::forceCreate(['user_id' => $teacher->id, 'device_uuid' => 'old', 'device_name' => 'old', 'status' => 'approved']);
         $people = User::whereNotIn('id', User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))->select('id'))->count();
-        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->component('System/Reset')->where('done', false)->where('counts.accounts', $people)->where('counts.news', 5));
+        $this->get('/system/reset')->assertInertia(fn (Page $p) => $p->component('System/Reset')->where('done', false)->where('counts.accounts', $people)->where('counts.news', 1));
 
         $this->post('/system/reset', ['word' => 'نعم'])->assertSessionHasErrors('word');
         $this->assertTrue(NewsPost::where('slug', 'old')->exists());

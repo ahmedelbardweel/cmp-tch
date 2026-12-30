@@ -10,7 +10,6 @@ use App\Models\CourseLesson;
 use App\Models\CourseStandard;
 use App\Models\Curriculum;
 use App\Models\Invoice;
-use App\Models\NewsPost;
 use App\Models\ProfessionalCourse;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
@@ -27,7 +26,7 @@ use Illuminate\Support\Collection;
 
 /**
  * The search in the top bar. Teachers find what they can open: subjects, published files, the licence,
- * the store and the news. Staff find the same things where they manage them, and the accounts, payments
+ * and the store. Staff find the same things where they manage them, and the accounts, payments
  * and messages their permissions allow.
  */
 class SiteSearch
@@ -66,8 +65,6 @@ class SiteSearch
             ...$this->courses(staff: false),
             $this->group('products', $this->t('المتجر', 'Store'), 'store', $this->products()->where('is_active', true),
                 fn (StoreProduct $p) => [$this->title($p), "{$p->price} {$p->currency}", "/store/{$p->slug}"], '/store'),
-            $this->group('news', $this->t('الأخبار', 'News'), 'news', $this->news()->where('is_published', true),
-                fn (NewsPost $n) => [$this->title($n), $n->published_at?->format('Y-m-d'), "/news/{$n->slug}"], '/news'),
         ];
     }
 
@@ -147,10 +144,6 @@ class SiteSearch
             $groups[] = $this->group('reviews', $this->t('آراء المعلمين', 'Teacher reviews'), 'star', $find(TeacherReview::class, ['author_name', 'content']),
                 fn (TeacherReview $r) => [$r->author_name, str($r->content)->limit(60)->toString(), $this->at('/reviews-management', $r->author_name)], '/reviews-management');
         }
-        if ($user->hasPermission('news.view')) {
-            $groups[] = $this->group('news', $this->t('أخبار الموقع', 'Site news'), 'news', $this->news(),
-                fn (NewsPost $n) => [$this->title($n), $n->is_published ? $this->t('منشور', 'Published') : $this->t('مسودة', 'Draft'), $this->at('/news-management', $n->title_ar)], '/news-management');
-        }
         if ($user->hasPermission('devices.view')) {
             $groups[] = $this->group('devices', $this->t('الأجهزة', 'Devices'), 'device', $find(UserDevice::class, ['device_name', 'ip_address'])->with('user:id,name,email'),
                 fn (UserDevice $d) => [$d->device_name, $d->user?->name, $this->at('/devices', $d->user?->email ?? $this->words)], '/devices');
@@ -180,11 +173,6 @@ class SiteSearch
     private function products(): Builder
     {
         return StoreProduct::query()->where(fn ($q) => $this->match($q, ['title_ar', 'title_en', 'summary_ar', 'summary_en']))->latest('id');
-    }
-
-    private function news(): Builder
-    {
-        return NewsPost::query()->where(fn ($q) => $this->match($q, ['title_ar', 'title_en', 'body_ar']))->latest('id');
     }
 
     /**

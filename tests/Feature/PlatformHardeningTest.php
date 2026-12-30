@@ -120,18 +120,8 @@ class PlatformHardeningTest extends TestCase
             ->assertSessionHasErrors('video_file');
     }
 
-    public function test_news_images_are_served_from_the_media_route(): void
+    public function test_the_media_route_never_leaves_its_folder(): void
     {
-        Storage::fake('local');
-        $admin = $this->user(Role::ADMIN);
-
-        $this->actingAs($admin)->withHeaders(['X-Device-ID' => 'hard-004'])
-            ->post('/news-management', ['title_ar' => 'خبر', 'title_en' => 'News', 'body_ar' => 'نص', 'image_file' => UploadedFile::fake()->image('a.jpg')])
-            ->assertSessionHasNoErrors();
-
-        $url = \App\Models\NewsPost::latest('id')->firstOrFail()->image_url;
-        $this->assertStringStartsWith('/media/', $url);
-        $this->get($url)->assertOk();
         $this->get('/media/../../.env')->assertNotFound();
     }
 

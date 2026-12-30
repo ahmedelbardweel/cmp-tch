@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\ContentItem;
 use App\Models\Role;
 use App\Models\Subscription;
 use App\Services\MailOutbox;
@@ -38,17 +37,13 @@ class HandleInertiaRequests extends Middleware
             'unreadNotifications' => fn () => $user ? $user->inAppNotifications()->whereNull('read_at')->count() : 0,
             // Tells the browser to start a mail run (see MailOutbox)
             'mailWaiting' => fn () => app(MailOutbox::class)->waiting()->exists(),
-            // Number shown beside "waiting for approval" in the menu
-            'pendingReview' => fn () => $user?->hasPermission('content.review')
-                ? ContentItem::where('status', ContentItem::STATUS_IN_REVIEW)->count()
-                : 0,
             // A teacher without a subscription sees where they stand at the top of every page
             'freeAccount' => fn () => (bool) $user?->hasRole(Role::TEACHER)
                 && ! $user->hasPermission('content.view')
                 && ! $user->subscriptions()->where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->exists(),
             // Tours this person has not finished yet; null means they cannot be shown at all
             'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
-            'siteNav' => fn () => $request->routeIs('home', 'students.*', 'store.index', 'store.show', 'store.orders.show', 'news.index', 'news.show') ? SiteNav::get() : null,
+            'siteNav' => fn () => $request->routeIs('home', 'students.*', 'store.index', 'store.show', 'store.orders.show') ? SiteNav::get() : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,
@@ -57,6 +52,8 @@ class HandleInertiaRequests extends Middleware
                     'phone' => $user->phone,
                     'avatar_url' => $user->avatarUrl(),
                     'can_add_avatar' => array_key_exists('avatar_path', $user->getAttributes()),
+                    'gender' => $user->gender,
+                    'can_set_gender' => array_key_exists('gender', $user->getAttributes()),
                     'is_active' => $user->is_active,
                     'email_notifications_enabled' => $user->email_notifications_enabled,
                     'max_devices' => $user->max_devices,

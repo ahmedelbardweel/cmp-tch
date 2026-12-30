@@ -101,12 +101,12 @@ class TeacherLibraryController extends Controller
             'contentType:id,slug,name_ar,name_en',
             'questionType:id,name_ar,name_en',
             'difficultyLevel:id,name_ar,name_en',
-            'attachments:id,content_item_id,original_name,extension,file_size,mime_type',
+            ContentAttachment::listed(',mime_type'),
         ]);
 
         $itemAccess = $this->access->checkContentScope($user, $contentItem);
         if ($itemAccess['allowed']) {
-            $contentItem->makeVisible('body');
+            $contentItem->makeVisible(ContentItem::TEXTS);
         }
 
         return Inertia::render('Library/Show', [
@@ -131,7 +131,7 @@ class TeacherLibraryController extends Controller
                 'semester:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
                 'contentType:id,slug,name_ar,name_en',
-                'attachments:id,content_item_id,original_name,extension,file_size',
+                ContentAttachment::listed(),
             ])
             ->latest('content_bookmarks.created_at')
             ->paginate(12)

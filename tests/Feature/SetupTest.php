@@ -104,6 +104,11 @@ class SetupTest extends TestCase
         $this->assertSame(57, (clone $shown)->distinct()->count('content_type_id'));
         $this->assertSame(9, ContentItem::where('status', 'draft')->count());
         $this->assertSame(0, ContentItem::where('status', 'published')->whereNull('body')->whereDoesntHave('attachments')->count());
+        // Lessons are worded for a woman too, and what has two versions has both
+        $this->assertGreaterThan(200, ContentItem::where('two_versions', true)->count());
+        $this->assertSame(ContentAttachment::where('audience', 'male')->count(), ContentAttachment::where('audience', 'female')->count());
+        $this->assertSame(0, ContentItem::where('two_versions', false)->whereHas('attachments', fn ($q) => $q->whereNotNull('audience'))->count());
+        $this->assertStringContainsString('أن تسمّي الطالبة', ContentItem::where('title', 'أهداف درس مكونات جهاز الحاسب')->value('body_female'));
         $this->assertSame(8, CourseStandard::whereHas('lessons')->count());
         $this->as($admin)->get('/dashboard')->assertInertia(fn (Page $p) => $p->component('Dashboard'));
         $this->as($admin)->get('/content')->assertInertia(fn (Page $p) => $p->where('canFill', false)->has('subjectCards', 11));

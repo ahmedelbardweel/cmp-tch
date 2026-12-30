@@ -5,7 +5,6 @@ use App\Http\Controllers\Api\V1\AuthApiController;
 use App\Http\Controllers\Api\V1\CouponApiController;
 use App\Http\Controllers\Api\V1\DeviceApiController;
 use App\Http\Controllers\Api\V1\FinanceApiController;
-use App\Http\Controllers\Api\V1\NewsApiController;
 use App\Http\Controllers\Api\V1\NotificationApiController;
 use App\Http\Controllers\Api\V1\ProfileApiController;
 use App\Http\Controllers\Api\V1\RoleApiController;
@@ -25,10 +24,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/forgot-password', [AuthApiController::class, 'forgotPassword']);
         Route::post('/reset-password', [AuthApiController::class, 'resetPassword']);
     });
-
-    // Public Site News API
-    Route::get('/news', [NewsApiController::class, 'index']);
-    Route::get('/news/{slug}', [NewsApiController::class, 'show']);
 
     // Protected API (Bearer Token + Active Account + Approved Device + Permissions)
     Route::middleware(['api.auth', 'active'])->group(function () {
@@ -109,10 +104,5 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllRead']);
         Route::get('/notifications/broadcasts', [NotificationApiController::class, 'broadcasts'])->middleware('permission:notifications.manage');
         Route::post('/notifications/send', [NotificationApiController::class, 'send'])->middleware('permission:notifications.manage');
-
-        // News Management API
-        Route::post('/news', [NewsApiController::class, 'store'])->middleware('permission:news.manage');
-        Route::put('/news/{newsPost}', [NewsApiController::class, 'update'])->middleware('permission:news.manage');
-        Route::delete('/news/{newsPost}', [NewsApiController::class, 'destroy'])->middleware('permission:news.manage');
     });
 });

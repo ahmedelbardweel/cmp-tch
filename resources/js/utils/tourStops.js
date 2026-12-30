@@ -186,18 +186,10 @@ const staff = [
             ['main [data-tour="place"]', 'مكان المحتوى', 'Where it goes', 'اختر العام والفصل، ثم المرحلة والصف والمادة. ويظهر المسار للمرحلة الثانوية. أول خيار في كل قائمة «+ إضافة» إن لم تجد ما تريد.', 'Choose the year and semester, then the stage, grade, and subject. High school also has a track. The first option of each list is "+ Add" if something is missing.'],
             ['main [data-tour="upload"]', 'الملف أو النص', 'File or text', 'ارفع ملفًا حتى 25 ميجابايت، أو اختر «كتابة نص أو أسئلة» واكتب مباشرة.', 'Upload a file up to 25 MB, or choose "Write text or questions" and type.'],
             ['main [data-tour="type"]', 'الخدمة', 'Service', 'تحتها يجد المعلم المحتوى، مثل: تحضير درس أو اختبار.', 'Teachers find the content under it, such as lesson plan or exam.'],
+            ['main [data-tour="versions"]', 'للمعلم أم للمعلمة؟', 'For men or women?', 'ملف واحد للاثنين، أو نسخة لكل منهما. كل حساب يرى النسخة المكتوبة بصيغته.', 'One file for both, or a version for each. Every account sees its own wording.'],
             ['#file-title', 'العنوان', 'Title', 'الاسم الذي يراه المعلم، فاجعله واضحًا.', 'The name teachers see, so keep it clear.'],
             ['main details', 'خيارات إضافية', 'More options', 'ليست مطلوبة: وصف مختصر، وهل الملف مجاني أو للمشتركين، وهل يظهر للطلاب، ونوع الأسئلة وصعوبتها.', 'Not required: a short note, free or for subscribers, shown to students or not, and the question type and difficulty.', 'main details:not([open]) > summary'],
             [['main [data-tour="publish"]', 'main [data-tour="approval"]'], 'الحفظ', 'Saving', '«حفظ ونشر» يظهره للمعلمين فورًا. ومن لا يملك صلاحية النشر يظهر له «إرسال للاعتماد». و«حفظ كمسودة» لتكمله لاحقًا.', '"Save & publish" shows it to teachers at once. Staff who cannot publish see "Send for approval". "Save as draft" keeps it for later.'],
-        ],
-    },
-    {
-        page: 'Content/Review', href: '/content/review', nav: '/content/review', icon: 'clock',
-        title: ['اعتماد الملفات', 'File approval'], text: ['الملفات التي أرسلها الموظفون وتنتظر موافقتك قبل أن يراها المعلم.', 'Files sent by staff that wait for your approval before teachers see them.'],
-        steps: [
-            [`${TOOLBAR} nav`, 'حالة الملفات', 'File status', 'تنقّل بين المنتظر وبقية الحالات.', 'Switch between waiting files and the other statuses.'],
-            [`${TOOLBAR} select`, 'المرحلة', 'Stage', 'اعرض ملفات مرحلة واحدة.', 'Show the files of one stage.'],
-            [['main article', EMPTY], 'قرارك في الملف', 'Your decision', 'عاين الملف أولًا، ثم انشره أو أعده لمن أضافه مع كتابة المطلوب تعديله.', 'Preview the file, then publish it or send it back with a note on what to change.'],
         ],
     },
     {
@@ -371,16 +363,6 @@ const staff = [
             ['main [role="tablist"]', 'حالة الآراء', 'Status', 'ابدأ بما ينتظر الاعتماد.', 'Start with the ones waiting for approval.'],
             [['main [data-tour="row"]', EMPTY], 'الرأي', 'A review', 'انشره أو أخفه أو احذفه.', 'Publish it, hide it, or delete it.'],
             [FORM, 'إضافة رأي', 'Adding a review', 'لإضافة رأي وصلك خارج الموقع، مثل واتساب. يُنشر مباشرة.', 'For a review you got elsewhere, such as WhatsApp. It is published at once.', ADD],
-        ],
-    },
-    {
-        page: 'News/Manage', href: '/news-management', nav: '/news-management', icon: 'news',
-        title: ['أخبار الموقع', 'Site news'], text: ['الأخبار التي يقرأها الزوار في صفحة الأخبار.', 'What visitors read on the news page.'],
-        steps: [
-            [ROW, 'الخبر', 'An article', 'عدّله، أو انشره أو أخفه، أو ثبّته ليظهر أول القائمة، أو احذفه.', 'Edit it, publish or hide it, pin it to the top, or delete it.'],
-            [part(1), 'نص الخبر', 'The text', 'زر «+ إضافة خبر» يفتح هذا النموذج. العنوان والنص بالعربية مطلوبان.', 'The "+ Add news" button opens this form. The Arabic title and text are required.', ADD],
-            [part(2), 'النص الإنجليزي', 'English text', 'اختياري، لمن يتصفح الموقع بالإنجليزية.', 'Optional, for people who use the site in English.', ADD],
-            [part(3), 'الصورة والنشر', 'Image & publishing', 'أضف صورة، واختر النشر فورًا أو الحفظ كمسودة.', 'Add an image, then publish now or keep it as a draft.', ADD],
         ],
     },
     {

@@ -7,7 +7,6 @@ use App\Models\ContentType;
 use App\Models\CourseStandard;
 use App\Models\Curriculum;
 use App\Models\Invoice;
-use App\Models\NewsPost;
 use App\Models\ProfessionalCourse;
 use App\Models\Role;
 use App\Models\Semester;
@@ -56,7 +55,6 @@ class SiteSearchTest extends TestCase
             $course = ProfessionalCourse::create(['title_ar' => $published ? 'دورة الخوارزميات' : 'دورة الخوارزميات المخفية', 'is_published' => $published]);
             $course->lessons()->create(['title_ar' => 'شرح الخوارزميات', 'is_published' => $published]);
             CourseStandard::create(['professional_course_id' => $course->id, 'title_ar' => 'معيار الخوارزميات']);
-            NewsPost::create(['title_ar' => 'خبر الخوارزميات', 'body_ar' => 'نص', 'slug' => 'n-'.(int) $published, 'is_published' => $published, 'published_at' => now()]);
         }
         Invoice::create(['invoice_number' => 'INV-777', 'user_id' => $this->teacher->id, 'subtotal' => 49, 'total' => 49, 'currency' => 'SAR', 'status' => 'paid']);
     }
@@ -78,10 +76,9 @@ class SiteSearchTest extends TestCase
     {
         $found = $this->search($this->teacher, 'الخوارزميات');
 
-        $this->assertSame(['subjects', 'files', 'courses', 'news'], array_keys($found));
+        $this->assertSame(['subjects', 'files', 'courses'], array_keys($found));
         $this->assertSame(['ورقة الخوارزميات'], array_column($found['files'], 'title'));
         $this->assertCount(3, $found['courses']);
-        $this->assertSame(['/news/n-1'], array_column($found['news'], 'href'));
 
         // Every result opens; a locked course sends to the plans
         foreach (collect($found)->flatten(1)->pluck('href') as $href) {
@@ -97,7 +94,6 @@ class SiteSearchTest extends TestCase
         $found = $this->search($this->admin, 'الخوارزميات');
         $this->assertCount(2, $found['files']);
         $this->assertCount(6, $found['courses']);
-        $this->assertCount(2, $found['news']);
         // Units and lessons are not shown on the site any more
         $this->assertArrayNotHasKey('units', $found);
         foreach (collect($found)->flatten(1)->pluck('href') as $href) {

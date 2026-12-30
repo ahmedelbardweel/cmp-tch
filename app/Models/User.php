@@ -54,6 +54,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'two_factor_recovery_codes',
     ];
 
+    public const GENDERS = ['male', 'female'];
+
     protected function casts(): array
     {
         return [
@@ -77,6 +79,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public static function avatarsReady(): bool
     {
         return Schema::hasColumn('users', 'avatar_path');
+    }
+
+    /** False until an admin updates the database after this version is published */
+    public static function gendersReady(): bool
+    {
+        return Schema::hasColumn('users', 'gender');
     }
 
     public function avatarUrl(): ?string

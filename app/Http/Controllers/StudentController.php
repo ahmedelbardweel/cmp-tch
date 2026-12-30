@@ -32,7 +32,7 @@ class StudentController extends Controller
         // The weekly plan is for teachers
         $browse['curriculum']?->setRelation('weeklyDistributions', collect());
         // Everything here is open to everyone, written text included
-        collect($browse['files'])->each->makeVisible('body');
+        collect($browse['files'])->each->makeVisible(ContentItem::TEXTS);
 
         return Inertia::render('Students/Index', [...$browse, 'contentTypes' => ContentType::ordered()]);
     }

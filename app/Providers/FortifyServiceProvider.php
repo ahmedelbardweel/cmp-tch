@@ -48,6 +48,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::registerView(fn () => Inertia::render('Auth/Register', [
             'canAddAvatar' => User::avatarsReady(),
+            'canSetGender' => User::gendersReady(),
         ]));
 
         Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('Auth/ForgotPassword', [

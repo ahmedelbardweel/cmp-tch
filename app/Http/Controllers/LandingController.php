@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\LandingSetting;
-use App\Models\NewsPost;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\TeacherReview;
@@ -46,21 +45,10 @@ class LandingController extends Controller
                 ? round((float) TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->avg('rating'), 1)
                 : 0;
 
-            $news = NewsPost::query()
-                ->with('author:id,name')
-                ->where('is_published', true)
-                ->orderByDesc('is_pinned')
-                ->latest('published_at')
-                ->latest('id')
-                ->limit(3)
-                ->get(['id', 'author_id', 'slug', 'title_ar', 'title_en', 'excerpt_ar', 'excerpt_en', 'image_url', 'is_pinned', 'published_at'])
-                ->toArray();
-
             return [
                 'landing' => $settings->toArray(),
                 'plans' => $plans,
                 'reviews' => $reviews,
-                'news' => $news,
                 'reviewsSummary' => [
                     'count' => $approvedCount,
                     'average' => $averageRating,

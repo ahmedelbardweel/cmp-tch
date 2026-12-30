@@ -138,6 +138,8 @@ class RegistrationOtpController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'otp' => ['required', 'digits:6'],
             'avatar_file' => ['nullable', ...User::AVATAR_RULES],
+            // Asked on the page; an account without it is asked again after signing in
+            'gender' => ['nullable', 'in:'.implode(',', User::GENDERS)],
         ]);
 
         $normalizedPhone = $this->normalizeSaudiPhone($data['phone']);
@@ -191,7 +193,10 @@ class RegistrationOtpController extends Controller
                 'last_login_ip' => request()->ip(),
             ]);
 
-            $created->forceFill(['email_verified_at' => now()])->save();
+            $created->forceFill([
+                'email_verified_at' => now(),
+                ...(User::gendersReady() ? ['gender' => $data['gender'] ?? null] : []),
+            ])->save();
 
             DB::table('email_registration_otps')->where('id', $record->id)->delete();
 

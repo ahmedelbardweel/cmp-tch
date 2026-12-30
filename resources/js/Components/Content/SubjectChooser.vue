@@ -18,7 +18,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close']);
 
-const { t, nameOf, subjectName } = useNames();
+const { t, you, nameOf, subjectName } = useNames();
 const keyOf = (r) => `${r.grade_id}-${r.subject_id}-${r.academic_track_id || ''}`;
 const picked = ref(new Map(props.chosen.map((r) => [keyOf(r), r])));
 
@@ -59,7 +59,7 @@ const toggleShown = () => {
 const pickedIn = (group) => group.tiles.filter((tile) => picked.value.has(tile.key)).length;
 const pickedText = computed(() => {
     const n = picked.value.size;
-    if (!n) return t('لم تختر أي مادة بعد', 'Nothing chosen yet');
+    if (!n) return you('لم تختر أي مادة بعد', 'لم تختاري أي مادة بعد', 'Nothing chosen yet');
     if (n === 1) return t('اخترت مادة واحدة', '1 subject chosen');
     if (n === 2) return t('اخترت مادتين', '2 subjects chosen');
     return t(`اخترت ${n} ${n <= 10 ? 'مواد' : 'مادة'}`, `${n} subjects chosen`);
@@ -89,14 +89,14 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
         <div v-if="groups.length" class="space-y-6">
             <p v-if="!simple" class="flex items-start gap-2.5 text-sm text-ink-secondary leading-relaxed">
                 <AppIcon name="question" size="w-4 h-4" class="shrink-0 mt-1 text-primary" />
-                <span>{{ t('لماذا تختار؟ لتظهر لك ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيع فتح أي مادة أخرى متى شئت.', 'Why choose? So Home and My Subjects show only the files of your subjects, not the whole site. You can still open any other subject.') }}</span>
+                <span>{{ you('لماذا تختار؟ لتظهر لك ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيع فتح أي مادة أخرى متى شئت.', 'لماذا تختارين؟ لتظهر لكِ ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيعين فتح أي مادة أخرى متى شئتِ.', 'Why choose? So Home and My Subjects show only the files of your subjects, not the whole site. You can still open any other subject.') }}</span>
             </p>
 
             <!-- Shortens the list to the stage and subject the teacher looks for -->
             <div data-tour="filter" :class="simple ? '' : 'rounded-[5px] border border-border bg-surface-subtle p-3 sm:p-4 space-y-3'">
                 <div v-if="!simple">
-                    <p class="text-sm font-bold text-ink">{{ t('اعرض المواد التي تدرّسها فقط', 'Show only what you teach') }}</p>
-                    <p class="text-xs text-ink-secondary leading-relaxed mt-0.5">{{ t('تقصّر القائمة لتجد مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'This shortens the list so you find your subject faster. What you picked stays picked even when it is hidden.') }}</p>
+                    <p class="text-sm font-bold text-ink">{{ you('اعرض المواد التي تدرّسها فقط', 'اعرضي المواد التي تدرّسينها فقط', 'Show only what you teach') }}</p>
+                    <p class="text-xs text-ink-secondary leading-relaxed mt-0.5">{{ you('تقصّر القائمة لتجد مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'تقصّر القائمة لتجدي مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'This shortens the list so you find your subject faster. What you picked stays picked even when it is hidden.') }}</p>
                 </div>
                 <div :class="['grid grid-cols-1 gap-3 lg:items-end', simple ? '' : 'lg:grid-cols-[1fr_260px]']">
                     <div role="group" :aria-label="t('المرحلة', 'Stage')" class="space-y-1.5">

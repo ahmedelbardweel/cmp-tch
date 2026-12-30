@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\User;
 use App\Models\UserDevice;
 use App\Notifications\SystemEventNotification;
 use App\Services\ActivityLogger;
@@ -103,6 +104,18 @@ class ProfileController extends Controller
         return $result['ok']
             ? back()->with('success', $isAr ? 'تمت إزالة الجهاز، ويمكنك الدخول من جهاز جديد مكانه.' : 'Device removed. You can sign in from a new one.')
             : back()->with('error', $result['message']);
+    }
+
+    /** Man or woman: decides which wording of the files this person sees */
+    public function updateGender(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['gender' => ['required', 'in:'.implode(',', User::GENDERS)]]);
+        if (User::gendersReady()) {
+            $request->user()->forceFill($data)->save();
+        }
+
+        return back()->with('success', app()->getLocale() !== 'ar' ? 'Saved. Files now appear in your wording.'
+            : ($data['gender'] === 'female' ? 'تم الحفظ. ستظهر لكِ الملفات بصيغة المعلمة.' : 'تم الحفظ. ستظهر لك الملفات بصيغة المعلم.'));
     }
 
     public function updateNotifications(Request $request): RedirectResponse

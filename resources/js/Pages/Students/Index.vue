@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { versionOf } from '../../utils/versions';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import PlacePicker from '../../Components/Content/PlacePicker.vue';
 
@@ -17,8 +18,19 @@ const props = defineProps({
 });
 
 const { t, nameOf, subjectName, filesCount } = useNames();
+// Students have no account, so the wording they choose is kept in their browser
+const KEY = 'cmptch_student';
+const who = ref('male');
+const choose = (key) => {
+    who.value = key;
+    try { localStorage.setItem(KEY, key); } catch { /* Storage unavailable */ }
+};
+onMounted(() => {
+    try { if (localStorage.getItem(KEY) === 'female') who.value = 'female'; } catch { /* Storage unavailable */ }
+});
+const twoWordings = computed(() => (props.files || []).some((f) => versionOf(f).both));
 // The services that have something for students
-const groups = computed(() => props.contentTypes.map((type) => ({ type, files: props.files.filter((f) => f.content_type_id === type.id) })).filter((g) => g.files.length));
+const groups = computed(() => props.contentTypes.map((type) => ({ type, files: props.files.filter((f) => f.content_type_id === type.id).map((f) => ({ ...f, version: versionOf(f, who.value) })) })).filter((g) => g.files.length));
 </script>
 
 <template>
@@ -40,14 +52,25 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
 
             <template v-if="curriculum">
                 <h2 class="text-lg font-bold text-ink">{{ subjectName(curriculum) }} <span class="text-sm font-normal text-ink-secondary">{{ filesCount(files.length) }}</span></h2>
+                <div v-if="twoWordings" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-xs" role="group" :aria-label="t('صيغة الملفات', 'Wording')">
+                    <button
+                        v-for="[key, label] in [['male', t('طالب', 'Boys')], ['female', t('طالبة', 'Girls')]]"
+                        :key="key"
+                        type="button"
+                        :data-version="key"
+                        :aria-pressed="who === key"
+                        :class="['min-h-[42px] px-2 text-sm font-medium transition-colors cursor-pointer', who === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
+                        @click="choose(key)"
+                    >{{ label }}</button>
+                </div>
                 <section v-for="group in groups" :key="group.type.id" class="rounded-[5px] border border-border bg-surface">
                     <h3 class="px-4 py-3 font-bold text-ink border-b border-border-subtle">{{ nameOf(group.type) }}</h3>
                     <article v-for="file in group.files" :key="file.id" class="p-4 space-y-3 border-b border-border-subtle last:border-b-0">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                             <p class="min-w-0 text-sm font-semibold text-ink break-words">{{ file.title }}</p>
-                            <div v-if="file.attachments?.length" class="flex flex-wrap gap-2 shrink-0">
+                            <div v-if="file.version.attachments.length" class="flex flex-wrap gap-2 shrink-0">
                                 <a
-                                    v-for="att in file.attachments"
+                                    v-for="att in file.version.attachments"
                                     :key="att.id"
                                     :href="`/students/files/${att.id}`"
                                     :title="att.original_name"
@@ -55,7 +78,7 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
                                 >{{ t('تحميل', 'Download') }} <span dir="ltr" class="text-xs font-normal">{{ att.extension?.toUpperCase() }}</span></a>
                             </div>
                         </div>
-                        <p v-if="file.body" dir="auto" class="text-sm text-ink leading-loose whitespace-pre-line break-words">{{ file.body }}</p>
+                        <p v-if="file.version.text" dir="auto" class="text-sm text-ink leading-loose whitespace-pre-line break-words">{{ file.version.text }}</p>
                     </article>
                 </section>
                 <p v-if="!groups.length" class="rounded-[5px] border border-border bg-surface p-8 text-center text-sm text-ink-secondary">{{ t('لا توجد ملفات للطلاب في هذه المادة بعد.', 'No student files in this subject yet.') }}</p>

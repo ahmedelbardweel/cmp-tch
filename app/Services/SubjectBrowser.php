@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AcademicYear;
+use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\Curriculum;
 use App\Models\EducationalStage;
@@ -103,7 +104,7 @@ class SubjectBrowser
                 'semester:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
                 'contentType:id,slug,name_ar,name_en',
-                'attachments:id,content_item_id,original_name,extension,file_size',
+                ContentAttachment::listed(),
             ])
             ->latest($publishedOnly ? 'published_at' : 'created_at')
             ->limit($limit)
@@ -247,7 +248,7 @@ class SubjectBrowser
                 ->orWhereHas('unit', fn (Builder $unit) => $unit->where('curriculum_id', $curriculum->id)))
             ->with([
                 'contentType:id,slug,name_ar,name_en',
-                'attachments:id,content_item_id,original_name,extension,file_size',
+                ContentAttachment::listed(),
                 ...($publishedOnly ? [] : ['creator:id,name']),
             ])
             ->latest($publishedOnly ? 'published_at' : 'created_at')

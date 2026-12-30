@@ -30,7 +30,7 @@ const props = defineProps({
     hasActiveSubscription: Boolean,
 });
 
-const { t, locale, nameOf, subjectName, filesCount } = useNames();
+const { t, you, locale, nameOf, subjectName, filesCount } = useNames();
 
 const isFavorite = (id) => props.bookmarkedIds.includes(id);
 
@@ -63,10 +63,10 @@ const waiting = computed(() => props.mySubjects.filter((row) => !row.curriculum_
 const view = computed(() => {
     const back = { href: '/library', label: t('موادي', 'My subjects') };
     if (props.search) return { title: t('نتائج البحث', 'Search results'), intro: t(`«${props.search}»: ${props.results.length ? filesCount(props.results.length) : 'لا توجد ملفات بهذا الاسم'}`, `"${props.search}": ${filesCount(props.results.length)}`), back };
-    if (props.choosing) return { title: t('اختر المواد التي تدرّسها', 'Choose the subjects you teach'), intro: t('اضغط على كل مادة تدرّسها ثم احفظ. تظهر لك بعدها مباشرة، ويمكنك تغييرها متى شئت.', 'Tap every subject you teach, then save. You can change them whenever you like.'), back: props.mySubjects.length ? back : null };
+    if (props.choosing) return { title: you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach'), intro: you('اضغط على كل مادة تدرّسها ثم احفظ. تظهر لك بعدها مباشرة، ويمكنك تغييرها متى شئت.', 'اضغطي على كل مادة تدرّسينها ثم احفظي. تظهر لكِ بعدها مباشرة، ويمكنكِ تغييرها متى شئتِ.', 'Tap every subject you teach, then save. You can change them whenever you like.'), back: props.mySubjects.length ? back : null };
     if (props.curriculum && openType.value) return { title: nameOf(openType.value), intro: [`${subjectName(props.curriculum)}${t('، ', ', ')}${nameOf(props.curriculum.grade)}`, filesCount(shown.value.length)].join(' · '), back: { href: typeUrl(), label: t('كل الخدمات', 'All services') } };
-    if (props.curriculum) return { title: `${subjectName(props.curriculum)}${locale.value === 'ar' ? '، ' : ', '}${nameOf(props.curriculum.grade)}`, intro: [nameOf(props.curriculum.semester), filesCount(props.files.length)].join(' · ') + (props.files.length ? t('. اختر الخدمة.', '. Choose a service.') : ''), back };
-    return { title: t('موادي', 'My Subjects'), intro: t('افتح مادة، ثم اختر الخدمة التي تريدها.', 'Open a subject, then choose the service you want.'), back: null };
+    if (props.curriculum) return { title: `${subjectName(props.curriculum)}${locale.value === 'ar' ? '، ' : ', '}${nameOf(props.curriculum.grade)}`, intro: [nameOf(props.curriculum.semester), filesCount(props.files.length)].join(' · ') + (props.files.length ? you('. اختر الخدمة.', '. اختاري الخدمة.', '. Choose a service.') : ''), back };
+    return { title: t('موادي', 'My Subjects'), intro: you('افتح مادة، ثم اختر الخدمة التي تريدها.', 'افتحي مادة، ثم اختاري الخدمة التي تريدينها.', 'Open a subject, then choose the service you want.'), back: null };
 });
 </script>
 
@@ -111,7 +111,7 @@ const view = computed(() => {
                 <TeacherFile v-for="file in results" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" show-place />
             </div>
             <AppCard v-else>
-                <p class="text-sm text-ink-secondary text-center py-6">{{ t('جرّب كلمة أقصر، مثل: بايثون.', 'Try a shorter word, such as Python.') }}</p>
+                <p class="text-sm text-ink-secondary text-center py-6">{{ you('جرّب كلمة أقصر، مثل: بايثون.', 'جرّبي كلمة أقصر، مثل: بايثون.', 'Try a shorter word, such as Python.') }}</p>
             </AppCard>
         </template>
 
@@ -152,7 +152,7 @@ const view = computed(() => {
 
         <!-- My subjects -->
         <template v-else>
-            <AppCard v-if="browsing || !mySubjects.length" :title="t('اختر الصف ثم المادة', 'Choose a grade, then a subject')">
+            <AppCard v-if="browsing || !mySubjects.length" :title="you('اختر الصف ثم المادة', 'اختاري الصف ثم المادة', 'Choose a grade, then a subject')">
                 <PlacePicker base="/library" :years="years" :semesters="semesters" :stages="stages" :place="place" :subjects="subjects" :curriculum="curriculum" />
             </AppCard>
 

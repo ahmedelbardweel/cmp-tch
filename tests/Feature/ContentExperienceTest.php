@@ -14,7 +14,9 @@ use App\Models\User;
 use Database\Seeders\EducationalSystemSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
 
@@ -169,7 +171,7 @@ class ContentExperienceTest extends TestCase
 
         $this->signIn(Role::ADMIN);
         $this->get('/content?view=queue')->assertRedirect(route('content.review'));
-        $this->get('/content/review')->assertInertia(fn (Page $page) => $page->has('items.data', 1)->where('counts.waiting', 1)->where('pendingReview', 1));
+        $this->get('/content/review')->assertInertia(fn (Page $page) => $page->has('items.data', 1)->where('counts.waiting', 1));
         $this->patch("/content/{$item->id}/status", ['status' => 'draft', 'note' => 'أضف الإجابات'])->assertSessionHas('success');
 
         $this->assertSame('أضف الإجابات', $item->refresh()->review_note);
@@ -255,5 +257,64 @@ class ContentExperienceTest extends TestCase
         Schema::table('curricula', fn ($table) => $table->dropColumn('service_ids'));
         $this->post($url, ['content_type_id' => $service->id])->assertRedirect($inside);
         $this->get($inside)->assertOk();
+    }
+
+    public function test_content_can_have_a_version_for_men_and_another_for_women(): void
+    {
+        Storage::fake('local');
+        $manager = $this->signIn(Role::CONTENT_MANAGER);
+        $place = $this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']);
+        $data = [...$place, 'content_type_id' => ContentType::value('id'), 'title' => 'بنسختين', 'two_versions' => '1'];
+        $this->post('/content', [
+            ...$data,
+            'body' => 'اكتب', 'body_female' => 'اكتبي',
+            'attachments' => [UploadedFile::fake()->create('his.pdf', 5), UploadedFile::fake()->create('hers.pdf', 5)],
+            'attachment_audiences' => ['male', 'female'],
+        ])->assertSessionHasNoErrors();
+        $item = ContentItem::where('title', 'بنسختين')->firstOrFail();
+        $this->assertTrue($item->two_versions);
+        $this->assertSame(['his.pdf' => 'male', 'hers.pdf' => 'female'], $item->attachments()->pluck('audience', 'original_name')->all());
+
+        // The one who may open it gets both texts; a list never carries them
+        $this->get("/library/content/{$item->id}")->assertInertia(fn (Page $page) => $page->where('item.body_female', 'اكتبي')->has('item.attachments', 2)->where('item.attachments.1.audience', 'female'));
+        $item->update(['status' => ContentItem::STATUS_PUBLISHED, 'free_access' => false, 'for_students' => true]);
+        $this->signIn(Role::TEACHER);
+        $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('files.0.attachments.1.audience', 'female')->missing('files.0.body')->missing('files.0.body_female'));
+        $this->get("/library/content/{$item->id}")->assertInertia(fn (Page $page) => $page->missing('item.body_female'));
+        $this->get("/students?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('files.0.body_female', 'اكتبي'));
+
+        // A file can change sides, a wrong value is refused, and one version for both clears everything
+        $this->actingAs($manager)->withHeaders(['X-Device-ID' => "device-{$manager->id}"]);
+        $id = $item->attachments()->where('original_name', 'his.pdf')->value('id');
+        $this->put("/content/{$item->id}", [...$data, 'audiences' => [$id => 'someone']])->assertSessionHasErrors("audiences.{$id}");
+        $this->put("/content/{$item->id}", [...$data, 'body_female' => 'اكتبي', 'audiences' => [$id => '']])->assertSessionHasNoErrors();
+        $this->assertNull($item->attachments()->find($id)->audience);
+        $this->put("/content/{$item->id}", [...$data, 'two_versions' => '0', 'body' => 'نص', 'body_female' => 'اكتبي'])->assertSessionHasNoErrors();
+        $this->assertNull($item->fresh()->body_female);
+        $this->assertSame(0, $item->attachments()->whereNotNull('audience')->count());
+    }
+
+    public function test_versions_wait_for_the_database_update(): void
+    {
+        (require database_path('migrations/2026_12_30_030001_add_versions_for_men_and_women.php'))->down();
+        $this->signIn(Role::CONTENT_MANAGER);
+        $this->get('/content/create')->assertInertia(fn (Page $page) => $page->where('canSplit', false)->where('auth.user.can_set_gender', false));
+        $this->post('/content', [
+            ...$this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']),
+            'content_type_id' => ContentType::value('id'), 'title' => 'قبل التحديث', 'body' => 'نص', 'two_versions' => '0', 'status' => 'published',
+        ])->assertSessionHasNoErrors();
+        $this->signIn(Role::TEACHER);
+        $this->get("/library?curriculum_id={$this->curriculum->id}")->assertOk();
+        $this->put('/profile/gender', ['gender' => 'female'])->assertSessionHasNoErrors();
+        $this->get('/library/content/'.ContentItem::where('title', 'قبل التحديث')->value('id'))->assertOk();
+    }
+
+    public function test_a_teacher_says_once_whether_a_man_or_a_woman(): void
+    {
+        $teacher = $this->signIn(Role::TEACHER)->fresh();
+        $this->actingAs($teacher)->get('/profile')->assertInertia(fn (Page $page) => $page->where('auth.user.gender', null)->where('auth.user.can_set_gender', true));
+        $this->put('/profile/gender', ['gender' => 'other'])->assertSessionHasErrors('gender');
+        $this->put('/profile/gender', ['gender' => 'female'])->assertSessionHasNoErrors();
+        $this->assertSame('female', $teacher->fresh()->gender);
     }
 }

@@ -7,9 +7,10 @@ import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
+import GenderPicker from '../../Components/UI/GenderPicker.vue';
 import AvatarPicker from '../../Components/UI/AvatarPicker.vue';
 
-defineProps({ canAddAvatar: Boolean });
+defineProps({ canAddAvatar: Boolean, canSetGender: Boolean });
 
 const { locale, t } = useLocale();
 
@@ -27,6 +28,7 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     otp: '',
+    gender: '',
     avatar_file: null,
 });
 
@@ -210,6 +212,13 @@ const verifyAndRegister = () => {
                     :error="form.errors.email"
                     required
                 />
+
+                <div v-if="canSetGender" class="space-y-1.5 sm:col-span-2">
+                    <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'معلم أم معلمة؟' : 'Are you a man or a woman teacher?' }} <span class="text-accent">*</span></p>
+                    <GenderPicker v-model="form.gender" />
+                    <p v-if="form.errors.gender" class="text-xs text-danger">{{ form.errors.gender }}</p>
+                    <p v-else class="text-xs sm:text-sm text-ink-secondary">{{ locale === 'ar' ? 'لنعرض لك الملفات بالصيغة المناسبة.' : 'So files appear in the right wording.' }}</p>
+                </div>
 
                 <!-- Saudi Mobile Number -->
                 <div class="space-y-1.5 sm:col-span-2">

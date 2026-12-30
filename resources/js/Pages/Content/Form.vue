@@ -7,6 +7,7 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import FileDrop from '../../Components/Content/FileDrop.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
@@ -25,6 +26,7 @@ const props = defineProps({
     difficultyLevels: Array,
     allSubjects: Array,
     canWrite: Boolean,
+    canSplit: Boolean,
 });
 
 const page = usePage();
@@ -54,11 +56,16 @@ const form = useForm({
     title: props.item?.title || '',
     description: props.item?.description || '',
     body: props.item?.body || '',
+    // One wording for men and another for women
+    two_versions: Boolean(props.item?.two_versions),
+    body_female: props.item?.body_female || '',
+    audiences: Object.fromEntries((props.item?.attachments || []).map((att) => [att.id, att.audience || ''])),
     // Empty follows the rule of the service
     free_access: yesNo(props.item?.free_access),
     for_students: yesNo(props.item?.for_students),
     status: '',
     attachments: [],
+    attachments_female: [],
 });
 
 // ---- Where the file goes
@@ -113,23 +120,31 @@ const placeText = computed(() =>
 onMounted(fetchCascade);
 
 // ---- The file, or text written here
-const kind = ref(props.item?.body && !props.item.attachments?.length ? 'text' : 'file');
+const kind = ref(props.item?.has_text && !props.item.attachments?.length ? 'text' : 'file');
 const kinds = computed(() => [['file', t('رفع ملف', 'Upload a file')], ['text', t('كتابة نص أو أسئلة', 'Write text or questions')]]);
-const hasContent = computed(() => form.attachments.length || props.item?.attachments?.length || form.body.trim());
+const versions = computed(() => [['attachments', t('نسخة المعلم', 'Version for men')], ['attachments_female', t('نسخة المعلمة', 'Version for women')]]);
+const choice = (on) => ['min-h-[42px] px-2 text-sm font-medium transition-colors cursor-pointer', on ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink'];
+const split = (on) => {
+    form.two_versions = on;
+    // What was here before is taken as the man's wording; the list beside each file changes it
+    if (on && !Object.values(form.audiences).some(Boolean)) Object.keys(form.audiences).forEach((id) => { form.audiences[id] = 'male'; });
+};
+// Every new file with who it is for
+const newFiles = computed(() => [
+    ...form.attachments.map((file) => [file, form.two_versions ? 'male' : '']),
+    ...(form.two_versions ? form.attachments_female.map((file) => [file, 'female']) : []),
+]);
+const hasContent = computed(() => newFiles.value.length || props.item?.attachments?.length || form.body.trim() || (form.two_versions && form.body_female.trim()));
 const suggestedTitle = ref('');
-const picker = ref(null);
-const dragging = ref(false);
-
-const useFiles = (list) => {
-    form.attachments = Array.from(list || []);
+const useFiles = (list, key = 'attachments') => {
+    form[key] = Array.from(list || []);
     problem.value = '';
-    const name = form.attachments[0]?.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const name = form[key][0]?.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     // Never replace a title the person typed
     if (name && (!form.title || form.title === suggestedTitle.value)) {
         form.title = suggestedTitle.value = name.slice(0, 220);
     }
 };
-const sizeOf = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
 
 const removeAttachment = (att) => {
     if (confirm(t(`حذف «${att.original_name}» نهائيًا؟`, `Permanently delete "${att.original_name}"?`))) {
@@ -161,12 +176,12 @@ const submit = async (status = '') => {
     // Straight to storage when it is connected; otherwise through the server
     const viaServer = [];
     const viaR2 = [];
-    uploading.value = form.attachments.length > 0;
+    uploading.value = newFiles.value.length > 0;
     try {
-        for (const file of form.attachments) {
+        for (const [file, audience] of newFiles.value) {
             const res = await uploadDirectToR2(file, 'content-attachments', (p) => { uploadProgress.value = p; });
-            if (res.usedR2) viaR2.push({ key: res.key, name: res.filename, size: file.size });
-            else viaServer.push(file);
+            if (res.usedR2) viaR2.push({ key: res.key, name: res.filename, size: file.size, audience });
+            else viaServer.push([file, audience]);
         }
     } catch {
         problem.value = r2ErrorMessage(locale.value);
@@ -177,8 +192,8 @@ const submit = async (status = '') => {
     }
 
     form.transform((data) => {
-        const { status: _none, ...rest } = data;
-        return { ...rest, ...(status ? { status } : {}), attachments: viaServer, r2_attachments: viaR2 };
+        const { status: _none, attachments_female: _files, ...rest } = data;
+        return { ...rest, ...(status ? { status } : {}), attachments: viaServer.map(([file]) => file), attachment_audiences: viaServer.map(([, audience]) => audience), r2_attachments: viaR2 };
     }).post(props.item ? `/content/${props.item.id}` : '/content', {
         forceFormData: true,
         onError: (errors) => {
@@ -293,58 +308,62 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <AppInput id="file-title" v-model="form.title" :label="t('العنوان', 'Title')" :placeholder="t('مثال: مقدمة في التقنية', 'e.g. Introduction to technology')" :hint="t('هذا ما يراه المعلم.', 'This is what teachers see.')" :error="form.errors.title" />
 
                     <!-- 3. The file, or text -->
-                    <div data-tour="upload" class="space-y-2">
+                    <div data-tour="upload" class="space-y-3">
                         <p class="text-sm font-semibold text-ink">{{ t('المحتوى', 'Content') }}</p>
                         <div v-if="canWrite" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('المحتوى', 'Content')">
-                            <button
-                                v-for="[key, label] in kinds"
-                                :key="key"
-                                type="button"
-                                :aria-pressed="kind === key"
-                                :class="['min-h-[42px] px-2 text-sm font-medium transition-colors cursor-pointer', kind === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
-                                @click="kind = key"
-                            >{{ label }}</button>
+                            <button v-for="[key, label] in kinds" :key="key" type="button" :aria-pressed="kind === key" :class="choice(kind === key)" @click="kind = key">{{ label }}</button>
                         </div>
-                        <AppTextarea
-                            v-if="canWrite && kind === 'text'"
-                            v-model="form.body"
-                            :label="t('النص أو الأسئلة', 'Text or questions')"
-                            :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
-                            :rows="10"
-                            :error="form.errors.body"
-                        />
-                        <p v-if="canWrite && kind === 'text'" class="text-xs text-ink-secondary">{{ t('يقرؤه المعلم داخل الموقع. ويمكنك إرفاق ملف معه.', 'Teachers read it on the site. You can attach a file as well.') }}</p>
-                        <template v-if="!canWrite || kind === 'file'">
-                        <ul v-if="item?.attachments?.length" class="space-y-2">
-                            <li v-for="att in item.attachments" :key="att.id" class="flex items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
-                                <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="min-w-0 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
-                                <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton size="sm" variant="danger" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
-                            </li>
-                        </ul>
-                        <button
-                            type="button"
-                            :class="[
-                                'w-full rounded-[5px] border border-dashed px-4 py-6 text-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                                dragging ? 'border-primary bg-primary-soft' : 'border-border-strong bg-surface-subtle hover:border-primary',
-                            ]"
-                            @click="picker.click()"
-                            @dragover.prevent="dragging = true"
-                            @dragleave="dragging = false"
-                            @drop.prevent="dragging = false; useFiles($event.dataTransfer.files)"
-                        >
-                            <template v-if="form.attachments.length">
-                                <span v-for="f in form.attachments" :key="f.name" class="block text-sm font-medium text-ink break-all">{{ f.name }} <span class="text-ink-muted font-normal" dir="ltr">({{ sizeOf(f.size) }})</span></span>
-                                <span class="block text-xs text-ink-secondary mt-1">{{ t('اضغط لاختيار ملف آخر', 'Click to choose another file') }}</span>
-                            </template>
-                            <template v-else>
-                                <span class="block text-sm font-semibold text-ink">{{ item?.attachments?.length ? t('إضافة ملف آخر', 'Add another file') : t('اضغط لاختيار الملف أو اسحبه هنا', 'Click to choose a file, or drop it here') }}</span>
-                                <span class="block text-xs text-ink-secondary mt-1">{{ t('PDF أو Word أو PowerPoint أو Excel أو صورة أو ZIP، حتى 25 ميجابايت', 'PDF, Word, PowerPoint, Excel, image or ZIP, up to 25 MB') }}</span>
-                            </template>
-                        </button>
+                        <div v-if="canSplit" data-tour="versions" class="space-y-1.5">
+                            <p class="text-sm font-medium text-ink">{{ kind === 'text' ? t('هذا النص لمن؟', 'Who is this text for?') : t('هذا الملف لمن؟', 'Who is this file for?') }}</p>
+                            <div class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('لمن هذا المحتوى؟', 'Who is this content for?')">
+                                <button type="button" :aria-pressed="!form.two_versions" :class="choice(!form.two_versions)" @click="split(false)">{{ t('للمعلم والمعلمة', 'Both') }}</button>
+                                <button type="button" :aria-pressed="form.two_versions" :class="choice(form.two_versions)" @click="split(true)">{{ t('نسخة لكل منهما', 'A version for each') }}</button>
+                            </div>
+                            <p v-if="form.two_versions" class="text-xs text-ink-secondary">{{ t('كل حساب يرى نسخته. وإن ملأت خانة واحدة رآها الاثنان، مع كتابة صيغتها.', 'Each account sees its own version. If you fill only one, both see it with its wording written on it.') }}</p>
+                        </div>
+
+                        <template v-if="canWrite && kind === 'text'">
+                            <div :class="['grid grid-cols-1 gap-3', form.two_versions ? 'lg:grid-cols-2' : '']">
+                                <AppTextarea
+                                    v-model="form.body"
+                                    :label="form.two_versions ? t('نسخة المعلم', 'Version for men') : t('النص أو الأسئلة', 'Text or questions')"
+                                    :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
+                                    :rows="10"
+                                    :error="form.errors.body"
+                                />
+                                <AppTextarea
+                                    v-if="form.two_versions"
+                                    v-model="form.body_female"
+                                    :label="t('نسخة المعلمة', 'Version for women')"
+                                    :placeholder="t('مثال:\n1. ما وظيفة وحدة المعالجة المركزية؟\n2. اذكر جهازين للإدخال.', 'e.g.\n1. What does the CPU do?\n2. Name two input devices.')"
+                                    :rows="10"
+                                    :error="form.errors.body_female"
+                                />
+                            </div>
+                            <p class="text-xs text-ink-secondary">{{ t('يقرؤه المعلم داخل الموقع. ويمكنك إرفاق ملف معه.', 'Teachers read it on the site. You can attach a file as well.') }}</p>
                         </template>
-                        <input ref="picker" type="file" multiple class="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.png,.jpg,.jpeg" @change="useFiles($event.target.files)" />
+                        <template v-else>
+                            <ul v-if="item?.attachments?.length" class="space-y-2">
+                                <li v-for="att in item.attachments" :key="att.id" class="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
+                                    <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="flex-1 min-w-32 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
+                                    <select v-if="form.two_versions" v-model="form.audiences[att.id]" :aria-label="t('نسخة من؟', 'Whose version?')" class="min-h-10 rounded-[5px] border border-border bg-surface px-2 text-[16px] text-ink focus:outline-none focus:border-primary">
+                                        <option value="male">{{ t('نسخة المعلم', 'For men') }}</option>
+                                        <option value="female">{{ t('نسخة المعلمة', 'For women') }}</option>
+                                        <option value="">{{ t('للاثنين', 'Both') }}</option>
+                                    </select>
+                                    <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton size="sm" variant="danger" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
+                                </li>
+                            </ul>
+                            <div v-if="form.two_versions" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div v-for="[key, label] in versions" :key="key" class="flex flex-col gap-1.5">
+                                    <p class="text-sm font-medium text-ink">{{ label }}</p>
+                                    <FileDrop class="flex-1" :data-version="key" :files="form[key]" @choose="useFiles($event, key)" />
+                                </div>
+                            </div>
+                            <FileDrop v-else :files="form.attachments" :more="Boolean(item?.attachments?.length)" @choose="useFiles($event)" />
+                        </template>
                         <p v-if="fileError" class="text-xs text-danger">{{ fileError }}</p>
-                        <UploadProgressBar :processing="uploading || (form.processing && form.attachments.length > 0)" :progress="uploadProgress || form.progress" />
+                        <UploadProgressBar :processing="uploading || (form.processing && newFiles.length > 0)" :progress="uploadProgress || form.progress" />
                     </div>
 
                     <details class="rounded-[5px] border border-border" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.free_access || form.for_students)">

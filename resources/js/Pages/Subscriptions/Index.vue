@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
-import { useLocale } from '../../composables/useLocale';
+import { useNames } from '../../composables/useNames';
 import { groupTypes } from '../../utils/fileTypeGroups';
 import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -28,7 +28,7 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { locale } = useLocale();
+const { locale, you } = useNames();
 const perms = computed(() => page.props.auth?.user?.permissions || []);
 const canManagePlans = computed(() => perms.value.includes('subscriptions.manage'));
 
@@ -51,8 +51,8 @@ const pageTitle = computed(() => (canManagePlans.value
 const pageIntro = computed(() => {
     const ar = locale.value === 'ar';
     if (canManagePlans.value) return ar ? 'أضف باقات الاشتراك وحدد سعر كل باقة وما تفتحه للمعلم.' : 'Add plans and set the price and what each one opens.';
-    if (props.activeSubscriptions.length) return ar ? 'هنا ما اشتركت فيه ومتى ينتهي، ويمكنك التجديد أو إضافة باقة.' : 'What you are subscribed to and when it ends. Renew or add a plan here.';
-    return ar ? 'قارن بين المجاني والاشتراك، ثم اختر الباقة المناسبة لك وادفع.' : 'Compare free and paid, then choose the plan that suits you.';
+    if (props.activeSubscriptions.length) return you('هنا ما اشتركت فيه ومتى ينتهي، ويمكنك التجديد أو إضافة باقة.', 'هنا ما اشتركتِ فيه ومتى ينتهي، ويمكنكِ التجديد أو إضافة باقة.', 'What you are subscribed to and when it ends. Renew or add a plan here.');
+    return you('قارن بين المجاني والاشتراك، ثم اختر الباقة المناسبة لك وادفع.', 'قارني بين المجاني والاشتراك، ثم اختاري الباقة المناسبة لكِ وادفعي.', 'Compare free and paid, then choose the plan that suits you.');
 });
 
 // Follows the rules the admin set for free content
@@ -486,7 +486,7 @@ const contentTypeLabelsFor = (ids) => {
             v-else-if="!canManagePlans"
             data-tour="status"
             :title="locale === 'ar' ? 'وضعك الآن: حساب مجاني' : 'You are on a free account'"
-            :subtitle="locale === 'ar' ? 'هذا ما تحمّله الآن في كل مادة، وما يفتحه لك الاشتراك.' : 'What you can download now in each subject, and what a subscription opens.'"
+            :subtitle="you('هذا ما تحمّله الآن في كل مادة، وما يفتحه لك الاشتراك.', 'هذا ما تحمّلينه الآن في كل مادة، وما يفتحه لكِ الاشتراك.', 'What you can download now in each subject, and what a subscription opens.')"
             :padding="false"
         >
             <table class="w-full text-sm">
@@ -519,7 +519,7 @@ const contentTypeLabelsFor = (ids) => {
         </AppCard>
 
         <!-- Plans Grid -->
-        <h2 v-if="!canManagePlans && plans.length" class="text-base font-bold text-ink">{{ activeSubscriptions.length ? (locale === 'ar' ? 'أضف باقة أو جدّد' : 'Add a plan or renew') : (locale === 'ar' ? 'اختر باقتك' : 'Choose your plan') }}</h2>
+        <h2 v-if="!canManagePlans && plans.length" class="text-base font-bold text-ink">{{ activeSubscriptions.length ? (you('أضف باقة أو جدّد', 'أضيفي باقة أو جدّدي', 'Add a plan or renew')) : (you('اختر باقتك', 'اختاري باقتك', 'Choose your plan')) }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <AppCard v-for="plan in plans" data-tour="plan" :key="plan.id" class="flex flex-col [&>div]:flex-1 [&>div]:flex [&>div]:flex-col">
                 <div class="space-y-4 flex flex-col flex-1 justify-between">
@@ -641,8 +641,8 @@ const contentTypeLabelsFor = (ids) => {
                             @click="subscribeToPlan(plan)"
                         >
                             {{ needsSubjects(plan) && !planSubjects[plan.id]?.length
-                                ? (locale === 'ar' ? 'اختر مقرراتك واشترك' : 'Choose subjects & subscribe')
-                                : (locale === 'ar' ? 'اشترك وادفع الآن' : 'Subscribe & Pay') }}
+                                ? (you('اختر مقرراتك واشترك', 'اختاري مقرراتك واشتركي', 'Choose subjects & subscribe'))
+                                : (you('اشترك وادفع الآن', 'اشتركي وادفعي الآن', 'Subscribe & Pay')) }}
                         </AppButton>
 
                         <div v-if="canManagePlans" class="pt-3 border-t border-dashed border-border space-y-2">

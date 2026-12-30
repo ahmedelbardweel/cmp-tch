@@ -6,6 +6,7 @@ import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeLocaleControls from '../Components/UI/ThemeLocaleControls.vue';
 import NotificationBell from '../Components/UI/NotificationBell.vue';
+import AskGender from '../Components/Content/AskGender.vue';
 import FreeNotice from '../Components/Content/FreeNotice.vue';
 import AppAlert from '../Components/UI/AppAlert.vue';
 import AppBadge from '../Components/UI/AppBadge.vue';
@@ -138,6 +139,7 @@ const can = (perm) => perms.value.includes(perm);
 
 const localizedRoleName = computed(() => {
     if (!user.value?.role) return '';
+    if (locale.value === 'ar' && user.value.role.slug === 'teacher' && user.value.gender === 'female') return 'معلمة';
     return locale.value === 'ar' ? user.value.role.name_ar : user.value.role.name_en;
 });
 
@@ -197,7 +199,6 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'المواد والمحتوى' : 'Subjects & Content',
             items: [
                 { href: '/content', label: isAr ? 'المواد والمحتوى' : 'Subjects & Content', show: can('content.view') },
-                { href: '/content/review', label: isAr ? 'اعتماد الملفات' : 'File Approval', show: can('content.view'), badge: page.props.pendingReview || 0 },
                 { href: '/content/attachments', label: isAr ? 'كل الملفات' : 'All Files', show: can('content.view') },
                 { href: '/edu/setup', label: isAr ? 'الصفوف والخدمات' : 'Grades & Services', show: can('edu_settings.manage') },
                 { href: '/curriculum/years', label: isAr ? 'الأعوام والفصول' : 'Years & Semesters', show: can('curriculum.manage') },
@@ -245,7 +246,6 @@ const sidebarGroups = computed(() => {
                 { href: '/contact-messages', label: isAr ? 'رسائل التواصل' : 'Contact Messages', show: can('landing.manage') },
                 { href: '/notifications-management', label: isAr ? 'الإشعارات' : 'Notifications', show: can('notifications.manage') },
                 { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },
-                { href: '/news-management', label: isAr ? 'أخبار الموقع' : 'Site News', show: can('news.view') },
             ],
         },
         {
@@ -987,6 +987,7 @@ const logout = () => logoutForm.post('/logout');
                     </Link>
                 </div>
 
+                <AskGender />
                 <slot />
             </main>
         </div>

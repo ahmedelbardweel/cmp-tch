@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicYear;
+use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\Curriculum;
@@ -70,7 +71,7 @@ class ContentItemController extends Controller
             'subject:id,name_ar,name_en',
             'contentType:id,slug,name_ar,name_en',
             'creator:id,name',
-            'attachments:id,content_item_id,original_name,extension,file_size',
+            ContentAttachment::listed(),
         ]);
 
         if ($search = trim((string) $request->input('search'))) {
@@ -186,7 +187,7 @@ class ContentItemController extends Controller
 
     public function edit(Request $request, ContentItem $contentItem): Response
     {
-        $contentItem->load('attachments')->makeVisible('body');
+        $contentItem->load('attachments')->makeVisible(ContentItem::TEXTS);
 
         return Inertia::render('Content/Form', [
             'item' => $contentItem,
@@ -222,6 +223,7 @@ class ContentItemController extends Controller
         }
 
         $contentItem->save();
+        $this->saveAudiences($contentItem, $data['audiences'] ?? []);
 
         $contentItem->attachments()->createMany($attachments);
 
@@ -325,6 +327,7 @@ class ContentItemController extends Controller
     {
         return [
             'canWrite' => ContentItem::hasBody(),
+            'canSplit' => ContentItem::hasVersions(),
             'years' => AcademicYear::where('is_active', true)->orderByDesc('is_current')->latest('id')->get(['id', 'name_ar', 'name_en', 'is_current']),
             'stages' => EducationalStage::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'has_tracks']),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
@@ -352,6 +355,13 @@ class ContentItemController extends Controller
             'title' => ['required', 'string', 'max:220'],
             'description' => ['nullable', 'string'],
             'body' => ['nullable', 'string', 'max:100000'],
+            'two_versions' => ['nullable', 'boolean'],
+            'body_female' => ['nullable', 'string', 'max:100000'],
+            // Who each new file is worded for, in the order of the files; then the files already here, by id
+            'attachment_audiences' => ['nullable', 'array'],
+            'attachment_audiences.*' => ['nullable', 'in:male,female'],
+            'audiences' => ['nullable', 'array'],
+            'audiences.*' => ['nullable', 'in:male,female'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,zip,png,jpg,jpeg', 'max:25600'],
             // Files the browser already uploaded straight to R2
@@ -359,6 +369,7 @@ class ContentItemController extends Controller
             'r2_attachments.*.key' => ['required', 'string', 'max:500'],
             'r2_attachments.*.name' => ['required', 'string', 'max:255'],
             'r2_attachments.*.size' => ['nullable', 'integer', 'min:0'],
+            'r2_attachments.*.audience' => ['nullable', 'in:male,female'],
         ];
     }
 
@@ -370,6 +381,10 @@ class ContentItemController extends Controller
     {
         return [
             ...(ContentItem::hasBody() ? ['body' => trim($data['body'] ?? '') ?: null] : []),
+            ...(ContentItem::hasVersions() ? [
+                'two_versions' => (bool) ($data['two_versions'] ?? false),
+                'body_female' => ($data['two_versions'] ?? false) ? (trim($data['body_female'] ?? '') ?: null) : null,
+            ] : []),
             ...(AccessColumns::ready() ? [
                 'free_access' => $data['free_access'] ?? null,
                 'for_students' => $data['for_students'] ?? null,
@@ -388,6 +403,22 @@ class ContentItemController extends Controller
         ];
     }
 
+    /** @param  array<int, ?string>  $audiences  by the id of a file already here */
+    private function saveAudiences(ContentItem $item, array $audiences): void
+    {
+        if (! ContentItem::hasVersions()) {
+            return;
+        }
+        if (! $item->two_versions) {
+            $item->attachments()->whereNotNull('audience')->update(['audience' => null]);
+
+            return;
+        }
+        foreach ($audiences as $id => $audience) {
+            $item->attachments()->whereKey($id)->update(['audience' => $audience]);
+        }
+    }
+
     /**
      * Store the files before the content row is saved, so a failed upload leaves nothing half-created.
      *
@@ -397,6 +428,8 @@ class ContentItemController extends Controller
     private function collectAttachments(Request $request, array $data): array
     {
         $collected = [];
+        // A file is for both unless the content has two versions
+        $audience = fn (?string $value) => ContentItem::hasVersions() ? ['audience' => ($data['two_versions'] ?? false) ? $value : null] : [];
 
         foreach ($data['r2_attachments'] ?? [] as $file) {
             $collected[] = [
@@ -406,10 +439,11 @@ class ContentItemController extends Controller
                 'mime_type' => null,
                 'file_size' => (int) ($file['size'] ?? 0),
                 'uploaded_by' => $request->user()->id,
+                ...$audience($file['audience'] ?? null),
             ];
         }
 
-        foreach ($request->file('attachments') ?? [] as $file) {
+        foreach ($request->file('attachments') ?? [] as $i => $file) {
             $collected[] = [
                 'original_name' => $file->getClientOriginalName(),
                 'extension' => strtolower($file->getClientOriginalExtension()),
@@ -417,6 +451,7 @@ class ContentItemController extends Controller
                 'file_size' => $file->getSize() ?: 0,
                 'file_path' => $this->files->store($file, 'content-attachments', 'attachments'),
                 'uploaded_by' => $request->user()->id,
+                ...$audience($data['attachment_audiences'][$i] ?? null),
             ];
         }
 

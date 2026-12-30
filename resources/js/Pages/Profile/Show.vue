@@ -8,6 +8,7 @@ import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
+import GenderPicker from '../../Components/UI/GenderPicker.vue';
 import AvatarPicker from '../../Components/UI/AvatarPicker.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
@@ -48,13 +49,19 @@ onMounted(() => {
     const asked = new URLSearchParams(window.location.search).get('tab') || window.location.hash.slice(1);
     if (tabs.value.some((x) => x.id === asked)) tab.value = asked;
 });
-const roleName = computed(() => (locale.value === 'ar' ? me.value.role?.name_ar : me.value.role?.name_en) || '');
+const roleName = computed(() => (locale.value === 'ar' && me.value.role?.slug === 'teacher' && me.value.gender === 'female' ? 'معلمة' : locale.value === 'ar' ? me.value.role?.name_ar : me.value.role?.name_en) || '');
 const isTeacher = computed(() => me.value.role?.slug === 'teacher');
 
 const profileForm = useForm({
     name: user.name,
     email: user.email,
 });
+
+const genderForm = useForm({ gender: user.gender || '' });
+const saveGender = (value) => {
+    genderForm.gender = value;
+    genderForm.put('/profile/gender', { preserveScroll: true });
+};
 
 const avatarForm = useForm({ avatar_file: null });
 const saveAvatar = (file) => {
@@ -196,7 +203,14 @@ const removeDevice = (dev) => {
             </div>
         </section>
 
-        <div v-if="tab === 'details'" id="details">
+        <div v-if="tab === 'details'" id="details" class="space-y-4 sm:space-y-5">
+            <AppCard
+                v-if="isTeacher && me.gender"
+                :title="locale === 'ar' ? 'صيغة الملفات' : 'Wording of the files'"
+                :subtitle="locale === 'ar' ? 'تظهر الملفات بصيغة المعلم أو المعلمة حسب اختيارك، وتُحفظ فورًا.' : 'Files appear worded for a man or a woman. Saved at once.'"
+            >
+                <GenderPicker class="sm:max-w-sm" :model-value="me.gender" :busy="genderForm.processing" @update:model-value="saveGender" />
+            </AppCard>
             <AppCard
                 :title="locale === 'ar' ? 'تعديل ملفي الشخصي' : 'Edit my profile'"
                 :subtitle="locale === 'ar' ? 'الاسم الذي يظهر في الموقع، والبريد الذي تدخل به.' : 'The name shown on the site and the email you sign in with.'"

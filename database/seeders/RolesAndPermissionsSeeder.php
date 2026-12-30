@@ -69,8 +69,6 @@ class RolesAndPermissionsSeeder extends Seeder
             ['slug' => 'payments.manage', 'group' => 'finance', 'name_ar' => 'إدارة بوابات الدفع', 'name_en' => 'Manage Payment Gateways'],
             ['slug' => 'notifications.manage', 'group' => 'notifications', 'name_ar' => 'إدارة وإرسال الإشعارات اليدوية', 'name_en' => 'Manage & Send Manual Notifications'],
             ['slug' => 'landing.manage', 'group' => 'settings', 'name_ar' => 'إدارة الصفحة الرئيسية (Landing Page)', 'name_en' => 'Manage Landing Page'],
-            ['slug' => 'news.view', 'group' => 'news', 'name_ar' => 'عرض إدارة أخبار الموقع', 'name_en' => 'View News Management'],
-            ['slug' => 'news.manage', 'group' => 'news', 'name_ar' => 'إضافة وتعديل وحذف أخبار الموقع', 'name_en' => 'Manage Site News'],
             ['slug' => 'edu_settings.manage', 'group' => 'education', 'name_ar' => 'إدارة الإعدادات التعليمية (البيانات الأساسية)', 'name_en' => 'Manage Educational Master Data'],
             ['slug' => 'curriculum.manage', 'group' => 'education', 'name_ar' => 'إدارة الأعوام والفصول ومواد الصفوف', 'name_en' => 'Manage Curricula & Academic Years'],
             ['slug' => 'content.view', 'group' => 'content', 'name_ar' => 'عرض إدارة المحتوى والمرفقات', 'name_en' => 'View Content Management'],
@@ -94,8 +92,6 @@ class RolesAndPermissionsSeeder extends Seeder
         $cmPermIds = Permission::whereIn('slug', [
             'users.view',
             'devices.view',
-            'news.view',
-            'news.manage',
             'edu_settings.manage',
             'curriculum.manage',
             'content.view',

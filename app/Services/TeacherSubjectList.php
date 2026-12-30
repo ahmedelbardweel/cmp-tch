@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\Curriculum;
 use App\Models\Subscription;
@@ -81,7 +82,7 @@ class TeacherSubjectList
                 'grade:id,name_ar,name_en',
                 'subject:id,name_ar,name_en',
                 'contentType:id,slug,name_ar,name_en',
-                'attachments:id,content_item_id,original_name,extension,file_size',
+                ContentAttachment::listed(),
             ])
             ->latest('published_at')
             ->latest('id')

@@ -1,9 +1,16 @@
+import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { useLocale } from './useLocale';
 
 /** Arabic or English name of a record, and the texts shared by the content screens. */
 export function useNames() {
     const { locale } = useLocale();
     const t = (ar, en) => (locale.value === 'ar' ? ar : en);
+    // The same sentence to the person signed in: a man, then a woman
+    const page = usePage();
+    const gender = computed(() => page.props.auth?.user?.gender);
+    const you = (man, woman, en) => t(gender.value === 'female' ? woman : man, en);
+    const wordingOf = (who) => (who === 'female' ? t('بصيغة المعلمة', 'Worded for women') : t('بصيغة المعلم', 'Worded for men'));
     const pick = (obj, key) => (obj ? t(obj[`${key}_ar`], obj[`${key}_en`] || obj[`${key}_ar`]) : '');
 
     const nameOf = (obj) => pick(obj, 'name');
@@ -28,5 +35,5 @@ export function useNames() {
         archived: { variant: 'danger', label: t('مخفي عن المعلمين', 'Hidden from teachers') },
     })[status] || { variant: 'neutral', label: status };
 
-    return { locale, t, nameOf, titleOf, subjectName, filesCount, statusOf };
+    return { locale, t, you, gender, wordingOf, nameOf, titleOf, subjectName, filesCount, statusOf };
 }

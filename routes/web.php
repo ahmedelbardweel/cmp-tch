@@ -19,7 +19,6 @@ use App\Http\Controllers\EducationalSettingsController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MediaController;
-use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfessionalCourseController;
 use App\Http\Controllers\ProfileController;
@@ -61,9 +60,8 @@ Route::get('/design-system', function () {
     return Inertia::render('DesignSystem');
 })->name('design-system');
 
-// Public Site News
-Route::get('/news', [NewsController::class, 'publicIndex'])->name('news.index');
-Route::get('/news/{slug}', [NewsController::class, 'publicShow'])->name('news.show');
+// The site had a news page; its old links go to the home page
+Route::redirect('/news/{slug?}', '/');
 
 // Students read and download without an account
 Route::prefix('students')->group(function () {
@@ -116,6 +114,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::post('/profile/avatar', [AvatarController::class, 'update'])->name('profile.avatar.update');
     Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('profile.avatar.destroy');
+    Route::put('/profile/gender', [ProfileController::class, 'updateGender'])->name('profile.gender');
     Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
     Route::post('/profile/notifications/test', [ProfileController::class, 'sendTestNotification'])->name('profile.notifications.test');
     Route::post('/profile/devices/{device}/logout', [ProfileController::class, 'remoteLogoutOwnDevice'])->name('profile.devices.logout');
@@ -225,14 +224,6 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::post('/store-orders/{order}/reset-downloads', [StoreAdminController::class, 'resetDownloads'])->name('store.orders.reset');
         Route::post('/store-orders/{order}/mark-paid', [StoreAdminController::class, 'markPaid'])->name('store.orders.mark-paid');
     });
-
-    // Site News Management
-    Route::get('/news-management', [NewsController::class, 'manage'])->middleware('permission:news.view')->name('news.manage');
-    Route::post('/news-management', [NewsController::class, 'store'])->middleware('permission:news.manage')->name('news.store');
-    Route::put('/news-management/{newsPost}', [NewsController::class, 'update'])->middleware('permission:news.manage')->name('news.update');
-    Route::patch('/news-management/{newsPost}/toggle-publish', [NewsController::class, 'togglePublish'])->middleware('permission:news.manage')->name('news.toggle-publish');
-    Route::patch('/news-management/{newsPost}/toggle-pin', [NewsController::class, 'togglePin'])->middleware('permission:news.manage')->name('news.toggle-pin');
-    Route::delete('/news-management/{newsPost}', [NewsController::class, 'destroy'])->middleware('permission:news.manage')->name('news.destroy');
 
     // Smart Cascading Options API (Stage -> Grades/Tracks -> Subjects -> Units -> Lessons)
     Route::get('/edu/cascade/options', [CurriculumController::class, 'cascadeOptions'])->name('edu.cascade');

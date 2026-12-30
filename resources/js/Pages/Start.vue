@@ -9,6 +9,7 @@ import AppIcon from '../Components/UI/AppIcon.vue';
 import AvatarPicker from '../Components/UI/AvatarPicker.vue';
 import FilesBadge from '../Components/Content/FilesBadge.vue';
 import SubjectChooser from '../Components/Content/SubjectChooser.vue';
+import AskGender from '../Components/Content/AskGender.vue';
 import SetupFrame from '../Components/Setup/SetupFrame.vue';
 
 const props = defineProps({
@@ -18,14 +19,14 @@ const props = defineProps({
 });
 
 const page = usePage();
-const { t, nameOf, subjectName } = useNames();
+const { t, you, nameOf, subjectName } = useNames();
 const user = computed(() => page.props.auth.user);
 const firstName = computed(() => user.value.name.trim().split(/\s+/)[0]);
 
 // Someone who added a photo while signing up is not asked again. Decided once, so the steps do not change while they are open.
 const askPhoto = user.value.can_add_avatar && !user.value.avatar_url;
 const steps = computed(() => [
-    { key: 'subjects', name: t('موادي', 'My subjects'), title: t(`أهلًا ${firstName.value}، ماذا تدرّس؟`, `Hello ${firstName.value}, what do you teach?`), text: t('اضغط على كل مادة تدرّسها، فتظهر لك ملفاتها أول ما تفتح الموقع. وتستطيع تغييرها متى شئت.', 'Press every subject you teach. Its files will be the first thing you see. You can change this any time.') },
+    { key: 'subjects', name: t('موادي', 'My subjects'), title: you(`أهلًا بك ${firstName.value}، ماذا تدرّس؟`, `أهلًا بكِ ${firstName.value}، ماذا تدرّسين؟`, `Hello ${firstName.value}, what do you teach?`), text: you('اضغط على كل مادة تدرّسها، فتظهر لك ملفاتها أول ما تفتح الموقع. وتستطيع تغييرها متى شئت.', 'اضغطي على كل مادة تدرّسينها، فتظهر لكِ ملفاتها أول ما تفتحين الموقع. وتستطيعين تغييرها متى شئتِ.', 'Press every subject you teach. Its files will be the first thing you see. You can change this any time.') },
     ...(askPhoto ? [{ key: 'photo', name: t('صورتي', 'My photo'), title: t('صورتك الشخصية', 'Your photo'), text: t('اختيارية. تظهر لك في أعلى الموقع.', 'Optional. You will see it at the top of the site.') }] : []),
     { key: 'ready', name: t('جاهز', 'Ready'), title: t('موادك جاهزة', 'Your subjects are ready'), text: t('هذه أول ما يظهر لك عند الدخول.', 'This is what you will see first when you sign in.') },
 ]);
@@ -80,7 +81,7 @@ const waiting = computed(() => leaving.value || photoForm.processing || Boolean(
 const nextLabel = computed(() => {
     if (step.value.key === 'subjects') return chooser.value?.saving ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ ومتابعة', 'Save and continue');
     if (step.value.key === 'photo') return user.value.avatar_url ? t('التالي', 'Next') : t('لاحقًا', 'Later');
-    return hasFiles.value ? t('ابدأ التحميل', 'Start downloading') : t('الدخول إلى الموقع', 'Go to the site');
+    return hasFiles.value ? you('ابدأ التحميل', 'ابدئي التحميل', 'Start downloading') : t('الدخول إلى الموقع', 'Go to the site');
 });
 </script>
 
@@ -93,6 +94,7 @@ const nextLabel = computed(() => {
                 <h1 ref="titleRef" tabindex="-1" class="text-xl sm:text-2xl font-bold text-primary-dark focus:outline-none">{{ step.title }}</h1>
                 <p class="mt-1 text-sm text-ink-secondary leading-relaxed">{{ step.text }}</p>
             </div>
+            <AskGender />
             <AppAlert v-if="page.props.flash?.error" variant="danger">{{ page.props.flash.error }}</AppAlert>
 
             <SubjectChooser v-if="step.key === 'subjects'" ref="chooser" simple :stages="stages" :available="available" :chosen="subjects" @close="at += 1" />
@@ -103,7 +105,7 @@ const nextLabel = computed(() => {
                     :name="user.name"
                     :busy="photoForm.processing"
                     :error="photoForm.errors.avatar_file"
-                    :hint="t('تُحفظ فور اختيارها، وتغيّرها لاحقًا من «حسابي».', 'Saved as soon as you choose it. Change it later from your account.')"
+                    :hint="you('تُحفظ فور اختيارها، وتغيّرها لاحقًا من «حسابي».', 'تُحفظ فور اختيارها، وتغيّرينها لاحقًا من «حسابي».', 'Saved as soon as you choose it. Change it later from your account.')"
                     @choose="savePhoto"
                     @remove="router.delete('/profile/avatar', { preserveScroll: true })"
                 />
@@ -122,8 +124,8 @@ const nextLabel = computed(() => {
                     </li>
                 </ul>
                 <div v-if="page.props.freeAccount && hasFiles" class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p class="text-sm text-ink leading-relaxed">{{ t('الملفات المكتوب عليها «مجاني» تحمّلها الآن، والاشتراك يفتح لك باقي الملفات.', 'Files marked "Free" can be downloaded now. A subscription opens the rest.') }}</p>
-                    <AppButton variant="secondary" class="min-h-[44px] shrink-0" :disabled="leaving" @click="finish('plans')">{{ t('شاهد الباقات', 'See the plans') }}</AppButton>
+                    <p class="text-sm text-ink leading-relaxed">{{ you('الملفات المكتوب عليها «مجاني» تحمّلها الآن، والاشتراك يفتح لك باقي الملفات.', 'الملفات المكتوب عليها «مجاني» تحمّلينها الآن، والاشتراك يفتح لكِ باقي الملفات.', 'Files marked "Free" can be downloaded now. A subscription opens the rest.') }}</p>
+                    <AppButton variant="secondary" class="min-h-[44px] shrink-0" :disabled="leaving" @click="finish('plans')">{{ you('شاهد الباقات', 'شاهدي الباقات', 'See the plans') }}</AppButton>
                 </div>
             </template>
         </div>

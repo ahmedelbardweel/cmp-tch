@@ -15,6 +15,9 @@ class ContentItem extends Model
     public const STATUS_PUBLISHED = 'published';
     public const STATUS_ARCHIVED = 'archived';
 
+    /** The text for both, or the man's wording when there are two versions; then the woman's */
+    public const TEXTS = ['body', 'body_female'];
+
     protected $fillable = [
         'academic_year_id',
         'educational_stage_id',
@@ -37,10 +40,12 @@ class ContentItem extends Model
         'published_at',
         'free_access',
         'for_students',
+        'two_versions',
+        'body_female',
     ];
 
     /** The text is part of what a subscriber pays for: lists only say that there is one */
-    protected $hidden = ['body'];
+    protected $hidden = self::TEXTS;
 
     protected $appends = ['has_text'];
 
@@ -50,18 +55,25 @@ class ContentItem extends Model
             'published_at' => 'datetime',
             'free_access' => 'boolean',
             'for_students' => 'boolean',
+            'two_versions' => 'boolean',
         ];
     }
 
     public function getHasTextAttribute(): bool
     {
-        return filled($this->attributes['body'] ?? null);
+        return filled($this->attributes['body'] ?? null) || filled($this->attributes['body_female'] ?? null);
     }
 
     /** The column exists only after an admin updates the database from the site */
     public static function hasBody(): bool
     {
         return Schema::hasColumn('content_items', 'body');
+    }
+
+    /** One wording for men and another for women; also after an update from the site */
+    public static function hasVersions(): bool
+    {
+        return Schema::hasColumn('content_items', 'two_versions');
     }
 
     /** Published files on the students' page: chosen on the file, or through its type. */

@@ -89,7 +89,7 @@ const remove = () => {
                 rel="noopener"
                 :title="att.original_name"
                 :aria-label="`${t('معاينة', 'Preview')} ${att.original_name}`"
-            ><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> <span dir="ltr">{{ att.extension?.toUpperCase() }}</span></a>
+            ><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> <span v-if="att.audience">{{ att.audience === 'female' ? t('معلمة', 'Women') : t('معلم', 'Men') }}</span><span dir="ltr">{{ att.extension?.toUpperCase() }}</span></a>
             <Link v-if="file.has_text && !file.attachments?.length" :href="`/library/content/${file.id}`"><Eye class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" /> {{ t('معاينة', 'Preview') }}</Link>
             <Link v-if="can('content.update')" :href="`/content/${file.id}/edit${from ? `?from=${from}` : ''}`">{{ t('تعديل', 'Edit') }}</Link>
             <button v-if="can('content.review') && file.status === 'published'" type="button" class="cursor-pointer" :disabled="busy" @click="setStatus('archived')">{{ t('إخفاء', 'Hide') }}</button>

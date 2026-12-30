@@ -10,7 +10,6 @@ use App\Models\CourseLesson;
 use App\Models\Curriculum;
 use App\Models\Grade;
 use App\Models\AcademicTrack;
-use App\Models\NewsPost;
 use App\Models\ProfessionalCourse;
 use App\Models\Role;
 use App\Models\StoreCategory;
@@ -22,7 +21,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * The whole site, ready for the owner to replace files and add more: the years, stages, grades, tracks and
- * subjects, content in every subject, plans, the store, courses and news.
+ * subjects, content in every subject, plans, the store and courses.
  * It adds no invented teachers, sales or reviews. An admin runs it from the site while there are no subjects.
  * Rows are written many at a time, because the host's database is far from the site.
  */
@@ -56,7 +55,6 @@ class FullSeeder extends Seeder
         $this->content($this->subjects());
         $this->licence();
         $this->courses();
-        $this->news();
         $this->store();
     }
 
@@ -213,6 +211,15 @@ class FullSeeder extends Seeder
     private function write(): void
     {
         $services = ContentType::pluck('id', 'slug');
+        // The woman's wording of a file is beside it under <name>-f; a text is worded here
+        $versions = ContentItem::hasVersions();
+        $wording = require database_path('data/female_wording.php');
+        foreach (($versions ? $this->items : []) as $i => $item) {
+            $text = $item['text'] ? $wording($item['text']) : null;
+            $file = $item['file'] ? preg_replace('/(\.\w+)$/', '-f$1', $item['file']) : null;
+            $this->items[$i]['her_text'] = $text === $item['text'] ? null : $text;
+            $this->items[$i]['her_file'] = $file && is_file(resource_path('samples/'.$file)) ? $file : null;
+        }
         $columns = ['academic_year_id', 'educational_stage_id', 'grade_id', 'academic_track_id', 'semester_id', 'subject_id'];
         $now = now();
         $stamps = ['created_at' => $now, 'updated_at' => $now];
@@ -220,6 +227,7 @@ class FullSeeder extends Seeder
             ContentItem::insert(array_map(fn ($item, $i) => [
                 ...$item['place']->only($columns), 'content_type_id' => $services[$item['service']],
                 'title' => $item['title'], 'description' => $item['about'], 'body' => $item['text'],
+                ...($versions ? ['two_versions' => $item['her_text'] || $item['her_file'], 'body_female' => $item['her_text']] : []),
                 'free_access' => $item['free'], 'for_students' => $item['students'] ? true : null,
                 'status' => $item['draft'] ? ContentItem::STATUS_DRAFT : ContentItem::STATUS_PUBLISHED,
                 'created_by' => $this->admin, 'reviewed_by' => $item['draft'] ? null : $this->admin,
@@ -233,13 +241,14 @@ class FullSeeder extends Seeder
         $sizes = [];
         $files = [];
         foreach ($this->items as $item) {
-            if ($file = $item['file']) {
+            foreach (array_filter(['male' => $item['file'], 'female' => $item['her_file'] ?? null]) as $audience => $file) {
                 $extension = pathinfo($file, PATHINFO_EXTENSION);
                 $files[] = [
                     'content_item_id' => $ids[$key($item['place']).'|'.$item['title']],
-                    'original_name' => str_replace([':', '؟'], [' -', ''], $item['title']).'.'.$extension, 'file_path' => 'sample:'.$file,
+                    'original_name' => str_replace([':', '؟'], [' -', ''], $item['title']).($audience === 'female' ? ' (معلمة)' : '').'.'.$extension, 'file_path' => 'sample:'.$file,
                     'extension' => $extension, 'mime_type' => self::MIME[$extension],
-                    'file_size' => $sizes[$file] ??= filesize(resource_path('samples/'.$file)), 'uploaded_by' => $this->admin, ...$stamps,
+                    'file_size' => $sizes[$file] ??= filesize(resource_path('samples/'.$file)), 'uploaded_by' => $this->admin,
+                    ...($versions ? ['audience' => $item['her_file'] ? $audience : null] : []), ...$stamps,
                 ];
             }
         }
@@ -315,20 +324,6 @@ class FullSeeder extends Seeder
                 ]);
             }
         }
-    }
-
-    private function news(): void
-    {
-        $now = now();
-        NewsPost::insert(array_map(fn ($post, $i) => [
-            'slug' => $post[0], 'author_id' => $this->admin, 'title_ar' => $post[1], 'excerpt_ar' => $post[2], 'body_ar' => $post[3],
-            'is_published' => true, 'is_pinned' => $i === 0, 'published_at' => $now->copy()->subHours($i + 1), 'created_at' => $now, 'updated_at' => $now,
-        ], $posts = [
-            ['subjects-for-computer-teachers', 'مواد الحاسب في مكان واحد', 'المهارات الرقمية والتقنية الرقمية ومواد مسار علوم الحاسب والهندسة، مرتبة بالصف والفصل والخدمة.', "رتّبنا مواد الحاسب من الرابع الابتدائي إلى الثالث الثانوي.\n\nاختر موادك مرة واحدة، ثم افتح المادة واختر الخدمة: تحضير، أو عرض، أو ورقة عمل، أو اختبار."],
-            ['python-files-ready', 'ملفات بايثون للمرحلة المتوسطة', 'تحضير وعروض وأوراق عمل وأسئلة مع الإجابات لدروس بايثون الأساسية.', "أضفنا ملفات دروس: مقدمة في بايثون، والمتغيرات والإدخال، والجملة الشرطية، والقوائم.\n\nكل تقويم معه نموذج إجابة في صفحة مستقلة."],
-            ['excel-tools', 'ملفات Excel تحلل نتائج طلابك', 'اكتب الدرجات فقط، ويحسب الملف المتوسط والفئات وسهولة الأسئلة.', "تجد في كل مادة ملفين: تحليل نتائج الاختبار، وتحليل فقراته.\n\nافتح الملف، واكتب الأسماء والدرجات، وستظهر النتائج وحدها."],
-            ['courses-section', 'دورات قصيرة لمعلمي الحاسب', 'الذكاء الاصطناعي في التحضير، وتدريس بايثون، وإدارة المعمل.', "كل دورة من ثلاثة أو أربعة دروس قصيرة، ويمكنك متابعة تقدمك فيها.\n\nوتجد الرخصة المهنية في القسم نفسه، والمعيار الأول منها مجاني."],
-        ], array_keys($posts)));
     }
 
     /** Every product holds the real files its text names */

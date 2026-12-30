@@ -78,10 +78,12 @@ class RegistrationOtpTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'otp' => $capturedCode,
+            'gender' => 'female',
         ])->assertRedirect(route('dashboard'));
 
         $user = User::where('email', 'newteacher@example.com')->firstOrFail();
         $this->assertEquals('+966551234567', $user->phone);
         $this->assertNotNull($user->email_verified_at);
+        $this->assertSame('female', $user->gender);
     }
 }
