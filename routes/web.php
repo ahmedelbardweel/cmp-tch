@@ -285,6 +285,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::post('/', [ContentItemController::class, 'store'])->middleware('permission:content.create')->name('content.store');
         Route::post('/subjects/{curriculum}/services', [ContentItemController::class, 'addService'])->middleware('permission:content.create')->name('content.services.add');
         Route::delete('/subjects/{curriculum}/services/{contentType}', [ContentItemController::class, 'removeService'])->middleware('permission:content.create')->name('content.services.remove');
+        Route::patch('/subjects/{curriculum}/services/{contentType}/section', [ContentItemController::class, 'renameSection'])->middleware('permission:content.update')->name('content.sections.rename');
+        Route::get('/sections', [ContentItemController::class, 'sections'])->middleware('permission:content.view')->name('content.sections');
         Route::get('/review', [ContentItemController::class, 'review'])->middleware('permission:content.view')->name('content.review');
         Route::get('/attachments', [ContentAttachmentController::class, 'index'])->middleware('permission:content.view')->name('content.attachments');
         Route::get('/attachments/{attachment}/file', [ContentAttachmentController::class, 'show'])->middleware('permission:content.view')->name('content.attachments.file');
@@ -295,13 +297,14 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::delete('/{contentItem}', [ContentItemController::class, 'destroy'])->middleware('permission:content.delete')->name('content.destroy');
     });
 
-    // Teacher Card-Based Educational Library & Bookmarks
+    // Teacher Card-Based Educational Library
     Route::prefix('library')->group(function () {
         Route::get('/', [TeacherLibraryController::class, 'index'])->name('library.index');
         Route::put('/subjects', [TeacherLibraryController::class, 'saveSubjects'])->name('library.subjects');
-        Route::get('/bookmarks', [TeacherLibraryController::class, 'bookmarks'])->name('library.bookmarks');
+        Route::post('/services', [TeacherLibraryController::class, 'saveServices'])->name('library.services');
+        // The page of favorite files is gone; older links open the subjects
+        Route::redirect('/bookmarks', '/library');
         Route::get('/content/{contentItem}', [TeacherLibraryController::class, 'show'])->name('library.show');
-        Route::post('/content/{contentItem}/bookmark', [TeacherLibraryController::class, 'toggleBookmark'])->name('library.bookmark');
         Route::get('/attachments/{attachment}/download', [TeacherLibraryController::class, 'downloadAttachment'])->name('library.download');
     });
 

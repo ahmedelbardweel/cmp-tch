@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
-import { groupTypes } from '../../utils/fileTypeGroups';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
@@ -78,7 +77,6 @@ const list = computed(() => {
     };
     return null;
 });
-const groups = computed(() => (kind.value === 'content_type' ? groupTypes(props.contentTypes, locale.value) : [{ key: 'all', name: '', types: list.value?.items || [] }]));
 
 const menu = computed(() => (section.value === 'taxonomies'
     ? Object.entries(kinds.value).map(([key, row]) => ({ href: `${base}?section=taxonomies&kind=${key}`, icon: row.icon, title: row.label, note: t(`العدد: ${row.items.length}`, `${row.items.length} items`) }))
@@ -205,10 +203,9 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
             </FormCard>
 
             <AddServices v-if="kind === 'content_type' && missingServices" :count="missingServices" />
-            <section v-for="group in groups" data-tour="group" :key="group.key" class="space-y-3">
-                <h2 v-if="group.name" class="text-base font-bold text-ink">{{ group.name }}</h2>
+            <section v-if="list.items.length" data-tour="group">
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <div v-for="row in group.types" :key="row.id" :class="['relative p-3.5 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
+                    <div v-for="row in list.items" :key="row.id" :class="['relative p-3.5 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
                         <FileTypeIcon v-if="kind === 'content_type'" :slug="row.slug" />
                         <span v-else class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="list.icon" size="w-5 h-5" /></span>
                         <div class="flex-1 min-w-0">

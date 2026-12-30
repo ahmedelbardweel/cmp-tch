@@ -76,7 +76,9 @@ const teacher = [
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما في المادة مرتب حسب الخدمة.', 'Everything in the subject, arranged by service.'],
         steps: [
             ['main [role="tablist"]', 'طريقة العرض', 'Ways to browse', 'تنقّل بين الخدمات وتوزيع المنهج.', 'Switch between the services and the weekly plan.'],
-            ['main [data-tour="types"]', 'الخدمات', 'Services', 'اختر الخدمة، مثل أوراق العمل، لتظهر ملفاتها وحدها.', 'Choose a service, such as worksheets, to see only its files.', 'main [data-tab="types"]'],
+            ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد الملفات. اضغط الخدمة، مثل أوراق العمل، لتفتح ملفاتها.', 'The number on the icon is how many files it has. Press a service, such as worksheets, to open them.', 'main [data-tab="types"]'],
+            ['main [data-tour="star"]', 'النجمة', 'The star', 'ترفع الخدمة التي تستخدمها كثيرًا إلى الأعلى. اضغطها مرة ثانية لترجع مكانها.', 'Lifts a service you use often to the top. Press it again to put it back.', 'main [data-tab="types"]'],
+            [`${TOOLBAR} [data-tour="arrange"]`, 'ترتيب وإخفاء الخدمات', 'Arrange services', 'رتّب الخدمات كما تحب، وأخفِ ما لا تحتاجه. تستطيع إظهاره في أي وقت.', 'Order the services as you like and hide what you do not need. You can show it again at any time.', 'main [data-tab="types"]'],
             ['main [data-tour="weeks"]', 'توزيع المنهج', 'Weekly plan', 'ما يُدرّس في كل أسبوع من الفصل.', 'What is taught in each week of the semester.', 'main [data-tab="plan"]'],
         ],
     },
@@ -84,13 +86,8 @@ const teacher = [
         page: 'Library/Index', when: (p, url) => p.curriculum && url.includes('&type='), link: 'main a[href*="&type="]', nav: '/library', icon: 'file',
         title: ['داخل الخدمة', 'Inside a service'], text: ['ملفات خدمة واحدة في هذه المادة.', 'The files of one service in this subject.'],
         steps: [
-            ['main article', 'الملف', 'A file', 'زر التحميل ينزّله، والنجمة تحفظه في المفضلة. وما ليس مفتوحًا لك يظهر عليه زر الاشتراك.', 'Download saves it, and the star adds it to favorites. What is not open to you shows a subscribe button.'],
+            ['main article', 'الملف', 'A file', 'زر التحميل ينزّله. وما ليس مفتوحًا لك يظهر عليه زر الاشتراك.', 'Download saves it. What is not open to you shows a subscribe button.'],
         ],
-    },
-    {
-        page: 'Library/Bookmarks', href: '/library/bookmarks', nav: '/library/bookmarks', icon: 'bookmark',
-        title: ['المفضلة', 'Favorites'], text: ['الملفات التي ضغطت نجمتها. اضغط النجمة مرة ثانية لإزالة الملف.', 'Files you starred. Press the star again to remove one.'],
-        steps: [],
     },
     {
         page: 'Courses/Index', href: '/courses', nav: '/courses', icon: 'course',
@@ -167,7 +164,7 @@ const staff = [
         steps: [
             ['main [role="tablist"]', 'أقسام المادة', 'Parts of the subject', 'الخدمات، وتوزيع المنهج.', 'The services and the weekly plan.'],
             ['main [data-tour="add"]', 'إضافة خدمة', 'Add service', 'اختر خدمة لهذه المادة، ثم افتحها وأضف محتواها من داخلها.', 'Choose a service for this subject, then open it and add its content from inside.'],
-            ['main [data-tour="types"]', 'الخدمات', 'Services', 'كل خدمة وعدد ملفاتها. اضغط الخدمة لترى ما فيها وتعدّله.', 'Each service with its number of files. Press one to see and edit them.', 'main [data-tab="types"]'],
+            ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد ملفات الخدمة. اضغط الخدمة لترى ما فيها وتعدّله.', 'Each service with its number of files. Press one to see and edit them.', 'main [data-tab="types"]'],
             ['main [data-tour="weeks"]', 'توزيع المنهج', 'Weekly plan', 'حدّد ما يُدرّس في كل أسبوع من الفصل بزر «+ إضافة أسبوع». يراه المعلم الذي تشمله باقته.', 'Set what is taught each week with "+ Add week". Teachers whose plan includes it can see it.', 'main [data-tab="plan"]'],
         ],
     },
@@ -188,7 +185,9 @@ const staff = [
             ['main [data-tour="type"]', 'الخدمة', 'Service', 'تحتها يجد المعلم المحتوى، مثل: تحضير درس أو اختبار.', 'Teachers find the content under it, such as lesson plan or exam.'],
             ['main [data-tour="versions"]', 'للمعلم أم للمعلمة؟', 'For men or women?', 'ملف واحد للاثنين، أو نسخة لكل منهما. كل حساب يرى النسخة المكتوبة بصيغته.', 'One file for both, or a version for each. Every account sees its own wording.'],
             ['#file-title', 'العنوان', 'Title', 'الاسم الذي يراه المعلم، فاجعله واضحًا.', 'The name teachers see, so keep it clear.'],
-            ['main details', 'خيارات إضافية', 'More options', 'ليست مطلوبة: وصف مختصر، وهل الملف مجاني أو للمشتركين، وهل يظهر للطلاب، ونوع الأسئلة وصعوبتها.', 'Not required: a short note, free or for subscribers, shown to students or not, and the question type and difficulty.', 'main details:not([open]) > summary'],
+            ['main [data-tour="section"]', 'القسم', 'Section', 'اكتب اسمًا مثل «النموذج الأول»، فتجتمع تحته ملفاته داخل الخدمة. اتركه فارغًا إن لم تحتج إلى تقسيم.', 'Type a name such as "Model 1" to group its files inside the service. Leave it empty if you do not need sections.'],
+            ['main [data-tour="who"]', 'من يفتحه؟', 'Who can open it?', 'مثال: كتاب الطالب كاملًا «الجميع مجانًا»، والكتاب المقسّم إلى دروس «المشتركون».', 'For example, the whole student book is free for everyone, and the book split into lessons is for subscribers.'],
+            ['main details', 'خيارات إضافية', 'More options', 'ليست مطلوبة: وصف مختصر، وهل يظهر للطلاب، ونوع الأسئلة وصعوبتها.', 'Not required: a short note, shown to students or not, and the question type and difficulty.', 'main details:not([open]) > summary'],
             [['main [data-tour="publish"]', 'main [data-tour="approval"]'], 'الحفظ', 'Saving', '«حفظ ونشر» يظهره للمعلمين فورًا. ومن لا يملك صلاحية النشر يظهر له «إرسال للاعتماد». و«حفظ كمسودة» لتكمله لاحقًا.', '"Save & publish" shows it to teachers at once. Staff who cannot publish see "Send for approval". "Save as draft" keeps it for later.'],
         ],
     },

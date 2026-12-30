@@ -233,19 +233,9 @@ class SubjectBrowser
 
     private function files(Curriculum $curriculum, bool $publishedOnly, bool $forStudents): Collection
     {
-        return ContentItem::query()
-            ->where('academic_year_id', $curriculum->academic_year_id)
-            ->where('semester_id', $curriculum->semester_id)
-            ->where('grade_id', $curriculum->grade_id)
-            ->where('subject_id', $curriculum->subject_id)
+        return $this->itemsOf($curriculum)
             ->when($publishedOnly, fn ($q) => $q->where('status', ContentItem::STATUS_PUBLISHED))
             ->when($forStudents, fn ($q) => $q->forStudents())
-            ->when($curriculum->academic_track_id, fn ($q, $trackId) => $q
-                ->where(fn ($w) => $w->where('academic_track_id', $trackId)->orWhereNull('academic_track_id')))
-            // A file placed in a unit of another track's copy of the subject belongs there
-            ->where(fn ($q) => $q
-                ->whereNull('curriculum_unit_id')
-                ->orWhereHas('unit', fn (Builder $unit) => $unit->where('curriculum_id', $curriculum->id)))
             ->with([
                 'contentType:id,slug,name_ar,name_en',
                 ContentAttachment::listed(),
@@ -253,5 +243,21 @@ class SubjectBrowser
             ])
             ->latest($publishedOnly ? 'published_at' : 'created_at')
             ->get();
+    }
+
+    /** Everything that belongs to a subject page. */
+    public function itemsOf(Curriculum $curriculum): Builder
+    {
+        return ContentItem::query()
+            ->where('academic_year_id', $curriculum->academic_year_id)
+            ->where('semester_id', $curriculum->semester_id)
+            ->where('grade_id', $curriculum->grade_id)
+            ->where('subject_id', $curriculum->subject_id)
+            ->when($curriculum->academic_track_id, fn ($q, $trackId) => $q
+                ->where(fn ($w) => $w->where('academic_track_id', $trackId)->orWhereNull('academic_track_id')))
+            // A file placed in a unit of another track's copy of the subject belongs there
+            ->where(fn ($q) => $q
+                ->whereNull('curriculum_unit_id')
+                ->orWhereHas('unit', fn (Builder $unit) => $unit->where('curriculum_id', $curriculum->id)));
     }
 }

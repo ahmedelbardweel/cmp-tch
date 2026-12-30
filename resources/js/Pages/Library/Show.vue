@@ -12,7 +12,6 @@ import AppBadge from '../../Components/UI/AppBadge.vue';
 const props = defineProps({
     item: Object,
     backUrl: { type: String, default: '/library' },
-    isBookmarked: Boolean,
     hasActiveSubscription: Boolean,
     itemAccess: { type: Object, default: () => ({ allowed: true, code: null, message: null }) },
 });
@@ -23,10 +22,6 @@ const who = ref(gender.value === 'female' ? 'female' : 'male');
 const version = computed(() => versionOf(props.item, who.value));
 const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
-
-const toggleBookmark = () => {
-    router.post(`/library/content/${props.item.id}/bookmark`, {}, { preserveScroll: true });
-};
 
 const formatSize = (bytes) => {
     if (!bytes) return '0 KB';
@@ -51,13 +46,6 @@ const details = computed(() => {
     <Head :title="item.title" />
 
     <AppLayout :title="item.title" :intro="placeLine" :back="{ href: backUrl, label: locale === 'ar' ? 'العودة إلى الخدمة' : 'Back to the service' }">
-        <template #actions>
-            <AppButton variant="secondary" :aria-pressed="isBookmarked" @click="toggleBookmark">
-                <Star :class="['w-4 h-4', isBookmarked ? 'fill-accent text-accent' : 'text-ink-muted']" :stroke-width="1.75" aria-hidden="true" />
-                {{ isBookmarked ? (locale === 'ar' ? 'في المفضلة' : 'In favorites') : you('أضف إلى المفضلة', 'أضيفي إلى المفضلة', 'Add to favorites') }}
-            </AppButton>
-        </template>
-
         <div v-if="version.both" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('صيغة الملف', 'Wording')">
             <button
                 v-for="key in ['male', 'female']"

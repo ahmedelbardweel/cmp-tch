@@ -3,7 +3,6 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Check } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
-import { groupTypes } from '../utils/fileTypeGroups';
 import AppAlert from '../Components/UI/AppAlert.vue';
 import ActionBar from '../Components/UI/ActionBar.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -101,7 +100,6 @@ const generalTracks = computed(() => props.tracks.filter((track) => !track.educa
 const year = computed(() => props.years.find((row) => row.is_current) || props.years[0]);
 const choosing = ref(false);
 const choose = (url) => router.patch(url, {}, { preserveScroll: true, onStart: () => { choosing.value = true; }, onFinish: () => { choosing.value = false; } });
-const groups = computed(() => groupTypes(props.contentTypes, locale.value));
 
 const summary = computed(() => [
     [t('المراحل', 'Stages'), props.stages.length],
@@ -223,12 +221,12 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
 
                 <template v-else-if="step.key === 'types'">
                     <AddServices v-if="missingServices" :count="missingServices" />
-                    <section v-for="group in groups" :key="group.key" :class="[box, 'space-y-3']">
-                        <h2 class="text-base font-bold text-ink">{{ groups.length > 1 ? group.name : t('الخدمات', 'Services') }}</h2>
-                        <SetupNames :items="group.types" url="/edu/taxonomy/content_type" :used="used.types" />
+                    <section v-if="contentTypes.length" :class="[box, 'space-y-3']">
+                        <h2 class="text-base font-bold text-ink">{{ t('الخدمات', 'Services') }}</h2>
+                        <SetupNames :items="contentTypes" url="/edu/taxonomy/content_type" :used="used.types" />
                     </section>
                     <section :class="[box, 'space-y-3']">
-                        <h2 class="text-base font-bold text-ink">{{ groups.length ? t('خدمة أخرى', 'Another service') : t('أضف أول خدمة', 'Add the first service') }}</h2>
+                        <h2 class="text-base font-bold text-ink">{{ contentTypes.length ? t('خدمة أخرى', 'Another service') : t('أضف أول خدمة', 'Add the first service') }}</h2>
                         <SetupAdd url="/edu/taxonomy" :data="{ kind: 'content_type' }" :label="t('خدمة', 'Service')" :placeholder="t('مثال: تحضير درس', 'e.g. Lesson plan')" />
                     </section>
                 </template>

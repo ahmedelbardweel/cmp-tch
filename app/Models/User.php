@@ -67,6 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'tours_seen' => 'array',
+            'service_layout' => 'array',
         ];
     }
 
@@ -96,6 +97,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasTours(): bool
     {
         return array_key_exists('tours_seen', $this->getAttributes());
+    }
+
+    /**
+     * The teacher's own order of the services, the hidden ones and the starred ones, by id.
+     * Null until an admin updates the database after this version is published.
+     *
+     * @return array{order: list<int>, hidden: list<int>, starred: list<int>}|null
+     */
+    public function serviceLayout(): ?array
+    {
+        return array_key_exists('service_layout', $this->getAttributes())
+            ? [...['order' => [], 'hidden' => [], 'starred' => []], ...($this->service_layout ?? [])]
+            : null;
     }
 
     /** @return list<string> */
@@ -224,12 +238,6 @@ class User extends Authenticatable implements MustVerifyEmail
     public function inAppNotifications(): HasMany
     {
         return $this->hasMany(InAppNotification::class);
-    }
-
-    public function bookmarkedContents(): BelongsToMany
-    {
-        return $this->belongsToMany(ContentItem::class, 'content_bookmarks')
-            ->withTimestamps();
     }
 
     /** Subjects the teacher picked for the "my subjects" page */

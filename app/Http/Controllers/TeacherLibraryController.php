@@ -46,7 +46,7 @@ class TeacherLibraryController extends Controller
             'choosing' => $choosing,
             'available' => $choosing ? $this->browser->availableSubjects() : [],
             'contentTypes' => ContentType::ordered(),
-            'bookmarkedIds' => $user->bookmarkedContents()->pluck('content_items.id')->all(),
+            'serviceLayout' => $user->serviceLayout(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
         ]);
     }
@@ -82,6 +82,21 @@ class TeacherLibraryController extends Controller
             ->with('success', app()->getLocale() === 'ar' ? 'تم حفظ موادك.' : 'Your subjects were saved.');
     }
 
+    /** How this teacher arranges the services: their order, the hidden ones and the starred ones. */
+    public function saveServices(Request $request): RedirectResponse
+    {
+        $data = $request->validate(collect(['order', 'hidden', 'starred'])->flatMap(fn ($list) => [
+            $list => ['present', 'array', 'max:500'],
+            "{$list}.*" => ['integer'],
+        ])->all());
+
+        if ($request->user()->serviceLayout() !== null) {
+            $request->user()->forceFill(['service_layout' => array_map(fn ($ids) => array_values(array_unique(array_map('intval', $ids))), $data)])->save();
+        }
+
+        return back();
+    }
+
     public function show(Request $request, ContentItem $contentItem): Response
     {
         $user = $request->user();
@@ -114,56 +129,9 @@ class TeacherLibraryController extends Controller
             'backUrl' => ($id = $this->browser->curriculumIdFor($contentItem))
                 ? route('library.index', ['curriculum_id' => $id, 'type' => $contentItem->contentType?->slug])
                 : route('library.index'),
-            'isBookmarked' => $user->bookmarkedContents()->where('content_items.id', $contentItem->id)->exists(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
             'itemAccess' => $itemAccess,
         ]);
-    }
-
-    public function bookmarks(Request $request): Response
-    {
-        $user = $request->user();
-
-        $items = $user->bookmarkedContents()
-            ->where('status', ContentItem::STATUS_PUBLISHED)
-            ->with([
-                'grade:id,name_ar,name_en',
-                'semester:id,name_ar,name_en',
-                'subject:id,name_ar,name_en',
-                'contentType:id,slug,name_ar,name_en',
-                ContentAttachment::listed(),
-            ])
-            ->latest('content_bookmarks.created_at')
-            ->paginate(12)
-            ->withQueryString();
-
-        $this->access->markDownloadable($user, $items->getCollection());
-
-        return Inertia::render('Library/Bookmarks', [
-            'items' => $items,
-            'hasActiveSubscription' => $this->canDownloadAttachments($user),
-        ]);
-    }
-
-    public function toggleBookmark(Request $request, ContentItem $contentItem): RedirectResponse
-    {
-        $user = $request->user();
-
-        if ($contentItem->status !== ContentItem::STATUS_PUBLISHED && ! $this->isStaff($user)) {
-            abort(404);
-        }
-
-        $exists = $user->bookmarkedContents()->where('content_items.id', $contentItem->id)->exists();
-
-        if ($exists) {
-            $user->bookmarkedContents()->detach($contentItem->id);
-            $msg = app()->getLocale() === 'ar' ? 'تمت الإزالة من المفضلة.' : 'Removed from favorites.';
-        } else {
-            $user->bookmarkedContents()->syncWithoutDetaching([$contentItem->id]);
-            $msg = app()->getLocale() === 'ar' ? 'تمت الإضافة إلى المفضلة.' : 'Added to favorites.';
-        }
-
-        return back()->with('success', $msg);
     }
 
     public function downloadAttachment(Request $request, ContentAttachment $attachment): SymfonyResponse

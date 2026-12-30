@@ -1,40 +1,57 @@
 <script setup>
-import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { Star } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
-import { groupTypes } from '../../utils/fileTypeGroups';
-import CardArrow from '../UI/CardArrow.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
-// The services of a subject as grouped cards. Used in the teacher and staff subject pages.
+// The services of a subject as cards, with the number of files on the icon.
+// Used in the teacher and staff subject pages. With `starred`, a star lifts a service to the top.
 const props = defineProps({
     types: { type: Array, required: true },
     files: { type: Array, required: true },
     url: { type: Function, required: true },
+    starred: { type: Array, default: null },
 });
+const emit = defineEmits(['star']);
 
-const { locale, t, nameOf, filesCount } = useNames();
-const groups = computed(() => groupTypes(props.types, locale.value));
+const { t, nameOf, filesCount } = useNames();
 const count = (type) => props.files.filter((f) => f.content_type_id === type.id).length;
+const isStarred = (type) => props.starred?.includes(type.id);
 </script>
 
 <template>
-    <section v-for="group in groups" data-tour="types" :key="group.key" class="space-y-3">
-        <h2 v-if="groups.length > 1" class="text-base font-bold text-ink">{{ group.name }}</h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-            <Link
-                v-for="type in group.types"
-                :key="type.id"
-                :href="url(type)"
-                :class="['group card-link relative p-3.5 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30', count(type) ? 'border-border bg-surface' : 'border-dashed border-border-strong']"
-            >
+    <div data-tour="types" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+        <article
+            v-for="type in types"
+            :key="type.id"
+            :class="['card-link relative min-w-0 px-3 pt-5 pb-4 flex flex-col items-center gap-3 text-center rounded-[5px] border', count(type) ? 'border-border bg-surface' : 'border-dashed border-border-strong']"
+        >
+            <span class="relative">
                 <FileTypeIcon :slug="type.slug" />
-                <span class="min-w-0 flex-1">
-                    <span class="block text-sm font-bold text-ink leading-relaxed">{{ nameOf(type) }}</span>
-                    <span class="block text-xs text-ink-secondary mt-0.5">{{ count(type) ? filesCount(count(type)) : t('بلا محتوى بعد', 'Empty') }}</span>
-                </span>
-                <CardArrow class="max-sm:absolute max-sm:top-3.5 max-sm:end-3.5" />
+                <span
+                    v-if="count(type)"
+                    class="absolute -top-2.5 -end-3 min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center bg-accent text-white text-xs font-bold tabular-nums ring-2 ring-surface"
+                    aria-hidden="true"
+                >{{ count(type) }}</span>
+            </span>
+            <!-- The whole card opens the service -->
+            <Link :href="url(type)" class="text-sm font-bold text-ink leading-relaxed break-words max-w-full after:absolute after:inset-0 after:rounded-[5px] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">
+                {{ nameOf(type) }}
+                <span v-if="count(type)" class="sr-only">{{ filesCount(count(type)) }}</span>
+                <span v-else class="block text-xs font-normal text-ink-secondary">{{ t('بلا محتوى بعد', 'Empty') }}</span>
             </Link>
-        </div>
-    </section>
+            <button
+                v-if="starred"
+                type="button"
+                data-tour="star"
+                :aria-pressed="isStarred(type)"
+                :aria-label="isStarred(type) ? t(`إزالة ${nameOf(type)} من الأعلى`, `Unpin ${nameOf(type)}`) : t(`رفع ${nameOf(type)} إلى الأعلى`, `Move ${nameOf(type)} to the top`)"
+                :title="isStarred(type) ? t('إزالة من الأعلى', 'Unpin') : t('رفع إلى الأعلى', 'Move to the top')"
+                class="absolute z-10 top-1 start-1 w-10 h-10 inline-flex items-center justify-center rounded-[5px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                @click="emit('star', type)"
+            >
+                <Star :class="['w-[18px] h-[18px] transition-colors', isStarred(type) ? 'fill-accent text-accent' : 'text-ink-muted hover:text-accent']" :stroke-width="1.75" aria-hidden="true" />
+            </button>
+        </article>
+    </div>
 </template>

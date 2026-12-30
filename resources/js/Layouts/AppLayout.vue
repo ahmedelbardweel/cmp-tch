@@ -160,7 +160,6 @@ const teacherLinks = computed(() => {
     const isAr = locale.value === 'ar';
     return [
         { href: '/library', icon: 'library', label: isAr ? 'موادي' : 'My Subjects' },
-        { href: '/library/bookmarks', icon: 'bookmark', label: isAr ? 'المفضلة' : 'Favorites' },
         { href: '/courses', icon: 'course', label: isAr ? 'الرخصة المهنية' : 'Professional Licence' },
         { href: '/store', icon: 'tag', label: isAr ? 'المتجر' : 'Store', divided: true },
         { href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' },
@@ -186,7 +185,6 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'موادي' : 'My Subjects',
             items: [
                 { href: '/library', label: isAr ? 'موادي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
-                { href: '/library/bookmarks', label: isAr ? 'المفضلة' : 'Favorites', show: !isContentStaff },
                 { href: '/courses', label: isAr ? 'الرخصة المهنية' : 'Professional Licence', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
                 { href: '/store', label: isAr ? 'المتجر' : 'Store', show: !isContentStaff },

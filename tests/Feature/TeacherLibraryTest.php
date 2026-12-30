@@ -78,7 +78,7 @@ class TeacherLibraryTest extends TestCase
         return compact('teacher', 'year', 'stage', 'grade', 'semester', 'curriculum', 'published', 'draft');
     }
 
-    public function test_teacher_can_browse_cards_and_bookmarks_and_cannot_see_drafts(): void
+    public function test_teacher_can_browse_cards_and_cannot_see_drafts(): void
     {
         $ctx = $this->seedBase();
         $headers = ['X-Device-ID' => 'teacher-lib-001'];
@@ -105,10 +105,28 @@ class TeacherLibraryTest extends TestCase
         $this->actingAs($ctx['teacher'])->withHeaders($headers)->get('/library/content/' . $ctx['published']->id)->assertOk();
         $this->actingAs($ctx['teacher'])->withHeaders($headers)->get('/library/content/' . $ctx['draft']->id)->assertNotFound();
 
-        // Toggle bookmark & visit bookmarks page
-        $this->actingAs($ctx['teacher'])->withHeaders($headers)->post('/library/content/' . $ctx['published']->id . '/bookmark')->assertRedirect();
-        $this->assertTrue($ctx['teacher']->bookmarkedContents()->where('content_items.id', $ctx['published']->id)->exists());
-        $this->actingAs($ctx['teacher'])->withHeaders($headers)->get('/library/bookmarks')->assertOk();
+        // The favorites page is gone; its old address opens the subjects
+        $this->actingAs($ctx['teacher'])->withHeaders($headers)->get('/library/bookmarks')->assertRedirect('/library');
+    }
+
+    public function test_a_teacher_keeps_an_own_order_of_the_services(): void
+    {
+        $ctx = $this->seedBase();
+        $teacher = $ctx['teacher'];
+        $headers = ['X-Device-ID' => 'teacher-lib-009'];
+        $url = '/library?curriculum_id='.$ctx['curriculum']->id;
+
+        $this->actingAs($teacher->fresh())->withHeaders($headers)->get($url)
+            ->assertInertia(fn ($page) => $page->where('serviceLayout', ['order' => [], 'hidden' => [], 'starred' => []]));
+
+        $layout = ['order' => [3, 1, 2], 'hidden' => [2], 'starred' => [1]];
+        $this->actingAs($teacher->fresh())->withHeaders($headers)->from($url)->post('/library/services', $layout)->assertRedirect($url);
+        $this->actingAs($teacher->fresh())->withHeaders($headers)->get($url)
+            ->assertInertia(fn ($page) => $page->where('serviceLayout', $layout));
+
+        $this->actingAs($teacher->fresh())->withHeaders($headers)->post('/library/services', ['order' => ['x'], 'hidden' => []])
+            ->assertSessionHasErrors(['order.0', 'starred']);
+        $this->assertSame($layout, $teacher->fresh()->serviceLayout());
     }
 
     public function test_attachment_download_requires_active_subscription(): void

@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
-import { groupTypes } from '../../utils/fileTypeGroups';
 import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -19,6 +18,8 @@ import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
 import CardArrow from '../../Components/UI/CardArrow.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
+import FileSections from '../../Components/Content/FileSections.vue';
+import InlineTitle from '../../Components/Content/InlineTitle.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
 
 const props = defineProps({
@@ -54,10 +55,14 @@ const tab = ref('types');
 watch(() => props.curriculum?.id, () => { tab.value = 'types'; addingService.value = false; });
 // First the service, then its content from inside it
 const addUrl = computed(() => `/content/create?curriculum_id=${props.curriculum.id}&content_type_id=${openType.value?.id}`);
+// Named sections inside the service
+const renaming = ref('');
+const canEdit = computed(() => can('content.update'));
+const sectionUrl = computed(() => `/content/subjects/${props.curriculum.id}/services/${openType.value?.id}/section`);
 const canAdd = computed(() => can('content.create'));
 const addingService = ref(false);
 const serviceForm = useForm({ content_type_id: '' });
-const newServices = computed(() => groupTypes(props.contentTypes.filter((ct) => ct.is_active !== false && !usedTypes.value.includes(ct)), locale.value));
+const newServices = computed(() => props.contentTypes.filter((ct) => ct.is_active !== false && !usedTypes.value.includes(ct)));
 const addService = () => serviceForm.post(`/content/subjects/${props.curriculum.id}/services`, { onSuccess: () => { serviceForm.reset(); addingService.value = false; } });
 const removeService = () => router.delete(`/content/subjects/${props.curriculum.id}/services/${openType.value.id}`);
 
@@ -271,9 +276,24 @@ const removeWeek = (week) => {
                     </div>
                 </div>
             </AppCard>
-            <div v-else-if="openType" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                <StaffFile v-for="file in typeFiles" :key="file.id" :file="file" hide-type />
-            </div>
+            <FileSections v-else-if="openType" :key="openType.id" :files="typeFiles" grid="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                <template #actions="{ section }">
+                    <InlineTitle
+                        v-if="renaming === section.name"
+                        method="patch"
+                        :url="sectionUrl"
+                        :value="section.name"
+                        :extra="{ from: section.name }"
+                        :label="t('اسم القسم', 'Section name')"
+                        @close="renaming = ''"
+                    />
+                    <ActionBar v-else-if="canAdd || canEdit">
+                        <Link v-if="canAdd" :href="`${addUrl}&section=${encodeURIComponent(section.name)}`">+ {{ t('إضافة محتوى للقسم', 'Add to this section') }}</Link>
+                        <button v-if="canEdit" type="button" class="cursor-pointer" @click="renaming = section.name">{{ t('تعديل الاسم', 'Rename') }}</button>
+                    </ActionBar>
+                </template>
+                <template #default="{ file }"><StaffFile :file="file" hide-type /></template>
+            </FileSections>
 
             <template v-else>
                 <template v-if="tab === 'types'">
@@ -291,9 +311,7 @@ const removeWeek = (week) => {
                             <AppSelect v-model="serviceForm.content_type_id" class="wide" :label="t('الخدمة', 'Service')" :error="serviceForm.errors.content_type_id" required>
                                 <AddOption kind="contentType" @added="serviceForm.content_type_id = $event" />
                                 <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
-                                <optgroup v-for="group in newServices" :key="group.key" :label="group.name">
-                                    <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                                </optgroup>
+                                <option v-for="ct in newServices" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
                             </AppSelect>
                         </FormSection>
                     </FormCard>

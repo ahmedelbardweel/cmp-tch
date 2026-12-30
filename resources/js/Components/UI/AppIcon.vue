@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import {
     Bell,
-    Bookmark,
     CalendarDays,
     ChartColumn,
     CircleQuestionMark,
@@ -73,7 +72,6 @@ const icons = {
     file: FileText,
     tag: Tag,
     clock: Clock,
-    bookmark: Bookmark,
     paperclip: Paperclip,
     logout: LogOut,
     sun: Sun,

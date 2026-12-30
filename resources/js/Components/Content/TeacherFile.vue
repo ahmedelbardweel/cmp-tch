@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
-import { Star } from 'lucide-vue-next';
+import { Link } from '@inertiajs/vue3';
 import { versionOf } from '../../utils/versions';
 import { useNames } from '../../composables/useNames';
 import AppBadge from '../UI/AppBadge.vue';
@@ -10,7 +9,6 @@ import FileTypeIcon from './FileTypeIcon.vue';
 // One published file as a card, with its download button at the bottom.
 const props = defineProps({
     file: { type: Object, required: true },
-    favorite: { type: Boolean, default: false },
     hasPlan: { type: Boolean, default: false },
     showPlace: { type: Boolean, default: false },
 });
@@ -20,8 +18,6 @@ const version = computed(() => versionOf(props.file, gender.value));
 const place = computed(() => [nameOf(props.file.grade), nameOf(props.file.subject)].filter(Boolean).join(' · '));
 const several = computed(() => version.value.attachments.length > 1);
 const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-1.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap rounded-[5px] border transition-colors';
-const favoriteLabel = computed(() => (props.favorite ? t('إزالة من المفضلة', 'Remove from favorites') : t('إضافة إلى المفضلة', 'Add to favorites')));
-const toggleFavorite = () => router.post(`/library/content/${props.file.id}/bookmark`, {}, { preserveScroll: true });
 </script>
 
 <template>
@@ -55,16 +51,6 @@ const toggleFavorite = () => router.post(`/library/content/${props.file.id}/book
                     </Link>
                 </template>
             </div>
-            <button
-                type="button"
-                :aria-label="favoriteLabel"
-                :aria-pressed="favorite"
-                :title="favoriteLabel"
-                class="relative z-10 shrink-0 h-[42px] w-10 sm:w-[42px] inline-flex items-center justify-center rounded-[5px] border border-border bg-surface hover:border-accent transition-colors cursor-pointer"
-                @click="toggleFavorite"
-            >
-                <Star :class="['w-4 h-4', favorite ? 'fill-accent text-accent' : 'text-ink-muted']" :stroke-width="1.75" />
-            </button>
         </div>
     </article>
 </template>

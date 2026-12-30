@@ -150,9 +150,35 @@ class ContentExperienceTest extends TestCase
         $this->get("/students?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->where('files.0.body', 'ما وظيفة المعالج؟'));
     }
 
+    public function test_a_service_has_named_sections_and_each_file_says_who_opens_it(): void
+    {
+        $this->signIn(Role::ADMIN);
+        $place = $this->curriculum->only(['academic_year_id', 'educational_stage_id', 'grade_id', 'semester_id', 'subject_id']);
+        $book = ContentType::orderBy('id')->firstOrFail();
+        $book->update(['free_scope' => ContentType::FREE_ALL, 'for_students' => true]);
+        $payload = [...$place, 'content_type_id' => $book->id, 'body' => 'نص', 'status' => 'published'];
+
+        // The whole book is for everyone; the lessons are for subscribers only
+        $this->post('/content', [...$payload, 'title' => 'الكتاب كاملًا'])->assertSessionHasNoErrors();
+        $this->post('/content', [...$payload, 'title' => 'الدرس الأول', 'section' => ' الوحدة الأولى ', 'free_access' => false])->assertSessionHasNoErrors();
+        $this->post('/content', [...$payload, 'title' => 'الدرس الثاني', 'section' => 'الوحدة الأولى', 'free_access' => false])->assertSessionHasNoErrors();
+        $names = '/content/sections?'.http_build_query([...collect($place)->only(['semester_id', 'grade_id', 'subject_id']), 'content_type_id' => $book->id]);
+        $this->getJson($names)->assertExactJson(['الوحدة الأولى']);
+
+        $url = "/content/subjects/{$this->curriculum->id}/services/{$book->id}/section";
+        $this->patch($url, ['from' => 'الوحدة الأولى', 'title_ar' => 'الوحدة 1'])->assertSessionHas('success');
+        $this->assertSame(2, ContentItem::where('section', 'الوحدة 1')->count());
+
+        $this->get("/students?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->has('files', 1)->where('files.0.title', 'الكتاب كاملًا'));
+        $this->signIn(Role::TEACHER);
+        $this->get("/library?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->has('files', 3)
+            ->where('files', fn ($files) => collect($files)->sortBy('id')->pluck('can_download')->values()->all() === [true, false, false]));
+        $this->patch($url, ['from' => 'الوحدة 1', 'title_ar' => 'x'])->assertForbidden();
+    }
+
     public function test_the_site_works_before_the_database_is_updated(): void
     {
-        Schema::table('content_items', fn ($table) => $table->dropColumn('body'));
+        Schema::table('content_items', fn ($table) => $table->dropColumn(['body', 'section']));
         $this->file('ملف');
         $this->signIn(Role::ADMIN);
         $this->get('/content/create')->assertInertia(fn (Page $page) => $page->where('canWrite', false));

@@ -20,6 +20,7 @@ use App\Support\AccessColumns;
 use App\Support\Words;
 use Database\Seeders\FullSeeder;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -114,6 +115,34 @@ class ContentItemController extends Controller
             ->with('success', app()->getLocale() === 'ar' ? 'أُزيلت الخدمة من هذه المادة.' : 'The service is removed from this subject.');
     }
 
+    /** The names already used inside this service, offered while typing. */
+    public function sections(Request $request): JsonResponse
+    {
+        $place = $request->validate(array_fill_keys(['semester_id', 'grade_id', 'subject_id', 'content_type_id'], ['required', 'integer']));
+
+        return response()->json(ContentItem::hasSections()
+            ? ContentItem::where($place)->whereNotNull('section')->groupBy('section')->orderByRaw('min(id)')->pluck('section')
+            : []);
+    }
+
+    /** Gives a section a new name. An empty name takes its files out of the section. */
+    public function renameSection(Request $request, Curriculum $curriculum, ContentType $contentType): RedirectResponse
+    {
+        $data = $request->validate([
+            'from' => ['required', 'string', 'max:120'],
+            'title_ar' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        if (ContentItem::hasSections()) {
+            $this->browser->itemsOf($curriculum)
+                ->where('content_type_id', $contentType->id)
+                ->where('section', $data['from'])
+                ->update(['section' => trim($data['title_ar'] ?? '') ?: null]);
+        }
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حفظ اسم القسم.' : 'The section name was saved.');
+    }
+
     public function create(Request $request): Response
     {
         $prefill = $request->only([
@@ -124,6 +153,7 @@ class ContentItemController extends Controller
             'academic_track_id',
             'subject_id',
             'content_type_id',
+            'section',
         ]);
 
         // Opened from a subject page: the place of the file is already known
@@ -328,6 +358,7 @@ class ContentItemController extends Controller
         return [
             'canWrite' => ContentItem::hasBody(),
             'canSplit' => ContentItem::hasVersions(),
+            'canSection' => ContentItem::hasSections(),
             'years' => AcademicYear::where('is_active', true)->orderByDesc('is_current')->latest('id')->get(['id', 'name_ar', 'name_en', 'is_current']),
             'stages' => EducationalStage::where('is_active', true)->orderBy('sort_order')->get(['id', 'name_ar', 'name_en', 'has_tracks']),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
@@ -353,6 +384,7 @@ class ContentItemController extends Controller
             'free_access' => ['nullable', 'boolean'],
             'for_students' => ['nullable', 'boolean'],
             'title' => ['required', 'string', 'max:220'],
+            'section' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'body' => ['nullable', 'string', 'max:100000'],
             'two_versions' => ['nullable', 'boolean'],
@@ -385,6 +417,7 @@ class ContentItemController extends Controller
                 'two_versions' => (bool) ($data['two_versions'] ?? false),
                 'body_female' => ($data['two_versions'] ?? false) ? (trim($data['body_female'] ?? '') ?: null) : null,
             ] : []),
+            ...(ContentItem::hasSections() ? ['section' => trim($data['section'] ?? '') ?: null] : []),
             ...(AccessColumns::ready() ? [
                 'free_access' => $data['free_access'] ?? null,
                 'for_students' => $data['for_students'] ?? null,

@@ -2,10 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { arranged, inOrder, placeInto } from '../../utils/serviceLayout';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import FileSections from '../../Components/Content/FileSections.vue';
+import ServiceArranger from '../../Components/Content/ServiceArranger.vue';
+import AppIcon from '../../Components/UI/AppIcon.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import PlacePicker from '../../Components/Content/PlacePicker.vue';
 import SubjectCard from '../../Components/Content/SubjectCard.vue';
@@ -26,13 +30,12 @@ const props = defineProps({
     choosing: Boolean,
     available: Array,
     contentTypes: Array,
-    bookmarkedIds: Array,
+    // Null until the database is updated from the site
+    serviceLayout: Object,
     hasActiveSubscription: Boolean,
 });
 
 const { t, you, locale, nameOf, subjectName, filesCount } = useNames();
-
-const isFavorite = (id) => props.bookmarkedIds.includes(id);
 
 // Browsing outside "my subjects"
 const browsing = ref(Boolean(props.place.grade_id && !props.curriculum));
@@ -42,7 +45,8 @@ watch(() => props.place.grade_id, (id) => { if (id && !props.curriculum) browsin
 // The open service is in the address, so the back button returns to the cards
 const page = usePage();
 const tab = ref('types');
-watch(() => props.curriculum?.id, () => { tab.value = 'types'; });
+const arranging = ref(false);
+watch(() => props.curriculum?.id, () => { tab.value = 'types'; arranging.value = false; });
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.files.some((f) => f.content_type_id === ct.id)));
 const openType = computed(() => {
     const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
@@ -50,6 +54,37 @@ const openType = computed(() => {
 });
 const typeUrl = (ct) => `/library?curriculum_id=${props.curriculum.id}${ct ? `&type=${ct.slug}` : ''}`;
 const shown = computed(() => props.files.filter((f) => f.content_type_id === openType.value?.id));
+
+// The teacher's own order, hidden services and starred ones; shown at once, then saved
+const layout = ref(props.serviceLayout);
+watch(() => props.serviceLayout, (value) => { layout.value = value; });
+const saving = ref(false);
+const cards = computed(() => arranged(usedTypes.value, layout.value));
+const hiddenCount = computed(() => usedTypes.value.length - cards.value.length);
+const isArranged = computed(() => ['order', 'hidden', 'starred'].some((key) => layout.value?.[key].length));
+const saveLayout = (next, done) => {
+    const before = layout.value;
+    layout.value = next;
+    saving.value = true;
+    router.post('/library/services', next, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => done?.(),
+        onError: () => { layout.value = before; },
+        onFinish: () => { saving.value = false; },
+    });
+};
+const star = ({ id }) => {
+    const { starred } = layout.value;
+    saveLayout({ ...layout.value, starred: starred.includes(id) ? starred.filter((x) => x !== id) : [...starred, id] });
+};
+const saveOrder = ({ ids, hidden }) => saveLayout({
+    ...layout.value,
+    order: placeInto(props.contentTypes, layout.value, ids),
+    // What is hidden in other subjects stays hidden
+    hidden: [...layout.value.hidden.filter((id) => !ids.includes(id)), ...hidden.filter((id) => ids.includes(id))],
+}, () => { arranging.value = false; });
+const resetLayout = () => saveLayout({ order: [], hidden: [], starred: [] }, () => { arranging.value = false; });
 
 const weeks = computed(() => props.curriculum?.weekly_distributions || []);
 const tabs = computed(() => [
@@ -75,8 +110,8 @@ const view = computed(() => {
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <!-- Everything that can be done on the page -->
-        <template v-if="curriculum && !search && !choosing && !openType && tabs.length > 1" #toolbar>
-            <div class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
+        <template v-if="curriculum && !search && !choosing && !openType && (tabs.length > 1 || (layout && usedTypes.length > 1))" #toolbar>
+            <div v-if="tabs.length > 1" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
                     :data-tab="key"
@@ -88,6 +123,9 @@ const view = computed(() => {
                     @click="tab = key"
                 >{{ label }}</button>
             </div>
+            <AppButton v-if="layout && usedTypes.length > 1 && tab === 'types'" data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
+                <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب وإخفاء الخدمات', 'Arrange services') }}
+            </AppButton>
         </template>
         <template v-else-if="!choosing && !curriculum && !search" #toolbar>
             <select
@@ -108,7 +146,7 @@ const view = computed(() => {
         <!-- Search -->
         <template v-if="search">
             <div v-if="results.length" class="grid grid-cols-2 xl:grid-cols-3 gap-3">
-                <TeacherFile v-for="file in results" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" show-place />
+                <TeacherFile v-for="file in results" :key="file.id" :file="file" :has-plan="hasActiveSubscription" show-place />
             </div>
             <AppCard v-else>
                 <p class="text-sm text-ink-secondary text-center py-6">{{ you('جرّب كلمة أقصر، مثل: بايثون.', 'جرّبي كلمة أقصر، مثل: بايثون.', 'Try a shorter word, such as Python.') }}</p>
@@ -126,12 +164,29 @@ const view = computed(() => {
 
         <!-- Subject page -->
         <template v-else-if="curriculum">
-            <div v-if="openType" class="grid grid-cols-2 xl:grid-cols-3 gap-3">
-                <TeacherFile v-for="file in shown" :key="file.id" :file="file" :favorite="isFavorite(file.id)" :has-plan="hasActiveSubscription" />
-            </div>
+            <FileSections v-if="openType" v-slot="{ file }" :key="openType.id" :files="shown">
+                <TeacherFile :file="file" :has-plan="hasActiveSubscription" />
+            </FileSections>
 
             <template v-else-if="tab === 'types'">
-                <FileTypeCards v-if="files.length" :types="usedTypes" :files="files" :url="typeUrl" />
+                <ServiceArranger
+                    v-if="arranging && layout"
+                    :types="inOrder(usedTypes, layout)"
+                    :hidden="layout.hidden"
+                    :starred="layout.starred"
+                    :busy="saving"
+                    :can-reset="isArranged"
+                    @save="saveOrder"
+                    @reset="resetLayout"
+                    @cancel="arranging = false"
+                />
+                <template v-else-if="files.length">
+                    <FileTypeCards v-if="cards.length" :types="cards" :files="files" :url="typeUrl" :starred="layout?.starred" @star="star" />
+                    <p v-if="hiddenCount" class="text-sm text-ink-secondary text-center">
+                        {{ t(`خدمات مخفية: ${hiddenCount}`, `Hidden services: ${hiddenCount}`) }}
+                        <button type="button" class="min-h-[40px] px-2 font-semibold text-primary hover:underline cursor-pointer" @click="arranging = true">{{ t('إظهارها', 'Show') }}</button>
+                    </p>
+                </template>
                 <AppCard v-else>
                     <p class="text-sm text-ink-secondary text-center py-6">{{ t('لم يُضف محتوى لهذه المادة بعد.', 'Nothing has been added to this subject yet.') }}</p>
                 </AppCard>

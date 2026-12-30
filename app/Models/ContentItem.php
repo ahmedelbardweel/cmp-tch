@@ -42,6 +42,7 @@ class ContentItem extends Model
         'for_students',
         'two_versions',
         'body_female',
+        'section',
     ];
 
     /** The text is part of what a subscriber pays for: lists only say that there is one */
@@ -76,7 +77,14 @@ class ContentItem extends Model
         return Schema::hasColumn('content_items', 'two_versions');
     }
 
-    /** Published files on the students' page: chosen on the file, or through its type. */
+    /** Named sections inside a service; also after an update from the site */
+    public static function hasSections(): bool
+    {
+        return Schema::hasColumn('content_items', 'section');
+    }
+
+    /** Published files on the students' page: chosen on the file, or through its type.
+     *  A file kept for subscribers needs the choice on the file itself. */
     public function scopeForStudents(Builder $query): void
     {
         $query->where('content_items.status', self::STATUS_PUBLISHED)
@@ -84,6 +92,7 @@ class ContentItem extends Model
                 ->where('content_items.for_students', true)
                 ->orWhere(fn (Builder $w) => $w
                     ->whereNull('content_items.for_students')
+                    ->where(fn (Builder $open) => $open->whereNull('content_items.free_access')->orWhere('content_items.free_access', true))
                     ->whereIn('content_items.content_type_id', ContentType::where('for_students', true)->select('id'))));
     }
 

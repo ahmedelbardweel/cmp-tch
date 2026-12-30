@@ -60,7 +60,11 @@ const remove = () => {
     <article class="h-full min-w-0 rounded-[5px] border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="flex items-start justify-between gap-2">
             <FileTypeIcon :slug="file.content_type?.slug" />
-            <AppBadge v-if="file.status !== 'published'" :variant="status.variant">{{ status.label }}</AppBadge>
+            <span class="flex flex-wrap justify-end gap-1.5">
+                <!-- Only where the choice was made on the file itself -->
+                <AppBadge v-if="typeof file.free_access === 'boolean'" :variant="file.free_access ? 'success' : 'neutral'">{{ file.free_access ? t('مجاني', 'Free') : t('للمشتركين', 'Subscribers') }}</AppBadge>
+                <AppBadge v-if="file.status !== 'published'" :variant="status.variant">{{ status.label }}</AppBadge>
+            </span>
         </div>
 
         <div class="flex-1 min-w-0 space-y-1">

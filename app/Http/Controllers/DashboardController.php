@@ -125,7 +125,6 @@ class DashboardController extends Controller
             'subjects' => $subjects,
             'semester' => $semester,
             'newest' => $newest,
-            'bookmarkedIds' => $newest->isEmpty() ? [] : $user->bookmarkedContents()->pluck('content_items.id')->all(),
             'subscriptions' => $user->activeSubscriptions(),
         ]);
     }

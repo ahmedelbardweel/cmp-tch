@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { ChevronDown } from 'lucide-vue-next';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
@@ -16,7 +16,6 @@ import FormField from '../../Components/Form/FormField.vue';
 import FormChoice from '../../Components/Form/FormChoice.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
-import { groupTypes } from '../../utils/fileTypeGroups';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 
 const props = defineProps({
@@ -32,13 +31,13 @@ const props = defineProps({
     allSubjects: Array,
     canWrite: Boolean,
     canSplit: Boolean,
+    canSection: Boolean,
 });
 
 const page = usePage();
 const { locale, t, nameOf } = useNames();
 const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canReview = computed(() => can('content.review'));
-const typeGroups = computed(() => groupTypes(props.contentTypes, locale.value));
 const start = (key) => props.item?.[key] || props.prefill?.[key] || '';
 
 const yesNo = (value) => (value === null || value === undefined ? '' : value ? '1' : '0');
@@ -56,6 +55,7 @@ const form = useForm({
     question_type_id: start('question_type_id'),
     difficulty_level_id: start('difficulty_level_id'),
     title: props.item?.title || '',
+    section: start('section'),
     description: props.item?.description || '',
     body: props.item?.body || '',
     // One wording for men and another for women
@@ -120,6 +120,18 @@ const placeText = computed(() =>
     ].filter(Boolean),
 );
 onMounted(fetchCascade);
+
+// The sections this service already has here, offered while typing so the same name is not written twice
+const sections = ref([]);
+watch(() => [form.semester_id, form.grade_id, form.subject_id, form.content_type_id], async (place) => {
+    sections.value = [];
+    if (!props.canSection || !place.every(Boolean)) return;
+    const [semester_id, grade_id, subject_id, content_type_id] = place;
+    const res = await fetch(`/content/sections?${new URLSearchParams({ semester_id, grade_id, subject_id, content_type_id })}`, { headers: { Accept: 'application/json' } }).catch(() => null);
+    // A slower answer to an earlier choice must not replace the latest one
+    if (res?.ok && content_type_id === form.content_type_id && subject_id === form.subject_id) sections.value = await res.json();
+}, { immediate: true });
+const newSections = computed(() => sections.value.filter((name) => name !== form.section));
 
 // ---- The file, or text written here
 const kind = ref(props.item?.has_text && !props.item.attachments?.length ? 'text' : 'file');
@@ -269,11 +281,19 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                 <AppSelect v-model="form.content_type_id" class="wide" data-tour="type" :label="t('الخدمة', 'Service')" :error="form.errors.content_type_id" required>
                     <AddOption kind="contentType" @added="form.content_type_id = $event" />
                     <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
-                    <optgroup v-for="group in typeGroups" :key="group.key" :label="group.name">
-                        <option v-for="ct in group.types" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                    </optgroup>
+                    <option v-for="ct in contentTypes" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
                 </AppSelect>
                 <AppInput id="file-title" v-model="form.title" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: مقدمة في التقنية', 'e.g. Introduction to technology')" :error="form.errors.title" required />
+                <div v-if="canSection" class="wide space-y-2" data-tour="section">
+                    <AppInput v-model="form.section" maxlength="120" :label="t('القسم داخل الخدمة (اختياري)', 'Section inside the service (optional)')" :placeholder="t('مثال: النموذج الأول', 'e.g. Model 1')" :error="form.errors.section" />
+                    <div v-if="newSections.length" class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-ink-secondary">{{ t('أقسام موجودة:', 'Existing:') }}</span>
+                        <button v-for="name in newSections" :key="name" type="button" class="min-h-[40px] px-3 rounded-[5px] border border-border bg-surface text-sm text-ink hover:border-primary cursor-pointer" @click="form.section = name">{{ name }}</button>
+                    </div>
+                </div>
+                <FormField class="wide" data-tour="who" :label="t('من يفتحه؟', 'Who can open it?')">
+                    <FormChoice v-model="form.free_access" :label="t('من يفتحه؟', 'Who can open it?')" :options="[['', t('حسب الخدمة', 'As the service')], ['1', t('الجميع مجانًا', 'Everyone, free')], ['0', t('المشتركون', 'Subscribers')]]" />
+                </FormField>
             </FormSection>
 
             <!-- The file, or text -->
@@ -322,14 +342,13 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                 <p v-if="fileError" class="wide text-xs text-danger">{{ fileError }}</p>
             </FormSection>
 
-            <details class="group/fold" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.free_access || form.for_students)">
+            <details class="group/fold" :open="Boolean(item?.description || item?.question_type_id || item?.difficulty_level_id || form.for_students)">
                 <summary class="min-h-[56px] flex items-center justify-between gap-3 text-sm font-bold text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                     {{ t('خيارات إضافية', 'More options') }}
                     <ChevronDown class="w-4 h-4 text-ink-muted transition-transform group-open/fold:rotate-180" :stroke-width="1.75" aria-hidden="true" />
                 </summary>
                 <FormSection class="!pt-1">
                     <AppTextarea v-model="form.description" class="wide" :placeholder="t('مثال: ورقة من صفحتين عن أنواع المتغيرات في بايثون مع نموذج الإجابة', 'e.g. Two pages on Python variable types, with an answer key')" :label="t('وصف مختصر', 'Short description')" :rows="3" :error="form.errors.description" />
-                    <AppSelect v-model="form.free_access" :label="t('لمن بلا اشتراك', 'Without a plan')" :options="[{ value: '', label: t('حسب الخدمة', 'Follow the service') }, { value: '1', label: t('مجاني', 'Free') }, { value: '0', label: t('للمشتركين فقط', 'Subscribers only') }]" :error="form.errors.free_access" />
                     <AppSelect v-model="form.for_students" :label="t('صفحة الطلاب', 'Student page')" :options="[{ value: '', label: t('حسب الخدمة', 'Follow the service') }, { value: '1', label: t('يظهر للطلاب', 'Show to students') }, { value: '0', label: t('لا يظهر للطلاب', 'Hide from students') }]" :error="form.errors.for_students" />
                     <AppSelect v-model="form.question_type_id" add="questionType" :label="t('نوع الأسئلة', 'Question type')" :options="[{ value: '', label: t('بدون تحديد', 'Not set') }, ...questionTypes.map((q) => ({ value: q.id, label: nameOf(q) }))]" :error="form.errors.question_type_id" />
                     <AppSelect v-model="form.difficulty_level_id" add="difficulty" :label="t('مستوى الصعوبة', 'Difficulty')" :options="[{ value: '', label: t('بدون تحديد', 'Not set') }, ...difficultyLevels.map((d) => ({ value: d.id, label: nameOf(d) }))]" :error="form.errors.difficulty_level_id" />
