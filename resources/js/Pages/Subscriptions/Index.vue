@@ -1,4 +1,5 @@
 <script setup>
+import { Check } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import http from '../../utils/http';
@@ -19,6 +20,7 @@ import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vu
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     plans: Array,
@@ -51,23 +53,18 @@ const couponPlanId = ref(null);
 const pageTitle = computed(() => (canManagePlans.value
     ? (locale.value === 'ar' ? 'الباقات' : 'Plans')
     : (locale.value === 'ar' ? 'اشتراكي' : 'My Subscription')));
-const pageIntro = computed(() => {
-    const ar = locale.value === 'ar';
-    if (canManagePlans.value) return ar ? 'أضف باقات الاشتراك وحدد سعر كل باقة وما تفتحه للمعلم.' : 'Add plans and set the price and what each one opens.';
-    if (props.activeSubscriptions.length) return you('هنا ما اشتركت فيه ومتى ينتهي، ويمكنك التجديد أو إضافة باقة.', 'هنا ما اشتركتِ فيه ومتى ينتهي، ويمكنكِ التجديد أو إضافة باقة.', 'What you are subscribed to and when it ends. Renew or add a plan here.');
-    return you('قارن بين المجاني والاشتراك، ثم اختر الباقة المناسبة لك وادفع.', 'قارني بين المجاني والاشتراك، ثم اختاري الباقة المناسبة لكِ وادفعي.', 'Compare free and paid, then choose the plan that suits you.');
-});
 
+// Shown as a check mark in the table
+const yes = computed(() => (locale.value === 'ar' ? 'نعم' : 'Yes'));
 // Follows the rules the admin set for free content
 const comparison = computed(() => {
     const ar = locale.value === 'ar';
-    const yes = ar ? 'نعم' : 'Yes';
     const groups = groupTypes(props.contentTypes, locale.value).map((group) => ({
         ...group,
         rows: group.types.map((type) => ({
             name: nameOf(type),
-            free: (ar && type.free_note_ar) || (type.free_scope === 'all' ? yes : props.partlyFree.includes(type.id) ? (ar ? 'بعض الملفات' : 'Some files') : '—'),
-            paid: (ar && type.paid_note_ar) || yes,
+            free: (ar && type.free_note_ar) || (type.free_scope === 'all' ? yes.value : props.partlyFree.includes(type.id) ? (ar ? 'بعض الملفات' : 'Some files') : '—'),
+            paid: (ar && type.paid_note_ar) || yes.value,
         })),
     }));
     if (props.courses.length) {
@@ -204,8 +201,8 @@ const subscribeToPlan = (plan) => {
     });
 };
 
-const cancelSub = (id) => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد إلغاء هذا الاشتراك؟' : 'Cancel this subscription?')) {
+const cancelSub = async (id) => {
+    if (await askConfirm(locale.value === 'ar' ? 'إلغاء هذا الاشتراك؟' : 'Cancel this subscription?', 'cancel')) {
         router.post(`/subscriptions/${id}/cancel`, {}, { preserveScroll: true });
     }
 };
@@ -241,15 +238,15 @@ const contentTypeLabelsFor = (ids) => {
 <template>
     <Head :title="pageTitle" />
 
-    <AppLayout :title="pageTitle" :intro="pageIntro">
+    <AppLayout :title="pageTitle">
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <Link href="/subscriptions/history" class="flex-1 sm:flex-initial">
-                    <AppButton variant="secondary" class="w-full sm:w-auto">
+                    <AppButton action="view" class="w-full sm:w-auto">
                         {{ canManagePlans ? (locale === 'ar' ? 'المشتركون' : 'Subscribers') : (locale === 'ar' ? 'اشتراكاتي السابقة' : 'Past subscriptions') }}
                     </AppButton>
                 </Link>
-                <AppButton v-if="canManagePlans" class="flex-1 sm:flex-initial" data-tour="add" :variant="showPlanModal ? 'secondary' : 'primary'" :aria-expanded="showPlanModal" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">{{ showPlanModal ? t('إغلاق', 'Close') : t('+ إضافة باقة', '+ Add plan') }}</AppButton>
+                <AppButton :action="showPlanModal ? 'cancel' : 'add'" v-if="canManagePlans" class="flex-1 sm:flex-initial" data-tour="add" :aria-expanded="showPlanModal" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">{{ showPlanModal ? t('إغلاق', 'Close') : t('إضافة باقة', 'Add plan') }}</AppButton>
             </div>
         </template>
 
@@ -306,7 +303,6 @@ const contentTypeLabelsFor = (ids) => {
 
         <AppCard data-tour="status" v-if="activeSubscriptions.length" :title="locale === 'ar' ? 'اشتراكاتك الحالية' : 'Your active subscriptions'">
             <ActiveSubscriptions :subscriptions="activeSubscriptions" :stages="stages" :available="available" @cancel="cancelSub" />
-            <p class="text-xs text-ink-secondary mt-3">{{ locale === 'ar' ? 'يمكنك إضافة اشتراك آخر دون أن يتأثر الحالي، وتجديد الباقة نفسها يضيف مدتها بعد انتهاء الحالية.' : 'Adding another subscription keeps the current one. Renewing the same plan adds its days at the end.' }}</p>
         </AppCard>
 
         <!-- Where a teacher without a subscription stands, and what one adds -->
@@ -314,7 +310,6 @@ const contentTypeLabelsFor = (ids) => {
             v-else-if="!canManagePlans"
             data-tour="status"
             :title="locale === 'ar' ? 'وضعك الآن: حساب مجاني' : 'You are on a free account'"
-            :subtitle="you('هذا ما تحمّله الآن في كل مادة، وما يفتحه لك الاشتراك.', 'هذا ما تحمّلينه الآن في كل مادة، وما يفتحه لكِ الاشتراك.', 'What you can download now in each subject, and what a subscription opens.')"
             :padding="false"
         >
             <table class="w-full text-sm">
@@ -328,7 +323,7 @@ const contentTypeLabelsFor = (ids) => {
                 <tbody v-for="group in comparison" :key="group.key" class="divide-y divide-border-subtle border-b border-border-subtle">
                     <tr>
                         <th colspan="3" scope="colgroup" class="p-0">
-                            <button type="button" :aria-expanded="openGroups.has(group.key)" class="w-full min-h-[48px] px-4 sm:px-5 flex items-center gap-2.5 text-start font-bold text-ink cursor-pointer" @click="toggleGroup(group.key)">
+                            <button type="button" :aria-expanded="openGroups.has(group.key)" class="w-full min-h-[48px] px-4 sm:px-5 flex items-center gap-3 text-start font-bold text-ink cursor-pointer" @click="toggleGroup(group.key)">
                                 <AppIcon name="chevronDown" size="w-4 h-4" :class="['shrink-0 text-ink-muted transition-transform', openGroups.has(group.key) ? 'rotate-180' : '']" />
                                 <span class="flex-1">{{ group.name }}</span>
                                 <span class="text-xs font-normal text-ink-muted tabular-nums">{{ group.rows.length }}</span>
@@ -338,8 +333,8 @@ const contentTypeLabelsFor = (ids) => {
                     <template v-if="openGroups.has(group.key)">
                         <tr v-for="row in group.rows" :key="row.name" class="bg-surface-subtle">
                             <th scope="row" class="px-4 sm:px-5 py-2.5 text-start font-medium text-ink">{{ row.name }}</th>
-                            <td class="px-2 py-2.5 text-ink-secondary">{{ row.free }}</td>
-                            <td class="px-4 sm:px-5 py-2.5 font-medium text-success">{{ row.paid }}</td>
+                            <td class="px-2 py-2.5 text-ink-secondary"><Check v-if="row.free === yes" class="w-4 h-4 text-success" :stroke-width="2" :aria-label="yes" /><template v-else>{{ row.free }}</template></td>
+                            <td class="px-4 sm:px-5 py-2.5 font-medium text-success"><Check v-if="row.paid === yes" class="w-4 h-4" :stroke-width="2" :aria-label="yes" /><template v-else>{{ row.paid }}</template></td>
                         </tr>
                     </template>
                 </tbody>
@@ -409,7 +404,7 @@ const contentTypeLabelsFor = (ids) => {
                             <div class="flex items-start gap-2">
                                 <span class="text-accent font-bold shrink-0">✓</span>
                                 <span>
-                                    <strong class="text-ink">{{ locale === 'ar' ? 'التحميل:' : 'Downloads:' }}</strong>
+                                    <strong class="text-ink">{{ locale === 'ar' ? 'التحميل:' : 'Downloads:' }}</strong>{{ ' ' }}
                                     <template v-if="plan.daily_download_limit || plan.monthly_download_limit">
                                         <span v-if="plan.daily_download_limit">{{ plan.daily_download_limit }}/{{ locale === 'ar' ? 'يوم' : 'day' }}</span>
                                         <span v-if="plan.daily_download_limit && plan.monthly_download_limit"> · </span>
@@ -431,7 +426,7 @@ const contentTypeLabelsFor = (ids) => {
                         </ul>
                     </div>
 
-                    <div class="space-y-2.5 pt-2 border-t border-border-subtle">
+                    <div class="space-y-3 pt-2 border-t border-border-subtle">
                         <SubjectPicks v-if="pickingPlanId === plan.id" :model-value="planSubjects[plan.id] || []" :plan="plan" :stages="stages" :available="available" @update:model-value="planSubjects[plan.id] = $event" />
 
                         <!-- Per-Card Coupon Input Right Above Subscribe Button -->
@@ -444,9 +439,8 @@ const contentTypeLabelsFor = (ids) => {
                                     :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
                                     class="flex-1 min-w-0 rounded-[5px] border border-border bg-canvas px-2.5 py-1.5 text-[16px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                                 />
-                                <AppButton
+                                <AppButton action="save"
                                     type="submit"
-                                    variant="soft"
                                     size="sm"
                                     class="shrink-0"
                                     :disabled="checkingPlanId === plan.id || !(planCoupons[plan.id] || '').trim()"
@@ -462,8 +456,7 @@ const contentTypeLabelsFor = (ids) => {
                             </p>
                         </div>
 
-                        <AppButton
-                            variant="primary"
+                        <AppButton action="subscribe"
                             class="w-full"
                             :disabled="!plan.is_active || !selectedGateway || (pickingPlanId === plan.id && !planSubjects[plan.id]?.length)"
                             @click="subscribeToPlan(plan)"
@@ -475,14 +468,14 @@ const contentTypeLabelsFor = (ids) => {
 
                         <div v-if="canManagePlans" class="pt-3 border-t border-dashed border-border space-y-2">
                             <p class="text-[11px] font-semibold text-ink-muted uppercase tracking-wide">
-                                {{ locale === 'ar' ? 'إدارة الباقة (للأدمن)' : 'Plan Management (Admin)' }}
+                                {{ locale === 'ar' ? 'إدارة الباقة' : 'Plan Management (Admin)' }}
                             </p>
                             <ActionBar wide>
-                                <AppButton variant="secondary" size="sm" class="min-h-[40px] sm:min-h-0" @click="openEditPlan(plan)">
-                                    {{ locale === 'ar' ? 'تعديل الصلاحيات' : 'Edit Scope' }}
+                                <AppButton action="edit" size="sm" class="min-h-[40px] sm:min-h-0" @click="openEditPlan(plan)">
+                                    {{ locale === 'ar' ? 'تعديل' : 'Edit Scope' }}
                                 </AppButton>
-                                <AppButton variant="soft" size="sm" class="min-h-[40px] sm:min-h-0" @click="togglePlan(plan.id)">
-                                    {{ plan.is_active ? (locale === 'ar' ? 'تعطيل الباقة' : 'Disable Plan') : (locale === 'ar' ? 'تفعيل الباقة' : 'Enable Plan') }}
+                                <AppButton :action="plan.is_active ? 'disable' : 'enable'" size="sm" class="min-h-[40px] sm:min-h-0" @click="togglePlan(plan.id)">
+                                    {{ plan.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable Plan') : (locale === 'ar' ? 'تفعيل' : 'Enable Plan') }}
                                 </AppButton>
                             </ActionBar>
                         </div>

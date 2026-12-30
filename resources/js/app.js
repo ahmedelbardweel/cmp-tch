@@ -1,6 +1,10 @@
-import { createApp, h } from 'vue';
+import { createApp, defineAsyncComponent, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import { asked } from './utils/confirm';
 import { startMailRunner } from './utils/mailRunner';
+
+// Loaded the first time something has to be confirmed
+const ConfirmWindow = defineAsyncComponent(() => import('./Components/UI/ConfirmWindow.vue'));
 
 createInertiaApp({
     resolve: (name) => {
@@ -8,7 +12,7 @@ createInertiaApp({
         return pages[`./Pages/${name}.vue`]();
     },
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) })
+        createApp({ render: () => [h(App, props), asked.value ? h(ConfirmWindow) : null] })
             .use(plugin)
             .mount(el);
         startMailRunner(props.initialPage);

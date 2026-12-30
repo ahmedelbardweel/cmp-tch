@@ -5,9 +5,9 @@ import { Compass } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import { askForTour, endTour, isMentioned } from '../utils/tours';
 import AppLayout from '../Layouts/AppLayout.vue';
+import EmptyState from '../Components/UI/EmptyState.vue';
 import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
-import AppIcon from '../Components/UI/AppIcon.vue';
 import SubjectCard from '../Components/Content/SubjectCard.vue';
 
 const props = defineProps({
@@ -32,14 +32,13 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
 
     <AppLayout
         :title="you(`أهلًا بك ${firstName}`, `أهلًا بكِ ${firstName}`, `Hello ${firstName}`)"
-        :intro="you('افتح مادتك لتجد خدماتها وملفاتها، أو ابحث من أعلى الصفحة.', 'افتحي مادتك لتجدي خدماتها وملفاتها، أو ابحثي من أعلى الصفحة.', 'Open a subject to find its services and files, or search at the top.')"
     >
 
         <div v-if="isMentioned(page)" class="rounded-[5px] border border-border bg-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <p class="flex items-center gap-2.5 text-sm text-ink"><Compass class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ you('هل تريد جولة سريعة في الموقع؟', 'هل تريدين جولة سريعة في الموقع؟', 'Would you like a quick tour of the site?') }}</p>
+            <p class="flex items-center gap-3 text-sm text-ink"><Compass class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ you('جولة سريعة في الموقع؟', 'جولة سريعة في الموقع؟', 'Would you like a quick tour of the site?') }}</p>
             <div class="flex items-center gap-1.5">
-                <AppButton variant="secondary" size="sm" class="max-sm:min-h-10" @click="askForTour">{{ t('نعم، أرني', 'Yes, show me') }}</AppButton>
-                <AppButton variant="ghost" size="sm" class="max-sm:min-h-10" @click="endTour()">{{ t('لا، شكرًا', 'No, thanks') }}</AppButton>
+                <AppButton action="save" variant="secondary" size="sm" class="max-sm:min-h-10" @click="askForTour">{{ t('نعم', 'Yes, show me') }}</AppButton>
+                <AppButton action="cancel" variant="ghost" size="sm" class="max-sm:min-h-10" @click="endTour()">{{ t('لا', 'No, thanks') }}</AppButton>
             </div>
         </div>
 
@@ -48,7 +47,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                 <span class="text-success font-semibold">{{ t('اشتراكك نشط:', 'Active subscription:') }}</span>
                 {{ planNames }} <span class="text-ink-secondary">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
             </p>
-            <Link href="/subscriptions" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('تفاصيل اشتراكي', 'Subscription details') }}</Link>
+            <Link href="/subscriptions" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('التفاصيل', 'Subscription details') }}</Link>
         </div>
 
         <section data-tour="subjects" class="space-y-3">
@@ -60,11 +59,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                 <SubjectCard v-for="row in open.slice(0, 6)" :key="row.id" :row="row" />
             </div>
             <AppCard v-else>
-                <div class="py-6 text-center space-y-3">
-                    <span class="inline-flex w-11 h-11 rounded-[5px] bg-primary-soft text-primary-dark items-center justify-center"><AppIcon name="library" size="w-5 h-5" /></span>
-                    <p class="text-sm text-ink">{{ subjects.length ? t('لم تُضف ملفات لموادك في هذا الفصل بعد.', 'Your subjects have no files this semester yet.') : you('ابدأ باختيار المواد التي تدرّسها، فتظهر لك هنا كل مرة.', 'ابدئي باختيار المواد التي تدرّسينها، فتظهر لكِ هنا كل مرة.', 'Start by choosing the subjects you teach. They will appear here every time.') }}</p>
-                    <Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton>{{ subjects.length ? t('فتح موادي', 'Open my subjects') : t('اختيار موادي', 'Choose my subjects') }}</AppButton></Link>
-                </div>
+                <EmptyState icon="library" :text="subjects.length ? t('لا ملفات لموادك بعد', 'No files yet') : you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach')"><Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton action="next">{{ subjects.length ? t('فتح موادي', 'Open my subjects') : t('اختيار موادي', 'Choose my subjects') }}</AppButton></Link></EmptyState>
             </AppCard>
         </section>
     </AppLayout>

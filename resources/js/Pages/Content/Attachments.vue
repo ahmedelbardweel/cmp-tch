@@ -1,9 +1,10 @@
 <script setup>
 import { computed, reactive } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Download, ExternalLink, FileText, Trash2 } from 'lucide-vue-next';
+import { Download, ExternalLink, Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
@@ -11,6 +12,7 @@ import AppButton from '../../Components/UI/AppButton.vue';
 import SearchBox from '../../Components/UI/SearchBox.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     attachments: Object,
@@ -42,14 +44,14 @@ const clearFilters = () => {
     router.get('/content/attachments', {}, { preserveState: true, replace: true });
 };
 
-const destroy = (att) => {
+const destroy = async (att) => {
     const id = typeof att === 'object' ? att.id : att;
     const name = typeof att === 'object' ? att.original_name : `#${id}`;
     const msg =
         locale.value === 'ar'
-            ? `تحذير: هل تريد حذف الملف «${name}» نهائياً؟`
+            ? `حذف الملف «${name}» نهائيًا؟`
             : `Warning: Permanently delete attachment "${name}"?`;
-    if (confirm(msg)) {
+    if (await askConfirm(msg)) {
         router.delete(`/content/attachments/${id}`, { preserveScroll: true });
     }
 };
@@ -69,11 +71,10 @@ const formatSize = (bytes) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'كل الملفات' : 'All Files'"
-        :intro="locale === 'ar' ? 'كل ملف مرفوع في الموقع وأين يظهر.' : 'Every uploaded file and where it appears.'"
     >
         <template #toolbar>
             <SearchBox v-model="filterForm.search" class="w-full" :label="t('ابحث في الملفات', 'Search files')" :placeholder="t('اسم الملف، مثال: بايثون', 'File name, e.g. Python')" @search="applyFilters" />
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="attachments-grade" class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</label>
                     <select id="attachments-grade" v-model="filterForm.grade" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" @change="applyFilters">
@@ -124,36 +125,16 @@ const formatSize = (bytes) => {
         </div>
 
         <AppCard v-else>
-            <!-- Clear Empty / No Results State -->
-            <div class="py-8 px-4 text-center space-y-3">
-                <div class="w-11 h-11 rounded-[5px] bg-surface-subtle border border-border mx-auto flex items-center justify-center text-ink-muted">
-                    <FileText class="w-5 h-5" :stroke-width="1.75" />
-                </div>
-                <p class="text-base font-semibold text-ink">
-                    {{
-                        hasActiveFilters
-                            ? (locale === 'ar' ? 'لا توجد ملفات مطابقة للبحث' : 'No attachments match your search')
-                            : (locale === 'ar' ? 'لا توجد ملفات مرفوعة بعد' : 'No attachments uploaded yet')
-                    }}
-                </p>
-                <p class="text-xs sm:text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
-                    {{
-                        hasActiveFilters
-                            ? (locale === 'ar' ? 'جرّب تعديل كلمة البحث أو اختيار «كل الصيغ» لعرض كافة الملفات المتاحة.' : 'Try adjusting your search term or selecting "All Formats" to view available files.')
-                            : (locale === 'ar' ? 'أي ملف تضيفه إلى مادة يظهر هنا تلقائيًا.' : 'PDF, Word, PowerPoint, and Excel files uploaded inside educational content will appear here automatically.')
-                    }}
-                </p>
-                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <AppButton v-if="hasActiveFilters" variant="secondary" class="min-h-[42px]" @click="clearFilters">
+            <EmptyState icon="file" :text="hasActiveFilters ? (locale === 'ar' ? 'لا توجد ملفات مطابقة' : 'No matching files') : (locale === 'ar' ? 'لا توجد ملفات بعد' : 'No files yet')">
+                    <AppButton action="reset" v-if="hasActiveFilters" class="min-h-[42px]" @click="clearFilters">
                         {{ locale === 'ar' ? 'إعادة ضبط البحث' : 'Reset Search' }}
                     </AppButton>
                     <Link href="/content">
-                        <AppButton variant="primary" class="min-h-[42px]">
+                        <AppButton action="open" variant="primary" class="min-h-[42px]">
                             {{ locale === 'ar' ? 'فتح المواد' : 'Open subjects' }}
                         </AppButton>
                     </Link>
-                </div>
-            </div>
+                </EmptyState>
         </AppCard>
 
         <AppPagination :paginator="attachments" />

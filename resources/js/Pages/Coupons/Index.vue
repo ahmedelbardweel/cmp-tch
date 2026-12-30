@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
@@ -14,6 +15,7 @@ import FormChips from '../../Components/Form/FormChips.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     coupons: Object,
@@ -54,14 +56,14 @@ const submit = () => {
 };
 
 const toggle = (id) => router.patch(`/coupons/${id}/toggle`, {}, { preserveScroll: true });
-const remove = (couponOrId) => {
+const remove = async (couponOrId) => {
     const id = typeof couponOrId === 'object' ? couponOrId.id : couponOrId;
     const code = typeof couponOrId === 'object' ? couponOrId.code : `#${id}`;
     const msg =
         locale.value === 'ar'
-            ? `تحذير: هل تريد حذف كوبون الخصم «${code}» نهائياً؟ لن يتمكن المستخدمون من استخدامه بعد الحذف.`
+            ? `حذف كوبون الخصم «${code}» نهائيًا؟ لن يتمكن المستخدمون من استخدامه بعد الحذف.`
             : `Warning: Permanently delete coupon "${code}"?`;
-    if (confirm(msg)) {
+    if (await askConfirm(msg)) {
         router.delete(`/coupons/${id}`, { preserveScroll: true });
     }
 };
@@ -72,10 +74,9 @@ const remove = (couponOrId) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'كوبونات الخصم' : 'Coupons'"
-        :intro="locale === 'ar' ? 'أكواد يكتبها المعلم عند الاشتراك ليحصل على خصم.' : 'Codes teachers enter when subscribing to get a discount.'"
     >
         <template #actions>
-            <AppButton data-tour="add" :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? '+ إضافة كوبون' : '+ Add coupon') }}</AppButton>
+            <AppButton :action="adding ? 'cancel' : 'add'" data-tour="add" :aria-expanded="adding" @click="adding = !adding">{{ adding ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? 'إضافة كوبون' : 'Add coupon') }}</AppButton>
         </template>
 
         <FormCard
@@ -125,7 +126,7 @@ const remove = (couponOrId) => {
                         </AppBadge>
                     </div>
 
-                    <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'قيمة الخصم' : 'Discount' }}</dt>
                             <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ c.type === 'percent' ? `${c.value}%` : `${c.value} ر.س` }}</dd>
@@ -149,17 +150,15 @@ const remove = (couponOrId) => {
                     </dl>
 
                     <ActionBar wide>
-                        <AppButton variant="secondary" size="sm" class="min-h-[42px] w-full" @click="toggle(c.id)">
+                        <AppButton :action="c.is_active ? 'disable' : 'enable'" size="sm" class="min-h-[42px] w-full" @click="toggle(c.id)">
                             {{ c.is_active ? (locale === 'ar' ? 'تعطيل الكوبون' : 'Disable') : (locale === 'ar' ? 'تفعيل الكوبون' : 'Enable') }}
                         </AppButton>
-                        <AppButton variant="danger" size="sm" class="min-h-[42px] w-full" @click="remove(c)">
+                        <AppButton action="delete" size="sm" class="min-h-[42px] w-full" @click="remove(c)">
                             {{ locale === 'ar' ? 'حذف نهائياً' : 'Delete' }}
                         </AppButton>
                     </ActionBar>
                 </div>
-                <p v-if="!coupons.data?.length" class="p-6 text-center text-sm text-ink-secondary">
-                    {{ locale === 'ar' ? 'لا توجد كوبونات خصم بعد.' : 'No discount coupons yet.' }}
-                </p>
+                <EmptyState v-if="!coupons.data?.length" icon="percent" :text="locale === 'ar' ? 'لا توجد كوبونات بعد' : 'No coupons yet'" />
             </div>
 
             <!-- Desktop Table -->
@@ -200,10 +199,10 @@ const remove = (couponOrId) => {
                             </td>
                             <td class="px-4 py-3">
                                 <ActionBar>
-                                    <AppButton variant="secondary" size="sm" @click="toggle(c.id)">
+                                    <AppButton :action="c.is_active ? 'disable' : 'enable'" size="sm" @click="toggle(c.id)">
                                         {{ c.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable') : (locale === 'ar' ? 'تفعيل' : 'Enable') }}
                                     </AppButton>
-                                    <AppButton variant="danger" size="sm" @click="remove(c)">
+                                    <AppButton action="delete" size="sm" @click="remove(c)">
                                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                                     </AppButton>
                                 </ActionBar>

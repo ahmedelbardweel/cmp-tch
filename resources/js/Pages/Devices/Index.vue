@@ -5,12 +5,14 @@ import { ChevronDown, Clock, Monitor, MoreVertical, Smartphone, Trash2, User as 
 import { useNames } from '../../composables/useNames';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AccountTabs from '../../Components/UI/AccountTabs.vue';
 import SearchBox from '../../Components/UI/SearchBox.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     users: Object,
@@ -50,23 +52,23 @@ const toggleUser = (id) => {
 };
 
 const applyFilters = () => router.get('/devices', filterForm.value, { preserveState: true, replace: true });
-const act = (devOrId, action) => {
+const act = async (devOrId, action) => {
     const id = typeof devOrId === 'object' ? devOrId.id : devOrId;
     const name = typeof devOrId === 'object' ? devOrId.device_name : `#${id}`;
 
     const confirmMessages = {
         block: locale.value === 'ar'
-            ? `تأكيد حظر الجهاز «${name}»؟ سيُمنع من الدخول وتُنهى جلسته فوراً، وأي جهاز جديد على هذا الحساب سينتظر موافقتك.`
+            ? `حظر الجهاز «${name}»؟ سيُمنع من الدخول وتُنهى جلسته فوراً، وأي جهاز جديد على هذا الحساب سينتظر موافقتك.`
             : `Confirm blocking "${name}"? Its session ends now, and any new device on this account will wait for your approval.`,
         reject: locale.value === 'ar'
-            ? `تأكيد رفض الجهاز «${name}»؟ سيُرفض الطلب وتُنهى جلسته.`
+            ? `رفض الجهاز «${name}»؟ سيُرفض الطلب وتُنهى جلسته.`
             : `Confirm rejecting "${name}"?`,
         revoke: locale.value === 'ar'
-            ? `تأكيد إلغاء اعتماد الجهاز «${name}»؟ سيتحول إلى «بانتظار الاعتماد» وتُنهى جلسته.`
+            ? `إلغاء اعتماد الجهاز «${name}»؟ سيتحول إلى «بانتظار الاعتماد» وتُنهى جلسته.`
             : `Revoke approval for "${name}" and terminate its session?`,
     };
 
-    if (confirmMessages[action] && !window.confirm(confirmMessages[action])) {
+    if (confirmMessages[action] && !await askConfirm(confirmMessages[action], { block: 'block', revoke: 'cancel', reject: 'cancel', logout: 'logout' }[action] || 'save')) {
         return;
     }
 
@@ -74,12 +76,12 @@ const act = (devOrId, action) => {
     router.post(`/devices/${id}/${action}`, {}, { preserveScroll: true });
 };
 
-const deleteDevice = (dev) => {
+const deleteDevice = async (dev) => {
     const msg =
         locale.value === 'ar'
-            ? `تحذير: هل تريد حذف الجهاز «${dev.device_name}» نهائياً من السجل وإنهاء جلسته؟${['blocked', 'rejected'].includes(dev.status) ? ' الحذف يرفع المنع، فقد يتمكن الجهاز من الدخول مجدداً.' : ''}`
+            ? `حذف الجهاز «${dev.device_name}» نهائياً من السجل وإنهاء جلسته؟${['blocked', 'rejected'].includes(dev.status) ? ' الحذف يرفع المنع، فقد يتمكن الجهاز من الدخول مجدداً.' : ''}`
             : `Warning: Delete device "${dev.device_name}" permanently and terminate its session?${['blocked', 'rejected'].includes(dev.status) ? ' This also lifts the block, so it may sign in again.' : ''}`;
-    if (window.confirm(msg)) {
+    if (await askConfirm(msg)) {
         openActionMenuId.value = null;
         router.delete(`/devices/${dev.id}`, { preserveScroll: true });
     }
@@ -103,12 +105,11 @@ const formatDate = (value) => {
 
     <AppLayout
         :title="t('المستخدمون والأجهزة', 'Users & devices')"
-        :intro="locale === 'ar' ? 'كل حساب يعمل على عدد محدد من الأجهزة. راجع الجديد منها واعتمده.' : 'Each account works on a limited number of devices. Review and approve new ones.'"
     >
         <template #toolbar>
             <AccountTabs active="devices" :pending="pendingDevices" :search="filters?.search || ''" />
             <SearchBox v-model="filterForm.search" class="w-full sm:flex-1" :label="t('ابحث في الأجهزة', 'Search devices')" :placeholder="t('الاسم أو البريد أو الجهاز', 'Name, email or device')" @search="applyFilters" />
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
                     <select id="devices-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
@@ -207,9 +208,8 @@ const formatDate = (value) => {
                         <!-- Mobile Actions Trigger + Structured Action Menu -->
                         <div v-if="dev.id !== currentDeviceId" class="lg:hidden space-y-2">
                             <div class="flex items-center gap-2">
-                                <AppButton
+                                <AppButton action="publish"
                                     v-if="dev.status !== 'approved'"
-                                    variant="primary"
                                     size="sm"
                                     class="flex-1 min-h-[42px]"
                                     @click="act(dev, 'approve')"
@@ -280,19 +280,19 @@ const formatDate = (value) => {
                         <!-- Desktop Inline Actions -->
                         <div v-if="dev.id !== currentDeviceId" class="hidden lg:block shrink-0">
                             <ActionBar>
-                            <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="act(dev, 'approve')">
+                            <AppButton action="publish" v-if="dev.status !== 'approved'" size="sm" @click="act(dev, 'approve')">
                                 {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                             </AppButton>
-                            <AppButton v-if="dev.status === 'pending'" variant="secondary" size="sm" @click="act(dev, 'reject')">
+                            <AppButton action="cancel" v-if="dev.status === 'pending'" size="sm" @click="act(dev, 'reject')">
                                 {{ locale === 'ar' ? 'رفض' : 'Reject' }}
                             </AppButton>
-                            <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="act(dev, 'revoke')">
+                            <AppButton action="cancel" v-if="dev.status === 'approved'" size="sm" @click="act(dev, 'revoke')">
                                 {{ locale === 'ar' ? 'إلغاء اعتماد' : 'Revoke' }}
                             </AppButton>
-                            <AppButton variant="secondary" size="sm" @click="act(dev, 'logout')">
+                            <AppButton action="logout" size="sm" @click="act(dev, 'logout')">
                                 {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
                             </AppButton>
-                            <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="act(dev, 'block')">
+                            <AppButton action="block" v-if="dev.status !== 'blocked'" size="sm" @click="act(dev, 'block')">
                                 {{ locale === 'ar' ? 'حظر' : 'Block' }}
                             </AppButton>
                             <button
@@ -312,9 +312,7 @@ const formatDate = (value) => {
         </div>
 
         <AppCard v-else>
-            <p class="py-4 text-center text-sm text-ink-muted">
-                {{ locale === 'ar' ? 'لا توجد أجهزة مسجلة.' : 'No registered devices.' }}
-            </p>
+            <EmptyState icon="device" :text="locale === 'ar' ? 'لا توجد أجهزة' : 'No devices'" />
         </AppCard>
 
         <!-- Pagination -->

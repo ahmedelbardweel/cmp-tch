@@ -72,7 +72,7 @@ const submit = () => {
                 </Link>
             </div>
 
-            <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full min-h-[44px]">
+            <AppButton action="next" :loading="form.processing" type="submit" variant="primary" class="w-full min-h-[44px]">
                 {{ form.processing ? (locale === 'ar' ? 'جاري الدخول...' : 'Signing in...') : t('auth.submitLogin') }}
             </AppButton>
 

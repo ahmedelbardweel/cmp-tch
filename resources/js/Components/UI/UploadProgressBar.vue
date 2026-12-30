@@ -31,7 +31,7 @@ const sizeSummary = computed(() => {
 <template>
     <div
         v-if="processing && progress"
-        class="p-3.5 rounded-[5px] border border-accent/35 bg-canvas space-y-2"
+        class="p-4 rounded-[5px] border border-accent/35 bg-canvas space-y-2"
         role="progressbar"
         :aria-valuenow="percentage"
         aria-valuemin="0"

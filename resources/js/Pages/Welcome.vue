@@ -361,10 +361,9 @@ onUnmounted(() => {
                                             class="flex-1 min-w-0 min-h-[42px] sm:h-9 rounded-[5px] border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                             @keyup.enter.prevent="applyPlanCoupon(plan)"
                                         />
-                                        <AppButton
+                                        <AppButton action="save"
                                             type="button"
                                             size="sm"
-                                            variant="secondary"
                                             class="min-h-[42px] sm:h-9 shrink-0"
                                             :loading="couponLoading[plan.id]"
                                             @click="applyPlanCoupon(plan)"
@@ -389,7 +388,7 @@ onUnmounted(() => {
                                 </div>
 
                                 <Link :href="subscribeHref(plan.id, Boolean($page.props.auth?.user))" class="block">
-                                    <AppButton variant="primary" class="w-full">
+                                    <AppButton action="subscribe" class="w-full">
                                         {{ locale === 'ar' ? 'اشترك الآن' : 'Subscribe Now' }}
                                     </AppButton>
                                 </Link>

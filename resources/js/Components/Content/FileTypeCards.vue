@@ -30,7 +30,7 @@ const isStarred = (type) => props.starred?.includes(type.id);
                 <FileTypeIcon :slug="type.slug" />
                 <span
                     v-if="count(type)"
-                    class="absolute -top-2.5 -end-3 min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center bg-accent text-white text-xs font-bold tabular-nums ring-2 ring-surface"
+                    class="absolute -top-2.5 -end-3 min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center bg-accent text-on-accent text-xs font-bold tabular-nums ring-2 ring-surface"
                     aria-hidden="true"
                 >{{ count(type) }}</span>
             </span>

@@ -92,7 +92,7 @@ const rows = computed(() => [
                         <a href="/system/reset/backup" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('تنزيل نسخة', 'Download a copy') }}</a>
                     </div>
                     <AppInput id="reset-word" v-model="form.word" :placeholder="t(`اكتب: ${word}`, `Type: ${word}`)" :label="t(`للتأكيد اكتب: ${word}`, `To confirm, type: ${word}`)" :error="form.errors.word" autocomplete="off" />
-                    <AppButton type="submit" variant="danger" :disabled="form.processing || form.word.trim() !== word">
+                    <AppButton action="delete" :loading="form.processing" type="submit" :disabled="form.processing || form.word.trim() !== word">
                         {{ form.processing ? t('جارٍ الحذف… لا تغلق الصفحة', 'Working… keep this page open') : form.fill ? t('احذف نهائيًا واملأ الموقع', 'Delete for good and fill the site') : t('احذف نهائيًا وابدأ من جديد', 'Delete for good and start over') }}
                     </AppButton>
                 </div>

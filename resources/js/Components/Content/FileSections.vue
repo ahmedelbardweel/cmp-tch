@@ -32,7 +32,7 @@ const parts = computed(() => sectionsOf(props.files));
                 <span class="shrink-0 text-xs font-medium text-ink-secondary">{{ filesCount(section.files.length) }}</span>
                 <ChevronDown class="shrink-0 w-4 h-4 text-ink-muted transition-transform group-open/section:rotate-180" :stroke-width="1.75" aria-hidden="true" />
             </summary>
-            <div class="p-3.5 sm:p-4 border-t border-border-subtle bg-canvas rounded-b-[5px] space-y-3">
+            <div class="p-4 sm:p-4 border-t border-border-subtle bg-canvas rounded-b-[5px] space-y-3">
                 <slot name="actions" :section="section" />
                 <div :class="grid">
                     <slot v-for="file in section.files" :key="file.id" :file="file" />

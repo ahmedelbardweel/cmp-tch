@@ -58,7 +58,7 @@ const switchMethod = () => {
                 required
             />
 
-            <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full min-h-[44px]">
+            <AppButton action="save" :loading="form.processing" type="submit" class="w-full min-h-[44px]">
                 {{ form.processing ? (locale === 'ar' ? 'جاري التحقق...' : 'Verifying...') : (locale === 'ar' ? 'تحقق ودخول' : 'Verify & Sign in') }}
             </AppButton>
 

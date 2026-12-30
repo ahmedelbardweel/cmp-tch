@@ -58,7 +58,7 @@ onUnmounted(() => { stop(); quickAdd.value = null; });
 
 <template>
     <Teleport to="body">
-        <div v-if="quickAdd" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" @mousedown.self="close" @keydown.esc="close">
+        <div v-if="quickAdd" class="fade-in fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" @mousedown.self="close" @keydown.esc="close">
             <FormCard
                 ref="root"
                 role="dialog"

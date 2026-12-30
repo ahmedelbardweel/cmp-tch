@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import { useActivityFormatter } from '../../composables/useActivityFormatter';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 
@@ -27,10 +28,9 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
 
     <AppLayout
         :title="locale === 'ar' ? 'سجل العمليات' : 'Activity Log'"
-        :intro="locale === 'ar' ? 'من فعل ماذا ومتى. للمراجعة فقط.' : 'Who did what, and when. Read only.'"
     >
         <template #toolbar>
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التصنيف' : 'Category' }}</label>
                     <select v-model="filterForm.category" @change="applyFilters" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
@@ -57,7 +57,7 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
                     </div>
                 </li>
             </ul>
-            <p v-if="!logs.data?.length" class="p-6 text-center text-sm text-ink-secondary">{{ locale === 'ar' ? 'لا توجد عمليات مطابقة.' : 'No matching activity.' }}</p>
+            <EmptyState v-if="!logs.data?.length" icon="history" :text="locale === 'ar' ? 'لا توجد عمليات' : 'No activity'" />
             <AppPagination :paginator="logs" />
         </AppCard>
     </AppLayout>

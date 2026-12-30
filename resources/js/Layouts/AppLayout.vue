@@ -1,3 +1,7 @@
+<script>
+const visited = { any: false };
+</script>
+
 <script setup>
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
@@ -10,12 +14,13 @@ import AskGender from '../Components/Content/AskGender.vue';
 import FreeNotice from '../Components/Content/FreeNotice.vue';
 import AppAlert from '../Components/UI/AppAlert.vue';
 import AppBadge from '../Components/UI/AppBadge.vue';
-import AppButton from '../Components/UI/AppButton.vue';
 import AppIcon from '../Components/UI/AppIcon.vue';
 import AccountMenu from '../Components/UI/AccountMenu.vue';
 import UserAvatar from '../Components/UI/UserAvatar.vue';
 import QuickAdd from '../Components/UI/QuickAdd.vue';
 import SiteSearch from '../Components/UI/SiteSearch.vue';
+import SuccessToast from '../Components/UI/SuccessToast.vue';
+import { pageIcon } from '../utils/pageIcons';
 import { canExplain, explainPage, isOffered, restartTour, tour } from '../utils/tours';
 
 // Loaded only when the tour is open
@@ -26,7 +31,12 @@ defineProps({
         type: String,
         default: '',
     },
-    // One line under the title saying what the page is for
+    // The icon beside the title, when it is not the usual one of the page
+    icon: {
+        type: String,
+        default: '',
+    },
+    // One line under the title, only for a fact the page does not show
     intro: {
         type: String,
         default: '',
@@ -39,6 +49,9 @@ defineProps({
 });
 
 const page = usePage();
+// Pages opened from inside the site come in softly; the first one shows at once
+const entering = visited.any;
+visited.any = true;
 
 // A refused action must be seen even when the person has scrolled down
 const errorBox = ref(null);
@@ -124,6 +137,8 @@ const isGroupOpen = (key) => openGroupKey.value === key;
 // Shown on a closed group so the count is never hidden
 const groupBadge = (group) => group.items.reduce((n, item) => n + (item.badge || 0), 0);
 
+// The menu moves only when the person opens it, not each time a page loads
+const toggled = ref(false);
 const toggleGroup = (key) => {
     openGroupKey.value = openGroupKey.value === key ? '' : key;
     try {
@@ -488,7 +503,7 @@ const logout = () => logoutForm.post('/logout');
                 role="dialog"
                 aria-modal="true"
                 :aria-label="locale === 'ar' ? 'القائمة الرئيسية' : 'Main Navigation'"
-                class="fixed inset-0 z-50 lg:hidden flex"
+                class="fade-in fixed inset-0 z-50 lg:hidden flex"
             >
                 <!-- Backdrop -->
                 <div
@@ -653,7 +668,7 @@ const logout = () => logoutForm.post('/logout');
                             <template v-else>
                                 <button
                                     type="button"
-                                    @click="toggleGroup(group.key)"
+                                    @click="toggled = true; toggleGroup(group.key)"
                                     :aria-expanded="isGroupOpen(group.key)"
                                     :class="[
                                         'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start',
@@ -666,7 +681,7 @@ const logout = () => logoutForm.post('/logout');
                                         <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-85 shrink-0" />
                                         <span class="truncate">{{ group.label }}</span>
                                     </span>
-                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
+                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                     <AppIcon
                                         name="chevronDown"
                                         size="w-4 h-4"
@@ -674,7 +689,7 @@ const logout = () => logoutForm.post('/logout');
                                     />
                                 </button>
 
-                                <div v-show="isGroupOpen(group.key)" class="mt-1 space-y-1 ps-2.5 border-s border-border-subtle ms-3">
+                                <div v-show="isGroupOpen(group.key)" :class="toggled ? 'fade-in' : ''" class="mt-1 space-y-1 ps-2.5 border-s border-border-subtle ms-3">
                                     <Link
                                         v-for="item in group.items"
                                         :key="item.href"
@@ -688,7 +703,7 @@ const logout = () => logoutForm.post('/logout');
                                         ]"
                                     >
                                         <span class="flex-1">{{ item.label }}</span>
-                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </Link>
                                 </div>
                             </template>
@@ -871,7 +886,7 @@ const logout = () => logoutForm.post('/logout');
                         <template v-else>
                             <button
                                 type="button"
-                                @click="toggleGroup(group.key)"
+                                @click="toggled = true; toggleGroup(group.key)"
                                 :aria-expanded="isGroupOpen(group.key)"
                                 :class="[
                                     'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
@@ -884,7 +899,7 @@ const logout = () => logoutForm.post('/logout');
                                     <AppIcon :name="group.icon" size="w-4 h-4" />
                                     <span class="truncate">{{ group.label }}</span>
                                 </span>
-                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
+                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                 <AppIcon
                                     name="chevronDown"
                                     size="w-3.5 h-3.5"
@@ -892,7 +907,7 @@ const logout = () => logoutForm.post('/logout');
                                 />
                             </button>
 
-                            <div v-show="isGroupOpen(group.key)" class="mt-0.5 space-y-0.5 ps-2 border-s border-border-subtle ms-2.5">
+                            <div v-show="isGroupOpen(group.key)" :class="toggled ? 'fade-in' : ''" class="mt-0.5 space-y-0.5 ps-2 border-s border-border-subtle ms-2.5">
                                 <Link
                                     v-for="item in group.items"
                                     :key="item.href"
@@ -906,7 +921,7 @@ const logout = () => logoutForm.post('/logout');
                                 >
                                     <span class="flex items-center gap-2">
                                         <span class="flex-1">{{ item.label }}</span>
-                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-white text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </span>
                                 </Link>
                             </div>
@@ -940,10 +955,7 @@ const logout = () => logoutForm.post('/logout');
             </aside>
 
             <!-- Main -->
-            <main class="lg:col-span-9 space-y-4 sm:space-y-5 min-w-0">
-                <AppAlert v-if="page.props.flash?.success" variant="success">
-                    {{ page.props.flash.success }}
-                </AppAlert>
+            <main :class="['lg:col-span-9 space-y-4 sm:space-y-5 min-w-0', entering ? 'page-in' : '']">
                 <div v-if="page.props.flash?.error" ref="errorBox">
                     <AppAlert variant="danger">
                         {{ page.props.flash.error }}
@@ -951,31 +963,36 @@ const logout = () => logoutForm.post('/logout');
                 </div>
 
                 <!-- Every page reads the same way: what it is, what can be done, then the content -->
-                <div v-if="title" class="space-y-3">
-                    <Link v-if="back" :href="back.href" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
+                <div v-if="title" class="space-y-4 sm:space-y-5">
+                    <Link v-if="back" :href="back.href" class="inline-flex mb-1.5 items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
                         <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
                         {{ back.label }}
                     </Link>
                     <!-- The help button keeps the same corner on every page, beside the title -->
                     <div class="flex max-sm:flex-wrap items-start sm:items-center gap-3">
-                        <div data-tour="title" class="flex-1 min-w-0 space-y-1">
-                            <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
-                            <p v-if="intro" class="text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
+                        <div data-tour="title" class="flex-1 min-w-0 flex items-center gap-3">
+                            <span class="shrink-0 w-10 h-10 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center" aria-hidden="true">
+                                <AppIcon :name="icon || pageIcon(page.component)" size="w-5 h-5" />
+                            </span>
+                            <div class="min-w-0">
+                                <h1 class="text-lg sm:text-xl font-bold text-primary-dark leading-snug break-words">{{ title }}</h1>
+                                <p v-if="intro" class="text-sm text-ink-secondary leading-relaxed">{{ intro }}</p>
+                            </div>
                         </div>
                         <button
                             v-if="canExplain(page.component)"
                             type="button"
                             :title="locale === 'ar' ? 'يشرح لك كل جزء في هذه الصفحة خطوة خطوة' : 'Explains each part of this page, step by step'"
-                            class="sm:order-last shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-[42px] px-3 rounded-[5px] border border-border bg-surface text-xs sm:text-sm font-medium text-ink hover:bg-surface-subtle hover:border-border-strong active:bg-primary-muted transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                            class="sm:order-last shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-0 sm:py-2 px-3 rounded-[5px] border border-border bg-surface text-xs sm:text-sm font-medium text-ink hover:bg-surface-subtle hover:border-border-strong active:bg-primary-muted transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                             @click="explainPage"
                         >
                             <AppIcon name="question" size="w-4 h-4" class="text-accent" />{{ locale === 'ar' ? 'شرح الصفحة' : 'Explain page' }}
                         </button>
-                        <div v-if="$slots.actions" data-tour="actions" class="flex flex-wrap items-center gap-2 max-sm:basis-full shrink-0">
+                        <div v-if="$slots.actions" data-tour="actions" class="flex flex-wrap items-center gap-2 max-sm:basis-full shrink-0 [&_button]:whitespace-nowrap">
                             <slot name="actions" />
                         </div>
                     </div>
-                    <div v-if="$slots.toolbar" data-tour="toolbar" class="rounded-[5px] border border-border bg-surface p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+                    <div v-if="$slots.toolbar" data-tour="toolbar" class="rounded-[5px] border border-border bg-surface p-3 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                         <slot name="toolbar" />
                     </div>
                 </div>
@@ -991,5 +1008,6 @@ const logout = () => logoutForm.post('/logout');
                 <slot />
             </main>
         </div>
+        <SuccessToast />
     </div>
 </template>

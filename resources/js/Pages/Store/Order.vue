@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ArrowRight, CheckCircle2, Download, Mail, ShoppingBag, XCircle } from 'lucide-vue-next';
+import { ArrowRight, CheckCircle2, Download, Mail, XCircle } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import { downloadsOf } from '../../utils/fileFormats';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
@@ -28,7 +28,7 @@ const simulatePayment = (status) => {
         <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1 py-10">
-            <div class="max-w-2xl mx-auto px-4 sm:px-6 space-y-5">
+            <div class="max-w-2xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
                 <Link href="/store" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
                     <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
                     {{ locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }}
@@ -41,7 +41,7 @@ const simulatePayment = (status) => {
                 </AppAlert>
 
                 <!-- Paid & Ready to Download -->
-                <div v-if="order.status === 'paid'" class="bg-surface border border-border rounded-[5px] p-6 space-y-5">
+                <div v-if="order.status === 'paid'" class="bg-surface border border-border rounded-[5px] p-6 space-y-4 sm:space-y-5">
                     <div class="flex items-start gap-3">
                         <CheckCircle2 class="w-7 h-7 text-success shrink-0 mt-0.5" :stroke-width="2" />
                         <div class="space-y-1">
@@ -49,7 +49,7 @@ const simulatePayment = (status) => {
                                 {{ locale === 'ar' ? 'تم تأكيد طلبك بنجاح!' : 'Your Order is Confirmed!' }}
                             </h1>
                             <p class="text-sm text-ink-secondary">
-                                {{ locale === 'ar' ? 'يمكنك تحميل ملفك مباشرة من هنا، كما أرسلنا نسخة من هذا الرابط إلى بريدك الإلكتروني.' : 'Download your file below. A copy of this link was also sent to your email.' }}
+                                {{ locale === 'ar' ? 'حمّل ملفك من هنا، وأرسلنا الرابط إلى بريدك.' : 'Download your file below. A copy of this link was also sent to your email.' }}
                             </p>
                         </div>
                     </div>
@@ -90,7 +90,7 @@ const simulatePayment = (status) => {
                             </a>
                         </div>
                         <AppAlert v-else variant="warning">
-                            {{ locale === 'ar' ? 'تم استنفاد عدد مرات التحميل المسموحة لهذا الطلب. تواصل معنا إذا احتجت إعادة تفعيل الرابط.' : 'Download limit reached for this order. Contact support if you need help.' }}
+                            {{ locale === 'ar' ? 'انتهت مرات التحميل. تواصل معنا لتجديدها.' : 'Download limit reached for this order. Contact support if you need help.' }}
                         </AppAlert>
 
                         <p class="text-xs text-ink-muted flex items-center gap-1.5">
@@ -101,7 +101,7 @@ const simulatePayment = (status) => {
                 </div>
 
                 <!-- Pending (Sandbox Simulator when Paylink keys not configured) -->
-                <div v-else-if="order.status === 'pending'" class="bg-surface border border-border rounded-[5px] p-6 space-y-5">
+                <div v-else-if="order.status === 'pending'" class="bg-surface border border-border rounded-[5px] p-6 space-y-4 sm:space-y-5">
                     <div class="space-y-1">
                         <h1 class="text-xl font-bold text-primary-dark">
                             {{ locale === 'ar' ? 'إتمام الدفع للطلب' : 'Complete Order Payment' }}
@@ -120,11 +120,11 @@ const simulatePayment = (status) => {
                             }}
                         </AppAlert>
 
-                        <div class="flex flex-wrap gap-2.5">
-                            <AppButton variant="primary" class="min-h-[44px]" @click="simulatePayment('paid')">
+                        <div class="flex flex-wrap gap-3">
+                            <AppButton action="subscribe" variant="primary" class="min-h-[44px]" @click="simulatePayment('paid')">
                                 {{ locale === 'ar' ? 'إتمام الدفع بنجاح (محاكاة)' : 'Simulate Successful Payment' }}
                             </AppButton>
-                            <AppButton variant="danger" class="min-h-[44px]" @click="simulatePayment('failed')">
+                            <AppButton action="cancel" variant="danger" class="min-h-[44px]" @click="simulatePayment('failed')">
                                 {{ locale === 'ar' ? 'محاكاة فشل الدفع' : 'Simulate Failed Payment' }}
                             </AppButton>
                         </div>
@@ -148,8 +148,7 @@ const simulatePayment = (status) => {
                         </div>
                     </div>
                     <Link v-if="order.product?.slug" :href="`/store/${order.product.slug}`" class="inline-flex">
-                        <AppButton variant="primary">
-                            <ShoppingBag class="w-4 h-4 shrink-0" :stroke-width="1.75" />
+                        <AppButton action="reset">
                             <span>{{ locale === 'ar' ? 'إعادة محاولة الشراء' : 'Try Again' }}</span>
                         </AppButton>
                     </Link>

@@ -36,9 +36,8 @@ const saveRole = (roleId) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'الأدوار والصلاحيات' : 'Roles & Permissions'"
-        :intro="locale === 'ar' ? 'حدّد ما يستطيع كل دور فعله، ثم احفظ.' : 'Choose what each role can do, then save.'"
     >
-        <div class="space-y-5">
+        <div class="space-y-4 sm:space-y-5">
             <FormCard
                 v-for="role in roles"
                 :key="role.id"
@@ -53,7 +52,7 @@ const saveRole = (roleId) => {
                     <AppBadge variant="primary">{{ t(`المستخدمون: ${role.users_count}`, `Users: ${role.users_count}`) }}</AppBadge>
                 </template>
                 <FormSection>
-                    <div class="wide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div class="wide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         <FormCheck
                             v-for="perm in permissions"
                             :key="perm.slug"

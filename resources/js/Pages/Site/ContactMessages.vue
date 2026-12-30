@@ -1,12 +1,15 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Check, CheckCheck, Mail, MessageSquare, Phone, Trash2 } from 'lucide-vue-next';
+import { Mail, Phone } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import { askConfirm } from '../../utils/confirm';
+import AppCard from '../../Components/UI/AppCard.vue';
 
 const props = defineProps({
     messages: Object,
@@ -31,12 +34,12 @@ const setStatus = (msg, status) => {
     router.patch(`/contact-messages/${msg.id}/status`, { status }, { preserveScroll: true });
 };
 
-const removeMessage = (msg) => {
+const removeMessage = async (msg) => {
     const confirmText =
         locale.value === 'ar'
-            ? `هل أنت متأكد من حذف رسالة «${msg.name}»؟`
+            ? `حذف رسالة «${msg.name}»؟`
             : `Are you sure you want to delete the message from "${msg.name}"?`;
-    if (window.confirm(confirmText)) {
+    if (await askConfirm(confirmText)) {
         router.delete(`/contact-messages/${msg.id}`, { preserveScroll: true });
     }
 };
@@ -88,12 +91,11 @@ const tabs = [
 
     <AppLayout
         :title="locale === 'ar' ? 'رسائل التواصل' : 'Contact Messages'"
-        :intro="locale === 'ar' ? 'ما أرسله الزوار من صفحة «تواصل معنا».' : 'What visitors sent from the contact page.'"
     >
         <template #actions>
             <Link href="/landing-management">
-                <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
-                    {{ locale === 'ar' ? 'إعدادات قسم التواصل' : 'Contact Section Settings' }}
+                <AppButton action="edit" size="sm" class="min-h-[42px] sm:min-h-0">
+                    {{ locale === 'ar' ? 'بيانات التواصل' : 'Contact Section Settings' }}
                 </AppButton>
             </Link>
         </template>
@@ -125,7 +127,7 @@ const tabs = [
 
         </template>
 
-        <div class="space-y-5">
+        <div class="space-y-4 sm:space-y-5">
 
             <!-- Messages List -->
             <div v-if="messages?.data?.length" class="space-y-3">
@@ -133,11 +135,11 @@ const tabs = [
                     v-for="msg in messages.data"
                     :key="msg.id"
                     :class="[
-                        'bg-surface border rounded-[5px] p-4 sm:p-5 space-y-3.5',
+                        'bg-surface border rounded-[5px] p-4 sm:p-5 space-y-4',
                         msg.status === 'new' ? 'border-accent/50' : 'border-border',
                     ]"
                 >
-                    <div class="flex flex-wrap items-start justify-between gap-2.5 pb-3 border-b border-border-subtle">
+                    <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-border-subtle">
                         <div class="w-full space-y-1 min-w-0">
                             <div class="flex items-start justify-between gap-2">
                                 <h3 class="text-base font-bold text-primary-dark break-words">{{ msg.subject }}</h3>
@@ -188,36 +190,30 @@ const tabs = [
 
                     <div class="pt-3 border-t border-border-subtle">
                         <ActionBar>
-                            <AppButton
+                            <AppButton action="save" variant="secondary"
                                 v-if="msg.status !== 'read'"
                                 type="button"
                                 size="sm"
-                                variant="secondary"
                                 class="min-h-[40px]"
                                 @click="setStatus(msg, 'read')"
                             >
-                                <Check class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                                 <span>{{ locale === 'ar' ? 'تحديد كمقروء' : 'Mark Read' }}</span>
                             </AppButton>
-                            <AppButton
+                            <AppButton action="publish"
                                 v-if="msg.status !== 'replied'"
                                 type="button"
                                 size="sm"
-                                variant="soft"
                                 class="min-h-[40px]"
                                 @click="setStatus(msg, 'replied')"
                             >
-                                <CheckCheck class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                                 <span>{{ locale === 'ar' ? 'تم الرد' : 'Mark Replied' }}</span>
                             </AppButton>
-                        <AppButton
+                        <AppButton action="delete"
                             type="button"
                             size="sm"
-                            variant="danger"
                             class="min-h-[40px]"
                             @click="removeMessage(msg)"
                         >
-                            <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                             <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
                         </AppButton>
                         </ActionBar>
@@ -226,15 +222,7 @@ const tabs = [
             </div>
 
             <!-- Empty State -->
-            <div v-else class="bg-surface border border-border rounded-[5px] p-10 text-center space-y-2">
-                <MessageSquare class="w-8 h-8 text-ink-muted mx-auto" :stroke-width="1.5" />
-                <p class="text-sm font-medium text-ink">
-                    {{ locale === 'ar' ? 'لا توجد رسائل تواصل حالياً.' : 'No contact messages found.' }}
-                </p>
-                <p class="text-xs text-ink-muted">
-                    {{ locale === 'ar' ? 'عندما يرسل الزوار رسالة من قسم «تواصل معنا» ستظهر هنا فوراً.' : 'Messages submitted via the Contact Us section will appear here.' }}
-                </p>
-            </div>
+            <AppCard v-else><EmptyState icon="message" :text="locale === 'ar' ? 'لا توجد رسائل' : 'No messages'" /></AppCard>
 
             <!-- Pagination -->
             <div v-if="messages?.links?.length > 3" class="flex flex-wrap items-center justify-center gap-1.5 pt-2">

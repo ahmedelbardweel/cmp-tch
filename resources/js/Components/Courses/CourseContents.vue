@@ -35,9 +35,9 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
 <template>
     <div data-tour="lessons" class="space-y-3">
         <div class="flex flex-wrap items-center gap-2">
-            <AppButton v-if="canUseStandards" size="sm" :class="small" @click="form = form === 'standard' ? '' : 'standard'">{{ t('+ معيار', '+ Standard') }}</AppButton>
-            <AppButton v-if="canUseStandards && !standards.length" size="sm" variant="secondary" :class="small" :disabled="adding" @click="addComputer">{{ t('إضافة معايير الحاسب الـ16 جاهزة', 'Add the 16 computer standards') }}</AppButton>
-            <AppButton v-if="!standards.length" size="sm" variant="secondary" :class="small" @click="form = form === 'lesson' ? '' : 'lesson'">{{ t('+ درس', '+ Lesson') }}</AppButton>
+            <AppButton action="add" v-if="canUseStandards" size="sm" :class="small" @click="form = form === 'standard' ? '' : 'standard'">{{ t('معيار', 'Standard') }}</AppButton>
+            <AppButton action="add" v-if="canUseStandards && !standards.length" size="sm" variant="secondary" :class="small" :disabled="adding" @click="addComputer">{{ t('معايير الحاسب الـ16 جاهزة', 'Add the 16 computer standards') }}</AppButton>
+            <AppButton action="add" v-if="!standards.length" size="sm" variant="secondary" :class="small" @click="form = form === 'lesson' ? '' : 'lesson'">{{ t('درس', 'Lesson') }}</AppButton>
         </div>
 
         <InlineTitle
@@ -64,12 +64,11 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
         <div v-if="loose.length" class="space-y-2">
             <p v-if="standards.length" class="text-sm text-ink-secondary leading-relaxed">
                 <strong class="text-ink">{{ t('دروس بدون معيار', 'Lessons without a standard') }}</strong>
-                — {{ t('اضغط القلم بجانب الدرس لتختار معياره.', 'Press the pencil beside a lesson to choose its standard.') }}
             </p>
             <ManageLessons :lessons="loose" :course-id="course.id" :standards="standards" :all-free="course.is_free" />
         </div>
         <p v-else-if="!standards.length && !form" class="text-sm text-ink-secondary py-1">
-            {{ canUseStandards ? t('ابدأ بإضافة المعايير، ثم ارفع دروس كل معيار داخله.', 'Add the standards first, then upload the lessons of each one inside it.') : t('لا توجد دروس في هذه الدورة بعد.', 'No lessons in this course yet.') }}
+            {{ canUseStandards ? t('لا توجد معايير بعد', 'Add the standards first, then upload the lessons of each one inside it.') : t('لا توجد دروس بعد', 'No lessons in this course yet.') }}
         </p>
     </div>
 </template>

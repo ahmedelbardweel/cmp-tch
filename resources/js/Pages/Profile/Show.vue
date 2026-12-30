@@ -14,6 +14,7 @@ import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UserAvatar from '../../Components/UI/UserAvatar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     twoFactor: Object,
@@ -68,8 +69,8 @@ const saveAvatar = (file) => {
     avatarForm.avatar_file = file;
     avatarForm.post('/profile/avatar', { preserveScroll: true, onFinish: () => avatarForm.reset() });
 };
-const removeAvatar = () => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد حذف صورتك؟' : 'Remove your photo?')) router.delete('/profile/avatar', { preserveScroll: true });
+const removeAvatar = async () => {
+    if (await askConfirm(locale.value === 'ar' ? 'حذف صورتك؟' : 'Remove your photo?')) router.delete('/profile/avatar', { preserveScroll: true });
 };
 
 const passwordForm = useForm({
@@ -106,12 +107,12 @@ const confirmTwoFactor = () =>
         preserveScroll: true,
         onSuccess: () => confirm2faForm.reset(),
     });
-const disableTwoFactor = () => {
+const disableTwoFactor = async () => {
     const msg =
         locale.value === 'ar'
-            ? 'هل أنت متأكد من تعطيل المصادقة الثنائية (2FA)؟ سيقلّ مستوى حماية حسابك.'
+            ? 'تعطيل المصادقة الثنائية (2FA)؟ سيقلّ مستوى حماية حسابك.'
             : 'Are you sure you want to disable Two-Factor Authentication (2FA)?';
-    if (confirm(msg)) {
+    if (await askConfirm(msg, 'disable')) {
         router.delete('/user/two-factor-authentication', { preserveScroll: true });
     }
 };
@@ -133,24 +134,24 @@ const saveRename = () =>
         onSuccess: () => { renamingId.value = null; },
     });
 const logoutDevice = (id) => router.post(`/profile/devices/${id}/logout`, {}, { preserveScroll: true });
-const logoutOthers = () => {
-    if (confirm(locale.value === 'ar' ? 'تسجيل الخروج من كل أجهزتك الأخرى؟' : 'Sign out of all your other devices?')) {
+const logoutOthers = async () => {
+    if (await askConfirm(locale.value === 'ar' ? 'تسجيل الخروج من كل أجهزتك الأخرى؟' : 'Sign out of all your other devices?', 'logout')) {
         router.post('/profile/devices/logout-others', {}, { preserveScroll: true });
     }
 };
-const removeDevice = (dev) => {
+const removeDevice = async (dev) => {
     const left = props.replacementsLeft;
     const msg = locale.value === 'ar'
         ? `إزالة «${dev.device_name}» من حسابك؟ سيُسجَّل خروجه ويصبح مكانه متاحًا لجهاز آخر.${left === null ? '' : ` المرات المتبقية: ${left}.`}`
         : `Remove "${dev.device_name}"? It will be signed out and its place freed for another device.${left === null ? '' : ` Changes left: ${left}.`}`;
-    if (confirm(msg)) router.delete(`/profile/devices/${dev.id}`, { preserveScroll: true });
+    if (await askConfirm(msg)) router.delete(`/profile/devices/${dev.id}`, { preserveScroll: true });
 };
 </script>
 
 <template>
     <Head :title="locale === 'ar' ? 'حسابي' : 'My Account'" />
 
-    <AppLayout :title="locale === 'ar' ? 'حسابي' : 'My Account'" :intro="locale === 'ar' ? 'عدّل بياناتك وكلمة المرور، وتابع أجهزتك وحماية حسابك.' : 'Edit your details and password, and manage devices and security.'">
+    <AppLayout :title="locale === 'ar' ? 'حسابي' : 'My Account'">
         <!-- Who I am, then the parts of the account -->
         <section class="rounded-[5px] border border-border bg-surface">
             <div class="p-4 sm:p-5">
@@ -191,7 +192,7 @@ const removeDevice = (dev) => {
                     role="tab"
                     :data-tab="x.id"
                     :aria-selected="tab === x.id"
-                    :class="['min-h-[60px] p-2.5 sm:p-3 rounded-[5px] border flex items-center gap-2.5 text-start transition-colors cursor-pointer', tab === x.id ? 'border-primary bg-primary-soft' : 'border-border hover:border-border-strong hover:bg-surface-subtle']"
+                    :class="['min-h-[60px] p-2.5 sm:p-3 rounded-[5px] border flex items-center gap-3 text-start transition-colors cursor-pointer', tab === x.id ? 'border-primary bg-primary-soft' : 'border-border hover:border-border-strong hover:bg-surface-subtle']"
                     @click="openTab(x.id)"
                 >
                     <component :is="x.icon" :class="['w-5 h-5 shrink-0', tab === x.id ? 'text-accent' : 'text-ink-muted']" :stroke-width="1.75" aria-hidden="true" />
@@ -207,21 +208,19 @@ const removeDevice = (dev) => {
             <AppCard
                 v-if="isTeacher && me.gender"
                 :title="locale === 'ar' ? 'صيغة الملفات' : 'Wording of the files'"
-                :subtitle="locale === 'ar' ? 'تظهر الملفات بصيغة المعلم أو المعلمة حسب اختيارك، وتُحفظ فورًا.' : 'Files appear worded for a man or a woman. Saved at once.'"
             >
                 <GenderPicker class="sm:max-w-sm" :model-value="me.gender" :busy="genderForm.processing" @update:model-value="saveGender" />
             </AppCard>
             <AppCard
                 :title="locale === 'ar' ? 'تعديل ملفي الشخصي' : 'Edit my profile'"
-                :subtitle="locale === 'ar' ? 'الاسم الذي يظهر في الموقع، والبريد الذي تدخل به.' : 'The name shown on the site and the email you sign in with.'"
             >
                 <form @submit.prevent="updateProfile" class="space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <AppInput v-model="profileForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم الكامل' : 'Full Name'" :error="profileForm.errors.name" required />
                     <AppInput v-model="profileForm.email" type="email" dir="ltr" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'" :error="profileForm.errors.email" required />
                     </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
-                        <AppButton type="submit" variant="primary" :disabled="profileForm.processing" class="w-full sm:w-auto min-h-[44px]">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                        <AppButton action="save" :loading="profileForm.processing" type="submit" class="w-full sm:w-auto min-h-[44px]">
                             {{ profileForm.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ التغييرات' : 'Save Changes') }}
                         </AppButton>
                         <span v-if="profileForm.recentlySuccessful" class="text-xs font-medium text-success">
@@ -236,14 +235,13 @@ const removeDevice = (dev) => {
             <!-- Change Password -->
             <AppCard
                 :title="locale === 'ar' ? 'تغيير كلمة المرور' : 'Change Password'"
-                :subtitle="locale === 'ar' ? 'استخدم كلمة مرور قوية لحماية حسابك' : 'Use a strong password to keep your account secure'"
             >
                 <form @submit.prevent="updatePassword" class="space-y-4 max-w-lg">
                     <AppInput v-model="passwordForm.current_password" type="password" :placeholder="locale === 'ar' ? 'كلمة المرور التي تدخل بها الآن' : 'The password you sign in with now'" :label="locale === 'ar' ? 'كلمة المرور الحالية' : 'Current Password'" :error="passwordForm.errors.current_password" required />
                     <AppInput v-model="passwordForm.password" type="password" :placeholder="locale === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters'" :label="locale === 'ar' ? 'كلمة المرور الجديدة' : 'New Password'" :error="passwordForm.errors.password" required />
                     <AppInput v-model="passwordForm.password_confirmation" type="password" :placeholder="locale === 'ar' ? 'أعد كتابة كلمة المرور نفسها' : 'Type the same password again'" :label="locale === 'ar' ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'" :error="passwordForm.errors.password_confirmation" required />
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
-                        <AppButton type="submit" variant="primary" :disabled="passwordForm.processing" class="w-full sm:w-auto min-h-[44px]">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                        <AppButton action="save" :loading="passwordForm.processing" type="submit" class="w-full sm:w-auto min-h-[44px]">
                             {{ passwordForm.processing ? (locale === 'ar' ? 'جاري التحديث...' : 'Updating...') : (locale === 'ar' ? 'تحديث كلمة المرور' : 'Update Password') }}
                         </AppButton>
                         <span v-if="passwordForm.recentlySuccessful" class="text-xs font-medium text-success">
@@ -256,10 +254,9 @@ const removeDevice = (dev) => {
             <!-- Two-Factor Authentication -->
             <AppCard
                 :title="locale === 'ar' ? 'المصادقة الثنائية (2FA)' : 'Two-Factor Authentication (2FA)'"
-                :subtitle="locale === 'ar' ? 'حماية إضافية لحسابك باستخدام تطبيق المصادقة عند كل تسجيل دخول' : 'Add extra security using an authenticator app on sign in'"
             >
                 <div class="space-y-4">
-                    <div class="p-3.5 rounded-[5px] border border-border bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="p-4 rounded-[5px] border border-border bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'الحالة الحالية:' : 'Current Status:' }}</span>
@@ -278,28 +275,28 @@ const removeDevice = (dev) => {
                                     twoFactor.confirmed
                                         ? (locale === 'ar' ? 'حسابك محمي برمز تحقق مؤقت عند تسجيل الدخول.' : 'Your account is protected with a one-time code on login.')
                                         : twoFactor.enabled
-                                          ? (locale === 'ar' ? 'امسح رمز QR بالأسفل ثم أدخل الرمز المكوّن من 6 أرقام لإكمال التفعيل.' : 'Scan the QR code below and enter the 6-digit code to finish setup.')
-                                          : (locale === 'ar' ? 'فعّل المصادقة الثنائية لزيادة أمان حسابك وحمايته من الدخول غير المصرح.' : 'Enable 2FA to protect your account against unauthorized access.')
+                                          ? (locale === 'ar' ? 'امسح الرمز، ثم أدخل الأرقام الستة.' : 'Scan the QR code below and enter the 6-digit code to finish setup.')
+                                          : (locale === 'ar' ? 'رمز من جوالك عند كل دخول.' : 'Enable 2FA to protect your account against unauthorized access.')
                                 }}
                             </p>
                         </div>
 
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                            <AppButton v-if="!twoFactor.enabled" variant="primary" class="w-full sm:w-auto min-h-[44px]" @click="enableTwoFactor">
+                            <AppButton action="enable" v-if="!twoFactor.enabled" class="w-full sm:w-auto min-h-[44px]" @click="enableTwoFactor">
                                 {{ locale === 'ar' ? 'تفعيل المصادقة الثنائية' : 'Enable 2FA' }}
                             </AppButton>
                             <template v-else>
-                                <AppButton v-if="twoFactor.confirmed" variant="secondary" class="w-full sm:w-auto min-h-[44px]" @click="regenerateCodes">
+                                <AppButton action="refresh" v-if="twoFactor.confirmed" class="w-full sm:w-auto min-h-[44px]" @click="regenerateCodes">
                                     {{ locale === 'ar' ? 'توليد رموز استرداد جديدة' : 'Regenerate Recovery Codes' }}
                                 </AppButton>
-                                <AppButton variant="danger" class="w-full sm:w-auto min-h-[44px]" @click="disableTwoFactor">
+                                <AppButton action="disable" class="w-full sm:w-auto min-h-[44px]" @click="disableTwoFactor">
                                     {{ locale === 'ar' ? 'تعطيل 2FA' : 'Disable 2FA' }}
                                 </AppButton>
                             </template>
                         </div>
                     </div>
 
-                    <div v-if="twoFactor.qrCodeSvg || twoFactor.recoveryCodes?.length" class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-border-subtle">
+                    <div v-if="twoFactor.qrCodeSvg || twoFactor.recoveryCodes?.length" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-border-subtle">
                         <div v-if="twoFactor.qrCodeSvg" class="space-y-3">
                             <p class="text-sm text-ink-secondary leading-relaxed">
                                 {{ locale === 'ar' ? 'امسح رمز QR عبر تطبيق Google Authenticator أو Authy:' : 'Scan this QR code with Google Authenticator or Authy:' }}
@@ -317,7 +314,7 @@ const removeDevice = (dev) => {
                                         required
                                     />
                                 </div>
-                                <AppButton type="submit" variant="accent" :disabled="confirm2faForm.processing" class="w-full min-[380px]:w-auto min-h-[44px] shrink-0">
+                                <AppButton action="save" :loading="confirm2faForm.processing" type="submit" class="w-full min-[380px]:w-auto min-h-[44px] shrink-0">
                                     {{ locale === 'ar' ? 'تأكيد' : 'Confirm' }}
                                 </AppButton>
                             </form>
@@ -326,7 +323,7 @@ const removeDevice = (dev) => {
                         <div v-if="twoFactor.recoveryCodes?.length" class="space-y-2">
                             <p class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'رموز الاسترداد الطارئة' : 'Emergency Recovery Codes' }}</p>
                             <p class="text-xs text-ink-secondary leading-relaxed">
-                                {{ locale === 'ar' ? 'احفظها الآن في مكان آمن، فلن تظهر مرة أخرى. يدخلك كل رمز مرة واحدة إذا فقدت هاتفك.' : 'Save them somewhere safe now; they will not be shown again. Each one signs you in once if you lose your phone.' }}
+                                {{ locale === 'ar' ? 'احفظها الآن، فلن تظهر مرة أخرى. كل رمز يدخلك مرة واحدة إن فقدت هاتفك.' : 'Save them somewhere safe now; they will not be shown again. Each one signs you in once if you lose your phone.' }}
                             </p>
                             <div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 p-3 rounded-[5px] bg-canvas border border-border font-mono text-xs text-ink" dir="ltr">
                                 <div v-for="code in twoFactor.recoveryCodes" :key="code">{{ code }}</div>
@@ -350,8 +347,8 @@ const removeDevice = (dev) => {
                             <div class="flex-1 max-w-sm">
                                 <AppInput :id="`device-name-${dev.id}`" v-model="renameForm.device_name" :error="renameForm.errors.device_name" :placeholder="locale === 'ar' ? 'مثل: حاسوب المدرسة' : 'e.g. School computer'" required />
                             </div>
-                            <AppButton type="submit" variant="primary" :disabled="renameForm.processing" class="min-h-[42px]">{{ locale === 'ar' ? 'حفظ' : 'Save' }}</AppButton>
-                            <AppButton variant="secondary" class="min-h-[42px]" @click="renamingId = null">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
+                            <AppButton action="save" :loading="renameForm.processing" type="submit" class="min-h-[42px]">{{ locale === 'ar' ? 'حفظ' : 'Save' }}</AppButton>
+                            <AppButton action="cancel" class="min-h-[42px]" @click="renamingId = null">{{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}</AppButton>
                         </form>
                         <template v-else>
                             <div class="flex items-center gap-3 min-w-0">
@@ -371,10 +368,10 @@ const removeDevice = (dev) => {
                                 </div>
                             </div>
                             <ActionBar class="shrink-0">
-                                <AppButton variant="secondary" size="sm" @click="startRename(dev)">{{ locale === 'ar' ? 'تسمية' : 'Rename' }}</AppButton>
+                                <AppButton action="edit" size="sm" @click="startRename(dev)">{{ locale === 'ar' ? 'تسمية' : 'Rename' }}</AppButton>
                                 <template v-if="dev.id !== currentDeviceId && dev.status === 'approved'">
-                                    <AppButton variant="secondary" size="sm" @click="logoutDevice(dev.id)">{{ locale === 'ar' ? 'تسجيل خروجه' : 'Sign out' }}</AppButton>
-                                    <AppButton variant="danger" size="sm" :disabled="replacementsLeft === 0" @click="removeDevice(dev)">{{ locale === 'ar' ? 'إزالة' : 'Remove' }}</AppButton>
+                                    <AppButton action="logout" size="sm" @click="logoutDevice(dev.id)">{{ locale === 'ar' ? 'تسجيل خروجه' : 'Sign out' }}</AppButton>
+                                    <AppButton action="delete" size="sm" :disabled="replacementsLeft === 0" @click="removeDevice(dev)">{{ locale === 'ar' ? 'إزالة' : 'Remove' }}</AppButton>
                                 </template>
                             </ActionBar>
                         </template>
@@ -383,24 +380,24 @@ const removeDevice = (dev) => {
                 <div class="p-4 border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-xs text-ink-muted leading-relaxed">
                         <template v-if="replacementsLeft !== null">
-                            {{ locale === 'ar' ? `يمكنك إزالة أجهزتك أو استبدالها مرتين كل 30 يومًا. المتبقي: ${replacementsLeft}.` : `You can remove or replace a device twice every 30 days. Left: ${replacementsLeft}.` }}
+                            {{ locale === 'ar' ? `تغيير الأجهزة: مرتان كل 30 يومًا، بقي ${replacementsLeft}` : `You can remove or replace a device twice every 30 days. Left: ${replacementsLeft}.` }}
                         </template>
                     </p>
-                    <AppButton v-if="hasOthers" variant="secondary" size="sm" class="shrink-0" @click="logoutOthers">
-                        {{ locale === 'ar' ? 'الخروج من كل الأجهزة الأخرى' : 'Sign out all other devices' }}
+                    <AppButton action="logout" v-if="hasOthers" size="sm" class="shrink-0" @click="logoutOthers">
+                        {{ locale === 'ar' ? 'خروج من بقية الأجهزة' : 'Sign out all other devices' }}
                     </AppButton>
                 </div>
             </AppCard>
 
             <!-- Own activity, for spotting a sign-in that was not you -->
-            <AppCard :title="locale === 'ar' ? 'آخر نشاط في حسابك' : 'Recent activity'" :subtitle="locale === 'ar' ? 'إن رأيت دخولًا لم تقم به فغيّر كلمة المرور.' : 'If you see a sign-in that was not you, change your password.'" :padding="false">
+            <AppCard :title="locale === 'ar' ? 'آخر نشاط في حسابك' : 'Recent activity'" :subtitle="locale === 'ar' ? 'دخول لا تعرفه؟ غيّر كلمة المرور.' : 'If you see a sign-in that was not you, change your password.'" :padding="false">
                 <ul v-if="recentLogs.length" class="divide-y divide-border-subtle">
                     <li v-for="log in recentLogs" :key="log.id" class="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                         <span class="text-sm text-ink break-words min-w-0">{{ formatDescription(log, locale) }}</span>
                         <time :datetime="log.created_at" class="text-xs text-ink-muted">{{ relativeTime(log.created_at, locale) }}</time>
                     </li>
                 </ul>
-                <p v-else class="p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لا يوجد نشاط بعد.' : 'No activity yet.' }}</p>
+                <p v-else class="p-4 sm:p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لا يوجد نشاط بعد.' : 'No activity yet.' }}</p>
             </AppCard>
         </div>
 
@@ -408,10 +405,9 @@ const removeDevice = (dev) => {
             <!-- Email Notifications -->
             <AppCard
                 :title="locale === 'ar' ? 'إشعارات البريد الإلكتروني' : 'Email Notifications'"
-                :subtitle="locale === 'ar' ? 'اختر ما يصلك على بريدك من معلم الحاسب' : 'Choose what Computer Teacher sends to your email'"
             >
-                <div class="space-y-3.5">
-                    <label class="flex items-start gap-3 min-h-[54px] p-3.5 rounded-[5px] border border-border bg-canvas cursor-pointer">
+                <div class="space-y-4">
+                    <label class="flex items-start gap-3 min-h-[54px] p-4 rounded-[5px] border border-border bg-canvas cursor-pointer">
                         <input
                             v-model="notifForm.email_notifications_enabled"
                             type="checkbox"
@@ -424,16 +420,16 @@ const removeDevice = (dev) => {
                                 {{ locale === 'ar' ? 'أرسل لي إشعارات حسابي وإعلانات المنصة' : 'Send me account notifications and announcements' }}
                             </span>
                             <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                                {{ locale === 'ar' ? 'تنبيهات الأمان، مثل تغيير كلمة المرور، تصلك دائمًا لحماية حسابك.' : 'Security alerts, such as a password change, always reach you.' }}
+                                {{ locale === 'ar' ? 'تنبيهات الأمان تصلك دائمًا.' : 'Security alerts, such as a password change, always reach you.' }}
                             </span>
                         </div>
                     </label>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <span v-if="notifForm.recentlySuccessful" class="text-xs font-medium text-success">
                             {{ locale === 'ar' ? 'تم تحديث تفضيلات الإشعارات.' : 'Notification preferences updated.' }}
                         </span>
-                        <AppButton variant="secondary" class="w-full sm:w-auto min-h-[44px] sm:ms-auto" @click="sendTestEmail">
+                        <AppButton action="send" class="w-full sm:w-auto min-h-[44px] sm:ms-auto" @click="sendTestEmail">
                             {{ locale === 'ar' ? 'إرسال بريد تجريبي' : 'Send Test Email' }}
                         </AppButton>
                     </div>

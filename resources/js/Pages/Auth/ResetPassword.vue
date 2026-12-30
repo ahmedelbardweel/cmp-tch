@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -62,7 +62,7 @@ const submit = () => {
                 :error="form.errors.password_confirmation"
                 required
             />
-            <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full min-h-[44px]">
+            <AppButton action="save" :loading="form.processing" type="submit" class="w-full min-h-[44px]">
                 {{ form.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ كلمة المرور' : 'Reset Password') }}
             </AppButton>
         </form>

@@ -82,7 +82,7 @@ const submit = () => form.post('/contact', {
                     </span>
                     <h3 class="text-lg font-bold text-primary-dark">{{ t('وصلت رسالتك', 'Your message has arrived') }}</h3>
                     <p class="text-sm text-ink-secondary max-w-sm leading-relaxed">{{ page.props.flash?.contact_success || t('سنرد عليك في أقرب وقت.', 'We will reply as soon as we can.') }}</p>
-                    <AppButton variant="secondary" class="min-h-[44px]" @click="sent = false">{{ t('إرسال رسالة أخرى', 'Send another message') }}</AppButton>
+                    <AppButton action="send" class="min-h-[44px]" @click="sent = false">{{ t('إرسال رسالة أخرى', 'Send another message') }}</AppButton>
                 </div>
 
                 <form v-else class="space-y-4" @submit.prevent="submit">
@@ -97,7 +97,7 @@ const submit = () => form.post('/contact', {
                         <AppInput id="contact-subject" v-model="form.subject" :label="t('الموضوع', 'Subject')" :placeholder="t('مثال: سؤال عن باقة المهارات الرقمية', 'e.g. A question about a plan')" :error="form.errors.subject" required />
                     </div>
                     <AppTextarea id="contact-message" v-model="form.message" :rows="5" :label="t('الرسالة', 'Message')" :placeholder="t('مثال: أدرّس الصف الأول المتوسط، فما الباقة المناسبة لي؟', 'e.g. I teach grade 7, which plan suits me?')" :error="form.errors.message" required />
-                    <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full sm:w-auto sm:min-w-44 min-h-[44px]">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الرسالة', 'Send message') }}</AppButton>
+                    <AppButton action="send" :loading="form.processing" type="submit" class="w-full sm:w-auto sm:min-w-44 min-h-[44px]">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الرسالة', 'Send message') }}</AppButton>
                 </form>
             </div>
         </div>

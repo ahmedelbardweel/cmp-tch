@@ -97,7 +97,7 @@ onUnmounted(() => {
             <AppIcon name="bell" size="w-4 h-4" />
             <span
                 v-if="unread > 0"
-                class="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-[5px] bg-accent text-white text-[10px] font-bold flex items-center justify-center"
+                class="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-[5px] bg-accent text-on-accent text-[10px] font-bold flex items-center justify-center"
             >{{ unread > 99 ? '99+' : unread }}</span>
         </button>
 
@@ -105,7 +105,7 @@ onUnmounted(() => {
             v-if="open"
             role="dialog"
             :aria-label="t('الإشعارات', 'Notifications')"
-            class="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-96 bg-surface border border-border rounded-[5px] shadow-lg z-50 overflow-hidden"
+            class="rise-in fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-96 bg-surface border border-border rounded-[5px] shadow-lg z-50 overflow-hidden"
         >
             <div class="ps-3.5 pe-2 min-h-[44px] border-b border-border-subtle flex items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-ink">{{ t('الإشعارات', 'Notifications') }}</span>

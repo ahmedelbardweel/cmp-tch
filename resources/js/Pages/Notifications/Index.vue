@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
@@ -15,6 +16,7 @@ import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     roles: Array,
@@ -65,8 +67,8 @@ const choosePage = (value) => {
     form.action_url = value === 'other' ? '' : value;
 };
 
-const submit = () => {
-    if (reach.value > 1 && !confirm(t(`سيصل هذا الإشعار إلى ${reach.value} مستخدم، ولا يمكن سحبه بعد الإرسال. هل ترسله؟`, `This will reach ${reach.value} users and cannot be taken back. Send it?`))) return;
+const submit = async () => {
+    if (reach.value > 1 && !await askConfirm(t(`إرسال الإشعار إلى ${reach.value} مستخدم؟ لا يمكن سحبه بعد الإرسال.`, `This will reach ${reach.value} users and cannot be taken back. Send it?`), 'send')) return;
     form.post('/notifications-management/send', {
         preserveScroll: true,
         onSuccess: () => {
@@ -101,7 +103,6 @@ const targetLabel = (b) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'الإشعارات' : 'Notifications'"
-        :intro="locale === 'ar' ? 'أرسل تنبيهًا للمعلمين في الموقع أو على بريدهم.' : 'Send teachers an alert on the site or by email.'"
     >
         <template #toolbar>
             <div role="tablist" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full">
@@ -175,7 +176,7 @@ const targetLabel = (b) => {
             </FormSection>
 
             <template #buttons>
-                <AppButton type="submit" class="min-h-[44px] px-6 max-sm:w-full" :disabled="form.processing || !reach">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الإشعار', 'Send alert') }}</AppButton>
+                <AppButton action="send" :loading="form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full" :disabled="form.processing || !reach">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الإشعار', 'Send alert') }}</AppButton>
                 <p class="text-sm text-ink-secondary">{{ reach ? t(`عدد من سيصلهم: ${reach}`, `People it reaches: ${reach}`) : form.target_type === 'user' ? t('اختر الشخص أولًا.', 'Choose a person first.') : t('لا يوجد أحد في هذه الفئة.', 'No one is in this group.') }}</p>
             </template>
         </FormCard>
@@ -202,9 +203,7 @@ const targetLabel = (b) => {
                         <span>{{ new Date(b.created_at).toLocaleDateString() }}</span>
                     </div>
                 </div>
-                <p v-if="!broadcasts.data?.length" class="p-6 text-center text-sm text-ink-secondary">
-                    {{ locale === 'ar' ? 'لا توجد إشعارات مرسلة بعد.' : 'No broadcasts sent yet.' }}
-                </p>
+                <EmptyState v-if="!broadcasts.data?.length" icon="bell" :text="locale === 'ar' ? 'لا توجد إشعارات بعد' : 'Nothing sent yet'" />
             </div>
 
             <div class="hidden md:block overflow-x-auto">

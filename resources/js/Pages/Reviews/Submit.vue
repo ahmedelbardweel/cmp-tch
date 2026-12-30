@@ -101,7 +101,7 @@ const statusBadge = (status) => {
                     required
                 />
 
-                <AppButton type="submit" variant="primary" :loading="form.processing">
+                <AppButton action="send" type="submit" :loading="form.processing">
                     {{ review
                         ? (locale === 'ar' ? 'تحديث وإرسال للمراجعة' : 'Update & Submit')
                         : (locale === 'ar' ? 'إرسال الرأي' : 'Submit Review') }}

@@ -140,7 +140,7 @@ const replaceDevice = () => {
             </div>
 
             <div v-if="canReplace" class="space-y-2">
-                <AppButton variant="primary" class="w-full min-h-[44px]" :disabled="!selectedId || replaceForm.processing" @click="replaceDevice">
+                <AppButton action="refresh" variant="primary" class="w-full min-h-[44px]" :disabled="!selectedId || replaceForm.processing" @click="replaceDevice">
                     {{ locale === 'ar' ? 'استبدال الجهاز المختار والدخول' : 'Replace selected device and continue' }}
                 </AppButton>
                 <p v-if="replacementsLeft !== null" class="text-xs text-ink-muted text-center">
@@ -151,10 +151,10 @@ const replaceDevice = () => {
             </div>
 
             <div class="grid gap-3 pt-2 sm:flex sm:items-center sm:justify-between [&>button]:min-h-[48px] sm:[&>button]:min-h-0">
-                <AppButton :variant="canReplace ? 'secondary' : 'primary'" :disabled="checkForm.processing" @click="checkForm.get('/device-pending')">
+                <AppButton action="refresh" :loading="checkForm.processing" @click="checkForm.get('/device-pending')">
                     {{ locale === 'ar' ? 'إعادة التحقق' : 'Check Again' }}
                 </AppButton>
-                <AppButton variant="secondary" @click="logoutForm.post('/logout')">
+                <AppButton action="logout" @click="logoutForm.post('/logout')">
                     {{ locale === 'ar' ? 'تسجيل الخروج' : 'Log out' }}
                 </AppButton>
             </div>

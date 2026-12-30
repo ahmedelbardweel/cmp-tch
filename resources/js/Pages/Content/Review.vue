@@ -3,8 +3,8 @@ import { computed, reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
-import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
 
@@ -34,7 +34,7 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
 <template>
     <Head :title="t('اعتماد الملفات', 'File approval')" />
 
-    <AppLayout :title="t('اعتماد الملفات', 'File approval')" :intro="t('عاين الملف، ثم انشره للمعلمين أو أعده لمن أضافه.', 'Preview a file, then publish it or send it back.')">
+    <AppLayout :title="t('اعتماد الملفات', 'File approval')">
         <template #toolbar>
         <nav class="w-full flex flex-wrap gap-2">
             <Link
@@ -63,11 +63,7 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
             <StaffFile v-for="file in items.data" :key="file.id" :file="file" show-place from="review" />
         </div>
         <AppCard v-else>
-            <p class="text-sm text-ink-secondary text-center py-8">
-                {{ hasFilters
-                    ? t('لا توجد ملفات مطابقة للبحث.', 'No matching files.')
-                    : tab === 'waiting' ? t('لا توجد ملفات بانتظار الاعتماد.', 'Nothing is waiting for approval.') : t('لا توجد ملفات هنا.', 'No files here.') }}
-            </p>
+            <EmptyState icon="file" :text="hasFilters ? t('لا توجد ملفات مطابقة للبحث.', 'No matching files.') : tab === 'waiting' ? t('لا توجد ملفات بانتظار الاعتماد.', 'Nothing is waiting for approval.') : t('لا توجد ملفات هنا.', 'No files here.')" />
         </AppCard>
 
         <AppPagination :paginator="items" />

@@ -1,4 +1,5 @@
 <script setup>
+import { CircleCheck, Trash2 } from 'lucide-vue-next';
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
@@ -12,6 +13,7 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 defineProps({
     years: Array,
@@ -74,8 +76,8 @@ const submitClone = () => {
     });
 };
 
-const deleteSemester = (id) => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذا الفصل الدراسي؟' : 'Delete this semester?')) {
+const deleteSemester = async (id) => {
+    if (await askConfirm(locale.value === 'ar' ? 'حذف هذا الفصل الدراسي؟' : 'Delete this semester?')) {
         router.delete(`/curriculum/semesters/${id}`, { preserveScroll: true });
     }
 };
@@ -86,11 +88,10 @@ const deleteSemester = (id) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'الأعوام والفصول' : 'Years & Semesters'"
-        :intro="locale === 'ar' ? 'العام والفصل الحاليان هما ما يفتح للمعلم أولًا.' : 'Teachers see the current year and semester first.'"
     >
         <template #actions>
-            <AppButton data-tour="add" :aria-expanded="adding === 'year'" @click="adding = adding === 'year' ? '' : 'year'">{{ locale === 'ar' ? '+ إضافة عام' : '+ Add year' }}</AppButton>
-            <AppButton v-if="years.length" variant="secondary" :aria-expanded="adding === 'semester'" @click="adding = adding === 'semester' ? '' : 'semester'">{{ locale === 'ar' ? '+ إضافة فصل' : '+ Add semester' }}</AppButton>
+            <AppButton action="add" data-tour="add" :aria-expanded="adding === 'year'" @click="adding = adding === 'year' ? '' : 'year'">{{ locale === 'ar' ? 'إضافة عام' : 'Add year' }}</AppButton>
+            <AppButton action="add" v-if="years.length" variant="secondary" :aria-expanded="adding === 'semester'" @click="adding = adding === 'semester' ? '' : 'semester'">{{ locale === 'ar' ? 'إضافة فصل' : 'Add semester' }}</AppButton>
         </template>
 
         <div data-tour="form" v-if="adding">
@@ -122,7 +123,7 @@ const deleteSemester = (id) => {
         <FormCard
             v-if="cloneSourceId"
             :title="t('تجهيز عام جديد', 'Prepare a new year')"
-            :note="t('تُنسخ الفصول والمواد وتوزيع المنهج، ولا تُنسخ الملفات.', 'Semesters, subjects and the weekly plan are copied. Files are not.')"
+            :note="t('بلا الملفات.', 'Semesters, subjects and the weekly plan are copied. Files are not.')"
             :submit="t('تجهيز العام', 'Prepare year')"
             :busy="cloneForm.processing"
             @submit="submitClone"
@@ -150,11 +151,11 @@ const deleteSemester = (id) => {
                             {{ year.curricula_count || 0 }} {{ locale === 'ar' ? 'مادة' : 'subjects' }}
                         </AppBadge>
                         <ActionBar>
-                        <AppButton v-if="!year.is_current" size="sm" variant="secondary" @click="setCurrent(year.id)">
-                            {{ locale === 'ar' ? 'تعيين كعام حالي' : 'Set current' }}
+                        <AppButton action="publish" v-if="!year.is_current" size="sm" @click="setCurrent(year.id)">
+                            {{ locale === 'ar' ? 'اجعله الحالي' : 'Set current' }}
                         </AppButton>
-                        <AppButton size="sm" variant="secondary" @click="openClone(year)">
-                            {{ locale === 'ar' ? 'نسخ إلى عام جديد' : 'Copy to a new year' }}
+                        <AppButton action="copy" size="sm" @click="openClone(year)">
+                            {{ locale === 'ar' ? 'نسخ' : 'Copy to a new year' }}
                         </AppButton>
                         </ActionBar>
                     </div>
@@ -169,15 +170,17 @@ const deleteSemester = (id) => {
                         <span>{{ locale === 'ar' ? sem.name_ar : (sem.name_en || sem.name_ar) }}</span>
                         <AppBadge v-if="sem.is_current" variant="success">{{ locale === 'ar' ? 'الفصل الحالي' : 'Current' }}</AppBadge>
                         <ActionBar>
-                        <button v-if="!sem.is_current" type="button" class="rounded-[5px] cursor-pointer" @click="setCurrentSemester(sem.id)">
-                            {{ locale === 'ar' ? 'تعيين كفصل حالي' : 'Set current' }}
+                        <button v-if="!sem.is_current" type="button" class="is-success rounded-[5px] cursor-pointer" @click="setCurrentSemester(sem.id)">
+                            <CircleCheck class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'اجعله الحالي' : 'Set current' }}
                         </button>
                         <button
                             type="button"
                             @click="deleteSemester(sem.id)"
-                            class="is-danger rounded-[5px] cursor-pointer"
+                            class="is-icon is-danger rounded-[5px] cursor-pointer"
+                            :title="locale === 'ar' ? 'حذف' : 'Delete'"
+                            :aria-label="locale === 'ar' ? 'حذف' : 'Delete'"
                         >
-                            {{ locale === 'ar' ? 'حذف' : 'Delete' }}
+                            <Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
                         </button>
                         </ActionBar>
                     </div>

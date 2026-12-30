@@ -8,6 +8,7 @@ import AppButton from '../UI/AppButton.vue';
 import AppBadge from '../UI/AppBadge.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
+import { askConfirm } from '../../utils/confirm';
 
 // One file with everything staff can do with it. Used in the subject page, search and approval page.
 const props = defineProps({
@@ -54,15 +55,15 @@ const setStatus = (value, extra = {}) => {
     });
 };
 
-const remove = () => {
-    if (!confirm(t(`حذف «${props.file.title}» نهائيًا؟`, `Permanently delete "${props.file.title}"?`))) return;
+const remove = async () => {
+    if (!await askConfirm(t(`حذف «${props.file.title}» نهائيًا؟`, `Permanently delete "${props.file.title}"?`))) return;
     busy.value = true;
     router.delete(`/content/${props.file.id}`, { preserveScroll: true, onFinish: () => { busy.value = false; } });
 };
 </script>
 
 <template>
-    <article class="h-full min-w-0 rounded-[5px] border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
+    <article class="h-full min-w-0 rounded-[5px] border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
         <div class="flex items-start justify-between gap-2">
             <FileTypeIcon :slug="file.content_type?.slug" />
             <span class="flex flex-wrap justify-end gap-1.5">
@@ -85,9 +86,9 @@ const remove = () => {
 
         <div v-if="!returning" class="pt-3 border-t border-border-subtle"><ActionBar wide>
             <template v-if="can('content.review')">
-                <AppButton v-if="['draft', 'in_review'].includes(file.status)" size="sm" :disabled="busy" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
-                <AppButton v-if="file.status === 'in_review'" size="sm" variant="secondary" :disabled="busy" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
-                <AppButton v-if="file.status === 'archived'" size="sm" :disabled="busy" @click="setStatus('published')">{{ t('إظهار للمعلمين', 'Show to teachers') }}</AppButton>
+                <AppButton action="publish" :loading="busy" v-if="['draft', 'in_review'].includes(file.status)" size="sm" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
+                <AppButton action="back" :loading="busy" v-if="file.status === 'in_review'" size="sm" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
+                <AppButton action="show" :loading="busy" v-if="file.status === 'archived'" size="sm" @click="setStatus('published')">{{ t('إظهار للمعلمين', 'Show to teachers') }}</AppButton>
             </template>
             <a
                 v-for="att in file.attachments"
@@ -115,8 +116,8 @@ const remove = () => {
         <form v-if="returning" class="space-y-2" @submit.prevent="setStatus('draft', { note })">
             <AppTextarea v-model="note" :label="t('ما المطلوب تعديله؟', 'What needs to change?')" :placeholder="t('مثال: أضف نموذج الإجابة في آخر الملف', 'e.g. Add the answer key at the end')" :rows="2" />
             <div class="flex flex-wrap gap-2">
-                <AppButton type="submit" size="sm" :disabled="busy || !note.trim()">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
-                <AppButton size="sm" variant="secondary" @click="returning = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
+                <AppButton action="back" type="submit" size="sm" :disabled="busy || !note.trim()">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>
+                <AppButton action="cancel" size="sm" @click="returning = false">{{ t('إلغاء', 'Cancel') }}</AppButton>
             </div>
         </form>
     </article>

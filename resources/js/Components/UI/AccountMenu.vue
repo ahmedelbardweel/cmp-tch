@@ -42,7 +42,7 @@ onUnmounted(() => {
     document.removeEventListener('keydown', onKeyDown);
 });
 
-const row = 'w-full min-h-[44px] px-3.5 flex items-center gap-2.5 text-sm text-ink hover:bg-surface-subtle transition-colors text-start cursor-pointer';
+const row = 'w-full min-h-[44px] px-3.5 flex items-center gap-3 text-sm text-ink hover:bg-surface-subtle transition-colors text-start cursor-pointer';
 </script>
 
 <template>
@@ -63,9 +63,9 @@ const row = 'w-full min-h-[44px] px-3.5 flex items-center gap-2.5 text-sm text-i
             v-if="open"
             role="dialog"
             :aria-label="t('حسابي', 'My account')"
-            class="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-72 bg-surface border border-border rounded-[5px] shadow-lg z-50 overflow-hidden"
+            class="rise-in fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-72 bg-surface border border-border rounded-[5px] shadow-lg z-50 overflow-hidden"
         >
-            <div class="p-3.5 flex items-center gap-3 border-b border-border-subtle">
+            <div class="p-4 flex items-center gap-3 border-b border-border-subtle">
                 <UserAvatar :src="user.avatar_url" :name="name" size="w-14 h-14 text-xl" />
                 <div class="min-w-0 space-y-1">
                     <p class="text-sm font-semibold text-ink truncate">{{ name }}</p>

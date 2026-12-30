@@ -38,7 +38,7 @@ const submit = () => form.post('/forgot-password');
                 required
             />
 
-            <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full min-h-[44px]">
+            <AppButton action="send" :loading="form.processing" type="submit" class="w-full min-h-[44px]">
                 {{ form.processing ? (locale === 'ar' ? 'جاري الإرسال...' : 'Sending...') : (locale === 'ar' ? 'إرسال رابط الاستعادة' : 'Send Reset Link') }}
             </AppButton>
 

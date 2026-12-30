@@ -3,10 +3,12 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     subscriptions: Object,
@@ -31,8 +33,8 @@ const clearFilters = () => {
     router.get('/subscriptions/history', {}, { preserveState: true, replace: true });
 };
 
-const cancelSub = (id) => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد إلغاء هذا الاشتراك؟' : 'Cancel this subscription?')) {
+const cancelSub = async (id) => {
+    if (await askConfirm(locale.value === 'ar' ? 'إلغاء هذا الاشتراك؟' : 'Cancel this subscription?', 'cancel')) {
         router.post(`/subscriptions/${id}/cancel`, {}, { preserveScroll: true });
     }
 };
@@ -65,11 +67,10 @@ const statusLabel = (status) => {
 
     <AppLayout
         :title="canViewAll ? (locale === 'ar' ? 'المشتركون' : 'Subscribers') : (locale === 'ar' ? 'اشتراكاتي السابقة' : 'Past subscriptions')"
-        :intro="canViewAll ? (locale === 'ar' ? 'كل اشتراكات المعلمين مع حالتها وتاريخها.' : 'Every subscription with its status and dates.') : (locale === 'ar' ? 'كل ما اشتركت فيه مع المبلغ والتاريخ.' : 'Everything you subscribed to, with amounts and dates.')"
         :back="{ href: '/subscriptions', label: canViewAll ? (locale === 'ar' ? 'الباقات' : 'Plans') : (locale === 'ar' ? 'اشتراكي' : 'My subscription') }"
     >
         <template v-if="canViewAll" #toolbar>
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="sub-history-status" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
                     <select id="sub-history-status" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
@@ -103,7 +104,7 @@ const statusLabel = (status) => {
                         <AppBadge :variant="statusVariant(sub.status)" class="shrink-0">{{ statusLabel(sub.status) }}</AppBadge>
                     </div>
 
-                    <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ المدفوع' : 'Amount' }}</dt>
                             <dd class="mt-0.5 font-bold text-ink tabular-nums">
@@ -131,30 +132,22 @@ const statusLabel = (status) => {
                     </dl>
 
                     <div v-if="sub.status === 'active'" class="pt-1">
-                        <AppButton variant="soft" size="sm" class="w-full min-h-[42px]" @click="cancelSub(sub.id)">
+                        <AppButton action="cancel" variant="danger" size="sm" class="w-full min-h-[42px]" @click="cancelSub(sub.id)">
                             {{ locale === 'ar' ? 'إلغاء الاشتراك' : 'Cancel Subscription' }}
                         </AppButton>
                     </div>
                 </div>
 
-                <div v-if="!subscriptions.data?.length" class="py-8 px-4 text-center space-y-2.5">
-                    <p class="text-sm font-semibold text-ink">
-                        {{ locale === 'ar' ? 'لا توجد اشتراكات مسجلة حالياً' : 'No subscriptions recorded yet' }}
-                    </p>
-                    <p class="text-xs text-ink-secondary max-w-sm mx-auto leading-relaxed">
-                        {{ locale === 'ar' ? 'سيظهر هنا سجل جميع الاشتراكات وتواريخها وحالاتها فور إتمام أول اشتراك.' : 'All subscription records, dates, and statuses will appear here once created.' }}
-                    </p>
-                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                        <AppButton v-if="filterForm.search || filterForm.status" variant="secondary" size="sm" @click="clearFilters">
+                <EmptyState v-if="!subscriptions.data?.length" icon="billing" :text="locale === 'ar' ? 'لا توجد اشتراكات' : 'No subscriptions'">
+                        <AppButton action="reset" v-if="filterForm.search || filterForm.status" size="sm" @click="clearFilters">
                             {{ locale === 'ar' ? 'إعادة ضبط التصفية' : 'Reset Filters' }}
                         </AppButton>
                         <Link href="/subscriptions">
-                            <AppButton variant="primary" size="sm">
+                            <AppButton action="subscribe" size="sm">
                                 {{ locale === 'ar' ? 'استعراض الباقات' : 'Browse Plans' }}
                             </AppButton>
                         </Link>
-                    </div>
-                </div>
+                    </EmptyState>
             </div>
 
             <div class="hidden md:block overflow-x-auto">
@@ -202,9 +195,8 @@ const statusLabel = (status) => {
                                 {{ sub.ends_at ? new Date(sub.ends_at).toLocaleDateString() : '-' }}
                             </td>
                             <td class="px-4 py-3">
-                                <AppButton
+                                <AppButton action="cancel"
                                     v-if="sub.status === 'active'"
-                                    variant="soft"
                                     size="sm"
                                     @click="cancelSub(sub.id)"
                                 >
@@ -214,9 +206,7 @@ const statusLabel = (status) => {
                             </td>
                         </tr>
                         <tr v-if="!subscriptions.data.length">
-                            <td :colspan="canViewAll ? 8 : 7" class="px-4 py-6 text-center text-ink-muted">
-                                {{ locale === 'ar' ? 'لا توجد اشتراكات مسجلة.' : 'No subscriptions found.' }}
-                            </td>
+                            <td :colspan="canViewAll ? 8 : 7"><EmptyState icon="billing" :text="locale === 'ar' ? 'لا توجد اشتراكات' : 'No subscriptions'" /></td>
                         </tr>
                     </tbody>
                 </table>

@@ -33,7 +33,7 @@ const includes = (sub) => {
 
 <template>
     <ul class="space-y-3">
-        <li v-for="sub in subscriptions" :key="sub.id" class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-[5px] bg-canvas border border-border">
+        <li v-for="sub in subscriptions" :key="sub.id" class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-[5px] bg-canvas border border-border">
             <div class="space-y-1.5 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="font-semibold text-ink text-sm">{{ nameOf(sub.plan) }}</span>
@@ -43,7 +43,7 @@ const includes = (sub) => {
                 <p class="text-xs text-ink-secondary">{{ t('يشمل:', 'Includes:') }} {{ includes(sub).join(t('، ', ', ')) }}</p>
                 <p class="text-xs text-ink-muted">{{ t('ينتهي في', 'Ends on') }} {{ date(sub.ends_at) }} — {{ sub.final_price }} ر.س</p>
             </div>
-            <AppButton variant="secondary" size="sm" @click="$emit('cancel', sub.id)">{{ t('إلغاء الاشتراك', 'Cancel') }}</AppButton>
+            <AppButton action="cancel" variant="danger" size="sm" @click="$emit('cancel', sub.id)">{{ t('إلغاء الاشتراك', 'Cancel') }}</AppButton>
         </li>
     </ul>
 </template>

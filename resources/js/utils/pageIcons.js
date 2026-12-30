@@ -1,0 +1,30 @@
+// The icon beside the title of each page, by its folder or its own name. The same ones the side menu uses.
+const ICONS = {
+    Dashboard: 'dashboard',
+    TeacherHome: 'dashboard',
+    ActivityLogs: 'history',
+    Content: 'content',
+    'Content/Attachments': 'paperclip',
+    'Content/Review': 'shield',
+    Coupons: 'percent',
+    Courses: 'course',
+    Curriculum: 'calendar',
+    Devices: 'device',
+    Edu: 'edu',
+    Finance: 'wallet',
+    Landing: 'site',
+    Library: 'library',
+    'Library/Show': 'file',
+    Notifications: 'bell',
+    Profile: 'account',
+    Reviews: 'star',
+    Roles: 'key',
+    Site: 'message',
+    'Site/ApiDocs': 'code',
+    Store: 'store',
+    Subscriptions: 'billing',
+    System: 'refresh',
+    Users: 'users',
+};
+
+export const pageIcon = (component) => ICONS[component] || ICONS[component.split('/')[0]] || 'dashboard';

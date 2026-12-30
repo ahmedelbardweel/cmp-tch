@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
-import { Star } from 'lucide-vue-next';
+import { Head, Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { versionOf } from '../../utils/versions';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -67,7 +66,7 @@ const details = computed(() => {
                     <p class="text-sm text-ink-secondary">{{ itemAccess.message }}</p>
                 </div>
                 <Link href="/subscriptions" class="shrink-0">
-                    <AppButton variant="accent" class="max-sm:w-full">
+                    <AppButton action="subscribe" class="max-sm:w-full">
                         {{ hasActiveSubscription ? you('شاهد الباقات الأخرى', 'شاهدي الباقات الأخرى', 'See other plans') : you('اشترك لفتحه', 'اشتركي لفتحه', 'Subscribe to open it') }}
                     </AppButton>
                 </Link>
@@ -86,7 +85,7 @@ const details = computed(() => {
                     class="inline-flex items-center justify-center min-h-[44px] px-6 shrink-0 rounded-[5px] bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
                 >{{ locale === 'ar' ? 'تحميل الملف' : 'Download file' }}</a>
             </div>
-            <p v-if="itemAccess?.allowed && !item.attachments?.length" class="p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}</p>
+            <p v-if="itemAccess?.allowed && !item.attachments?.length" class="p-4 sm:p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}</p>
         </section>
 
         <AppCard v-if="version.text" :title="nameOf(item.content_type)">

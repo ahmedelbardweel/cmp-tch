@@ -12,6 +12,7 @@ import AddServices from '../Components/Content/AddServices.vue';
 import SetupFrame from '../Components/Setup/SetupFrame.vue';
 import SetupAdd from '../Components/Setup/SetupAdd.vue';
 import SetupNames from '../Components/Setup/SetupNames.vue';
+import { askConfirm } from '../utils/confirm';
 
 const props = defineProps({
     stages: Array,
@@ -29,12 +30,12 @@ const page = usePage();
 const { t, locale, nameOf } = useNames();
 
 const steps = computed(() => [
-    { key: 'year', icon: 'calendar', name: t('العام والفصول', 'Year'), title: t('العام الدراسي وفصوله', 'School year and semesters'), text: t('أضف العام وفصوله، ثم اختر الفصل الحالي. يفتح الموقع للمعلمين عليه.', 'Add the year and its semesters, then choose the current one. The site opens for teachers on it.') },
-    { key: 'stages', icon: 'edu', name: t('المراحل', 'Stages'), title: t('المراحل والصفوف', 'Stages and grades'), text: t('مثل الابتدائية والمتوسطة والثانوية، وتحت كل مرحلة صفوفها.', 'Such as elementary, middle and high school, each with its grades.') },
-    { key: 'tracks', icon: 'track', name: t('المسارات', 'Tracks'), title: t('مسارات المرحلة الثانوية', 'High school tracks'), text: t('للمرحلة الثانوية فقط. إن لم تحتجها فاضغط «التالي».', 'For high school only. Press "Next" if you do not need them.') },
-    { key: 'subjects', icon: 'library', name: t('المواد', 'Subjects'), title: t('مواد الحاسب', 'Computer subjects'), text: t('أسماء المواد فقط. بعد التجهيز تضيف كل مادة إلى صفها.', 'Only the names. After the setup you add each one to its grade.') },
-    { key: 'types', icon: 'file', name: t('الخدمات', 'Services'), title: t('الخدمات التعليمية', 'Services'), text: t('ما تقدمه للمعلم في كل مادة، مثل: تحضير درس، واختبارات، وأوراق عمل.', 'What you offer in every subject, such as lesson plans, exams and worksheets.') },
-    { key: 'contact', icon: 'message', name: t('بيانات التواصل', 'Contact'), title: t('بيانات التواصل', 'Contact details'), text: t('تظهر للزوار في قسم «تواصل معنا». اترك الحقل فارغًا إن لم ترد إظهاره.', 'Visitors see these in "Contact us". Leave a field empty to hide it.') },
+    { key: 'year', icon: 'calendar', name: t('العام والفصول', 'Year'), title: t('العام الدراسي وفصوله', 'School year and semesters'), text: t('اختر الفصل الحالي ليفتح الموقع عليه.', 'Add the year and its semesters, then choose the current one. The site opens for teachers on it.') },
+    { key: 'stages', icon: 'edu', name: t('المراحل', 'Stages'), title: t('المراحل والصفوف', 'Stages and grades'), text: t('', 'Such as elementary, middle and high school, each with its grades.') },
+    { key: 'tracks', icon: 'track', name: t('المسارات', 'Tracks'), title: t('مسارات المرحلة الثانوية', 'High school tracks'), text: t('للثانوية فقط، ويمكن تركها.', 'For high school only. Press "Next" if you do not need them.') },
+    { key: 'subjects', icon: 'library', name: t('المواد', 'Subjects'), title: t('مواد الحاسب', 'Computer subjects'), text: t('', 'Only the names. After the setup you add each one to its grade.') },
+    { key: 'types', icon: 'file', name: t('الخدمات', 'Services'), title: t('الخدمات التعليمية', 'Services'), text: t('', 'What you offer in every subject, such as lesson plans, exams and worksheets.') },
+    { key: 'contact', icon: 'message', name: t('بيانات التواصل', 'Contact'), title: t('بيانات التواصل', 'Contact details'), text: t('يراها الزوار. الفارغ لا يظهر.', 'Visitors see these in "Contact us". Leave a field empty to hide it.') },
 ]);
 
 // at: -1 is the welcome, then the steps, then the end. Kept so the steps continue where they stopped.
@@ -82,13 +83,13 @@ const send = (url) => router.post(url, {}, {
     onFinish: () => { finishing.value = false; },
 });
 const finish = () => send('/setup/finish');
-const skip = () => {
-    if (confirm(t('لن تظهر هذه الخطوات مرة أخرى. تجد كل شيء لاحقًا في القائمة الجانبية. هل تريد التخطي؟', 'These steps will not open again. You can find everything later in the side menu. Skip them?'))) finish();
+const skip = async () => {
+    if (await askConfirm(t('تخطي التجهيز؟ تجد كل شيء لاحقًا في القائمة.', 'Skip the setup? Everything stays in the menu.'), 'next', t('تخطي', 'Skip'))) finish();
 };
 
 // Deleting a stage takes its grades with it, so only an empty one can be deleted here
-const removeStage = (stage) => {
-    if (confirm(t(`هل تريد حذف مرحلة «${nameOf(stage)}»؟`, `Delete the stage "${nameOf(stage)}"?`))) router.delete(`/edu/stages/${stage.id}`, { preserveScroll: true });
+const removeStage = async (stage) => {
+    if (await askConfirm(t(`حذف مرحلة «${nameOf(stage)}»؟`, `Delete the stage "${nameOf(stage)}"?`))) router.delete(`/edu/stages/${stage.id}`, { preserveScroll: true });
 };
 const tracksOf = (stage) => props.tracks.filter((track) => track.educational_stage_id === stage?.id);
 // Offered for high school, or for the stage that already has tracks
@@ -124,8 +125,8 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                 <h1 ref="titleRef" tabindex="-1" class="text-2xl font-bold text-primary-dark focus:outline-none">{{ done ? t('الموقع جاهز', 'The site is ready') : t('أهلًا بك، لنجهّز الموقع', 'Welcome, let us set up the site') }}</h1>
                 <p class="max-w-md text-sm sm:text-base text-ink-secondary leading-relaxed">
                     {{ done
-                        ? t('خطوتك التالية: إضافة المواد إلى صفوفها ثم محتواها من «المواد والمحتوى». وتعدّل ما جهّزته هنا في أي وقت من القائمة الجانبية.', 'Next, add subjects to their grades, then their content, from "Subjects & Content". You can edit what you set here any time from the side menu.')
-                        : t('ست خطوات قصيرة للأشياء الثابتة التي يُبنى عليها الموقع. كل ما تضيفه يُحفظ مباشرة، وتظهر لك هذه الخطوات مرة واحدة فقط.', 'Six short steps for the basics the site is built on. What you add is saved at once, and these steps appear only one time.') }}
+                        ? t('التالي: أضف المواد ومحتواها.', 'Next, add subjects to their grades, then their content, from "Subjects & Content". You can edit what you set here any time from the side menu.')
+                        : t('ست خطوات قصيرة، مرة واحدة.', 'Six short steps for the basics the site is built on. What you add is saved at once, and these steps appear only one time.') }}
                 </p>
                 <dl v-if="done" class="w-full max-w-md grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div v-for="[name, count] in summary" :key="name" class="rounded-[5px] border border-border bg-surface p-3">
@@ -140,18 +141,18 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     </li>
                 </ol>
                 <div class="w-full max-w-md flex flex-col sm:flex-row justify-center gap-2 pt-2">
-                    <AppButton v-if="done" variant="primary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="finish">{{ t('الدخول إلى لوحة التحكم', 'Go to the dashboard') }}</AppButton>
-                    <AppButton v-if="done" variant="secondary" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
-                    <AppButton v-if="!done" variant="primary" class="min-h-[44px] sm:min-w-44" @click="next">{{ t('ابدأ التجهيز', 'Start') }}</AppButton>
-                    <AppButton v-if="!done && canFill" variant="secondary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="send('/setup/fill')">{{ finishing ? t('جارٍ الملء… لا تغلق الصفحة', 'Filling… keep this page open') : t('املأ الموقع كاملًا', 'Fill the whole site') }}</AppButton>
+                    <AppButton action="next" v-if="done" variant="primary" class="min-h-[44px] sm:min-w-44" :disabled="finishing" @click="finish">{{ t('الدخول إلى لوحة التحكم', 'Go to the dashboard') }}</AppButton>
+                    <AppButton action="back" v-if="done" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
+                    <AppButton action="start" v-if="!done" class="min-h-[44px] sm:min-w-44" @click="next">{{ t('ابدأ التجهيز', 'Start') }}</AppButton>
+                    <AppButton action="add" :loading="finishing" v-if="!done && canFill" variant="secondary" class="min-h-[44px] sm:min-w-44" @click="send('/setup/fill')">{{ finishing ? t('جارٍ الملء… لا تغلق الصفحة', 'Filling… keep this page open') : t('املأ الموقع كاملًا', 'Fill the whole site') }}</AppButton>
                 </div>
-                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('الملء يضيف كل المراحل والصفوف والمواد والخدمات، مع محتوى وباقات ومتجر ودورات. تعدّلها أو تحذفها متى شئت.', 'Filling adds every stage, grade, subject and service, with content, plans, a store and courses. Edit or delete them any time.') }}</p>
+                <p v-if="!done && canFill" class="max-w-md text-xs text-ink-secondary leading-relaxed">{{ t('يضيف المراحل والمواد والخدمات والباقات، وتعدّلها لاحقًا.', 'Filling adds every stage, grade, subject and service, with content, plans, a store and courses. Edit or delete them any time.') }}</p>
             </div>
 
             <div v-else class="space-y-4 sm:space-y-5">
                 <div>
                     <h1 ref="titleRef" tabindex="-1" class="text-xl sm:text-2xl font-bold text-primary-dark focus:outline-none">{{ step.title }}</h1>
-                    <p class="mt-1 text-sm text-ink-secondary leading-relaxed">{{ step.text }}</p>
+                    <p v-if="step.text" class="mt-1 text-sm text-ink-secondary leading-relaxed">{{ step.text }}</p>
                 </div>
                 <AppAlert v-if="page.props.flash?.error" variant="danger">{{ page.props.flash.error }}</AppAlert>
 
@@ -241,8 +242,8 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
             </div>
 
         <template #footer>
-            <AppButton variant="secondary" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
-            <AppButton variant="primary" class="min-h-[44px] flex-1 sm:flex-none sm:min-w-44" :disabled="contactForm.processing" @click="next">{{ contactForm.processing ? t('جارٍ الحفظ...', 'Saving...') : step.key === 'contact' ? t('حفظ وإنهاء', 'Save and finish') : t('التالي', 'Next') }}</AppButton>
+            <AppButton action="back" class="min-h-[44px]" @click="at -= 1">{{ t('السابق', 'Back') }}</AppButton>
+            <AppButton :action="at === 6 ? 'save' : 'next'" :loading="contactForm.processing" variant="primary" class="min-h-[44px] flex-1 sm:flex-none sm:min-w-44" @click="next">{{ contactForm.processing ? t('جارٍ الحفظ...', 'Saving...') : step.key === 'contact' ? t('حفظ وإنهاء', 'Save and finish') : t('التالي', 'Next') }}</AppButton>
         </template>
     </SetupFrame>
 </template>

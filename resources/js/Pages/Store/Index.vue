@@ -1,10 +1,12 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { FileText, Search, ShoppingBag, Sparkles } from 'lucide-vue-next';
+import { FileText, Search, Sparkles } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import AppCard from '../../Components/UI/AppCard.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -39,7 +41,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
         <main class="flex-1">
             <!-- Store Intro -->
             <section class="bg-surface border-b border-border py-10 sm:py-12">
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
                     <div class="max-w-3xl space-y-2">
                         <h1 class="text-2xl sm:text-3xl font-bold text-primary-dark">
                             {{ locale === 'ar' ? 'المتجر الرقمي' : 'Digital Store' }}
@@ -47,7 +49,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                         <p class="text-sm sm:text-base text-ink-secondary leading-relaxed">
                             {{
                                 locale === 'ar'
-                                    ? 'منتجات وملفات رقمية جاهزة للتحميل الفوري — يمكنك الشراء بسهولة بحساب أو بدون حساب عبر بوابة Paylink.sa.'
+                                    ? 'ملفات جاهزة للتحميل فور الدفع، بحساب أو بدونه.'
                                     : 'Ready-to-download digital products and resources — instant purchase with or without an account via Paylink.sa.'
                             }}
                         </p>
@@ -65,7 +67,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                     class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                 />
                             </div>
-                            <AppButton type="submit" variant="primary" class="min-h-[44px] sm:w-auto w-full">
+                            <AppButton action="search" type="submit" class="min-h-[44px] sm:w-auto w-full">
                                 {{ locale === 'ar' ? 'بحث' : 'Search' }}
                             </AppButton>
                         </form>
@@ -106,7 +108,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
             <!-- Products Grid -->
             <section class="py-10 sm:py-12">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
-                    <div v-if="products?.data?.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div v-if="products?.data?.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <article
                             v-for="product in products.data"
                             :key="product.id"
@@ -137,7 +139,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                     </span>
                                 </Link>
 
-                                <div class="p-4 sm:p-5 space-y-2.5">
+                                <div class="p-4 sm:p-5 space-y-3">
                                     <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                                         <span v-if="product.category" class="px-2 py-0.5 rounded-[4px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                             {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
@@ -179,15 +181,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                     </div>
 
                     <!-- Empty State -->
-                    <div v-else class="bg-surface border border-border rounded-[5px] p-10 text-center space-y-2.5">
-                        <ShoppingBag class="w-9 h-9 text-ink-muted mx-auto" :stroke-width="1.5" />
-                        <p class="text-base font-semibold text-ink">
-                            {{ locale === 'ar' ? 'لا توجد منتجات متاحة في هذا القسم حالياً.' : 'No products found right now.' }}
-                        </p>
-                        <p class="text-sm text-ink-muted">
-                            {{ locale === 'ar' ? 'سيتم إضافة منتجات وملفات رقمية جديدة قريباً.' : 'New digital products will be added soon.' }}
-                        </p>
-                    </div>
+                    <AppCard v-else><EmptyState icon="store" :text="locale === 'ar' ? 'لا توجد منتجات هنا' : 'No products here'" /></AppCard>
 
                     <!-- Pagination -->
                     <div v-if="products?.links?.length > 3" class="flex flex-wrap items-center justify-center gap-1.5">

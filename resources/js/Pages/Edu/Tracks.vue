@@ -2,12 +2,14 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 defineProps({
     stages: Array,
@@ -30,8 +32,8 @@ const submit = () => {
     });
 };
 
-const destroy = (id) => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد حذف هذا المسار؟' : 'Delete this track?')) {
+const destroy = async (id) => {
+    if (await askConfirm(locale.value === 'ar' ? 'حذف هذا المسار؟' : 'Delete this track?')) {
         router.delete(`/edu/tracks/${id}`, { preserveScroll: true });
     }
 };
@@ -42,7 +44,6 @@ const destroy = (id) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'المسارات والتخصصات' : 'Academic Tracks'"
-        :intro="locale === 'ar' ? 'مسارات المرحلة الثانوية.' : 'High school tracks.'"
         :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
         <AppCard :title="locale === 'ar' ? 'إضافة مسار أو تخصص' : 'Add Academic Track'">
@@ -77,7 +78,7 @@ const destroy = (id) => {
                     placeholder="General Track"
                 />
 
-                <AppButton type="submit" variant="primary" :loading="form.processing">
+                <AppButton action="add" type="submit" :loading="form.processing">
                     {{ locale === 'ar' ? 'إضافة المسار' : 'Add Track' }}
                 </AppButton>
             </form>
@@ -106,7 +107,7 @@ const destroy = (id) => {
                             </td>
                             <td class="py-2.5 px-3 text-end">
                                 <ActionBar>
-                                    <AppButton size="sm" variant="danger" @click="destroy(track.id)">
+                                    <AppButton action="delete" size="sm" @click="destroy(track.id)">
                                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                                     </AppButton>
                                 </ActionBar>
@@ -115,9 +116,7 @@ const destroy = (id) => {
                     </tbody>
                 </table>
             </div>
-            <p v-else class="text-sm text-ink-muted">
-                {{ locale === 'ar' ? 'لا توجد مسارات مضافة بعد.' : 'No tracks added yet.' }}
-            </p>
+            <EmptyState v-else icon="track" :text="locale === 'ar' ? 'لا توجد مسارات بعد' : 'No tracks yet'" />
         </AppCard>
     </AppLayout>
 </template>

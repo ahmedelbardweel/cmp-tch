@@ -177,7 +177,6 @@ const buildBulkText = (items) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'دليل المبرمجين (API)' : 'API Reference'"
-        :intro="locale === 'ar' ? 'للمبرمج الذي يربط تطبيقًا بالموقع.' : 'For a developer who connects an app to the site.'"
     >
         <template #actions>
             <AppButton

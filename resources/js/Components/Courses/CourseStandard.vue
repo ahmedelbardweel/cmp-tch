@@ -40,7 +40,7 @@ const shownGroup = computed(() => groups.value.find((g) => g.kind === shown.valu
                     <ChevronDown class="w-5 h-5 shrink-0 text-ink-muted transition-transform" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
                 </span>
                 <template v-if="lessons.length">
-                    <span class="flex items-center gap-2.5">
+                    <span class="flex items-center gap-3">
                         <span class="flex-1 h-1.5 rounded-[5px] bg-surface-subtle border border-border-subtle overflow-hidden"><span class="block h-full bg-accent transition-all duration-300" :style="{ width: `${percent}%` }" /></span>
                         <span class="text-xs font-semibold text-ink-secondary tabular-nums" dir="ltr">{{ done.length }}/{{ lessons.length }}</span>
                     </span>
@@ -86,7 +86,7 @@ const shownGroup = computed(() => groups.value.find((g) => g.kind === shown.valu
                 <ul v-if="shownGroup" class="rounded-[5px] border border-border divide-y divide-border-subtle">
                     <li v-for="item in shownGroup.items" :key="item.id">
                         <!-- A locked one goes to the plans, so it opens here and not in a new tab -->
-                        <a :href="`/courses/items/${item.id}`" :target="itemsLocked ? undefined : '_blank'" rel="noopener" class="min-h-[44px] px-3 py-2 flex items-center gap-2.5 text-sm text-ink hover:bg-surface-subtle">
+                        <a :href="`/courses/items/${item.id}`" :target="itemsLocked ? undefined : '_blank'" rel="noopener" class="min-h-[44px] px-3 py-2 flex items-center gap-3 text-sm text-ink hover:bg-surface-subtle">
                             <component :is="itemsLocked ? Lock : shownGroup.icon" class="w-4 h-4 shrink-0" :class="itemsLocked ? 'text-ink-muted' : 'text-accent'" aria-hidden="true" />
                             <span class="min-w-0 break-words">{{ item.title }}</span>
                         </a>

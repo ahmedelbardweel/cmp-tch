@@ -86,18 +86,10 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
 
 <template>
     <AppCard>
-        <div v-if="groups.length" class="space-y-6">
-            <p v-if="!simple" class="flex items-start gap-2.5 text-sm text-ink-secondary leading-relaxed">
-                <AppIcon name="question" size="w-4 h-4" class="shrink-0 mt-1 text-primary" />
-                <span>{{ you('لماذا تختار؟ لتظهر لك ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيع فتح أي مادة أخرى متى شئت.', 'لماذا تختارين؟ لتظهر لكِ ملفات موادك فقط في «الرئيسية» و«موادي» بدل كل مواد الموقع. وتستطيعين فتح أي مادة أخرى متى شئتِ.', 'Why choose? So Home and My Subjects show only the files of your subjects, not the whole site. You can still open any other subject.') }}</span>
-            </p>
+        <div v-if="groups.length" class="space-y-4 sm:space-y-5">
 
             <!-- Shortens the list to the stage and subject the teacher looks for -->
             <div data-tour="filter" :class="simple ? '' : 'rounded-[5px] border border-border bg-surface-subtle p-3 sm:p-4 space-y-3'">
-                <div v-if="!simple">
-                    <p class="text-sm font-bold text-ink">{{ you('اعرض المواد التي تدرّسها فقط', 'اعرضي المواد التي تدرّسينها فقط', 'Show only what you teach') }}</p>
-                    <p class="text-xs text-ink-secondary leading-relaxed mt-0.5">{{ you('تقصّر القائمة لتجد مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'تقصّر القائمة لتجدي مادتك أسرع. واختيارك لا يتغير حتى لو اختفى من القائمة.', 'This shortens the list so you find your subject faster. What you picked stays picked even when it is hidden.') }}</p>
-                </div>
                 <div :class="['grid grid-cols-1 gap-3 lg:items-end', simple ? '' : 'lg:grid-cols-[1fr_260px]']">
                     <div role="group" :aria-label="t('المرحلة', 'Stage')" class="space-y-1.5">
                         <p class="text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</p>
@@ -118,14 +110,14 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
 
             <!-- Stays in view while scrolling a long list -->
             <p v-if="simple && form.hasErrors" role="alert" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
-            <div v-if="!simple" class="sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-surface border-y border-border">
+            <div v-if="!simple" class="sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface border-y border-border">
                 <div>
                     <p class="text-sm font-medium text-ink" aria-live="polite">{{ pickedText }}</p>
                     <p v-if="form.hasErrors" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
                 </div>
                 <div class="flex items-center gap-2 max-sm:[&>*]:flex-1 max-sm:[&_button]:w-full">
-                    <AppButton :disabled="form.processing || (!picked.size && !chosen.length)" @click="save">{{ t('حفظ موادي', 'Save my subjects') }}</AppButton>
-                    <AppButton v-if="filtered" variant="secondary" @click="toggleShown">{{ allShownPicked ? t('إزالة الكل', 'Clear all') : t('اختيار الكل', 'Choose all') }}</AppButton>
+                    <AppButton action="save" :loading="form.processing" :disabled="form.processing || (!picked.size && !chosen.length)" @click="save">{{ t('حفظ موادي', 'Save my subjects') }}</AppButton>
+                    <AppButton variant="secondary" :action="allShownPicked ? 'cancel' : 'save'" v-if="filtered" @click="toggleShown">{{ allShownPicked ? t('إزالة الكل', 'Clear all') : t('اختيار الكل', 'Choose all') }}</AppButton>
                     <slot name="cancel" />
                 </div>
             </div>
@@ -136,7 +128,7 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
                     <span v-if="pickedIn(group)" class="px-2 py-0.5 rounded-[5px] bg-primary-soft text-primary-dark text-xs font-medium">{{ t(`المختار: ${pickedIn(group)}`, `${pickedIn(group)} chosen`) }}</span>
                     <span class="flex-1 border-t border-border-subtle" aria-hidden="true" />
                 </legend>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <button
                         v-for="tile in group.tiles"
                         :key="tile.key"
@@ -169,6 +161,6 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
                 </div>
             </fieldset>
         </div>
-        <p v-else class="text-sm text-ink-secondary text-center py-6">{{ t('لم تُضف مواد لهذا العام بعد. تظهر هنا بعد أن يضيفها مدير المحتوى.', 'No subjects have been added this year yet.') }}</p>
+        <p v-else class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد مواد بعد', 'No subjects have been added this year yet.') }}</p>
     </AppCard>
 </template>

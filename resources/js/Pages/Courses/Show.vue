@@ -94,15 +94,14 @@ const directVideoSrc = computed(() => {
 
     <AppLayout
         :title="nameOf(course)"
-        :intro="you('شاهد الدرس، ثم ضع علامة بجانبه عند الانتهاء لتعرف أين وصلت.', 'شاهدي الدرس، ثم ضعي علامة بجانبه عند الانتهاء لتعرفي أين وصلتِ.', 'Watch a lesson, then tick it when you finish to keep your place.')"
         :back="{ href: '/courses', label: locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence' }"
     >
         <div v-if="!isOpen && !$page.props.freeAccount" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p class="text-sm text-ink">{{ you('أنت تشاهد الدروس المجانية. اشترك لفتح بقية الدورة.', 'أنتِ تشاهدين الدروس المجانية. اشتركي لفتح بقية الدورة.', 'You are watching the free lessons. Subscribe to open the rest.') }}</p>
-            <Link href="/subscriptions" class="shrink-0"><AppButton variant="accent" size="sm">{{ locale === 'ar' ? 'الاشتراك الآن' : 'Subscribe' }}</AppButton></Link>
+            <p class="text-sm text-ink">{{ you('الدروس المجانية مفتوحة، والاشتراك يفتح البقية.', 'الدروس المجانية مفتوحة، والاشتراك يفتح البقية.', 'You are watching the free lessons. Subscribe to open the rest.') }}</p>
+            <Link href="/subscriptions" class="shrink-0"><AppButton action="subscribe" size="sm">{{ locale === 'ar' ? 'الاشتراك الآن' : 'Subscribe' }}</AppButton></Link>
         </div>
 
-        <div v-if="sections.length" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div v-if="sections.length" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <!-- Main Video Player & Controls -->
             <div v-if="currentLesson" data-tour="lesson" class="lg:col-span-8 lg:sticky lg:top-20 space-y-4">
                 <AppCard :padding="false">
@@ -141,7 +140,7 @@ const directVideoSrc = computed(() => {
                                 <strong class="text-ink">{{ currentLesson.attachment_name }}</strong>
                             </span>
                             <a :href="`/courses/lessons/${currentLesson.id}/attachment`" class="shrink-0">
-                                <AppButton size="sm" variant="primary">
+                                <AppButton action="download" size="sm">
                                     {{ locale === 'ar' ? 'تحميل المرفق' : 'Download File' }}
                                 </AppButton>
                             </a>
@@ -174,7 +173,7 @@ const directVideoSrc = computed(() => {
                     </div>
                 </AppCard>
 
-                <div data-tour="lessons" class="space-y-2.5">
+                <div data-tour="lessons" class="space-y-3">
                     <CourseStandard
                         v-for="section in sections"
                         :key="section.key"

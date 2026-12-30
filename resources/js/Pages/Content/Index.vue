@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
@@ -21,6 +22,7 @@ import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
 import InlineTitle from '../../Components/Content/InlineTitle.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     years: Array,
@@ -102,7 +104,7 @@ const view = computed(() => {
         if (openType.value) return { title: nameOf(openType.value), intro: `${name} · ${filesCount(typeFiles.value.length)}`, back: { href: typeUrl(), label: t('كل الخدمات', 'All services') } };
         return { title: name, intro: `${nameOf(props.curriculum.semester)} · ${filesCount(props.files.length)}`, back: { href: listUrl.value, label: t('كل المواد', 'All subjects') } };
     }
-    return { title: t('المواد والمحتوى', 'Subjects & Content'), intro: t('افتح مادة لترى خدماتها وتضيف المحتوى.', 'Open a subject to see its services and add content.'), back: null };
+    return { title: t('المواد والمحتوى', 'Subjects & Content'), intro: '', back: null };
 });
 const tabs = computed(() => [
     ['types', t('الخدمات', 'Services')],
@@ -123,8 +125,8 @@ const saveWeek = () => {
         onSuccess: () => { weekForm.reset('title_ar', 'notes'); openWeekForm(); },
     });
 };
-const removeWeek = (week) => {
-    if (confirm(t(`حذف الأسبوع ${week.week_number} من توزيع المنهج؟`, `Delete week ${week.week_number}?`))) {
+const removeWeek = async (week) => {
+    if (await askConfirm(t(`حذف الأسبوع ${week.week_number} من توزيع المنهج؟`, `Delete week ${week.week_number}?`))) {
         router.delete(`/curriculum/distribution/${week.id}`, { preserveScroll: true });
     }
 };
@@ -155,7 +157,7 @@ const removeWeek = (week) => {
                 <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
-            <AppButton data-tour="add" v-if="canPlan" variant="secondary" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">+ {{ t('إضافة مادة', 'Add subject') }}</AppButton>
+            <AppButton action="add" data-tour="add" v-if="canPlan" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">{{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
         <template v-else-if="curriculum && !search && (!openType || (canAdd && typeFiles.length))" #toolbar>
             <div v-if="!openType" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
@@ -170,9 +172,9 @@ const removeWeek = (week) => {
                     @click="tab = key"
                 >{{ label }}</button>
             </div>
-            <AppButton v-if="canAdd && !openType && tab === 'types' && usedTypes.length" data-tour="add" variant="accent" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">+ {{ t('إضافة خدمة', 'Add service') }}</AppButton>
+            <AppButton action="add" v-if="canAdd && !openType && tab === 'types' && usedTypes.length" data-tour="add" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
             <Link v-if="openType" :href="addUrl" data-tour="add-file" class="sm:ms-auto max-sm:w-full">
-                <AppButton variant="accent" class="w-full">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton>
+                <AppButton action="add" class="w-full">{{ t('إضافة محتوى', 'Add content') }}</AppButton>
             </Link>
         </template>
 
@@ -182,7 +184,7 @@ const removeWeek = (week) => {
                 <StaffFile v-for="file in results" :key="file.id" :file="file" show-place />
             </div>
             <AppCard v-else>
-                <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد ملفات بهذا الاسم. جرّب كلمة أقصر.', 'No files match. Try a shorter word.') }}</p>
+                <EmptyState icon="file" :text="t('لا توجد ملفات بهذا الاسم', 'No files match')" />
             </AppCard>
         </template>
 
@@ -191,7 +193,7 @@ const removeWeek = (week) => {
             <AppCard v-if="!years.length || !semesters.length">
                 <div class="text-center py-6 space-y-3">
                     <p class="text-sm text-ink">{{ t('ابدأ بإضافة العام الدراسي وفصوله.', 'Start by adding the academic year and its semesters.') }}</p>
-                    <Link v-if="canPlan" href="/curriculum/years" class="inline-block"><AppButton>{{ t('الأعوام والفصول', 'Years & semesters') }}</AppButton></Link>
+                    <Link v-if="canPlan" href="/curriculum/years" class="inline-block"><AppButton action="open">{{ t('الأعوام والفصول', 'Years & semesters') }}</AppButton></Link>
                 </div>
                 <FillSite v-if="canFill" />
             </AppCard>
@@ -249,17 +251,19 @@ const removeWeek = (week) => {
                                 <FilesBadge v-if="row.files_count" :count="row.files_count" />
                                 <AppBadge v-else class="whitespace-nowrap">{{ t('بلا محتوى بعد', 'Empty') }}</AppBadge>
                             </span>
-                            <span class="flex-1">
+                            <span class="flex-1 flex items-end justify-between gap-2">
+                                <span class="min-w-0">
                                 <span class="block text-sm sm:text-base font-bold text-ink">{{ nameOf(row.grade) }}</span>
                                 <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
                                 <AppBadge v-if="row.pending_count" variant="accent" class="mt-2 whitespace-nowrap">{{ t('للاعتماد', 'To approve') }} {{ row.pending_count }}</AppBadge>
+                                </span>
+                                <CardArrow />
                             </span>
-                            <CardArrow :text="t('فتح المادة', 'Open')" />
                         </Link>
                     </div>
                 </section>
                 <AppCard v-if="!cardGroups.length">
-                    <p class="text-sm text-ink-secondary text-center py-6">{{ t('لا توجد مواد في هذا الفصل بعد. ابدأ بإضافة مادة.', 'No subjects in this semester yet. Start by adding one.') }}</p>
+                    <EmptyState icon="library" :text="t('لا توجد مواد في هذا الفصل', 'No subjects in this semester')" />
                     <FillSite v-if="canFill" />
                 </AppCard>
             </template>
@@ -268,13 +272,10 @@ const removeWeek = (week) => {
         <!-- Subject page -->
         <template v-else>
             <AppCard v-if="openType && !typeFiles.length">
-                <div class="text-center py-6 space-y-3">
-                    <p class="text-sm text-ink">{{ t('الخدمة جاهزة. أضف أول محتوى فيها، ولا يراها المعلم حتى تنشره.', 'The service is ready. Add its first content. Teachers see it once you publish.') }}</p>
-                    <div v-if="canAdd" class="flex flex-wrap justify-center gap-2">
-                        <Link :href="addUrl" data-tour="add-file"><AppButton variant="accent">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
-                        <AppButton v-if="usedTypes.includes(openType)" variant="secondary" @click="removeService">{{ t('إزالة الخدمة', 'Remove service') }}</AppButton>
-                    </div>
-                </div>
+                <EmptyState icon="file" :text="t('لا يوجد محتوى بعد', 'No content yet')"><template v-if="canAdd">
+                        <Link :href="addUrl" data-tour="add-file"><AppButton action="add">{{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
+                        <AppButton action="delete" v-if="usedTypes.includes(openType)" @click="removeService">{{ t('إزالة الخدمة', 'Remove service') }}</AppButton>
+                    </template></EmptyState>
             </AppCard>
             <FileSections v-else-if="openType" :key="openType.id" :files="typeFiles" grid="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 <template #actions="{ section }">
@@ -317,10 +318,7 @@ const removeWeek = (week) => {
                     </FormCard>
                     <FileTypeCards v-if="usedTypes.length" :types="usedTypes" :files="files" :url="typeUrl" />
                     <AppCard v-else-if="!addingService">
-                        <div class="text-center py-6 space-y-3">
-                            <p class="text-sm text-ink">{{ t('لا خدمات في هذه المادة بعد. أضف خدمة، ثم افتحها وأضف محتواها.', 'No services here yet. Add a service, then open it and add its content.') }}</p>
-                            <AppButton v-if="canAdd" data-tour="add" variant="accent" @click="addingService = true">+ {{ t('إضافة خدمة', 'Add service') }}</AppButton>
-                        </div>
+                        <EmptyState icon="content" :text="t('لا توجد خدمات بعد', 'No services yet')"><AppButton action="add" v-if="canAdd" data-tour="add" @click="addingService = true">{{ t('إضافة خدمة', 'Add service') }}</AppButton></EmptyState>
                     </AppCard>
                 </template>
 
@@ -335,7 +333,7 @@ const removeWeek = (week) => {
                 </FormCard>
                 <AppCard data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
                     <template v-if="canPlan && !addingWeek" #header>
-                        <AppButton size="sm" @click="openWeekForm">+ {{ t('إضافة أسبوع', 'Add week') }}</AppButton>
+                        <AppButton action="add" size="sm" @click="openWeekForm">{{ t('إضافة أسبوع', 'Add week') }}</AppButton>
                     </template>
                     <ul v-if="weeks.length" class="divide-y divide-border-subtle">
                         <li v-for="week in weeks" :key="week.id" class="py-3 flex flex-wrap items-center justify-between gap-2">
@@ -346,7 +344,7 @@ const removeWeek = (week) => {
                                     <p v-if="week.notes" class="text-xs text-ink-secondary">{{ week.notes }}</p>
                                 </div>
                             </div>
-                            <ActionBar v-if="canPlan"><AppButton size="sm" variant="danger" @click="removeWeek(week)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
+                            <ActionBar v-if="canPlan"><AppButton action="delete" size="sm" @click="removeWeek(week)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
                         </li>
                     </ul>
                     <p v-else class="text-sm text-ink-muted text-center py-6">{{ t('لم يُضف توزيع لهذه المادة بعد.', 'No weekly plan yet.') }}</p>

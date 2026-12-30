@@ -17,6 +17,7 @@ import FormChoice from '../../Components/Form/FormChoice.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     item: Object,
@@ -170,8 +171,8 @@ const useFiles = (list, key = 'attachments') => {
     }
 };
 
-const removeAttachment = (att) => {
-    if (confirm(t(`حذف «${att.original_name}» نهائيًا؟`, `Permanently delete "${att.original_name}"?`))) {
+const removeAttachment = async (att) => {
+    if (await askConfirm(t(`حذف «${att.original_name}» نهائيًا؟`, `Permanently delete "${att.original_name}"?`))) {
         router.delete(`/content/attachments/${att.id}`, { preserveScroll: true, preserveState: true });
     }
 };
@@ -234,7 +235,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
 <template>
     <Head :title="heading" />
 
-    <AppLayout :title="heading" :intro="t('حدّد المكان والخدمة، ثم ارفع الملف أو اكتب النص.', 'Choose the place and the service, then upload the file or write the text.')" :back="{ href: backUrl, label: t('رجوع', 'Back') }">
+    <AppLayout :title="heading" :back="{ href: backUrl, label: t('رجوع', 'Back') }">
 
         <div v-if="item?.review_note" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink whitespace-pre-line">
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ item.review_note }}
@@ -245,7 +246,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
             <FormSection data-tour="place" :title="t('المكان', 'Place')">
                 <div v-if="!editingPlace" class="wide flex flex-wrap items-center justify-between gap-3">
                     <p class="min-w-0 text-sm text-ink leading-relaxed">{{ loadedPlace ? placeText.join(t(' ← ', ' → ')) : t('جارٍ التحميل…', 'Loading…') }}</p>
-                    <AppButton size="sm" variant="secondary" class="min-h-[40px]" @click="editingPlace = true">{{ t('تغيير', 'Change') }}</AppButton>
+                    <AppButton action="edit" size="sm" class="min-h-[40px]" @click="editingPlace = true">{{ t('تغيير', 'Change') }}</AppButton>
                 </div>
                 <template v-else>
                     <AppSelect v-model="form.academic_year_id" :label="t('العام الدراسي', 'Academic year')" :error="form.errors.academic_year_id" @update:model-value="changed('academic_year_id')">
@@ -311,7 +312,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
             <FormSection data-tour="upload" :title="t('المحتوى', 'Content')">
                 <FormChoice v-if="canWrite" v-model="kind" :class="canSplit ? '' : 'wide'" :label="t('المحتوى', 'Content')" :options="kinds" />
                 <FormChoice v-if="canSplit" data-tour="versions" :class="canWrite ? '' : 'wide'" :model-value="form.two_versions" :label="t('لمن هذا المحتوى؟', 'Who is this content for?')" :options="[[false, t('للجميع', 'Everyone')], [true, t('معلم / معلمة', 'Men / women')]]" @update:model-value="split" />
-                <p v-if="canSplit && form.two_versions" class="wide text-xs text-ink-secondary">{{ t('كل حساب يرى نسخته، وإن وُجدت نسخة واحدة رآها الاثنان.', 'Each account sees its own version. If there is only one, both see it.') }}</p>
+                <p v-if="canSplit && form.two_versions" class="wide text-xs text-ink-secondary">{{ t('النسخة الواحدة يراها الاثنان.', 'Each account sees its own version. If there is only one, both see it.') }}</p>
 
                 <template v-if="canWrite && kind === 'text'">
                     <AppTextarea
@@ -340,7 +341,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                                 <option value="female">{{ t('نسخة المعلمة', 'For women') }}</option>
                                 <option value="">{{ t('للاثنين', 'Both') }}</option>
                             </AppSelect>
-                            <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton size="sm" variant="danger" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
+                            <ActionBar v-if="can('content.delete')" class="shrink-0"><AppButton action="delete" size="sm" @click="removeAttachment(att)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
                         </li>
                     </ul>
                     <template v-if="form.two_versions">
@@ -371,14 +372,14 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
             </template>
             <template #buttons>
                 <template v-if="!item">
-                    <AppButton v-if="canReview" data-tour="publish" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
-                    <AppButton v-else data-tour="approval" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
-                    <AppButton variant="secondary" class="min-h-[44px] px-5" :disabled="busy" @click="submit('draft')">{{ t('حفظ كمسودة', 'Save as draft') }}</AppButton>
+                    <AppButton action="save" :loading="busy" v-if="canReview" data-tour="publish" class="min-h-[44px] px-6 max-sm:flex-1" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
+                    <AppButton action="send" :loading="busy" v-else data-tour="approval" class="min-h-[44px] px-6 max-sm:flex-1" @click="submit('in_review')">{{ t('إرسال للاعتماد', 'Send for approval') }}</AppButton>
+                    <AppButton action="edit" :loading="busy" class="min-h-[44px] px-5" @click="submit('draft')">{{ t('مسودة', 'Draft') }}</AppButton>
                 </template>
                 <template v-else>
-                    <AppButton v-if="waiting && canReview" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
-                    <AppButton v-else-if="waiting" class="min-h-[44px] px-6 max-sm:flex-1" :disabled="busy" @click="submit('in_review')">{{ t('حفظ وإرسال للاعتماد', 'Save & send for approval') }}</AppButton>
-                    <AppButton :variant="waiting ? 'secondary' : 'primary'" class="min-h-[44px] px-5" :disabled="busy" @click="submit()">{{ t('حفظ التعديلات', 'Save changes') }}</AppButton>
+                    <AppButton action="save" :loading="busy" v-if="waiting && canReview" class="min-h-[44px] px-6 max-sm:flex-1" @click="submit('published')">{{ t('حفظ ونشر', 'Save & publish') }}</AppButton>
+                    <AppButton action="save" :loading="busy" v-else-if="waiting" class="min-h-[44px] px-6 max-sm:flex-1" @click="submit('in_review')">{{ t('حفظ وإرسال للاعتماد', 'Save & send for approval') }}</AppButton>
+                    <AppButton action="save" :variant="waiting ? 'secondary' : 'primary'" :loading="busy" class="min-h-[44px] px-5" @click="submit()">{{ t('حفظ التعديلات', 'Save changes') }}</AppButton>
                 </template>
                 <Link :href="backUrl" class="inline-flex items-center min-h-[44px] px-3 text-sm font-medium text-ink-secondary hover:text-ink">{{ t('إلغاء', 'Cancel') }}</Link>
             </template>

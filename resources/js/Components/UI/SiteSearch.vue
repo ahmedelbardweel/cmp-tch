@@ -115,7 +115,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
         data-tour="search"
         aria-haspopup="dialog"
         :aria-label="label"
-        class="max-md:ms-auto h-9 w-9 md:h-10 md:w-full md:max-w-md md:px-3 inline-flex items-center max-md:justify-center gap-2.5 rounded-[5px] border border-border bg-surface md:bg-canvas text-ink-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0 md:shrink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+        class="max-md:ms-auto h-9 w-9 md:h-10 md:w-full md:max-w-md md:px-3 inline-flex items-center max-md:justify-center gap-3 rounded-[5px] border border-border bg-surface md:bg-canvas text-ink-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0 md:shrink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         @click="show"
     >
         <Search class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" />
@@ -123,7 +123,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
     </button>
 
     <Teleport to="body">
-        <div v-if="open" class="fixed inset-0 z-50 flex justify-center items-start md:pt-3 md:px-4" role="dialog" aria-modal="true" :aria-label="label" @keydown.esc="hide(true)" @keydown.tab="keepInside">
+        <div v-if="open" class="fade-in fixed inset-0 z-50 flex justify-center items-start md:pt-3 md:px-4" role="dialog" aria-modal="true" :aria-label="label" @keydown.esc="hide(true)" @keydown.tab="keepInside">
             <div class="fixed inset-0 bg-black/55" aria-hidden="true" @click="hide(true)" />
 
             <div class="relative w-full md:max-w-2xl max-md:h-[100dvh] md:max-h-[80vh] flex flex-col bg-surface md:border md:border-border md:rounded-[5px] md:shadow-xl overflow-hidden">

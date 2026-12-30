@@ -1,9 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ExternalLink, Eye, EyeOff, Pencil, Plus, ShoppingBag, Trash2 } from 'lucide-vue-next';
+import { Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -20,6 +21,8 @@ import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { uploadDirectToR2 } from '../../utils/r2DirectUpload';
 import { formatName } from '../../utils/fileFormats';
+import { askConfirm } from '../../utils/confirm';
+import AppCard from '../../Components/UI/AppCard.vue';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
@@ -49,11 +52,11 @@ const addCategory = () => {
     });
 };
 
-const deleteCategory = (cat) => {
+const deleteCategory = async (cat) => {
     const msg = locale.value === 'ar'
-        ? `هل تريد حذف التصنيف «${cat.name_ar}»؟ ستبقى المنتجات بدون تصنيف.`
+        ? `حذف التصنيف «${cat.name_ar}»؟ ستبقى المنتجات بدون تصنيف.`
         : `Delete category "${cat.name_en || cat.name_ar}"?`;
-    if (window.confirm(msg)) {
+    if (await askConfirm(msg)) {
         router.delete(`/store-management/categories/${cat.id}`, { preserveScroll: true });
     }
 };
@@ -188,11 +191,11 @@ const toggleProduct = (p) => {
     router.patch(`/store-management/products/${p.id}/toggle`, {}, { preserveScroll: true });
 };
 
-const deleteProduct = (p) => {
+const deleteProduct = async (p) => {
     const msg = locale.value === 'ar'
-        ? `هل أنت متأكد من حذف المنتج «${p.title_ar}» نهائياً؟`
+        ? `حذف المنتج «${p.title_ar}» نهائيًا؟`
         : `Permanently delete "${p.title_en || p.title_ar}"?`;
-    if (window.confirm(msg)) {
+    if (await askConfirm(msg)) {
         router.delete(`/store-management/products/${p.id}`, { preserveScroll: true });
     }
 };
@@ -203,26 +206,24 @@ const deleteProduct = (p) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'منتجات المتجر' : 'Store Products'"
-        :intro="locale === 'ar' ? 'ما يُباع منفردًا دون اشتراك.' : 'What is sold on its own, without a plan.'"
     >
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <a href="/store" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
-                    <AppButton variant="secondary" class="w-full sm:w-auto">
-                        <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                        <span>{{ locale === 'ar' ? 'عرض المتجر' : 'View Store' }}</span>
+                    <AppButton action="preview" class="w-full sm:w-auto">
+                        <span>{{ locale === 'ar' ? 'المتجر' : 'View Store' }}</span>
                     </AppButton>
                 </a>
                 <Link href="/store-orders" class="flex-1 sm:flex-initial">
-                    <AppButton variant="secondary" class="w-full sm:w-auto">
-                        <span>{{ locale === 'ar' ? 'طلبات المتجر' : 'Orders' }}</span>
+                    <AppButton action="view" class="w-full sm:w-auto">
+                        <span>{{ locale === 'ar' ? 'الطلبات' : 'Orders' }}</span>
                     </AppButton>
                 </Link>
-                <AppButton data-tour="add" :variant="showProductForm ? 'secondary' : 'primary'" :aria-expanded="showProductForm" @click="showProductForm ? (showProductForm = false) : openCreateProduct()">{{ showProductForm ? t('إغلاق', 'Close') : t('+ إضافة منتج', '+ Add product') }}</AppButton>
+                <AppButton :action="showProductForm ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showProductForm" @click="showProductForm ? (showProductForm = false) : openCreateProduct()">{{ showProductForm ? t('إغلاق', 'Close') : t('إضافة منتج', 'Add product') }}</AppButton>
             </div>
         </template>
 
-        <div class="space-y-6">
+        <div class="space-y-4 sm:space-y-5">
             <FormCard data-tour="categories" :title="t('التصنيفات', 'Categories')" :submit="t('إضافة التصنيف', 'Add category')" :busy="categoryForm.processing" @submit="addCategory">
                 <FormSection v-if="categories.length">
                     <div class="wide flex flex-wrap gap-2">
@@ -346,38 +347,28 @@ const deleteProduct = (p) => {
 
                     <ActionBar class="shrink-0">
                         <a :href="`/store/${p.slug}`" target="_blank" rel="noopener noreferrer">
-                            <AppButton variant="secondary" size="sm" class="min-h-[40px]">
-                                <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                            <AppButton action="preview" size="sm" class="min-h-[40px]">
                                 <span>{{ locale === 'ar' ? 'معاينة' : 'View' }}</span>
                             </AppButton>
                         </a>
-                        <AppButton variant="secondary" size="sm" class="min-h-[40px]" @click="openEditProduct(p)">
-                            <Pencil class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                        <AppButton action="edit" size="sm" class="min-h-[40px]" @click="openEditProduct(p)">
                             <span>{{ locale === 'ar' ? 'تعديل' : 'Edit' }}</span>
                         </AppButton>
-                        <AppButton variant="soft" size="sm" class="min-h-[40px]" @click="toggleProduct(p)">
-                            <EyeOff v-if="p.is_active" class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                            <Eye v-else class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                        <AppButton :action="p.is_active ? 'hide' : 'show'" size="sm" class="min-h-[40px]" @click="toggleProduct(p)">
                             <span>{{ p.is_active ? (locale === 'ar' ? 'إخفاء' : 'Hide') : (locale === 'ar' ? 'إظهار' : 'Show') }}</span>
                         </AppButton>
-                        <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="deleteProduct(p)">
-                            <Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
-                            <span>{{ locale === 'ar' ? 'حذف' : 'Delete' }}</span>
-                        </AppButton>
+                        <AppButton action="delete" size="sm" class="is-icon" :title="locale === 'ar' ? 'حذف' : 'Delete'" :aria-label="locale === 'ar' ? 'حذف' : 'Delete'" @click="deleteProduct(p)" />
                     </ActionBar>
                 </div>
             </div>
 
-            <div v-else class="bg-surface border border-border rounded-[5px] p-10 text-center space-y-3">
-                <ShoppingBag class="w-8 h-8 text-ink-muted mx-auto" :stroke-width="1.5" />
-                <p class="text-sm font-medium text-ink">
-                    {{ locale === 'ar' ? 'لا توجد منتجات في المتجر بعد.' : 'No products in the store yet.' }}
-                </p>
-                <AppButton variant="primary" @click="openCreateProduct">
-                    <Plus class="w-4 h-4 shrink-0" :stroke-width="2" />
+            <AppCard v-else>
+                <EmptyState icon="store" :text="locale === 'ar' ? 'لا توجد منتجات بعد' : 'No products yet'">
+                <AppButton action="add" @click="openCreateProduct">
                     <span>{{ locale === 'ar' ? 'إضافة أول منتج' : 'Add First Product' }}</span>
                 </AppButton>
-            </div>
+                </EmptyState>
+            </AppCard>
         </div>
     </AppLayout>
 </template>

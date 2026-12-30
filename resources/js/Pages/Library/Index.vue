@@ -98,10 +98,10 @@ const waiting = computed(() => props.mySubjects.filter((row) => !row.curriculum_
 const view = computed(() => {
     const back = { href: '/library', label: t('موادي', 'My subjects') };
     if (props.search) return { title: t('نتائج البحث', 'Search results'), intro: t(`«${props.search}»: ${props.results.length ? filesCount(props.results.length) : 'لا توجد ملفات بهذا الاسم'}`, `"${props.search}": ${filesCount(props.results.length)}`), back };
-    if (props.choosing) return { title: you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach'), intro: you('اضغط على كل مادة تدرّسها ثم احفظ. تظهر لك بعدها مباشرة، ويمكنك تغييرها متى شئت.', 'اضغطي على كل مادة تدرّسينها ثم احفظي. تظهر لكِ بعدها مباشرة، ويمكنكِ تغييرها متى شئتِ.', 'Tap every subject you teach, then save. You can change them whenever you like.'), back: props.mySubjects.length ? back : null };
+    if (props.choosing) return { title: you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach'), intro: '', back: props.mySubjects.length ? back : null };
     if (props.curriculum && openType.value) return { title: nameOf(openType.value), intro: [`${subjectName(props.curriculum)}${t('، ', ', ')}${nameOf(props.curriculum.grade)}`, filesCount(shown.value.length)].join(' · '), back: { href: typeUrl(), label: t('كل الخدمات', 'All services') } };
-    if (props.curriculum) return { title: `${subjectName(props.curriculum)}${locale.value === 'ar' ? '، ' : ', '}${nameOf(props.curriculum.grade)}`, intro: [nameOf(props.curriculum.semester), filesCount(props.files.length)].join(' · ') + (props.files.length ? you('. اختر الخدمة.', '. اختاري الخدمة.', '. Choose a service.') : ''), back };
-    return { title: t('موادي', 'My Subjects'), intro: you('افتح مادة، ثم اختر الخدمة التي تريدها.', 'افتحي مادة، ثم اختاري الخدمة التي تريدينها.', 'Open a subject, then choose the service you want.'), back: null };
+    if (props.curriculum) return { title: `${subjectName(props.curriculum)}${locale.value === 'ar' ? '، ' : ', '}${nameOf(props.curriculum.grade)}`, intro: [nameOf(props.curriculum.semester), filesCount(props.files.length)].join(' · '), back };
+    return { title: t('موادي', 'My Subjects'), intro: '', back: null };
 });
 </script>
 
@@ -124,7 +124,7 @@ const view = computed(() => {
                 >{{ label }}</button>
             </div>
             <AppButton v-if="layout && usedTypes.length > 1 && tab === 'types'" data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
-                <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب وإخفاء الخدمات', 'Arrange services') }}
+                <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب الخدمات', 'Arrange services') }}
             </AppButton>
         </template>
         <template v-else-if="!choosing && !curriculum && !search" #toolbar>
@@ -138,8 +138,8 @@ const view = computed(() => {
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
             <div data-tour="choose" class="flex gap-2 max-sm:[&>*]:flex-1">
-                <Link href="/library?choose=1"><AppButton variant="secondary" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
-                <AppButton variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
+                <Link href="/library?choose=1"><AppButton action="edit" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
+                <AppButton :action="browsing ? 'cancel' : 'search'" variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
             </div>
         </template>
 
@@ -157,7 +157,7 @@ const view = computed(() => {
         <template v-else-if="choosing">
             <SubjectChooser data-tour="chooser" :stages="stages" :available="available" :chosen="mySubjects">
                 <template #cancel>
-                    <Link v-if="mySubjects.length" href="/library"><AppButton variant="secondary">{{ t('إلغاء', 'Cancel') }}</AppButton></Link>
+                    <Link v-if="mySubjects.length" href="/library"><AppButton action="cancel">{{ t('إلغاء', 'Cancel') }}</AppButton></Link>
                 </template>
             </SubjectChooser>
         </template>

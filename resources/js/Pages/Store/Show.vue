@@ -36,7 +36,7 @@ const submitCheckout = () => {
         <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1 py-8 sm:py-12">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
                 <Link href="/store" class="inline-flex items-center gap-1.5 max-sm:min-h-10 text-sm text-ink-secondary hover:text-ink">
                     <ArrowRight class="w-4 h-4 ltr:rotate-180" :stroke-width="1.75" aria-hidden="true" />
                     {{ locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }}
@@ -45,9 +45,9 @@ const submitCheckout = () => {
                     {{ $page.props.flash.error }}
                 </AppAlert>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     <!-- Product Details -->
-                    <div class="lg:col-span-7 space-y-5">
+                    <div class="lg:col-span-7 space-y-4 sm:space-y-5">
                         <div class="bg-surface border border-border rounded-[5px] overflow-hidden">
                             <div class="aspect-[16/9] bg-canvas border-b border-border-subtle overflow-hidden">
                                 <img
@@ -56,7 +56,7 @@ const submitCheckout = () => {
                                     :alt="locale === 'ar' ? product.title_ar : (product.title_en || product.title_ar)"
                                     class="w-full h-full object-cover"
                                 />
-                                <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2.5 text-ink-muted p-6">
+                                <div v-else class="w-full h-full flex flex-col items-center justify-center gap-3 text-ink-muted p-6">
                                     <FileText class="w-14 h-14 text-accent/80" :stroke-width="1.4" />
                                     <span class="text-xs font-mono font-semibold uppercase px-2.5 py-1 rounded-[4px] bg-surface border border-border">
                                         {{ product.formats.join(' + ') || 'PPTX' }}
@@ -64,7 +64,7 @@ const submitCheckout = () => {
                                 </div>
                             </div>
 
-                            <div class="p-5 sm:p-6 space-y-4">
+                            <div class="p-4 sm:p-5 space-y-4">
                                 <div class="flex flex-wrap items-center gap-2 text-xs">
                                     <span v-if="product.category" class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                         {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
@@ -115,7 +115,7 @@ const submitCheckout = () => {
 
                     <!-- Instant Checkout Card (Guest or Logged-in) -->
                     <div class="lg:col-span-5">
-                        <div class="bg-surface border border-border rounded-[5px] p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
+                        <div class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 space-y-4 sm:space-y-5 lg:sticky lg:top-24">
                             <div class="flex items-baseline justify-between gap-3 pb-4 border-b border-border-subtle">
                                 <div>
                                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'السعر شامل التحميل الفوري' : 'Instant Download Price' }}</p>
@@ -137,13 +137,13 @@ const submitCheckout = () => {
                                 <span>
                                     {{
                                         locale === 'ar'
-                                            ? 'لا يشترط إنشاء حساب — بعد الدفع عبر Paylink ستنتقل مباشرة لصفحة التحميل ويصلك الرابط على بريدك الإلكتروني.'
+                                            ? 'بلا حساب. الرابط يصلك بعد الدفع.'
                                             : 'No account required — after paying via Paylink, you get immediate download access plus an email copy.'
                                     }}
                                 </span>
                             </div>
 
-                            <form class="space-y-3.5" @submit.prevent="submitCheckout">
+                            <form class="space-y-4" @submit.prevent="submitCheckout">
                                 <div class="space-y-1.5">
                                     <label for="buyer-name" class="block text-sm font-medium text-ink">
                                         {{ locale === 'ar' ? 'الاسم الكامل' : 'Full Name' }} <span class="text-danger">*</span>

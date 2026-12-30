@@ -1,7 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { ExternalLink } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -71,12 +70,10 @@ const saveGateway = (id) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'بوابة الدفع' : 'Payment Gateway'"
-        :intro="locale === 'ar' ? 'بيانات Paylink التي تصل بها مدفوعات المعلمين إلى حسابك.' : 'The Paylink details that bring payments to your account.'"
     >
         <template #actions>
             <a href="https://paylink.sa/" target="_blank" rel="noopener noreferrer">
-                <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
-                    <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                <AppButton action="preview" size="sm" class="min-h-[42px] sm:min-h-0">
                     <span>Paylink.sa</span>
                 </AppButton>
             </a>

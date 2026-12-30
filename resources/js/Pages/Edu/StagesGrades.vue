@@ -8,6 +8,7 @@ import AddOption from '../../Components/UI/AddOption.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     stages: Array,
@@ -44,14 +45,14 @@ const submitGrade = () => {
     });
 };
 
-const deleteStage = (id) => {
-    if (confirm(isAr() ? 'هل تريد حذف هذه المرحلة وكافة صفوفها؟' : 'Delete this stage and all its grades?')) {
+const deleteStage = async (id) => {
+    if (await askConfirm(isAr() ? 'حذف هذه المرحلة وكل صفوفها؟' : 'Delete this stage and all its grades?')) {
         router.delete(`/edu/stages/${id}`, { preserveScroll: true });
     }
 };
 
-const deleteGrade = (id) => {
-    if (confirm(isAr() ? 'هل تريد حذف هذا الصف؟' : 'Delete this grade?')) {
+const deleteGrade = async (id) => {
+    if (await askConfirm(isAr() ? 'حذف هذا الصف؟' : 'Delete this grade?')) {
         router.delete(`/edu/grades/${id}`, { preserveScroll: true });
     }
 };
@@ -62,10 +63,9 @@ const deleteGrade = (id) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'المراحل والصفوف الدراسية' : 'Stages & Grades'"
-        :intro="locale === 'ar' ? 'المراحل وصفوفها.' : 'Stages and their grades.'"
         :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <!-- Add Stage -->
             <AppCard :title="locale === 'ar' ? 'إضافة مرحلة تعليمية' : 'Add Educational Stage'">
                 <form @submit.prevent="submitStage" class="space-y-3">
@@ -96,7 +96,7 @@ const deleteGrade = (id) => {
                             <span>{{ locale === 'ar' ? 'تحتوي على مسارات (مثل الثانوية)' : 'Has academic tracks' }}</span>
                         </label>
                     </div>
-                    <AppButton type="submit" variant="primary" :loading="stageForm.processing">
+                    <AppButton action="add" type="submit" :loading="stageForm.processing">
                         {{ locale === 'ar' ? 'إضافة المرحلة' : 'Add Stage' }}
                     </AppButton>
                 </form>
@@ -146,7 +146,7 @@ const deleteGrade = (id) => {
                         :placeholder="locale === 'ar' ? 'مثال: 1' : 'e.g. 1'"
                         :label="locale === 'ar' ? 'الترتيب' : 'Sort Order'"
                     />
-                    <AppButton type="submit" variant="accent" :loading="gradeForm.processing">
+                    <AppButton action="add" type="submit" :loading="gradeForm.processing">
                         {{ locale === 'ar' ? 'إضافة الصف' : 'Add Grade' }}
                     </AppButton>
                 </form>
@@ -168,7 +168,7 @@ const deleteGrade = (id) => {
                         <AppBadge variant="primary">
                             {{ stage.grades?.length || 0 }} {{ locale === 'ar' ? 'صفوف' : 'grades' }}
                         </AppBadge>
-                        <ActionBar><AppButton size="sm" variant="danger" @click="deleteStage(stage.id)">
+                        <ActionBar><AppButton action="delete" size="sm" @click="deleteStage(stage.id)">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </AppButton></ActionBar>
                     </div>

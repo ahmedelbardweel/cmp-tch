@@ -31,7 +31,7 @@ const add = () => {
                 :aria-invalid="form.errors.name_ar ? 'true' : undefined"
                 class="flex-1 min-w-0 min-h-[44px] rounded-[5px] border border-border bg-surface px-3.5 text-[16px] text-ink placeholder:text-ink-muted hover:border-border-strong focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
             />
-            <AppButton type="submit" variant="secondary" class="min-h-[44px] shrink-0" :disabled="form.processing">{{ form.processing ? t('جارٍ الإضافة...', 'Adding...') : `+ ${label}` }}</AppButton>
+            <AppButton :loading="form.processing" type="submit" variant="secondary" class="min-h-[44px] shrink-0">{{ form.processing ? t('جارٍ الإضافة...', 'Adding...') : `${label}` }}</AppButton>
         </div>
         <p v-for="message in form.errors" :key="message" role="alert" class="text-xs text-danger">{{ message }}</p>
     </form>

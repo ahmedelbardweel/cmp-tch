@@ -22,11 +22,11 @@ const can = (perm) => (page.props.auth?.user?.permissions || []).includes(perm);
 
 // What waits for a decision comes first. Nothing waiting, nothing shown.
 const waiting = computed(() => [
-    { href: '/content/review', icon: 'file', count: props.stats.in_review_content, title: t('ملفات بانتظار الاعتماد', 'files to approve'), note: t('راجعها ثم انشرها', 'Review, then publish') },
-    { href: '/devices?status=pending', icon: 'device', count: props.stats.pending_devices, title: t('أجهزة بانتظار الاعتماد', 'devices to approve'), note: t('لا يدخل صاحبها قبل موافقتك', 'Their owners cannot sign in yet') },
-    { href: '/contact-messages?status=new', icon: 'message', count: props.stats.new_messages, title: t('رسائل جديدة', 'new messages'), note: t('من صفحة تواصل معنا', 'From the contact page') },
-    { href: '/reviews-management?status=pending', icon: 'star', count: props.stats.pending_reviews, title: t('آراء بانتظار الاعتماد', 'reviews to approve'), note: t('من المعلمين', 'From teachers') },
-    { href: '/finance?status=pending', icon: 'billing', count: props.stats.pending_invoices, title: t('فواتير لم تُدفع', 'unpaid invoices'), note: t('بدأ أصحابها الاشتراك ولم يكملوا', 'Started but not completed') },
+    { href: '/content/review', icon: 'file', count: props.stats.in_review_content, title: t('ملفات بانتظار الاعتماد', 'files to approve'), note: t('', 'Review, then publish') },
+    { href: '/devices?status=pending', icon: 'device', count: props.stats.pending_devices, title: t('أجهزة بانتظار الاعتماد', 'devices to approve'), note: t('', 'Their owners cannot sign in yet') },
+    { href: '/contact-messages?status=new', icon: 'message', count: props.stats.new_messages, title: t('رسائل جديدة', 'new messages'), note: t('', 'From the contact page') },
+    { href: '/reviews-management?status=pending', icon: 'star', count: props.stats.pending_reviews, title: t('آراء بانتظار الاعتماد', 'reviews to approve'), note: t('', 'From teachers') },
+    { href: '/finance?status=pending', icon: 'billing', count: props.stats.pending_invoices, title: t('فواتير لم تُدفع', 'unpaid invoices'), note: t('', 'Started but not completed') },
 ].filter((row) => row.count));
 
 const money = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -39,18 +39,18 @@ const numbers = computed(() => [
 
 const sections = computed(() => {
     const rows = [
-        { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والمحتوى', 'Subjects & content'), note: t('أضف المحتوى حسب الخدمة', 'Add content by service') },
-        { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الرخصة المهنية', 'Professional licence'), note: t('دوراتها ودروسها', 'Its courses and lessons') },
-        { href: '/subscriptions', icon: 'billing', show: can('subscriptions.view'), title: t('الباقات', 'Plans'), note: t('الأسعار وما تفتحه كل باقة', 'Prices and what each plan opens') },
-        { href: '/users', icon: 'users', show: can('users.view'), title: t('المستخدمون', 'Users'), note: t('الحسابات والصلاحيات', 'Accounts and roles') },
-        { href: '/coupons', icon: 'percent', show: can('coupons.view'), title: t('كوبونات الخصم', 'Coupons'), note: t('أكواد الخصم وحدودها', 'Codes and limits') },
-        { href: '/notifications-management', icon: 'bell', show: can('notifications.manage'), title: t('الإشعارات', 'Notifications'), note: t('أرسل تنبيهًا للمعلمين', 'Send an alert to teachers') },
-        { href: '/landing-management', icon: 'site', show: can('landing.manage'), title: t('الصفحة الرئيسية', 'Home page'), note: t('نصوص الموقع وأقسامه', 'Site texts and sections') },
+        { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والمحتوى', 'Subjects & content'), note: t('', 'Add content by service') },
+        { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الرخصة المهنية', 'Professional licence'), note: t('', 'Its courses and lessons') },
+        { href: '/subscriptions', icon: 'billing', show: can('subscriptions.view'), title: t('الباقات', 'Plans'), note: t('', 'Prices and what each plan opens') },
+        { href: '/users', icon: 'users', show: can('users.view'), title: t('المستخدمون', 'Users'), note: t('', 'Accounts and roles') },
+        { href: '/coupons', icon: 'percent', show: can('coupons.view'), title: t('كوبونات الخصم', 'Coupons'), note: t('', 'Codes and limits') },
+        { href: '/notifications-management', icon: 'bell', show: can('notifications.manage'), title: t('الإشعارات', 'Notifications'), note: t('', 'Send an alert to teachers') },
+        { href: '/landing-management', icon: 'site', show: can('landing.manage'), title: t('الصفحة الرئيسية', 'Home page'), note: t('', 'Site texts and sections') },
     ].filter((row) => row.show);
 
     return rows.length ? rows : [
-        { href: '/library', icon: 'library', title: t('موادي', 'My subjects'), note: t('المواد وملفاتها', 'Subjects and files') },
-        { href: '/profile', icon: 'account', title: t('حسابي', 'My account'), note: t('بياناتك وأجهزتك', 'Your details and devices') },
+        { href: '/library', icon: 'library', title: t('موادي', 'My subjects'), note: t('', 'Subjects and files') },
+        { href: '/profile', icon: 'account', title: t('حسابي', 'My account'), note: t('', 'Your details and devices') },
     ];
 });
 </script>
@@ -58,14 +58,14 @@ const sections = computed(() => {
 <template>
     <Head :title="t('لوحة التحكم — معلم الحاسب', 'Dashboard — cmp-tch')" />
 
-    <AppLayout :title="t('لوحة التحكم', 'Dashboard')" :intro="t('ما ينتظر قرارك أولًا، ثم أرقام الموقع وأقسامه.', 'What waits for you first, then the numbers and the sections.')">
+    <AppLayout :title="t('لوحة التحكم', 'Dashboard')">
         <template v-if="can('content.create')" #actions>
-            <Link href="/content/create" data-tour="new-file"><AppButton variant="secondary" class="w-full">+ {{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
+            <Link href="/content/create" data-tour="new-file"><AppButton action="add" class="w-full">{{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
         </template>
 
         <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p class="text-sm text-ink">{{ t('نُشرت نسخة جديدة، وقاعدة البيانات تحتاج تحديثًا لتعمل كل الصفحات.', 'A new version was published. The database needs an update for every page to work.') }}</p>
-            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-accent text-white hover:bg-accent-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
+            <p class="text-sm text-ink">{{ t('نسخة جديدة تنتظر التحديث.', 'A new version was published. The database needs an update for every page to work.') }}</p>
+            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-accent text-on-accent hover:bg-accent-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
         </div>
 
         <section v-if="waiting.length" data-tour="waiting" class="space-y-3">
@@ -74,7 +74,7 @@ const sections = computed(() => {
                 <IconCard v-for="row in waiting" :key="row.href" v-bind="row" />
             </div>
         </section>
-        <p v-else data-tour="waiting" class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك الآن.', 'Nothing is waiting for you.') }}</p>
+        <p v-else data-tour="waiting" class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
 
         <section data-tour="numbers" v-if="numbers.length" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
@@ -83,7 +83,7 @@ const sections = computed(() => {
                     v-for="row in numbers"
                     :key="row.href"
                     :href="row.href"
-                    class="group card-link p-3.5 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    class="group card-link p-4 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
                     <span class="flex items-start justify-between gap-2 text-xs text-ink-secondary">{{ row.label }} <CardArrow /></span>
                     <span class="block text-xl sm:text-2xl font-bold text-ink tabular-nums mt-1">{{ row.value }}</span>

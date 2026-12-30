@@ -32,10 +32,12 @@ const hasFiles = computed(() => props.row.curriculum_id && props.row.files_count
             </span>
             <AppBadge v-else>{{ t('لا ملفات بعد', 'No files yet') }}</AppBadge>
         </span>
-        <span class="flex-1">
+        <span class="flex-1 flex items-end justify-between gap-2">
+            <span class="min-w-0">
             <span :class="['block text-sm sm:text-base font-bold', hasFiles ? 'text-ink' : 'text-ink-secondary']">{{ nameOf(row.grade) }}</span>
             <span class="block text-xs sm:text-sm text-ink-secondary leading-relaxed mt-0.5">{{ subjectName(row) }}</span>
+            </span>
+            <CardArrow v-if="row.curriculum_id" />
         </span>
-        <CardArrow v-if="row.curriculum_id" :text="t('فتح المادة', 'Open')" />
     </component>
 </template>

@@ -7,6 +7,7 @@ import { clock, lessonSeconds } from '../../utils/duration';
 import ActionBar from '../UI/ActionBar.vue';
 import AppButton from '../UI/AppButton.vue';
 import LessonForm from './LessonForm.vue';
+import { askConfirm } from '../../utils/confirm';
 
 // The lessons of one standard (or of a course without standards), for the admin.
 defineProps({
@@ -22,8 +23,8 @@ const editing = ref(null);
 const keep = { preserveScroll: true };
 const move = (lesson, direction) => router.patch(`/courses-management/lessons/${lesson.id}/move`, { direction }, keep);
 const toggleFree = (lesson) => router.patch(`/courses-management/lessons/${lesson.id}/free`, {}, keep);
-const remove = (lesson) => {
-    if (confirm(t(`هل تريد حذف درس «${titleOf(lesson)}»؟`, `Delete the lesson "${titleOf(lesson)}"?`))) {
+const remove = async (lesson) => {
+    if (await askConfirm(t(`حذف درس «${titleOf(lesson)}»؟`, `Delete the lesson "${titleOf(lesson)}"?`))) {
         router.delete(`/courses-management/lessons/${lesson.id}`, keep);
     }
 };
@@ -46,7 +47,7 @@ const remove = (lesson) => {
                     </div>
                 </div>
                 <ActionBar class="ms-auto">
-                    <AppButton v-if="!allFree" size="sm" variant="secondary" :aria-pressed="Boolean(lesson.is_free)" @click="toggleFree(lesson)">
+                    <AppButton action="free" v-if="!allFree" size="sm" :aria-pressed="Boolean(lesson.is_free)" @click="toggleFree(lesson)">
                         {{ lesson.is_free ? t('✓ مجاني', '✓ Free') : t('اجعله مجانيًا', 'Make free') }}
                     </AppButton>
                     <button type="button" class="is-icon cursor-pointer disabled:opacity-40 disabled:pointer-events-none" :disabled="i === 0" :aria-label="t('نقل لأعلى', 'Move up')" :title="t('نقل لأعلى', 'Move up')" @click="move(lesson, 'up')"><ArrowUp class="w-4 h-4" /></button>

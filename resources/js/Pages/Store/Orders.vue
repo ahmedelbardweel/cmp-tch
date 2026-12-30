@@ -1,13 +1,15 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { CheckCircle2, ExternalLink, Mail, RotateCcw, ShoppingBag } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
+import { askConfirm } from '../../utils/confirm';
+import AppCard from '../../Components/UI/AppCard.vue';
 
 const props = defineProps({
     orders: Object,
@@ -36,11 +38,11 @@ const resetDownloads = (order) => {
     router.post(`/store-orders/${order.id}/reset-downloads`, {}, { preserveScroll: true });
 };
 
-const markPaid = (order) => {
+const markPaid = async (order) => {
     const msg = locale.value === 'ar'
-        ? `تأكيد سداد الطلب ${order.order_number} وإرسال رابط التحميل للمشتري؟`
+        ? `سداد الطلب ${order.order_number} وإرسال رابط التحميل للمشتري؟`
         : `Confirm payment for order ${order.order_number} and send download link?`;
-    if (window.confirm(msg)) {
+    if (await askConfirm(msg, 'save')) {
         router.post(`/store-orders/${order.id}/mark-paid`, {}, { preserveScroll: true });
     }
 };
@@ -73,11 +75,10 @@ const tabs = [
 
     <AppLayout
         :title="locale === 'ar' ? 'طلبات المتجر' : 'Store Orders'"
-        :intro="locale === 'ar' ? 'كل ما طُلب من المتجر وحالة دفعه.' : 'Every store order and its payment.'"
     >
         <template #actions>
             <Link href="/store-management">
-                <AppButton variant="secondary" size="sm" class="min-h-[42px] sm:min-h-0">
+                <AppButton action="view" size="sm" class="min-h-[42px] sm:min-h-0">
                     {{ locale === 'ar' ? 'إدارة المنتجات' : 'Manage Products' }}
                 </AppButton>
             </Link>
@@ -103,9 +104,9 @@ const tabs = [
 
         </template>
 
-        <div class="space-y-5">
+        <div class="space-y-4 sm:space-y-5">
             <!-- Summary KPIs -->
-            <div data-tour="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div data-tour="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي مبيعات المتجر' : 'Store Revenue' }}</p>
                     <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums">{{ stats?.revenue ?? 0 }} <span class="text-xs font-medium text-ink-muted">ر.س</span></p>
@@ -130,7 +131,7 @@ const tabs = [
                 <article
                     v-for="order in orders.data"
                     :key="order.id"
-                    class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 space-y-3.5"
+                    class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 space-y-4"
                 >
                     <div class="flex items-start justify-between gap-2 pb-3 border-b border-border-subtle">
                         <div class="space-y-1 min-w-0">
@@ -161,42 +162,36 @@ const tabs = [
                     <div class="pt-3 border-t border-border-subtle">
                         <ActionBar>
                         <a :href="`/store/orders/${order.download_token}`" target="_blank" rel="noopener noreferrer">
-                            <AppButton variant="secondary" size="sm" class="min-h-[40px]">
-                                <ExternalLink class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
+                            <AppButton action="preview" size="sm" class="min-h-[40px]">
                                 <span>{{ locale === 'ar' ? 'صفحة التحميل' : 'Order Page' }}</span>
                             </AppButton>
                         </a>
 
-                        <AppButton
+                        <AppButton action="send"
                             v-if="order.status === 'paid'"
-                            variant="secondary"
                             size="sm"
                             class="min-h-[40px]"
                             @click="resendEmail(order)"
                         >
-                            <Mail class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                             <span>{{ locale === 'ar' ? 'إعادة إرسال الرابط' : 'Resend Link' }}</span>
                         </AppButton>
 
-                        <AppButton
+                        <AppButton action="reset"
                             v-if="order.status === 'paid' && order.download_count > 0"
-                            variant="soft"
+
                             size="sm"
                             class="min-h-[40px]"
                             @click="resetDownloads(order)"
                         >
-                            <RotateCcw class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                             <span>{{ locale === 'ar' ? 'تصفير التحميلات' : 'Reset Downloads' }}</span>
                         </AppButton>
 
-                        <AppButton
+                        <AppButton action="save"
                             v-if="order.status !== 'paid'"
-                            variant="primary"
                             size="sm"
                             class="min-h-[40px]"
                             @click="markPaid(order)"
                         >
-                            <CheckCircle2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />
                             <span>{{ locale === 'ar' ? 'تأكيد السداد يدوياً' : 'Mark Paid' }}</span>
                         </AppButton>
                         </ActionBar>
@@ -204,10 +199,7 @@ const tabs = [
                 </article>
             </div>
 
-            <div v-else class="bg-surface border border-border rounded-[5px] p-10 text-center space-y-2">
-                <ShoppingBag class="w-8 h-8 text-ink-muted mx-auto" :stroke-width="1.5" />
-                <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'لا توجد طلبات متجر بعد.' : 'No store orders yet.' }}</p>
-            </div>
+            <AppCard v-else><EmptyState icon="store" :text="locale === 'ar' ? 'لا توجد طلبات بعد' : 'No orders yet'" /></AppCard>
             <AppPagination :paginator="orders" />
         </div>
     </AppLayout>

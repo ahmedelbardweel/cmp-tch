@@ -57,8 +57,8 @@ onMounted(() => input.value?.focus());
             <p v-if="form.errors.title_ar" class="text-xs text-danger mt-1">{{ form.errors.title_ar }}</p>
         </div>
         <div class="flex gap-2">
-            <AppButton type="submit" :disabled="form.processing || !form.title_ar.trim()">{{ t('حفظ', 'Save') }}</AppButton>
-            <AppButton variant="secondary" @click="emit('close')">{{ keepOpen ? t('إغلاق', 'Close') : t('إلغاء', 'Cancel') }}</AppButton>
+            <AppButton action="save" :loading="form.processing" type="submit" :disabled="form.processing || !form.title_ar.trim()">{{ t('حفظ', 'Save') }}</AppButton>
+            <AppButton action="cancel" @click="emit('close')">{{ keepOpen ? t('إغلاق', 'Close') : t('إلغاء', 'Cancel') }}</AppButton>
         </div>
     </form>
 </template>

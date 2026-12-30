@@ -15,8 +15,8 @@ const add = () => router.post('/edu/services', {}, { preserveScroll: true, onSta
     <div class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-base font-bold text-ink">{{ t('قائمة الخدمات الجاهزة', 'Ready list of services') }}</h2>
-            <p class="mt-1 text-sm text-ink-secondary leading-relaxed">{{ t(`في قائمة معلم الحاسب خدمات غير مضافة، عددها ${count}. أضفها كلها بضغطة، واحذف ما لا تحتاجه.`, `${count} services of the list are not on the site. Add them all at once and delete what you do not need.`) }}</p>
+            <p class="mt-1 text-sm text-ink-secondary leading-relaxed">{{ t(`${count} خدمة جاهزة غير مضافة`, `${count} services of the list are not on the site. Add them all at once and delete what you do not need.`) }}</p>
         </div>
-        <AppButton variant="secondary" class="min-h-[44px] shrink-0" :disabled="adding" @click="add">{{ adding ? t('جارٍ الإضافة…', 'Adding…') : t('إضافة القائمة', 'Add the list') }}</AppButton>
+        <AppButton action="add" :loading="adding" variant="secondary" class="min-h-[44px] shrink-0" @click="add">{{ adding ? t('جارٍ الإضافة…', 'Adding…') : t('إضافة القائمة', 'Add the list') }}</AppButton>
     </div>
 </template>

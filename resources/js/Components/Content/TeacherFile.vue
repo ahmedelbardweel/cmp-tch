@@ -21,7 +21,7 @@ const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap
 </script>
 
 <template>
-    <article class="card-link relative h-full min-w-0 rounded-[5px] border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
+    <article class="card-link relative h-full min-w-0 rounded-[5px] border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
         <div class="flex items-start justify-between gap-2">
             <FileTypeIcon :slug="file.content_type?.slug" />
             <AppBadge v-if="!hasPlan" :variant="file.is_free ? 'success' : 'neutral'">{{ file.is_free ? t('مجاني', 'Free') : t('للمشتركين', 'Subscribers') }}</AppBadge>
@@ -46,7 +46,7 @@ const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap
                             <span v-if="several" class="sr-only">{{ att.original_name }}</span>
                         </a>
                     </template>
-                    <Link v-else href="/subscriptions" :class="[button, 'bg-accent border-accent text-white hover:bg-accent-hover']">
+                    <Link v-else href="/subscriptions" :class="[button, 'bg-accent border-accent text-on-accent hover:bg-accent-hover']">
                         {{ hasPlan ? t('ترقية الباقة', 'Upgrade') : file.attachments?.length ? you('اشترك للتحميل', 'اشتركي للتحميل', 'Subscribe') : you('اشترك للقراءة', 'اشتركي للقراءة', 'Subscribe') }}
                     </Link>
                 </template>

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -26,7 +27,6 @@ const sections = computed(() => [
 
     <AppLayout
         :title="locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence'"
-        :intro="you('شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمي الحاسب. تشاهد الدروس متى شئت ويُحفظ تقدمك.', 'شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمات الحاسب. تشاهدين الدروس متى شئتِ ويُحفظ تقدمك.', 'The licence standards and questions, with short courses for computer teachers. Watch any time; your progress is saved.')"
     >
         <section v-for="section in sections" :key="section.key" class="space-y-3">
             <h2 class="text-base font-bold text-ink">{{ section.title }}</h2>
@@ -40,7 +40,7 @@ const sections = computed(() => [
                     <AppBadge v-else :variant="course.progress_percent === 100 ? 'success' : 'accent'" class="absolute top-2.5 end-2.5">{{ course.progress_percent }}%</AppBadge>
                 </div>
                 <div class="p-4 flex flex-col justify-between flex-1 gap-4">
-                    <div class="space-y-2.5">
+                    <div class="space-y-3">
                         <div>
                             <h3 class="text-base font-bold text-primary-dark">{{ nameOf(course) }}</h3>
                             <p v-if="course.instructor_name" class="text-xs text-ink-muted mt-0.5">
@@ -76,11 +76,11 @@ const sections = computed(() => [
 
                     <div class="pt-3 border-t border-border-subtle">
                         <div v-if="!course.open" class="flex flex-wrap gap-2">
-                            <Link v-if="course.free_lessons" :href="`/courses/${course.id}`" class="flex-1"><AppButton class="w-full">{{ you('جرّب مجانًا', 'جرّبي مجانًا', 'Try free') }}</AppButton></Link>
-                            <Link href="/subscriptions" class="flex-1"><AppButton variant="secondary" class="w-full">{{ you('اشترك لفتحها', 'اشتركي لفتحها', 'Subscribe') }}</AppButton></Link>
+                            <Link v-if="course.free_lessons" :href="`/courses/${course.id}`" class="flex-1"><AppButton action="start" class="w-full">{{ you('جرّب مجانًا', 'جرّبي مجانًا', 'Try free') }}</AppButton></Link>
+                            <Link href="/subscriptions" class="flex-1"><AppButton action="subscribe" variant="secondary" class="w-full">{{ you('اشترك', 'اشتركي', 'Subscribe') }}</AppButton></Link>
                         </div>
                         <Link v-else :href="`/courses/${course.id}`" class="block">
-                            <AppButton :variant="course.progress_percent === 100 ? 'secondary' : 'primary'" class="w-full">
+                            <AppButton action="start" :variant="course.progress_percent === 100 ? 'secondary' : 'primary'" class="w-full">
                                 <template v-if="course.progress_percent === 100">
                                     {{ locale === 'ar' ? 'مكتملة — مراجعة الدروس' : 'Completed — Review' }}
                                 </template>
@@ -99,9 +99,7 @@ const sections = computed(() => [
         </section>
 
         <AppCard v-if="!courses.length">
-            <p class="text-sm text-ink-muted py-8 text-center">
-                {{ locale === 'ar' ? 'لا توجد دورات مهنية منشورة حالياً.' : 'No professional courses published yet.' }}
-            </p>
+            <EmptyState icon="course" :text="locale === 'ar' ? 'لا توجد دورات بعد' : 'No courses yet'" />
         </AppCard>
     </AppLayout>
 </template>

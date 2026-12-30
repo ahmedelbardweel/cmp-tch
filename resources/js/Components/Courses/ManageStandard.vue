@@ -11,6 +11,7 @@ import AppButton from '../UI/AppButton.vue';
 import ItemForm from './ItemForm.vue';
 import LessonForm from './LessonForm.vue';
 import ManageLessons from './ManageLessons.vue';
+import { askConfirm } from '../../utils/confirm';
 
 // One standard of a course, for the admin: closed it is one line, open it holds everything in it.
 const props = defineProps({
@@ -41,13 +42,13 @@ const url = `/courses-management/standards/${props.standard.id}`;
 const keep = { preserveScroll: true };
 const move = (direction) => router.patch(`${url}/move`, { direction }, keep);
 const toggleFree = () => router.patch(`${url}/free`, {}, keep);
-const remove = () => {
-    if (confirm(t(`هل تريد حذف «${titleOf(props.standard)}»؟ ستُحذف اختباراته وملفاته، وتبقى دروسه في الدورة بدون معيار.`, `Delete "${titleOf(props.standard)}"? Its tests and files are deleted. Its lessons stay in the course.`))) {
+const remove = async () => {
+    if (await askConfirm(t(`حذف «${titleOf(props.standard)}»؟ ستُحذف اختباراته وملفاته، وتبقى دروسه في الدورة بدون معيار.`, `Delete "${titleOf(props.standard)}"? Its tests and files are deleted. Its lessons stay in the course.`))) {
         router.delete(url, keep);
     }
 };
-const removeItem = (item) => {
-    if (confirm(t(`هل تريد حذف «${item.title}»؟`, `Delete "${item.title}"?`))) {
+const removeItem = async (item) => {
+    if (await askConfirm(t(`حذف «${item.title}»؟`, `Delete "${item.title}"?`))) {
         router.delete(`/courses-management/items/${item.id}`, keep);
     }
 };
@@ -69,9 +70,9 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
 
         <div v-if="open" class="px-3 sm:px-4 pb-4 space-y-3">
             <div class="flex flex-wrap items-center gap-2">
-                <AppButton size="sm" :class="small" @click="form = form === 'lesson' ? '' : 'lesson'">{{ t('+ درس', '+ Lesson') }}</AppButton>
-                <AppButton size="sm" variant="secondary" :class="small" @click="form = form === 'test' ? '' : 'test'">{{ t('+ اختبار', '+ Test') }}</AppButton>
-                <AppButton size="sm" variant="secondary" :class="small" @click="form = form === 'file' ? '' : 'file'">{{ t('+ ملف', '+ File') }}</AppButton>
+                <AppButton action="add" size="sm" :class="small" @click="form = form === 'lesson' ? '' : 'lesson'">{{ t('درس', 'Lesson') }}</AppButton>
+                <AppButton action="add" size="sm" variant="secondary" :class="small" @click="form = form === 'test' ? '' : 'test'">{{ t('اختبار', 'Test') }}</AppButton>
+                <AppButton action="add" size="sm" variant="secondary" :class="small" @click="form = form === 'file' ? '' : 'file'">{{ t('ملف', 'File') }}</AppButton>
             </div>
 
             <LessonForm v-if="form === 'lesson'" :course-id="course.id" :standards="course.standards" :standard-id="standard.id" @close="form = ''" />
@@ -98,11 +99,11 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
             <InlineTitle v-if="form === 'name'" :url="url" method="patch" :value="standard.title_ar" :extra="{ title_en: standard.title_en }" :label="t('اسم المعيار', 'Standard name')" @close="form = ''" />
             <div v-else class="pt-3 border-t border-border">
                 <ActionBar>
-                <AppButton size="sm" variant="secondary" @click="form = 'name'">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
-                <AppButton v-if="!course.is_free" size="sm" variant="secondary" @click="toggleFree">{{ standard.is_free ? t('اجعله للمشتركين', 'Subscribers only') : t('اجعله مجانيًا', 'Make free') }}</AppButton>
-                <AppButton size="sm" variant="secondary" :disabled="first" @click="move('up')">{{ t('نقل لأعلى', 'Move up') }}</AppButton>
-                <AppButton size="sm" variant="secondary" :disabled="last" @click="move('down')">{{ t('نقل لأسفل', 'Move down') }}</AppButton>
-                <AppButton size="sm" variant="danger" @click="remove">{{ t('حذف المعيار', 'Delete standard') }}</AppButton>
+                <AppButton action="edit" size="sm" @click="form = 'name'">{{ t('تعديل الاسم', 'Rename') }}</AppButton>
+                <AppButton action="free" v-if="!course.is_free" size="sm" @click="toggleFree">{{ standard.is_free ? t('اجعله للمشتركين', 'Subscribers only') : t('اجعله مجانيًا', 'Make free') }}</AppButton>
+                <AppButton action="up" size="sm" variant="secondary" :disabled="first" @click="move('up')">{{ t('نقل لأعلى', 'Move up') }}</AppButton>
+                <AppButton action="down" size="sm" variant="secondary" :disabled="last" @click="move('down')">{{ t('نقل لأسفل', 'Move down') }}</AppButton>
+                <AppButton action="delete" size="sm" @click="remove">{{ t('حذف المعيار', 'Delete standard') }}</AppButton>
                 </ActionBar>
             </div>
         </div>

@@ -17,7 +17,7 @@ defineProps({
     <Link
         :href="href"
         :class="[
-            'group card-link relative h-full p-3.5 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+            'group card-link relative h-full p-4 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
             count ? 'border-accent/40' : 'border-border',
         ]"
     >

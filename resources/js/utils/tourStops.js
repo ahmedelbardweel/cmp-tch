@@ -187,7 +187,7 @@ const staff = [
             ['main [data-tour="section"]', 'القسم', 'Section', 'اكتب اسمًا مثل «النموذج الأول»، فتجتمع تحته ملفاته داخل الخدمة. اتركه فارغًا إن لم تحتج إلى تقسيم.', 'Type a name such as "Model 1" to group its files inside the service. Leave it empty if you do not need sections.'],
             ['main [data-tour="who"]', 'من يفتحه؟', 'Who can open it?', 'مثال: كتاب الطالب كاملًا «الجميع مجانًا»، والكتاب المقسّم إلى دروس «المشتركون».', 'For example, the whole student book is free for everyone, and the book split into lessons is for subscribers.'],
             ['main details', 'خيارات إضافية', 'More options', 'ليست مطلوبة: وصف مختصر، وهل يظهر للطلاب، ونوع الأسئلة وصعوبتها.', 'Not required: a short note, shown to students or not, and the question type and difficulty.', 'main details:not([open]) > summary'],
-            [['main [data-tour="publish"]', 'main [data-tour="approval"]'], 'الحفظ', 'Saving', '«حفظ ونشر» يظهره للمعلمين فورًا. ومن لا يملك صلاحية النشر يظهر له «إرسال للاعتماد». و«حفظ كمسودة» لتكمله لاحقًا.', '"Save & publish" shows it to teachers at once. Staff who cannot publish see "Send for approval". "Save as draft" keeps it for later.'],
+            [['main [data-tour="publish"]', 'main [data-tour="approval"]'], 'الحفظ', 'Saving', '«حفظ ونشر» يظهره للمعلمين فورًا. ومن لا يملك صلاحية النشر يظهر له «إرسال للاعتماد». و«مسودة» لتكمله لاحقًا.', '"Save & publish" shows it to teachers at once. Staff who cannot publish see "Send for approval". "Save as draft" keeps it for later.'],
         ],
     },
     {

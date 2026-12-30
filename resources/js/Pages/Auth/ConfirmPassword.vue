@@ -28,7 +28,7 @@ const submit = () => form.post('/user/confirm-password', { onFinish: () => form.
                 :error="form.errors.password"
                 required
             />
-            <AppButton type="submit" variant="primary" :disabled="form.processing" class="w-full min-h-[44px]">
+            <AppButton action="next" :loading="form.processing" type="submit" class="w-full min-h-[44px]">
                 {{ locale === 'ar' ? 'متابعة' : 'Continue' }}
             </AppButton>
             <p class="text-center text-sm">

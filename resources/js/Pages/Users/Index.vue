@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { wantsAdd } from '../../utils/quickAdd';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
@@ -16,6 +17,7 @@ import SearchBox from '../../Components/UI/SearchBox.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     users: Object,
@@ -108,10 +110,10 @@ const onModalKeydown = (e) => {
 
 onMounted(() => document.addEventListener('keydown', onModalKeydown));
 onUnmounted(() => document.removeEventListener('keydown', onModalKeydown));
-const deleteUser = (user) => {
+const deleteUser = async (user) => {
     const label = user?.name ? `${user.name} (${user.email})` : `#${user?.id ?? user}`;
     const id = user?.id ?? user;
-    if (confirm(locale.value === 'ar' ? `تحذير: هل أنت متأكد من حذف الحساب «${label}» نهائياً؟ لا يمكن التراجع عن هذا الإجراء.` : `Warning: Permanently delete user "${label}"? This cannot be undone.`)) {
+    if (await askConfirm(locale.value === 'ar' ? `حذف الحساب «${label}» نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.` : `Warning: Permanently delete user "${label}"? This cannot be undone.`)) {
         router.delete(`/users/${id}`);
     }
 };
@@ -122,15 +124,14 @@ const deleteUser = (user) => {
 
     <AppLayout
         :title="t('المستخدمون والأجهزة', 'Users & devices')"
-        :intro="locale === 'ar' ? 'ابحث عن معلم لتفعّل اشتراكه أو تعدّل حسابه.' : 'Find a teacher to give a plan or edit the account.'"
     >
         <template #actions>
-            <AppButton data-tour="add" :variant="showCreate ? 'secondary' : 'primary'" :aria-expanded="showCreate" @click="showCreate = !showCreate">{{ showCreate ? t('إغلاق', 'Close') : t('+ إضافة مستخدم', '+ Add user') }}</AppButton>
+            <AppButton :action="showCreate ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showCreate" @click="showCreate = !showCreate">{{ showCreate ? t('إغلاق', 'Close') : t('إضافة مستخدم', 'Add user') }}</AppButton>
         </template>
         <template #toolbar>
             <AccountTabs active="users" :pending="pendingDevices" :search="filters?.search || ''" />
             <SearchBox v-model="filterForm.search" class="w-full sm:flex-1" :label="t('ابحث عن مستخدم', 'Search users')" :placeholder="t('الاسم أو البريد أو الجوال', 'Name, email or phone')" @search="applyFilters" />
-            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-2.5 [&_label]:sr-only sm:[&>*]:min-w-44">
+            <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الدور' : 'Role' }}</label>
                     <select v-model="filterForm.role" @change="applyFilters" class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
@@ -181,7 +182,7 @@ const deleteUser = (user) => {
                         </AppBadge>
                     </div>
 
-                    <dl class="grid grid-cols-2 gap-2.5 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'الدور' : 'Role' }}</dt>
                             <dd class="mt-0.5 font-medium text-ink">
@@ -212,33 +213,30 @@ const deleteUser = (user) => {
                     </dl>
 
                     <ActionBar wide>
-                        <a
-                            v-if="whatsappUrl(u.phone)"
-                            :href="whatsappUrl(u.phone)"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 text-xs font-medium rounded-[5px] border border-[#25D366]/35 bg-[#25D366]/15 text-[#1B9E4B] dark:text-[#4ADE80] hover:bg-[#25D366]/25 transition"
-                            :title="u.phone"
-                        >
-                            <span>{{ locale === 'ar' ? 'تواصل واتساب' : 'WhatsApp' }}</span>
-                        </a>
-                        <AppButton variant="soft" size="sm" class="min-h-[42px] w-full" @click="openSubscribeModal(u)">
-                            {{ locale === 'ar' ? 'تفعيل اشتراك' : 'Subscribe' }}
-                        </AppButton>
-                        <Link :href="`/users/${u.id}`" class="w-full">
-                            <AppButton variant="secondary" size="sm" class="min-h-[42px] w-full">{{ locale === 'ar' ? 'عرض التفاصيل' : 'Details' }}</AppButton>
-                        </Link>
-                        <AppButton variant="soft" size="sm" class="min-h-[42px] w-full" @click="toggleStatus(u.id)">
-                            {{ u.is_active ? (locale === 'ar' ? 'تعطيل الحساب' : 'Disable') : (locale === 'ar' ? 'تفعيل الحساب' : 'Enable') }}
-                        </AppButton>
-                        <AppButton variant="danger" size="sm" class="min-h-[42px] w-full" @click="deleteUser(u)">
-                            {{ locale === 'ar' ? 'حذف المستخدم' : 'Delete user' }}
-                        </AppButton>
-                    </ActionBar>
+                    <a
+                        v-if="whatsappUrl(u.phone)"
+                        :href="whatsappUrl(u.phone)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="is-icon"
+                        :title="`${t('واتساب', 'WhatsApp')} ${u.phone}`"
+                        :aria-label="t('واتساب', 'WhatsApp')"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0 text-[#1B9E4B] dark:text-[#4ADE80]">
+                            <path d="M12.031 2C6.51 2 2.02 6.49 2.02 12.011c0 1.766.462 3.49 1.339 5.01L2 22l5.107-1.339a9.963 9.963 0 0 0 4.924 1.298h.004c5.52 0 10.01-4.49 10.01-10.011C22.045 6.49 17.551 2 12.031 2Zm5.834 14.188c-.246.693-1.43 1.326-1.976 1.407-.502.075-1.153.106-1.86-.117-.428-.136-.978-.318-1.685-.622-2.966-1.278-4.902-4.267-5.05-4.464-.148-.197-1.206-1.604-1.206-3.06 0-1.455.763-2.171 1.034-2.467.27-.296.59-.37.787-.37.197 0 .394.002.566.01.182.009.426-.069.666.508.246.592.837 2.048.911 2.196.074.148.123.32.025.518-.099.197-.148.32-.296.493-.148.172-.31.385-.443.517-.148.148-.302.309-.13.605.172.296.766 1.264 1.645 2.048 1.13 1.008 2.083 1.321 2.379 1.469.296.148.468.123.64-.074.172-.197.738-.862.935-1.158.197-.296.394-.246.665-.148.271.099 1.724.813 2.02.961.296.148.493.222.567.345.074.123.074.714-.172 1.407Z" />
+                        </svg>
+                    </a>
+                    <AppButton action="subscribe" variant="secondary" size="sm" @click="openSubscribeModal(u)">
+                        {{ locale === 'ar' ? 'اشتراك' : 'Subscribe' }}
+                    </AppButton>
+                    <Link :href="`/users/${u.id}`">
+                        <AppButton action="view" size="sm">{{ locale === 'ar' ? 'تفاصيل' : 'Details' }}</AppButton>
+                    </Link>
+                    <AppButton :action="u.is_active ? 'disable' : 'enable'" size="sm" class="is-icon" :title="u.is_active ? t('تعطيل', 'Disable') : t('تفعيل', 'Enable')" :aria-label="u.is_active ? t('تعطيل', 'Disable') : t('تفعيل', 'Enable')" @click="toggleStatus(u.id)" />
+                    <AppButton action="delete" size="sm" class="is-icon" :title="t('حذف', 'Delete')" :aria-label="t('حذف', 'Delete')" @click="deleteUser(u)" />
+                </ActionBar>
                 </div>
-                <p v-if="!users.data?.length" class="p-6 text-center text-sm text-ink-secondary">
-                    {{ locale === 'ar' ? 'لا يوجد مستخدمون مطابقون.' : 'No matching users.' }}
-                </p>
+                <EmptyState v-if="!users.data?.length" icon="users" :text="locale === 'ar' ? 'لا يوجد مستخدمون مطابقون' : 'No matching users'" />
             </div>
 
             <!-- Desktop Table -->
@@ -280,32 +278,28 @@ const deleteUser = (user) => {
                                 {{ u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '-' }}
                             </td>
                             <td class="px-4 py-3">
-                                <ActionBar>
+                                <ActionBar class="!flex-nowrap">
                                     <a
                                         v-if="whatsappUrl(u.phone)"
                                         :href="whatsappUrl(u.phone)"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-[5px] border border-[#25D366]/35 bg-[#25D366]/15 text-[#1B9E4B] dark:text-[#4ADE80] hover:bg-[#25D366]/25 transition"
-                                        :title="u.phone"
+                                        class="is-icon"
+                                        :title="`${t('واتساب', 'WhatsApp')} ${u.phone}`"
+                                        :aria-label="t('واتساب', 'WhatsApp')"
                                     >
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5 shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0 text-[#1B9E4B] dark:text-[#4ADE80]">
                                             <path d="M12.031 2C6.51 2 2.02 6.49 2.02 12.011c0 1.766.462 3.49 1.339 5.01L2 22l5.107-1.339a9.963 9.963 0 0 0 4.924 1.298h.004c5.52 0 10.01-4.49 10.01-10.011C22.045 6.49 17.551 2 12.031 2Zm5.834 14.188c-.246.693-1.43 1.326-1.976 1.407-.502.075-1.153.106-1.86-.117-.428-.136-.978-.318-1.685-.622-2.966-1.278-4.902-4.267-5.05-4.464-.148-.197-1.206-1.604-1.206-3.06 0-1.455.763-2.171 1.034-2.467.27-.296.59-.37.787-.37.197 0 .394.002.566.01.182.009.426-.069.666.508.246.592.837 2.048.911 2.196.074.148.123.32.025.518-.099.197-.148.32-.296.493-.148.172-.31.385-.443.517-.148.148-.302.309-.13.605.172.296.766 1.264 1.645 2.048 1.13 1.008 2.083 1.321 2.379 1.469.296.148.468.123.64-.074.172-.197.738-.862.935-1.158.197-.296.394-.246.665-.148.271.099 1.724.813 2.02.961.296.148.493.222.567.345.074.123.074.714-.172 1.407Z" />
                                         </svg>
-                                        <span>{{ locale === 'ar' ? 'واتساب' : 'WhatsApp' }}</span>
                                     </a>
-                                    <AppButton variant="soft" size="sm" @click="openSubscribeModal(u)">
-                                        {{ locale === 'ar' ? 'تفعيل اشتراك' : 'Subscribe' }}
+                                    <AppButton action="subscribe" variant="secondary" size="sm" @click="openSubscribeModal(u)">
+                                        {{ locale === 'ar' ? 'اشتراك' : 'Subscribe' }}
                                     </AppButton>
                                     <Link :href="`/users/${u.id}`">
-                                        <AppButton variant="secondary" size="sm">{{ locale === 'ar' ? 'تفاصيل' : 'Details' }}</AppButton>
+                                        <AppButton action="view" size="sm">{{ locale === 'ar' ? 'تفاصيل' : 'Details' }}</AppButton>
                                     </Link>
-                                    <AppButton variant="soft" size="sm" @click="toggleStatus(u.id)">
-                                        {{ u.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable') : (locale === 'ar' ? 'تفعيل' : 'Enable') }}
-                                    </AppButton>
-                                    <AppButton variant="danger" size="sm" @click="deleteUser(u)">
-                                        {{ locale === 'ar' ? 'حذف' : 'Delete' }}
-                                    </AppButton>
+                                    <AppButton :action="u.is_active ? 'disable' : 'enable'" size="sm" class="is-icon" :title="u.is_active ? t('تعطيل', 'Disable') : t('تفعيل', 'Enable')" :aria-label="u.is_active ? t('تعطيل', 'Disable') : t('تفعيل', 'Enable')" @click="toggleStatus(u.id)" />
+                                    <AppButton action="delete" size="sm" class="is-icon" :title="t('حذف', 'Delete')" :aria-label="t('حذف', 'Delete')" @click="deleteUser(u)" />
                                 </ActionBar>
                             </td>
                         </tr>
@@ -320,7 +314,7 @@ const deleteUser = (user) => {
             role="dialog"
             aria-modal="true"
             :aria-label="locale === 'ar' ? 'تفعيل اشتراك للمستخدم' : 'Activate User Subscription'"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            class="fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             @click.self="closeSubscribeModal"
         >
             <FormCard

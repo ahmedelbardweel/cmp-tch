@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
@@ -13,6 +14,8 @@ import FormChoice from '../../Components/Form/FormChoice.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
+import { askConfirm } from '../../utils/confirm';
+import AppCard from '../../Components/UI/AppCard.vue';
 
 defineProps({
     reviews: Object,
@@ -53,8 +56,8 @@ const toggleSection = () => {
     router.patch('/reviews-management/toggle-section', {}, { preserveScroll: true });
 };
 
-const destroy = (id) => {
-    if (confirm(locale.value === 'ar' ? 'حذف هذا الرأي نهائياً؟' : 'Delete this review?')) {
+const destroy = async (id) => {
+    if (await askConfirm(locale.value === 'ar' ? 'حذف هذا الرأي نهائيًا؟' : 'Delete this review?')) {
         router.delete(`/reviews-management/${id}`, { preserveScroll: true });
     }
 };
@@ -75,16 +78,15 @@ const statusBadge = (status) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'آراء المعلمين' : 'Teacher Reviews'"
-        :intro="locale === 'ar' ? 'ما تعتمده يظهر في الصفحة الرئيسية.' : 'Approved reviews appear on the home page.'"
     >
         <template #actions>
             <div class="flex flex-col min-[400px]:flex-row flex-wrap items-stretch min-[400px]:items-center gap-2 w-full sm:w-auto">
-                <AppButton data-tour="toggle" :variant="showReviewsSection ? 'secondary' : 'accent'" class="w-full min-[400px]:w-auto" @click="toggleSection">
+                <AppButton :action="showReviewsSection ? 'hide' : 'show'" data-tour="toggle" class="w-full min-[400px]:w-auto" @click="toggleSection">
                     {{ showReviewsSection
                         ? (locale === 'ar' ? 'إخفاء القسم من الرئيسية' : 'Hide from Homepage')
                         : (locale === 'ar' ? 'إظهار القسم في الرئيسية' : 'Show on Homepage') }}
                 </AppButton>
-                <AppButton data-tour="add" :variant="showAddForm ? 'secondary' : 'primary'" :aria-expanded="showAddForm" @click="showAddForm = !showAddForm">{{ showAddForm ? t('إغلاق', 'Close') : t('+ إضافة رأي', '+ Add review') }}</AppButton>
+                <AppButton :action="showAddForm ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showAddForm" @click="showAddForm = !showAddForm">{{ showAddForm ? t('إغلاق', 'Close') : t('إضافة رأي', 'Add review') }}</AppButton>
             </div>
         </template>
         <template #toolbar>
@@ -174,7 +176,7 @@ const statusBadge = (status) => {
                 :key="rev.id"
                 class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-4"
             >
-                <div class="space-y-2.5">
+                <div class="space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="font-bold text-ink break-words">{{ rev.author_name }}</div>
@@ -194,13 +196,13 @@ const statusBadge = (status) => {
 
                 <div class="pt-3 border-t border-border-subtle">
                     <ActionBar wide>
-                    <AppButton v-if="rev.status !== 'approved'" size="sm" variant="primary" @click="setStatus(rev.id, 'approved')">
+                    <AppButton action="publish" v-if="rev.status !== 'approved'" size="sm" @click="setStatus(rev.id, 'approved')">
                         {{ locale === 'ar' ? 'اعتماد ونشر' : 'Approve' }}
                     </AppButton>
-                    <AppButton v-if="rev.status !== 'rejected'" size="sm" variant="secondary" @click="setStatus(rev.id, 'rejected')">
+                    <AppButton action="hide" v-if="rev.status !== 'rejected'" size="sm" @click="setStatus(rev.id, 'rejected')">
                         {{ locale === 'ar' ? 'إخفاء' : 'Hide' }}
                     </AppButton>
-                    <AppButton size="sm" variant="danger" @click="destroy(rev.id)">
+                    <AppButton action="delete" size="sm" @click="destroy(rev.id)">
                         {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                     </AppButton>
                     </ActionBar>
@@ -208,26 +210,14 @@ const statusBadge = (status) => {
             </div>
         </div>
         <AppCard v-else>
-            <div class="py-8 px-4 text-center space-y-3">
-                <p class="text-sm font-semibold text-ink">
-                    {{ locale === 'ar' ? 'لا توجد آراء في هذا التصنيف حالياً' : 'No reviews in this category yet' }}
-                </p>
-                <p class="text-xs sm:text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
-                    {{
-                        locale === 'ar'
-                            ? 'عندما يشارك المعلمون تقييماتهم ستظهر هنا للمراجعة، أو يمكنك إضافة رأي يدوياً لنشره مباشرة في الصفحة الرئيسية.'
-                            : 'Teacher reviews will appear here for moderation, or you can manually add a review to publish directly on the homepage.'
-                    }}
-                </p>
-                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <AppButton v-if="!showAddForm" size="sm" variant="primary" @click="showAddForm = true">
-                        {{ locale === 'ar' ? '+ إضافة رأي يدوياً' : '+ Add Review' }}
+            <EmptyState icon="star" :text="locale === 'ar' ? 'لا توجد آراء' : 'No reviews'">
+                    <AppButton action="add" v-if="!showAddForm" size="sm" @click="showAddForm = true">
+                        {{ locale === 'ar' ? 'إضافة رأي' : 'Add Review' }}
                     </AppButton>
-                    <AppButton v-if="filters?.status" size="sm" variant="secondary" @click="filterBy('')">
+                    <AppButton action="view" v-if="filters?.status" size="sm" @click="filterBy('')">
                         {{ locale === 'ar' ? 'عرض جميع الآراء' : 'Show All Reviews' }}
                     </AppButton>
-                </div>
-            </div>
+                </EmptyState>
         </AppCard>
 
         <AppPagination :paginator="reviews" />

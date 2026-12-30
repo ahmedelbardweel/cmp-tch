@@ -1,7 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ExternalLink, Plus, Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
@@ -14,6 +13,7 @@ import FormFile from '../../Components/Form/FormFile.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     landing: Object,
@@ -138,13 +138,13 @@ const addAboutPoint = () => {
     form.about_points.push({ title_ar: '', title_en: '', desc_ar: '', desc_en: '' });
 };
 
-const removeAboutPoint = (idx) => {
+const removeAboutPoint = async (idx) => {
     const preview = form.about_points[idx]?.title_ar || form.about_points[idx]?.title_en || `#${idx + 1}`;
     const msg =
         locale.value === 'ar'
-            ? `هل تريد حذف البطاقة رقم ${idx + 1} (${preview})؟ لن تُحذف نهائياً إلا بعد حفظ التغييرات.`
+            ? `حذف البطاقة رقم ${idx + 1} (${preview})؟ لن تُحذف نهائياً إلا بعد حفظ التغييرات.`
             : `Remove item #${idx + 1} (${preview})? Changes are applied when you save.`;
-    if (window.confirm(msg)) {
+    if (await askConfirm(msg)) {
         form.about_points.splice(idx, 1);
     }
 };
@@ -154,13 +154,13 @@ const addFaq = () => {
     form.faqs.push({ q_ar: '', q_en: '', a_ar: '', a_en: '' });
 };
 
-const removeFaq = (idx) => {
+const removeFaq = async (idx) => {
     const qPreview = form.faqs[idx]?.q_ar || form.faqs[idx]?.q_en || `#${idx + 1}`;
     const msg =
         locale.value === 'ar'
-            ? `هل تريد حذف السؤال رقم ${idx + 1} (${qPreview})؟ لن يُحذف نهائياً إلا بعد الضغط على حفظ التغييرات.`
+            ? `حذف السؤال رقم ${idx + 1} (${qPreview})؟ لن يُحذف نهائياً إلا بعد الضغط على حفظ التغييرات.`
             : `Remove FAQ #${idx + 1} (${qPreview})? Changes are applied when you save.`;
-    if (window.confirm(msg)) {
+    if (await askConfirm(msg)) {
         form.faqs.splice(idx, 1);
     }
 };
@@ -208,10 +208,10 @@ const submit = async () => {
 <template>
     <Head :title="locale === 'ar' ? 'الصفحة الرئيسية' : 'Home Page'" />
 
-    <AppLayout :title="t('الصفحة الرئيسية', 'Home Page')" :intro="t('افتح القسم الذي تريد تعديله، ثم احفظ.', 'Open a section, edit it, then save.')">
+    <AppLayout :title="t('الصفحة الرئيسية', 'Home Page')">
         <template #actions>
             <a href="/" target="_blank" rel="noopener noreferrer">
-                <AppButton variant="secondary"><ExternalLink class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('معاينة', 'Preview') }}</AppButton>
+                <AppButton action="preview">{{ t('معاينة', 'Preview') }}</AppButton>
             </a>
         </template>
 
@@ -250,14 +250,14 @@ const submit = async () => {
                     <div v-for="(row, idx) in form.about_points" :key="idx" class="wide rounded-[5px] border border-border">
                         <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
-                            <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="removeAboutPoint(idx)"><Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />{{ t('حذف', 'Delete') }}</AppButton>
+                            <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeAboutPoint(idx)">{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
                         <div class="p-4 grid gap-4">
                             <AppInput v-model="row.title_ar" dir="rtl" :label="t('العنوان', 'Title (Arabic)')" placeholder="مثال: ملفات جاهزة للطباعة" :error="form.errors[`about_points.${idx}.title_ar`]" required />
                             <AppTextarea v-model="row.desc_ar" dir="rtl" :label="t('الوصف', 'Text (Arabic)')" placeholder="مثال: أوراق عمل واختبارات بايثون مع نماذج الإجابة" :error="form.errors[`about_points.${idx}.desc_ar`]" :rows="2" required />
                         </div>
                     </div>
-                    <div class="wide"><AppButton variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addAboutPoint"><Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('إضافة بطاقة', 'Add a card') }}</AppButton></div>
+                    <div class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addAboutPoint">{{ t('إضافة بطاقة', 'Add a card') }}</AppButton></div>
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.pricing" :title="t('عناوين الباقات', 'Plan titles')" :error="sectionHasError('pricing')" :note="t('الباقات نفسها تُعدّل من صفحة «الباقات».', 'The plans themselves are edited on the Plans page.')">
@@ -274,14 +274,14 @@ const submit = async () => {
                     <div v-for="(row, idx) in form.faqs" :key="idx" class="wide rounded-[5px] border border-border">
                         <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
-                            <AppButton variant="danger" size="sm" class="min-h-[40px]" @click="removeFaq(idx)"><Trash2 class="w-3.5 h-3.5 shrink-0" :stroke-width="1.75" />{{ t('حذف', 'Delete') }}</AppButton>
+                            <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeFaq(idx)">{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
                         <div class="p-4 grid gap-4">
                             <AppInput v-model="row.q_ar" dir="rtl" :label="t('السؤال', 'Question (Arabic)')" placeholder="مثال: هل توجد ملفات مجانية؟" :error="form.errors[`faqs.${idx}.q_ar`]" required />
                             <AppTextarea v-model="row.a_ar" dir="rtl" :label="t('الإجابة', 'Answer (Arabic)')" placeholder="مثال: نعم، كل ملف عليه علامة «مجاني»" :error="form.errors[`faqs.${idx}.a_ar`]" :rows="3" required />
                         </div>
                     </div>
-                    <div class="wide"><AppButton variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFaq"><Plus class="w-4 h-4 shrink-0" :stroke-width="1.75" />{{ t('إضافة سؤال', 'Add a question') }}</AppButton></div>
+                    <div class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFaq">{{ t('إضافة سؤال', 'Add a question') }}</AppButton></div>
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.contact" :title="t('تواصل معنا', 'Contact us')" :error="sectionHasError('contact')">
@@ -322,7 +322,7 @@ const submit = async () => {
             <!-- Stays in sight while the page is scrolled -->
             <div class="sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-[5px] border border-border bg-surface-subtle space-y-3">
                 <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
-                <AppButton type="submit" class="min-h-[44px] px-6 max-sm:w-full" :disabled="uploading || form.processing">{{ uploading || form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
+                <AppButton action="save" :loading="uploading || form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ uploading || form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
             </div>
         </form>
     </AppLayout>

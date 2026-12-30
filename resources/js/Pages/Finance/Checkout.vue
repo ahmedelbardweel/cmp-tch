@@ -41,7 +41,7 @@ const simulateCallback = (status) => {
     <Head :title="locale === 'ar' ? 'إتمام الدفع' : 'Complete Payment'" />
 
     <AppLayout :title="locale === 'ar' ? 'إتمام الدفع' : 'Complete Payment'">
-        <div class="max-w-2xl space-y-5">
+        <div class="max-w-2xl space-y-4 sm:space-y-5">
             <!-- Invoice Summary -->
             <AppCard :title="locale === 'ar' ? 'ملخص الفاتورة' : 'Invoice Summary'">
                 <template #header>
@@ -49,7 +49,7 @@ const simulateCallback = (status) => {
                 </template>
 
                 <div class="space-y-4">
-                    <div class="space-y-2.5 text-sm">
+                    <div class="space-y-3 text-sm">
                         <div class="flex justify-between">
                             <span class="text-ink-muted">{{ locale === 'ar' ? 'الباقة' : 'Plan' }}</span>
                             <span class="font-medium text-ink">{{ locale === 'ar' ? plan?.name_ar : plan?.name_en }}</span>
@@ -86,7 +86,7 @@ const simulateCallback = (status) => {
                     <form
                         v-if="transaction.status === 'pending'"
                         @submit.prevent="applyCoupon"
-                        class="pt-4 border-t border-border-subtle flex flex-wrap items-end gap-2.5"
+                        class="pt-4 border-t border-border-subtle flex flex-wrap items-end gap-3"
                     >
                         <div class="flex-1 min-w-[200px]">
                             <AppInput
@@ -96,7 +96,7 @@ const simulateCallback = (status) => {
                                 :error="couponForm.errors.coupon_code"
                             />
                         </div>
-                        <AppButton type="submit" variant="accent" :disabled="couponForm.processing || !couponForm.coupon_code">
+                        <AppButton action="save" :loading="couponForm.processing" type="submit" :disabled="couponForm.processing || !couponForm.coupon_code">
                             {{ locale === 'ar' ? 'تطبيق الكوبون' : 'Apply Coupon' }}
                         </AppButton>
                     </form>
@@ -127,14 +127,14 @@ const simulateCallback = (status) => {
                     </AppAlert>
 
                     <div class="flex flex-wrap gap-3 pt-1">
-                        <AppButton variant="primary" @click="simulateCallback('paid')">
+                        <AppButton action="subscribe" variant="primary" @click="simulateCallback('paid')">
                             {{ locale === 'ar' ? 'إتمام الدفع بنجاح (محاكاة)' : 'Simulate Successful Payment' }}
                         </AppButton>
-                        <AppButton variant="danger" @click="simulateCallback('failed')">
+                        <AppButton action="cancel" variant="danger" @click="simulateCallback('failed')">
                             {{ locale === 'ar' ? 'محاكاة فشل الدفع' : 'Simulate Failed Payment' }}
                         </AppButton>
                         <Link href="/subscriptions">
-                            <AppButton variant="secondary">
+                            <AppButton action="back">
                                 {{ locale === 'ar' ? 'رجوع' : 'Back' }}
                             </AppButton>
                         </Link>

@@ -41,7 +41,7 @@ const tool = 'shrink-0 w-10 h-10 inline-flex items-center justify-center rounded
     <FormCard
         data-tour="arranger"
         :title="t('ترتيب وإخفاء الخدمات', 'Arrange and hide services')"
-        :note="you('حرّك الخدمة بالأسهم، واضغط العين لإخفائها.', 'حرّكي الخدمة بالأسهم، واضغطي العين لإخفائها.', 'Move a service with the arrows, or press the eye to hide it.')"
+        :note="you('الأسهم للترتيب، والعين للإخفاء.', 'الأسهم للترتيب، والعين للإخفاء.', 'Move a service with the arrows, or press the eye to hide it.')"
         :busy="busy"
         @submit="emit('save', { ids: rows.map((row) => row.id), hidden: off })"
         @cancel="emit('cancel')"

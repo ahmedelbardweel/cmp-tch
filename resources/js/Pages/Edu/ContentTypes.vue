@@ -7,6 +7,7 @@ import AppCard from '../../Components/UI/AppCard.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import { askConfirm } from '../../utils/confirm';
 
 defineProps({
     contentTypes: Array,
@@ -27,8 +28,8 @@ const submit = (form) => {
     });
 };
 
-const destroy = (kind, id) => {
-    if (confirm(locale.value === 'ar' ? 'تأكيد الحذف؟' : 'Confirm deletion?')) {
+const destroy = async (kind, id) => {
+    if (await askConfirm(locale.value === 'ar' ? 'حذف هذا الاسم؟' : 'Confirm deletion?')) {
         router.delete(`/edu/taxonomy/${kind}/${id}`, { preserveScroll: true });
     }
 };
@@ -39,13 +40,12 @@ const destroy = (kind, id) => {
 
     <AppLayout
         :title="locale === 'ar' ? 'الخدمات وأنواع الأسئلة ومستويات الصعوبة' : 'Services, question types & difficulty'"
-        :intro="locale === 'ar' ? 'القوائم التي تظهر عند إضافة محتوى.' : 'Lists shown when a file is added.'"
         :back="{ href: '/edu/setup', label: locale === 'ar' ? 'الصفوف والخدمات' : 'Grades & services' }"
     >
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <!-- Content Types -->
             <AppCard :title="locale === 'ar' ? 'الخدمات' : 'Services'">
-                <form @submit.prevent="submit(contentForm)" class="space-y-2.5 mb-4">
+                <form @submit.prevent="submit(contentForm)" class="space-y-3 mb-4">
                     <AppInput
                         v-model="contentForm.name_ar"
                         :placeholder="locale === 'ar' ? 'مثال: ورقة عمل، تحضير...' : 'Name (AR)'"
@@ -55,7 +55,7 @@ const destroy = (kind, id) => {
                         v-model="contentForm.name_en"
                         :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Worksheet' : 'e.g. Worksheet'"
                     />
-                    <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="contentForm.processing">
+                    <AppButton action="add" type="submit" size="sm" class="w-full" :loading="contentForm.processing">
                         {{ locale === 'ar' ? 'إضافة خدمة' : 'Add service' }}
                     </AppButton>
                 </form>
@@ -77,7 +77,7 @@ const destroy = (kind, id) => {
 
             <!-- Question Types -->
             <AppCard :title="locale === 'ar' ? 'أنواع الأسئلة' : 'Question Types'">
-                <form @submit.prevent="submit(questionForm)" class="space-y-2.5 mb-4">
+                <form @submit.prevent="submit(questionForm)" class="space-y-3 mb-4">
                     <AppInput
                         v-model="questionForm.name_ar"
                         :placeholder="locale === 'ar' ? 'مثال: اختيار متعدد، صواب وخطأ...' : 'Name (AR)'"
@@ -87,7 +87,7 @@ const destroy = (kind, id) => {
                         v-model="questionForm.name_en"
                         :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Multiple choice' : 'e.g. Multiple choice'"
                     />
-                    <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="questionForm.processing">
+                    <AppButton action="add" type="submit" size="sm" class="w-full" :loading="questionForm.processing">
                         {{ locale === 'ar' ? 'إضافة نوع سؤال' : 'Add Question Type' }}
                     </AppButton>
                 </form>
@@ -108,7 +108,7 @@ const destroy = (kind, id) => {
 
             <!-- Difficulty Levels -->
             <AppCard :title="locale === 'ar' ? 'مستويات الصعوبة' : 'Difficulty Levels'">
-                <form @submit.prevent="submit(diffForm)" class="space-y-2.5 mb-4">
+                <form @submit.prevent="submit(diffForm)" class="space-y-3 mb-4">
                     <AppInput
                         v-model="diffForm.name_ar"
                         :placeholder="locale === 'ar' ? 'مثال: سهل، متوسط، صعب...' : 'Name (AR)'"
@@ -118,7 +118,7 @@ const destroy = (kind, id) => {
                         v-model="diffForm.name_en"
                         :placeholder="locale === 'ar' ? 'بالإنجليزية، مثال: Easy' : 'e.g. Easy'"
                     />
-                    <AppButton type="submit" variant="primary" size="sm" class="w-full" :loading="diffForm.processing">
+                    <AppButton action="add" type="submit" size="sm" class="w-full" :loading="diffForm.processing">
                         {{ locale === 'ar' ? 'إضافة مستوى صعوبة' : 'Add Difficulty Level' }}
                     </AppButton>
                 </form>

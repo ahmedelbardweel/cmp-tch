@@ -9,7 +9,7 @@ const { t } = useNames();
 </script>
 
 <template>
-    <div class="grid grid-cols-2 gap-2.5" role="radiogroup" :aria-label="t('معلم أم معلمة؟', 'Man or woman teacher?')">
+    <div class="grid grid-cols-2 gap-3" role="radiogroup" :aria-label="t('معلم أم معلمة؟', 'Man or woman teacher?')">
         <label
             v-for="[key, label] in [['male', t('معلم', 'Man')], ['female', t('معلمة', 'Woman')]]"
             :key="key"

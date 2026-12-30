@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { useDeviceLabels } from '../../composables/useDeviceLabels';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -15,6 +15,7 @@ import AppButton from '../../Components/UI/AppButton.vue';
 import ActiveSubscriptions from '../../Components/Content/ActiveSubscriptions.vue';
 import SubjectPicks from '../../Components/Content/SubjectPicks.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     managedUser: Object,
@@ -50,8 +51,8 @@ const activateSubscription = () => {
     });
 };
 
-const cancelUserSubscription = (subId) => {
-    if (confirm(locale.value === 'ar' ? 'هل تريد إلغاء اشتراك هذا المستخدم؟' : 'Cancel this user subscription?')) {
+const cancelUserSubscription = async (subId) => {
+    if (await askConfirm(locale.value === 'ar' ? 'إلغاء اشتراك هذا المستخدم؟' : 'Cancel this user subscription?', 'cancel')) {
         router.post(`/subscriptions/${subId}/cancel`, {}, { preserveScroll: true });
     }
 };
@@ -97,15 +98,15 @@ const savePermissions = () => {
     }, { preserveScroll: true });
 };
 
-const deviceAction = (deviceId, action) => {
+const deviceAction = async (deviceId, action) => {
     const questions = {
         block: locale.value === 'ar'
-            ? 'تأكيد حظر الجهاز؟ تُنهى جلسته فوراً، وأي جهاز جديد على هذا الحساب سينتظر موافقتك.'
+            ? 'حظر الجهاز؟ تُنهى جلسته فوراً، وأي جهاز جديد على هذا الحساب سينتظر موافقتك.'
             : 'Block this device? Its session ends now, and any new device on this account will wait for your approval.',
-        revoke: locale.value === 'ar' ? 'تأكيد إلغاء اعتماد الجهاز وإنهاء جلسته؟' : 'Revoke approval and end its session?',
-        reject: locale.value === 'ar' ? 'تأكيد رفض الجهاز؟' : 'Reject this device?',
+        revoke: locale.value === 'ar' ? 'إلغاء اعتماد الجهاز وإنهاء جلسته؟' : 'Revoke approval and end its session?',
+        reject: locale.value === 'ar' ? 'رفض الجهاز؟' : 'Reject this device?',
     };
-    if (questions[action] && !window.confirm(questions[action])) return;
+    if (questions[action] && !await askConfirm(questions[action], { block: 'block', revoke: 'cancel', reject: 'cancel', logout: 'logout' }[action] || 'save')) return;
 
     router.post(`/devices/${deviceId}/${action}`, {}, { preserveScroll: true });
 };
@@ -116,12 +117,11 @@ const deviceAction = (deviceId, action) => {
 
     <AppLayout
         :title="managedUser.name"
-        :intro="locale === 'ar' ? 'بيانات الحساب ودوره واشتراكه وأجهزته.' : 'Details, role, plan and devices.'"
         :back="{ href: '/users', label: locale === 'ar' ? 'المستخدمون' : 'Users' }"
     >
 
         <!-- Summary & Edit -->
-        <div data-tour="user-details" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div data-tour="user-details" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <FormCard :title="t('البيانات', 'Details')" :submit="t('حفظ البيانات', 'Save details')" :busy="editForm.processing" @submit="editForm.put(`/users/${managedUser.id}`, { preserveScroll: true })">
                 <FormSection>
                     <AppInput v-model="editForm.name" class="wide" :label="t('الاسم', 'Name')" :placeholder="t('مثال: أحمد محمد', 'e.g. Ahmed Mohammed')" :error="editForm.errors.name" required />
@@ -143,7 +143,7 @@ const deviceAction = (deviceId, action) => {
                     </div>
                 </FormSection>
                 <template #more>
-                    <AppButton variant="secondary" class="min-h-[44px]" @click="router.patch(`/users/${managedUser.id}/toggle-status`, {}, { preserveScroll: true })">{{ managedUser.is_active ? t('تعطيل الحساب', 'Disable account') : t('تفعيل الحساب', 'Enable account') }}</AppButton>
+                    <AppButton :action="managedUser.is_active ? 'disable' : 'enable'" class="min-h-[44px]" @click="router.patch(`/users/${managedUser.id}/toggle-status`, {}, { preserveScroll: true })">{{ managedUser.is_active ? t('تعطيل الحساب', 'Disable account') : t('تفعيل الحساب', 'Enable account') }}</AppButton>
                 </template>
             </FormCard>
         </div>
@@ -186,7 +186,7 @@ const deviceAction = (deviceId, action) => {
             @submit="savePermissions"
         >
             <FormSection>
-                <div class="wide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <div class="wide grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <FormCheck v-for="perm in permissions" :key="perm.slug" :model-value="isEffective(perm.slug)" :disabled="managedUser.role?.slug === 'admin'" :label="locale === 'ar' ? perm.name_ar : perm.name_en" @update:model-value="togglePermission(perm.slug)" />
                 </div>
             </FormSection>
@@ -219,19 +219,19 @@ const deviceAction = (deviceId, action) => {
                             <td v-if="dev.id === currentDeviceId" class="px-4 py-3 text-xs text-ink-muted max-sm:order-2 max-sm:w-full">{{ locale === 'ar' ? 'جهازك الحالي' : 'This device' }}</td>
                             <td v-else class="px-4 py-3 max-sm:order-2 max-sm:w-full">
                                 <ActionBar>
-                                    <AppButton v-if="dev.status !== 'approved'" variant="primary" size="sm" @click="deviceAction(dev.id, 'approve')">
+                                    <AppButton action="publish" v-if="dev.status !== 'approved'" size="sm" @click="deviceAction(dev.id, 'approve')">
                                         {{ locale === 'ar' ? 'اعتماد' : 'Approve' }}
                                     </AppButton>
-                                    <AppButton v-if="dev.status === 'pending'" variant="secondary" size="sm" @click="deviceAction(dev.id, 'reject')">
+                                    <AppButton action="cancel" v-if="dev.status === 'pending'" size="sm" @click="deviceAction(dev.id, 'reject')">
                                         {{ locale === 'ar' ? 'رفض' : 'Reject' }}
                                     </AppButton>
-                                    <AppButton v-if="dev.status === 'approved'" variant="secondary" size="sm" @click="deviceAction(dev.id, 'revoke')">
+                                    <AppButton action="cancel" v-if="dev.status === 'approved'" size="sm" @click="deviceAction(dev.id, 'revoke')">
                                         {{ locale === 'ar' ? 'إلغاء الاعتماد' : 'Revoke' }}
                                     </AppButton>
-                                    <AppButton variant="secondary" size="sm" @click="deviceAction(dev.id, 'logout')">
+                                    <AppButton action="logout" size="sm" @click="deviceAction(dev.id, 'logout')">
                                         {{ locale === 'ar' ? 'خروج عن بُعد' : 'Logout' }}
                                     </AppButton>
-                                    <AppButton v-if="dev.status !== 'blocked'" variant="danger" size="sm" @click="deviceAction(dev.id, 'block')">
+                                    <AppButton action="block" v-if="dev.status !== 'blocked'" size="sm" @click="deviceAction(dev.id, 'block')">
                                         {{ locale === 'ar' ? 'حظر' : 'Block' }}
                                     </AppButton>
                                 </ActionBar>

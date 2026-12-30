@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { X } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import { askConfirm } from '../../utils/confirm';
 
 // The names of a list. Only a name that nothing depends on can be removed here.
 const props = defineProps({
@@ -11,8 +12,8 @@ const props = defineProps({
 });
 
 const { t, nameOf } = useNames();
-const remove = (item) => {
-    if (confirm(t(`هل تريد حذف «${nameOf(item)}»؟`, `Delete "${nameOf(item)}"?`))) router.delete(`${props.url}/${item.id}`, { preserveScroll: true });
+const remove = async (item) => {
+    if (await askConfirm(t(`حذف «${nameOf(item)}»؟`, `Delete "${nameOf(item)}"?`))) router.delete(`${props.url}/${item.id}`, { preserveScroll: true });
 };
 </script>
 

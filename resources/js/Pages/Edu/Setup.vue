@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import FormCard from '../../Components/Form/FormCard.vue';
@@ -14,6 +15,8 @@ import AppIcon from '../../Components/UI/AppIcon.vue';
 import CardArrow from '../../Components/UI/CardArrow.vue';
 import AddServices from '../../Components/Content/AddServices.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
+import { askConfirm } from '../../utils/confirm';
+import AppCard from '../../Components/UI/AppCard.vue';
 
 const props = defineProps({
     stages: Array,
@@ -47,30 +50,30 @@ const adding = ref(false);
 // Everything a list page needs: its words, its cards, and how each one is deleted
 const list = computed(() => {
     if (stage.value) return {
-        title: t(`صفوف المرحلة ${nameOf(stage.value)}`, `${nameOf(stage.value)} grades`), intro: t('الصفوف التي تُضاف إليها المواد.', 'Grades that subjects are added to.'),
+        title: t(`صفوف المرحلة ${nameOf(stage.value)}`, `${nameOf(stage.value)} grades`), intro: t('', 'Grades that subjects are added to.'),
         back: { href: `${base}?section=stages`, label: t('المراحل', 'Stages') }, add: t('إضافة صف', 'Add grade'), icon: 'users', items: stage.value.grades || [], url: 'grades',
         warning: t('قد يؤثر حذف الصف على المواد والملفات المرتبطة به.', 'Deleting this grade may affect linked subjects and files.'),
     };
     if (section.value === 'stages') return {
-        title: t('المراحل والصفوف', 'Stages & grades'), intro: t('افتح مرحلة لترى صفوفها.', 'Open a stage to see its grades.'),
+        title: t('المراحل والصفوف', 'Stages & grades'), intro: t('', 'Open a stage to see its grades.'),
         back: home.value, add: t('إضافة مرحلة', 'Add stage'), icon: 'edu', items: props.stages, url: 'stages', open: (row) => `${base}?section=stages&stage=${row.id}`,
         note: (row) => t(`الصفوف: ${row.grades?.length || 0}`, `Grades: ${row.grades?.length || 0}`) + (row.has_tracks ? t(' · مسارات', ' · Tracks') : ''),
         warning: t('قد يؤثر حذف المرحلة على الصفوف والمواد المرتبطة بها.', 'Deleting this stage may affect linked grades and subjects.'),
     };
     if (section.value === 'tracks') return {
-        title: t('المسارات', 'Tracks'), intro: t('مسارات المرحلة الثانوية التي تُقسم عليها المواد.', 'High school tracks that subjects belong to.'),
+        title: t('المسارات', 'Tracks'), intro: t('', 'High school tracks that subjects belong to.'),
         back: home.value, add: t('إضافة مسار', 'Add track'), icon: 'track', items: props.tracks, url: 'tracks',
         note: (row) => (row.stage ? nameOf(row.stage) : t('عام', 'General')),
         warning: t('قد يؤثر حذف المسار على المواد المرتبطة به.', 'Deleting this track may affect linked subjects.'),
     };
     if (section.value === 'subjects') return {
-        title: t('المواد الدراسية', 'Subjects'), intro: t('أسماء المواد التي تُضاف إلى الصفوف من صفحة «المواد والمحتوى».', 'Names that are added to grades from the subjects page.'),
+        title: t('المواد الدراسية', 'Subjects'), intro: t('', 'Names that are added to grades from the subjects page.'),
         back: home.value, add: t('إضافة مادة', 'Add subject'), icon: 'library', items: props.subjects, url: 'subjects',
         note: (row) => row.code || '',
         warning: t('قد يؤثر حذف المادة على المحتوى المرتبط بها.', 'Deleting this subject may affect its content.'),
     };
     if (kind.value) return {
-        title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('الخدمات التي يختار المعلم منها، مرتبة كما تظهر له.', 'The services teachers choose from, in the order they see.') : t('تظهر عند إضافة محتوى.', 'Shown when content is added.'),
+        title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('', 'The services teachers choose from, in the order they see.') : t('', 'Shown when content is added.'),
         back: home.value, add: kind.value === 'content_type' ? t('إضافة خدمة', 'Add service') : t('إضافة نوع', 'Add'), icon: taxonomyMeta.value.icon, items: taxonomyMeta.value.items, url: `taxonomy/${kind.value}`,
         warning: t('سيُزال من القائمة.', 'This item will be removed from the list.'),
     };
@@ -83,25 +86,25 @@ const menu = computed(() => {
     return [
         {
             title: t('أساس الموقع', 'The basics'),
-            note: t('منها تختار عند إضافة مادة أو محتوى.', 'You choose from these when adding a subject or content.'),
+            note: t('', 'You choose from these when adding a subject or content.'),
             rows: [
-                card('stages', 'edu', t('المراحل والصفوف', 'Stages & grades'), t('مثل المتوسطة، وداخلها الأول والثاني والثالث.', 'Such as middle school, with its three grades inside.'), props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)),
-                card('tracks', 'track', t('المسارات', 'Tracks'), t('للثانوية فقط، مثل مسار علوم الحاسب والهندسة.', 'High school only, such as computer science and engineering.'), props.tracks.length),
-                card('subjects', 'library', t('أسماء المواد', 'Subject names'), t('مثل المهارات الرقمية. تضيف الاسم هنا مرة، ثم تختاره لأي صف.', 'Such as Digital Skills. Add the name once, then choose it for any grade.'), props.subjects.length),
-                card('taxonomies&kind=content_type', 'file', t('الخدمات', 'Services'), t('مثل تحضير الدرس وبنك الأسئلة. هي الأيقونات التي يراها المعلم داخل المادة.', 'Such as lesson plans. These are the icons teachers see inside a subject.'), props.contentTypes.length),
+                card('stages', 'edu', t('المراحل والصفوف', 'Stages & grades'), t('', 'Such as middle school, with its three grades inside.'), props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)),
+                card('tracks', 'track', t('المسارات', 'Tracks'), t('', 'High school only, such as computer science and engineering.'), props.tracks.length),
+                card('subjects', 'library', t('أسماء المواد', 'Subject names'), t('', 'Such as Digital Skills. Add the name once, then choose it for any grade.'), props.subjects.length),
+                card('taxonomies&kind=content_type', 'file', t('الخدمات', 'Services'), t('', 'Such as lesson plans. These are the icons teachers see inside a subject.'), props.contentTypes.length),
             ],
         },
         {
             title: t('وصف الأسئلة (اختياري)', 'Describing questions (optional)'),
-            note: t('خانتان إضافيتان عند رفع اختبار أو بنك أسئلة.', 'Two extra fields when adding an exam or question bank.'),
+            note: t('', 'Two extra fields when adding an exam or question bank.'),
             rows: [
-                card('taxonomies&kind=question_type', 'question', t('أنواع الأسئلة', 'Question types'), t('مثل اختيار من متعدد، وصواب وخطأ.', 'Such as multiple choice, and true or false.'), props.questionTypes.length),
-                card('taxonomies&kind=difficulty_level', 'level', t('مستويات الصعوبة', 'Difficulty levels'), t('مثل سهل ومتوسط وصعب.', 'Such as easy, medium and hard.'), props.difficultyLevels.length),
+                card('taxonomies&kind=question_type', 'question', t('أنواع الأسئلة', 'Question types'), t('', 'Such as multiple choice, and true or false.'), props.questionTypes.length),
+                card('taxonomies&kind=difficulty_level', 'level', t('مستويات الصعوبة', 'Difficulty levels'), t('', 'Such as easy, medium and hard.'), props.difficultyLevels.length),
             ],
         },
     ];
 });
-const view = computed(() => list.value || { title: home.value.label, intro: t('الأسماء التي يُبنى عليها الموقع. تجهّزها مرة، ثم تعمل من «المواد والمحتوى».', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
+const view = computed(() => list.value || { title: home.value.label, intro: t('', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
 
 // Forms
 const stageForm = useForm({ name_ar: '', has_tracks: false, sort_order: 0 });
@@ -171,14 +174,14 @@ const entry = computed(() => {
     return { form: taxonomyForm, send: submitTaxonomy, name: t('الاسم', 'Name'), eg: [taxonomyMeta.value?.placeholder, 'Worksheet'], save: kind.value === 'content_type' ? t('حفظ الخدمة', 'Save service') : t('حفظ', 'Save') };
 });
 
-const confirmDelete = (url, itemName = '', impactNote = '') => {
+const confirmDelete = async (url, itemName = '', impactNote = '') => {
     const label = itemName ? ` «${itemName}»` : '';
     const extra = impactNote ? `\n${impactNote}` : '';
     const msg =
         locale.value === 'ar'
-            ? `تحذير: هل أنت متأكد من حذف${label}؟${extra}`
+            ? `حذف${label}؟${extra}`
             : `Warning: Are you sure you want to delete${itemName ? ` "${itemName}"` : ' this item'}?${extra}`;
-    if (confirm(msg)) {
+    if (await askConfirm(msg)) {
         router.delete(url, { preserveScroll: true });
     }
 };
@@ -189,21 +192,21 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <template v-if="list" #actions>
-            <AppButton data-tour="add" :variant="adding ? 'secondary' : 'primary'" :aria-expanded="adding" @click="adding = !adding">{{ adding ? t('إغلاق', 'Close') : `+ ${list.add}` }}</AppButton>
+            <AppButton :action="adding ? 'cancel' : 'add'" data-tour="add" :aria-expanded="adding" @click="adding = !adding">{{ adding ? t('إغلاق', 'Close') : `${list.add}` }}</AppButton>
         </template>
 
         <template v-if="!list">
             <section v-for="part in menu" :key="part.title" class="space-y-3">
                 <div>
                     <h2 class="text-base font-bold text-ink">{{ part.title }}</h2>
-                    <p class="text-sm text-ink-secondary">{{ part.note }}</p>
+                    <p v-if="part.note" class="text-sm text-ink-secondary">{{ part.note }}</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Link v-for="row in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-start gap-3 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
+                    <Link v-for="row in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-center gap-3 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
                         <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="row.icon" size="w-5 h-5" /></span>
                         <span class="min-w-0 flex-1">
                             <span class="flex items-center gap-2 text-sm font-bold text-ink leading-relaxed">{{ row.title }} <span class="px-1.5 rounded-[4px] bg-surface-subtle border border-border text-xs text-ink-secondary tabular-nums">{{ row.count }}</span></span>
-                            <span class="block text-xs text-ink-secondary leading-relaxed mt-0.5">{{ row.note }}</span>
+                            <span v-if="row.note" class="block text-xs text-ink-secondary leading-relaxed mt-0.5">{{ row.note }}</span>
                         </span>
                         <CardArrow class="self-center" />
                     </Link>
@@ -232,7 +235,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
             <AddServices v-if="kind === 'content_type' && missingServices" :count="missingServices" />
             <section v-if="list.items.length" data-tour="group">
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <div v-for="row in list.items" :key="row.id" :class="['relative p-3.5 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
+                    <div v-for="row in list.items" :key="row.id" :class="['relative p-4 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
                         <FileTypeIcon v-if="kind === 'content_type'" :slug="row.slug" />
                         <span v-else class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="list.icon" size="w-5 h-5" /></span>
                         <div class="flex-1 min-w-0">
@@ -251,7 +254,7 @@ const confirmDelete = (url, itemName = '', impactNote = '') => {
                 </div>
             </section>
             <AppCard v-if="!list.items.length">
-                <p class="text-sm text-ink-secondary py-6 text-center">{{ t('القائمة فارغة. ابدأ بالإضافة.', 'The list is empty. Start by adding.') }}</p>
+                <EmptyState icon="library" :text="t('القائمة فارغة', 'The list is empty')" />
             </AppCard>
         </template>
     </AppLayout>

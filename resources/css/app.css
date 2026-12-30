@@ -24,6 +24,7 @@
     --color-accent-hover: #8F5013;
     --color-accent-soft: #FBF4EC;
     --color-accent-muted: #F0D9BE;
+    --color-on-accent: #FFFFFF;
 
     /* Calm Neutrals & Light Gray Borders */
     --color-canvas: #F9FAFA;
@@ -64,6 +65,7 @@
     --color-accent-hover: #E39A4E;
     --color-accent-soft: #2E2318;
     --color-accent-muted: #523921;
+    --color-on-accent: #1F1408;
 
     --color-canvas: #141919;
     --color-surface: #1B2222;
@@ -180,6 +182,80 @@
 .animate-hero-pan {
     animation: hero-pan 22s ease-in-out infinite;
     will-change: transform;
+}
+
+/* Motion: short, and only to show what appeared. Everything stops for a person who asks for less motion. */
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes toast-mark {
+    from {
+        transform: scale(0.4);
+    }
+    60% {
+        transform: scale(1.15);
+    }
+}
+
+.fade-in {
+    animation: fade-in 160ms ease-out backwards;
+}
+
+.rise-in,
+.page-in > *,
+.page-in .card-link {
+    animation: rise-in 260ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+.page-in > :nth-child(2),
+.page-in .card-link:nth-child(2) {
+    animation-delay: 40ms;
+}
+
+.page-in > :nth-child(3),
+.page-in .card-link:nth-child(3) {
+    animation-delay: 80ms;
+}
+
+.page-in > :nth-child(n + 4),
+.page-in .card-link:nth-child(n + 4) {
+    animation-delay: 120ms;
+}
+
+.toast-mark {
+    animation: toast-mark 320ms ease-out 80ms backwards;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+    transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+    }
 }
 
 #nprogress .bar {
@@ -300,6 +376,14 @@
 
 .action-bar .is-danger:not(.bg-primary, .bg-accent):hover {
     border-color: var(--color-danger);
+}
+
+.action-bar .is-success.is-success {
+    color: var(--color-success);
+}
+
+.action-bar .is-success.is-success:hover {
+    border-color: var(--color-success);
 }
 
 .action-bar .is-icon.is-icon {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { versionOf } from '../../utils/versions';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
@@ -40,7 +40,7 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
         <!-- Public Header -->
         <SiteHeader class="sticky top-0 z-30" />
 
-        <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-4 sm:space-y-5">
             <div class="space-y-1.5">
                 <h1 class="text-2xl font-bold text-primary-dark">{{ t('قسم الطلاب', 'Students') }}</h1>
                 <p class="text-sm text-ink-secondary">{{ t('اختر صفك ومادتك وحمّل الملفات مباشرة، بلا حساب ولا تسجيل.', 'Choose your grade and subject, then download. No account needed.') }}</p>
@@ -66,7 +66,7 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
                 <section v-for="group in groups" :key="group.type.id" class="rounded-[5px] border border-border bg-surface">
                     <h3 class="px-4 py-3 font-bold text-ink border-b border-border-subtle">{{ nameOf(group.type) }}</h3>
                     <article v-for="file in group.files" :key="file.id" class="p-4 space-y-3 border-b border-border-subtle last:border-b-0">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <p class="min-w-0 text-sm font-semibold text-ink break-words">{{ file.title }}</p>
                             <div v-if="file.version.attachments.length" class="flex flex-wrap gap-2 shrink-0">
                                 <a

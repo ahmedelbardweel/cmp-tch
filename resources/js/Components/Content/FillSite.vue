@@ -12,7 +12,7 @@ const fill = () => router.post('/setup/fill', {}, { onStart: () => { filling.val
 
 <template>
     <div class="text-center pb-4 space-y-2">
-        <AppButton variant="secondary" class="min-h-[44px]" :disabled="filling" @click="fill">{{ filling ? t('جارٍ الملء… لا تغلق الصفحة', 'Filling… keep this page open') : t('املأ الموقع كاملًا', 'Fill the whole site') }}</AppButton>
-        <p class="text-xs text-ink-secondary">{{ t('كل المراحل والصفوف والمواد والخدمات، مع محتوى وباقات ومتجر ودورات. تعدّلها أو تحذفها متى شئت.', 'Every stage, grade, subject and service, with content, plans, a store and courses. Edit or delete them any time.') }}</p>
+        <AppButton action="add" :loading="filling" variant="secondary" class="min-h-[44px]" @click="fill">{{ filling ? t('جارٍ الملء… لا تغلق الصفحة', 'Filling… keep this page open') : t('املأ الموقع كاملًا', 'Fill the whole site') }}</AppButton>
+        <p class="text-xs text-ink-secondary">{{ t('يضيف المراحل والمواد والخدمات والباقات، وتعدّلها لاحقًا.', 'Every stage, grade, subject and service, with content, plans, a store and courses. Edit or delete them any time.') }}</p>
     </div>
 </template>

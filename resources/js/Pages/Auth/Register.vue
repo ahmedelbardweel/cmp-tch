@@ -185,7 +185,7 @@ const verifyAndRegister = () => {
                 v-if="canAddAvatar"
                 :src="photo || null"
                 :name="form.name"
-                :hint="locale === 'ar' ? 'صورتك الشخصية (اختيارية). يمكنك إضافتها لاحقًا من حسابك.' : 'Your photo (optional). You can add it later from your account.'"
+                :hint="locale === 'ar' ? 'صورة شخصية (اختيارية)' : 'Your photo (optional). You can add it later from your account.'"
                 @choose="setPhoto"
                 @remove="setPhoto(null)"
             />
@@ -280,7 +280,7 @@ const verifyAndRegister = () => {
                 />
             </div>
 
-            <AppButton type="submit" variant="primary" :disabled="sendingOtp" class="w-full min-h-[44px]">
+            <AppButton action="next" :loading="sendingOtp" type="submit" variant="primary" :disabled="sendingOtp" class="w-full min-h-[44px]">
                 {{
                     sendingOtp
                         ? (locale === 'ar' ? 'جاري إرسال رمز التحقق...' : 'Sending verification code...')
@@ -326,7 +326,7 @@ const verifyAndRegister = () => {
                 <p v-if="form.errors.otp || form.errors.avatar_file" class="text-xs text-danger text-center">{{ form.errors.otp || form.errors.avatar_file }}</p>
             </div>
 
-            <AppButton type="submit" variant="primary" :disabled="form.processing || form.otp.length < 6" class="w-full min-h-[44px]">
+            <AppButton action="save" :loading="form.processing" type="submit" :disabled="form.processing || form.otp.length < 6" class="w-full min-h-[44px]">
                 {{ form.processing ? (locale === 'ar' ? 'جاري التحقق...' : 'Verifying...') : (locale === 'ar' ? 'تأكيد الرمز وإنشاء الحساب' : 'Verify & Create Account') }}
             </AppButton>
 
