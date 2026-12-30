@@ -10,6 +10,7 @@ use App\Models\StoreProduct;
 use App\Services\ActivityLogger;
 use App\Services\MailOutbox;
 use App\Services\PaylinkClient;
+use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use App\Support\Words;
 use Illuminate\Http\RedirectResponse;
@@ -176,7 +177,7 @@ class StoreController extends Controller
             'gateway_code' => 'paylink',
             'download_token' => $token,
             'download_count' => 0,
-            'max_downloads' => max(1, (int) $product->max_downloads),
+            'max_downloads' => max($product->second_file ? 2 : 1, (int) $product->max_downloads),
             'ip_address' => $request->ip(),
         ]);
 
@@ -279,7 +280,7 @@ class StoreController extends Controller
             ->with('error', $isAr ? 'تم إلغاء أو فشل عملية الدفع.' : 'Payment failed or cancelled.');
     }
 
-    public function download(string $token): SymfonyResponse
+    public function download(Request $request, string $token): SymfonyResponse
     {
         $order = StoreOrder::with('product')
             ->where('download_token', $token)
@@ -305,8 +306,21 @@ class StoreController extends Controller
                 ->with('error', $isAr ? 'ملف المنتج غير متوفر حالياً.' : 'Product file is currently unavailable.');
         }
 
+        $second = $request->query('copy') === '2' ? $product->second_file : null;
+        $files = app(PrivateFileStorage::class);
+        if ($request->query('copy') === '2' && (! $second || (empty($second['url']) && ! $files->exists((string) ($second['path'] ?? ''))))) {
+            return redirect()->route('store.orders.show', ['token' => $token])
+                ->with('error', $isAr ? 'هذه النسخة غير متوفرة حاليًا. تواصل معنا.' : 'This copy is currently unavailable. Contact us.');
+        }
+
         $order->increment('download_count');
         $order->update(['last_downloaded_at' => now()]);
+
+        if ($second) {
+            return empty($second['url'])
+                ? $files->response($second['path'], $second['name'] ?? basename($second['path']))
+                : redirect()->away($second['url']);
+        }
 
         if ($product->file_source === StoreProduct::SOURCE_UPLOAD && $product->file_path) {
             $disk = $product->file_disk ?: 'local';
@@ -334,7 +348,7 @@ class StoreController extends Controller
         $user = $request->user();
 
         $orders = StoreOrder::query()
-            ->with('product:id,slug,title_ar,title_en,file_format,cover_image_url')
+            ->with('product:id,slug,title_ar,title_en,file_format,cover_image_url'.(StoreProduct::secondCopyReady() ? ',second_file' : ''))
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhere('buyer_email', $user->email);

@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight, CheckCircle2, ExternalLink, FileText, ShieldCheck, ShoppingBag } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
+import { formatName } from '../../utils/fileFormats';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import CardArrow from '../../Components/UI/CardArrow.vue';
@@ -58,7 +59,7 @@ const submitCheckout = () => {
                                 <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2.5 text-ink-muted p-6">
                                     <FileText class="w-14 h-14 text-accent/80" :stroke-width="1.4" />
                                     <span class="text-xs font-mono font-semibold uppercase px-2.5 py-1 rounded-[4px] bg-surface border border-border">
-                                        {{ product.file_format || 'PPTX' }}
+                                        {{ product.formats.join(' + ') || 'PPTX' }}
                                     </span>
                                 </div>
                             </div>
@@ -68,8 +69,8 @@ const submitCheckout = () => {
                                     <span v-if="product.category" class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                         {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
                                     </span>
-                                    <span v-if="product.file_format" class="px-2.5 py-1 rounded-[5px] bg-accent-soft text-accent font-mono font-semibold uppercase">
-                                        {{ product.file_format }}
+                                    <span v-if="product.formats.length" class="px-2.5 py-1 rounded-[5px] bg-accent-soft text-accent font-mono font-semibold uppercase">
+                                        {{ product.formats.join(' + ') }}
                                     </span>
                                     <span class="px-2.5 py-1 rounded-[5px] bg-canvas border border-border-subtle text-ink-muted">
                                         {{ locale === 'ar' ? `حتى ${product.max_downloads} مرات تحميل` : `Up to ${product.max_downloads} downloads` }}
@@ -92,6 +93,10 @@ const submitCheckout = () => {
                                         {{ locale === 'ar' ? product.description_ar : (product.description_en || product.description_ar) }}
                                     </p>
                                 </div>
+
+                                <p v-if="product.formats.length > 1" class="text-sm text-ink">
+                                    {{ `تحصل على نسختين: ${product.formats.map(formatName).join(' و')}.` }}
+                                </p>
 
                                 <div v-if="product.preview_url" class="pt-2">
                                     <a
@@ -246,7 +251,7 @@ const submitCheckout = () => {
                                 <h3 class="text-sm font-bold text-primary-dark leading-snug line-clamp-2">
                                     {{ locale === 'ar' ? item.title_ar : (item.title_en || item.title_ar) }}
                                 </h3>
-                                <span v-if="item.file_format" class="shrink-0 text-[11px] font-mono text-accent font-semibold uppercase">{{ item.file_format }}</span>
+                                <span v-if="item.formats.length" class="shrink-0 text-[11px] font-mono text-accent font-semibold uppercase">{{ item.formats.join(' + ') }}</span>
                             </div>
                             <CardArrow :text="`${item.price} ر.س`" />
                         </Link>

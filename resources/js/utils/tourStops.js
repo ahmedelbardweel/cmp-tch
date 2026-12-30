@@ -364,7 +364,7 @@ const staff = [
         steps: [
             ['main [data-tour="categories"]', 'التصنيفات', 'Categories', 'أقسام المتجر، مثل: عروض تقديمية. أضفها أولًا.', 'Parts of the store, such as presentations. Add them first.'],
             ['main [data-tour="row"]', 'المنتج', 'A product', 'سعره ومبيعاته. تعدّله أو تخفيه من المتجر أو تحذفه.', 'Its price and sales. Edit it, hide it from the store, or delete it.'],
-            [FORM, 'إضافة منتج', 'Adding a product', 'زر «+ إضافة منتج» يفتح هذا النموذج: الاسم والسعر والوصف والملف. الملف لا يصل المشتري إلا بعد الدفع.', 'The "Add product" button opens this form: name, price, details, and file. Buyers get the file only after paying.', ADD],
+            [FORM, 'إضافة منتج', 'Adding a product', 'زر «+ إضافة منتج» يفتح هذا النموذج: الاسم والسعر والوصف والملف، ونسخة ثانية منه إن أردت. الملف لا يصل المشتري إلا بعد الدفع.', 'The "Add product" button opens this form: name, price, details, and file. Buyers get the file only after paying.', ADD],
         ],
     },
     {

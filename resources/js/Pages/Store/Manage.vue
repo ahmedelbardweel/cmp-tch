@@ -19,17 +19,22 @@ import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
 import { uploadDirectToR2 } from '../../utils/r2DirectUpload';
+import { formatName } from '../../utils/fileFormats';
 
 const props = defineProps({
     categories: { type: Array, default: () => [] },
     products: { type: Array, default: () => [] },
     hasCloudStorage: Boolean,
+    // False until the database is updated from the site
+    canAddSecondCopy: Boolean,
 });
 
 const { locale, t } = useNames();
 
 const showProductForm = ref(false);
 const editingProductId = ref(null);
+// Names of the files already saved
+const savedFiles = ref(['', '']);
 
 const categoryForm = useForm({
     name_ar: '',
@@ -68,9 +73,12 @@ const productForm = useForm({
     file_source: 'external',
     file_url: '',
     file_upload: null,
-    r2_file_key: '',
-    r2_file_name: '',
     file_format: 'PPTX',
+    has_second: false,
+    second_source: 'external',
+    second_url: '',
+    second_upload: null,
+    second_format: 'PDF',
     max_downloads: 5,
     is_active: true,
     is_featured: false,
@@ -86,6 +94,7 @@ const sent = computed(() => r2Progress.value || productForm.progress);
 const openCreateProduct = () => {
     editingProductId.value = null;
     productForm.reset();
+    savedFiles.value = ['', ''];
     productForm.file_source = 'external';
     productForm.file_format = 'PPTX';
     productForm.max_downloads = 5;
@@ -111,6 +120,13 @@ const openEditProduct = (p) => {
     productForm.file_url = p.file_url || '';
     productForm.file_upload = null;
     productForm.file_format = p.file_format || 'PPTX';
+    const second = p.second_file;
+    productForm.has_second = Boolean(second);
+    productForm.second_source = second?.path ? 'upload' : 'external';
+    productForm.second_url = second?.url || '';
+    productForm.second_upload = null;
+    productForm.second_format = second?.format || 'PDF';
+    savedFiles.value = [(p.file_path && p.file_name) || '', second?.name || ''];
     productForm.max_downloads = p.max_downloads || 5;
     productForm.is_active = Boolean(p.is_active);
     productForm.is_featured = Boolean(p.is_featured);
@@ -118,74 +134,54 @@ const openEditProduct = (p) => {
     showProductForm.value = true;
 };
 
+// Sends a chosen file straight to the cloud, or leaves it in the form where there is none
+const sendFile = async (file) => {
+    if (!file) return { file: null, key: '', name: '' };
+    const res = await uploadDirectToR2(file, 'store-products', (p) => {
+        r2Progress.value = p;
+    });
+    return res.usedR2 ? { file: null, key: res.key, name: res.filename } : { file, key: '', name: '' };
+};
+
 const saveProduct = async () => {
     r2Error.value = '';
     r2Progress.value = null;
-
-    let fileToSend = productForm.file_upload;
-    let r2Key = '';
-    let r2Name = '';
-
-    if (productForm.file_source === 'upload' && fileToSend) {
-        try {
-            r2Uploading.value = true;
-            const res = await uploadDirectToR2(fileToSend, 'store-products', (p) => {
-                r2Progress.value = p;
-            });
-            if (res.usedR2) {
-                r2Key = res.key;
-                r2Name = res.filename;
-                fileToSend = null;
-            }
-        } catch {
-            r2Uploading.value = false;
-            r2Progress.value = null;
-            r2Error.value =
-                locale.value === 'ar'
-                    ? 'تعذّر رفع الملف. حاول مرة أخرى، أو استخدم رابطًا.'
-                    : 'The file could not be uploaded. Try again, or use a link.';
-            return;
-        } finally {
-            r2Uploading.value = false;
-        }
+    let first;
+    let second;
+    try {
+        r2Uploading.value = true;
+        first = await sendFile(productForm.file_source === 'upload' && productForm.file_upload);
+        second = await sendFile(productForm.has_second && productForm.second_source === 'upload' && productForm.second_upload);
+    } catch {
+        r2Progress.value = null;
+        r2Error.value = t('تعذّر رفع الملف. حاول مرة أخرى، أو استخدم رابطًا.', 'The file could not be uploaded. Try again, or use a link.');
+        return;
+    } finally {
+        r2Uploading.value = false;
     }
 
-    if (editingProductId.value) {
-        productForm
-            .transform((data) => ({
-                ...data,
-                file_upload: fileToSend,
-                r2_file_key: r2Key,
-                r2_file_name: r2Name,
-                _method: 'put',
-            }))
-            .post(`/store-management/products/${editingProductId.value}`, {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    showProductForm.value = false;
-                    editingProductId.value = null;
-                    r2Progress.value = null;
-                },
-            });
-    } else {
-        productForm
-            .transform((data) => ({
-                ...data,
-                file_upload: fileToSend,
-                r2_file_key: r2Key,
-                r2_file_name: r2Name,
-            }))
-            .post('/store-management/products', {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    productForm.reset();
-                    showProductForm.value = false;
-                    r2Progress.value = null;
-                },
-            });
-    }
+    const id = editingProductId.value;
+    productForm
+        .transform((data) => ({
+            ...data,
+            file_upload: first.file,
+            r2_file_key: first.key,
+            r2_file_name: first.name,
+            second_upload: second.file,
+            second_r2_key: second.key,
+            second_r2_name: second.name,
+            ...(id ? { _method: 'put' } : {}),
+        }))
+        .post(id ? `/store-management/products/${id}` : '/store-management/products', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                productForm.reset();
+                showProductForm.value = false;
+                editingProductId.value = null;
+                r2Progress.value = null;
+            },
+        });
 };
 
 const toggleProduct = (p) => {
@@ -269,9 +265,9 @@ const deleteProduct = (p) => {
                             { value: '', label: t('بلا تصنيف', 'No category') },
                             ...categories.map((c) => ({ value: String(c.id), label: locale === 'ar' ? c.name_ar : (c.name_en || c.name_ar) })),
                         ]"
+                        class="wide"
                         :error="productForm.errors.category_id"
                     />
-                    <AppInput v-model="productForm.file_format" dir="ltr" :label="t('نوع الملف', 'File type')" placeholder="PPTX" :error="productForm.errors.file_format" />
                 </FormSection>
 
                 <FormSection :title="t('السعر', 'Price')">
@@ -283,12 +279,29 @@ const deleteProduct = (p) => {
                     <FormField class="wide" :error="productForm.errors.file_source">
                         <FormChoice v-model="productForm.file_source" :label="t('الملف', 'File')" :options="[['upload', t('رفع ملف', 'Upload')], ['external', t('رابط', 'Link')]]" />
                     </FormField>
-                    <AppInput v-if="productForm.file_source === 'external'" v-model="productForm.file_url" class="wide" type="url" dir="ltr" :label="t('رابط الملف', 'File link')" placeholder="https://..." :error="productForm.errors.file_url" />
+                    <template v-if="productForm.file_source === 'external'">
+                        <AppInput v-model="productForm.file_url" class="wide" type="url" dir="ltr" :label="t('رابط الملف', 'File link')" placeholder="https://..." :error="productForm.errors.file_url" />
+                        <AppInput v-model="productForm.file_format" dir="ltr" :label="t('نوع الملف', 'File type')" placeholder="PPTX" :error="productForm.errors.file_format" />
+                    </template>
                     <template v-else>
                         <AppAlert v-if="!hasCloudStorage" class="wide" variant="warning">{{ t('حفظ الملفات المرفوعة غير مفعّل على الموقع بعد. استخدم الرابط الآن.', 'Uploads are not kept on this site yet. Use a link for now.') }}</AppAlert>
-                        <FormFile class="wide" :label="t('الملف', 'File')" accept=".pptx,.ppt,.pdf,.zip,.rar,.docx,.doc,.xlsx,.xls" :hint="t('PowerPoint أو PDF أو Word أو Excel أو ZIP، حتى 50 ميجابايت.', 'PowerPoint, PDF, Word, Excel or ZIP, up to 50 MB.')" :error="productForm.errors.file_upload" @choose="productForm.file_upload = $event" />
+                        <FormFile class="wide" :label="t('الملف', 'File')" accept=".pptx,.ppt,.pdf,.zip,.rar,.docx,.doc,.xlsx,.xls" :current="savedFiles[0]" :hint="t('PowerPoint أو PDF أو Word أو Excel أو ZIP، حتى 50 ميجابايت.', 'PowerPoint, PDF, Word, Excel or ZIP, up to 50 MB.')" :error="productForm.errors.file_upload" @choose="productForm.file_upload = $event" />
                     </template>
-                    <AppInput v-model="productForm.max_downloads" type="number" min="1" max="100" dir="ltr" placeholder="5" :label="t('مرات التحميل لكل طلب', 'Downloads per order')" :error="productForm.errors.max_downloads" />
+                    <AppInput v-model="productForm.max_downloads" type="number" min="1" max="100" dir="ltr" placeholder="5" :label="t('مرات التحميل لكل طلب', 'Downloads per order')" :hint="productForm.has_second ? t('تُحسب النسختان معًا.', 'Both copies count.') : ''" :error="productForm.errors.max_downloads" />
+                </FormSection>
+
+                <FormSection v-if="canAddSecondCopy" :title="t('نسخة ثانية', 'Second copy')" optional>
+                    <FormCheck v-model="productForm.has_second" class="wide" :label="t('أضف نسخة ثانية من الملف', 'Add a second copy')" :hint="t('مثل: PowerPoint للتعديل وPDF للطباعة. يحمّلهما المشتري بالسعر نفسه.', 'Such as PowerPoint to edit and PDF to print. The buyer gets both for the same price.')" />
+                    <template v-if="productForm.has_second">
+                        <FormField class="wide" :error="productForm.errors.second_source">
+                            <FormChoice v-model="productForm.second_source" :label="t('النسخة الثانية', 'Second copy')" :options="[['upload', t('رفع ملف', 'Upload')], ['external', t('رابط', 'Link')]]" />
+                        </FormField>
+                        <template v-if="productForm.second_source === 'external'">
+                            <AppInput v-model="productForm.second_url" class="wide" type="url" dir="ltr" :label="t('رابط النسخة الثانية', 'Second copy link')" placeholder="https://..." :error="productForm.errors.second_url" />
+                            <AppInput v-model="productForm.second_format" dir="ltr" :label="t('نوع النسخة الثانية', 'Second copy type')" placeholder="PDF" :error="productForm.errors.second_format" />
+                        </template>
+                        <FormFile v-else class="wide" :label="t('ملف النسخة الثانية', 'Second copy file')" accept=".pptx,.ppt,.pdf,.zip,.rar,.docx,.doc,.xlsx,.xls" :current="savedFiles[1]" :hint="t('PowerPoint أو PDF أو Word أو Excel أو ZIP، حتى 50 ميجابايت.', 'PowerPoint, PDF, Word, Excel or ZIP, up to 50 MB.')" :error="productForm.errors.second_upload" @choose="productForm.second_upload = $event" />
+                    </template>
                 </FormSection>
 
                 <FormSection :title="t('الصور والمعاينة', 'Images')" optional>
@@ -320,7 +333,7 @@ const deleteProduct = (p) => {
                                 {{ p.is_active ? (locale === 'ar' ? 'ظاهر' : 'Active') : (locale === 'ar' ? 'مخفي' : 'Hidden') }}
                             </AppBadge>
                         </div>
-                        <p class="text-xs text-ink-secondary">{{ [p.category && (locale === 'ar' ? p.category.name_ar : (p.category.name_en || p.category.name_ar)), p.file_source === 'upload' ? (locale === 'ar' ? 'ملف مرفوع' : 'Uploaded') : (locale === 'ar' ? 'رابط خارجي' : 'External URL')].filter(Boolean).join(' · ') }}</p>
+                        <p class="text-xs text-ink-secondary">{{ [p.category && (locale === 'ar' ? p.category.name_ar : (p.category.name_en || p.category.name_ar)), p.file_source === 'upload' ? (locale === 'ar' ? 'ملف مرفوع' : 'Uploaded') : (locale === 'ar' ? 'رابط خارجي' : 'External URL'), p.formats.map(formatName).join(' + ')].filter(Boolean).join(' · ') }}</p>
 
                         <p class="text-xs sm:text-sm text-ink-secondary">
                             <span class="font-bold text-ink tabular-nums">{{ p.price }} ر.س</span>

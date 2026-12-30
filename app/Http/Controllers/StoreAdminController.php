@@ -39,7 +39,7 @@ class StoreAdminController extends Controller
             ->orderBy('sort_order')
             ->latest('id')
             ->get()
-            ->makeVisible(['file_url', 'file_path', 'file_disk']);
+            ->makeVisible(['file_url', 'file_path', 'file_disk', 'second_file']);
 
         $hasCloudStorage = $this->r2->isConfigured();
 
@@ -48,6 +48,7 @@ class StoreAdminController extends Controller
             'products' => $products,
             'filters' => ['search' => $search],
             'hasCloudStorage' => $hasCloudStorage,
+            'canAddSecondCopy' => StoreProduct::secondCopyReady(),
         ]);
     }
 
@@ -112,7 +113,7 @@ class StoreAdminController extends Controller
     {
         $data = $this->validateProduct($request, false);
 
-        $baseSlug = Str::slug($data['title_en'] ?: $data['title_ar']) ?: 'product';
+        $baseSlug = Str::slug(($data['title_en'] ?? null) ?: $data['title_ar']) ?: 'product';
         $slug = $baseSlug;
         $i = 1;
         while (StoreProduct::where('slug', $slug)->exists()) {
@@ -141,7 +142,11 @@ class StoreAdminController extends Controller
         $data = $this->validateProduct($request, true);
         $payload = $this->buildProductPayload($request, $data, $product->slug, $product);
 
+        $oldCopy = $product->second_file['path'] ?? null;
         $product->update($payload);
+        if ($oldCopy && $oldCopy !== ($product->second_file['path'] ?? null)) {
+            app(PrivateFileStorage::class)->delete($oldCopy);
+        }
 
         ActivityLogger::log(
             category: 'store',
@@ -179,6 +184,7 @@ class StoreAdminController extends Controller
             } catch (\Throwable) {
             }
         }
+        app(PrivateFileStorage::class)->delete($product->second_file['path'] ?? null);
         $product->delete();
 
         ActivityLogger::log(
@@ -314,6 +320,13 @@ class StoreAdminController extends Controller
             'r2_file_key' => ['nullable', 'string', 'max:500'],
             'r2_file_name' => ['nullable', 'string', 'max:255'],
             'file_format' => ['nullable', 'string', 'max:40'],
+            'has_second' => ['boolean'],
+            'second_source' => ['nullable', 'required_if_accepted:has_second', 'in:upload,external'],
+            'second_url' => ['nullable', 'url:http,https', 'max:1000'],
+            'second_upload' => ['nullable', 'file', 'mimes:pptx,ppt,pdf,zip,rar,docx,doc,xlsx,xls', 'max:51200'],
+            'second_r2_key' => ['nullable', 'string', 'max:500'],
+            'second_r2_name' => ['nullable', 'string', 'max:255'],
+            'second_format' => ['nullable', 'string', 'max:20'],
             'max_downloads' => ['required', 'integer', 'min:1', 'max:100'],
             'is_active' => ['required', 'boolean'],
             'is_featured' => ['required', 'boolean'],
@@ -349,6 +362,11 @@ class StoreAdminController extends Controller
             'sort_order' => (int) ($data['sort_order'] ?? 0),
         ];
 
+        // First, so a mistake in the second copy stops before the first file is replaced
+        if (StoreProduct::secondCopyReady() && array_key_exists('has_second', $data)) {
+            $payload['second_file'] = $this->secondFile($request, $data, $existing);
+        }
+
         if ($data['file_source'] === StoreProduct::SOURCE_EXTERNAL) {
             $payload['file_url'] = $data['file_url'] ?? $existing?->file_url;
         } elseif (! empty($data['r2_file_key'])) {
@@ -362,9 +380,7 @@ class StoreAdminController extends Controller
             $payload['file_disk'] = 'r2';
             $payload['file_path'] = $data['r2_file_key'];
             $payload['file_name'] = ($data['r2_file_name'] ?? null) ?: basename($data['r2_file_key']);
-            if (empty($data['file_format'])) {
-                $payload['file_format'] = strtoupper(pathinfo($payload['file_name'], PATHINFO_EXTENSION) ?: 'PPTX');
-            }
+            $payload['file_format'] = strtoupper(pathinfo($payload['file_name'], PATHINFO_EXTENSION) ?: 'PPTX');
         } elseif ($request->hasFile('file_upload')) {
             $file = $request->file('file_upload');
             $useR2 = $this->r2->isConfigured();
@@ -415,11 +431,43 @@ class StoreAdminController extends Controller
             $payload['file_disk'] = $disk;
             $payload['file_path'] = $storedPath;
             $payload['file_name'] = $file->getClientOriginalName();
-            if (empty($data['file_format'])) {
-                $payload['file_format'] = strtoupper($file->getClientOriginalExtension() ?: 'PPTX');
-            }
+            $payload['file_format'] = strtoupper($file->getClientOriginalExtension() ?: 'PPTX');
         }
 
         return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, string>|null
+     */
+    private function secondFile(Request $request, array $data, ?StoreProduct $existing): ?array
+    {
+        if (! $data['has_second']) {
+            return null;
+        }
+
+        if ($data['second_source'] === StoreProduct::SOURCE_EXTERNAL) {
+            if (empty($data['second_url'])) {
+                throw ValidationException::withMessages(['second_url' => 'أضف رابط النسخة الثانية.']);
+            }
+
+            return ['format' => strtoupper(trim((string) ($data['second_format'] ?? ''))) ?: 'PDF', 'url' => $data['second_url']];
+        }
+
+        $files = app(PrivateFileStorage::class);
+        if (! empty($data['second_r2_key'])) {
+            $path = $files->fromDirectUpload($data['second_r2_key'], 'store-products', 'second_upload');
+            $name = ($data['second_r2_name'] ?? null) ?: basename($path);
+        } elseif ($request->hasFile('second_upload')) {
+            $path = $files->store($request->file('second_upload'), 'store-products', 'second_upload');
+            $name = $request->file('second_upload')->getClientOriginalName();
+        } elseif (! empty($existing?->second_file['path'])) {
+            return $existing->second_file;
+        } else {
+            throw ValidationException::withMessages(['second_upload' => 'اختر ملف النسخة الثانية.']);
+        }
+
+        return ['format' => strtoupper(pathinfo($path, PATHINFO_EXTENSION)), 'path' => $path, 'name' => $name];
     }
 }

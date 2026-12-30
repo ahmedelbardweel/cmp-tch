@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ArrowRight, CheckCircle2, Download, Mail, ShoppingBag, XCircle } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
+import { downloadsOf } from '../../utils/fileFormats';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
@@ -48,7 +49,7 @@ const simulatePayment = (status) => {
                                 {{ locale === 'ar' ? 'تم تأكيد طلبك بنجاح!' : 'Your Order is Confirmed!' }}
                             </h1>
                             <p class="text-sm text-ink-secondary">
-                                {{ locale === 'ar' ? 'يمكنك تحميل ملفك مباشرة من الزر أدناه، كما أرسلنا نسخة من هذا الرابط إلى بريدك الإلكتروني.' : 'Download your file below. A copy of this link was also sent to your email.' }}
+                                {{ locale === 'ar' ? 'يمكنك تحميل ملفك مباشرة من هنا، كما أرسلنا نسخة من هذا الرابط إلى بريدك الإلكتروني.' : 'Download your file below. A copy of this link was also sent to your email.' }}
                             </p>
                         </div>
                     </div>
@@ -77,14 +78,17 @@ const simulatePayment = (status) => {
                     </div>
 
                     <div class="space-y-3">
-                        <a
-                            v-if="canDownload"
-                            :href="`/store/orders/${order.download_token}/download`"
-                            class="w-full min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-base font-semibold transition"
-                        >
-                            <Download class="w-5 h-5 shrink-0" :stroke-width="2" />
-                            <span>{{ locale === 'ar' ? 'تحميل الملف الآن' : 'Download File Now' }}</span>
-                        </a>
+                        <div v-if="canDownload" class="grid gap-3 sm:grid-flow-col sm:auto-cols-fr">
+                            <a
+                                v-for="file in downloadsOf(order)"
+                                :key="file.href"
+                                :href="file.href"
+                                class="w-full min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-base font-semibold transition"
+                            >
+                                <Download class="w-5 h-5 shrink-0" :stroke-width="2" />
+                                <span>{{ file.name ? `تحميل نسخة ${file.name}` : 'تحميل الملف الآن' }}</span>
+                            </a>
+                        </div>
                         <AppAlert v-else variant="warning">
                             {{ locale === 'ar' ? 'تم استنفاد عدد مرات التحميل المسموحة لهذا الطلب. تواصل معنا إذا احتجت إعادة تفعيل الرابط.' : 'Download limit reached for this order. Contact support if you need help.' }}
                         </AppAlert>

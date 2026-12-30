@@ -125,7 +125,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                     <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2 text-ink-muted p-4">
                                         <FileText class="w-10 h-10 text-accent/80" :stroke-width="1.5" />
                                         <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-[4px] bg-surface border border-border">
-                                            {{ product.file_format || 'PPTX' }}
+                                            {{ product.formats.join(' + ') || 'PPTX' }}
                                         </span>
                                     </div>
                                     <span
@@ -142,8 +142,8 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                         <span v-if="product.category" class="px-2 py-0.5 rounded-[4px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                             {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
                                         </span>
-                                        <span v-if="product.file_format" class="px-2 py-0.5 rounded-[4px] bg-accent-soft text-accent font-mono font-semibold uppercase">
-                                            {{ product.file_format }}
+                                        <span v-if="product.formats.length" class="px-2 py-0.5 rounded-[4px] bg-accent-soft text-accent font-mono font-semibold uppercase">
+                                            {{ product.formats.join(' + ') }}
                                         </span>
                                     </div>
 
