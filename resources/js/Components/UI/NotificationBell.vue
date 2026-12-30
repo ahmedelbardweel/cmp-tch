@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import NotificationRow from '../Notifications/NotificationRow.vue';
 import AppIcon from './AppIcon.vue';
+import http from '../../utils/http';
 
 const page = usePage();
 const { t } = useNames();
@@ -28,7 +29,7 @@ const load = async () => {
     failed.value = false;
     loadedAt = Date.now();
     try {
-        const { data } = await window.axios.get('/my-notifications/latest');
+        const { data } = await http.get('/my-notifications/latest');
         unread.value = data.unread;
         items.value = data.items;
     } catch {
@@ -43,7 +44,7 @@ const toggle = () => {
 
 const markAllRead = async () => {
     try {
-        await window.axios.post('/my-notifications/read-all');
+        await http.post('/my-notifications/read-all');
         const now = new Date().toISOString();
         unread.value = 0;
         items.value = items.value?.map((item) => ({ ...item, read_at: item.read_at || now }));

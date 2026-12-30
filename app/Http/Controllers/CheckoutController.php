@@ -82,7 +82,8 @@ class CheckoutController extends Controller
 
         $isAr = app()->getLocale() === 'ar';
 
-        if ($transaction->status === Transaction::STATUS_COMPLETED) {
+        // Settled already. A refunded payment still reads as paid at Paylink, so it is not asked about again.
+        if (in_array($transaction->status, [Transaction::STATUS_COMPLETED, Transaction::STATUS_REFUNDED], true)) {
             return redirect()->route('subscriptions.index');
         }
 
@@ -129,7 +130,8 @@ class CheckoutController extends Controller
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
 
-        if ($transaction->status !== Transaction::STATUS_PENDING || ! $transaction->invoice?->subscription?->plan) {
+        // Once Paylink has its invoice the amount is fixed there, so it stays fixed here
+        if ($transaction->status !== Transaction::STATUS_PENDING || $transaction->gateway_reference || ! $transaction->invoice?->subscription?->plan) {
             return back()->with('error', app()->getLocale() === 'ar' ? 'لا يمكن تطبيق الكوبون على هذه الفاتورة.' : 'Cannot apply coupon to this invoice.');
         }
 
@@ -164,7 +166,9 @@ class CheckoutController extends Controller
         });
 
         if ($finalPrice <= 0) {
-            $this->payments->completePayment($transaction->fresh(['invoice.subscription.plan', 'invoice.subscription.coupon', 'user']), $request->user(), $request, 'FREE_COUPON');
+            if (! $this->payments->completePayment($transaction->fresh(['invoice.subscription.plan', 'invoice.subscription.coupon', 'user']), $request->user(), $request, 'FREE_COUPON')) {
+                return redirect()->route('subscriptions.index')->with('error', app()->getLocale() === 'ar' ? 'لم يعد هذا الكوبون متاحًا.' : 'This coupon is no longer available.');
+            }
 
             return redirect()->route('subscriptions.index')->with(
                 'success',

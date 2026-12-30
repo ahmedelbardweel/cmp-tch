@@ -11,6 +11,7 @@ use App\Models\Subject;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Services\ActivityLogger;
+use App\Services\PendingPayments;
 use App\Services\SubjectBrowser;
 use App\Services\SubscriptionService;
 use App\Support\AccessColumns;
@@ -32,6 +33,7 @@ class SubscriptionController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        app(PendingPayments::class)->forUser($user, $request);
         $canManage = $user->hasPermission('subscriptions.manage');
         $canViewAll = $user->hasPermission('subscriptions.view');
 

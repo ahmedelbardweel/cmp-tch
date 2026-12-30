@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\SchemaReady;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 
 class Curriculum extends Model
 {
@@ -27,7 +27,7 @@ class Curriculum extends Model
     /** The column exists only after an admin updates the database from the site */
     public static function keepsServices(): bool
     {
-        return Schema::hasColumn('curricula', 'service_ids');
+        return SchemaReady::column('curricula', 'service_ids');
     }
 
     public function academicYear(): BelongsTo

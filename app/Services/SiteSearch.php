@@ -64,7 +64,7 @@ class SiteSearch
                 fn (ContentItem $f) => [$f->title, $this->filePlace($f), "/library/content/{$f->id}"], '/library'),
             ...$this->courses(staff: false),
             $this->group('products', $this->t('المتجر', 'Store'), 'store', $this->products()->where('is_active', true),
-                fn (StoreProduct $p) => [$this->title($p), "{$p->price} {$p->currency}", "/store/{$p->slug}"], '/store'),
+                fn (StoreProduct $p) => [$this->title($p), "{$p->price} ر.س", "/store/{$p->slug}"], '/store'),
         ];
     }
 
@@ -126,19 +126,19 @@ class SiteSearch
         }
         if ($user->hasPermission('finance.view')) {
             $groups[] = $this->group('invoices', $this->t('الفواتير', 'Invoices'), 'wallet', $find(Invoice::class, ['invoice_number'], $person)->with('user:id,name'),
-                fn (Invoice $i) => [$i->invoice_number, "{$i->user?->name} · {$i->total} {$i->currency}", $this->at('/finance', $i->invoice_number)], '/finance');
+                fn (Invoice $i) => [$i->invoice_number, "{$i->user?->name} · {$i->total} ر.س", $this->at('/finance', $i->invoice_number)], '/finance');
             $groups[] = $this->group('transactions', $this->t('المعاملات المالية', 'Transactions'), 'chart', $find(Transaction::class, ['reference'])->with('user:id,name'),
                 fn (Transaction $x) => [$x->reference, $x->user?->name, $this->at('/finance', $x->reference, ['tab' => 'transactions'])]);
         }
         if ($user->hasPermission('coupons.view')) {
             $groups[] = $this->group('coupons', $this->t('كوبونات الخصم', 'Coupons'), 'percent', $find(Coupon::class, ['code']),
-                fn (Coupon $c) => [$c->code, $c->type === 'percent' ? (float) $c->value.'%' : (float) $c->value.' SAR', $this->at('/coupons', $c->code)], '/coupons');
+                fn (Coupon $c) => [$c->code, $c->type === 'percent' ? (float) $c->value.'%' : (float) $c->value.' ر.س', $this->at('/coupons', $c->code)], '/coupons');
         }
         if ($user->hasPermission('landing.manage')) {
             $groups[] = $this->group('orders', $this->t('طلبات المتجر', 'Store orders'), 'store', $find(StoreOrder::class, ['order_number', 'buyer_name', 'buyer_email', 'buyer_phone']),
                 fn (StoreOrder $o) => [$o->order_number, $o->buyer_name, $this->at('/store-orders', $o->order_number)], '/store-orders');
             $groups[] = $this->group('products', $this->t('منتجات المتجر', 'Store products'), 'store', $this->products(),
-                fn (StoreProduct $p) => [$this->title($p), "{$p->price} {$p->currency}", $this->at('/store-management', $p->title_ar)], '/store-management');
+                fn (StoreProduct $p) => [$this->title($p), "{$p->price} ر.س", $this->at('/store-management', $p->title_ar)], '/store-management');
             $groups[] = $this->group('messages', $this->t('رسائل التواصل', 'Contact messages'), 'message', $find(ContactMessage::class, ['name', 'email', 'phone', 'subject', 'message']),
                 fn (ContactMessage $m) => [$m->subject ?: $m->name, $m->name, $this->at('/contact-messages', $m->email ?: $m->name)], '/contact-messages');
             $groups[] = $this->group('reviews', $this->t('آراء المعلمين', 'Teacher reviews'), 'star', $find(TeacherReview::class, ['author_name', 'content']),

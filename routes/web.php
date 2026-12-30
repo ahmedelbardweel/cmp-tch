@@ -40,8 +40,8 @@ use Inertia\Inertia;
 
 Route::get('/', [LandingController::class, 'show'])->name('home');
 Route::get('/media/{path}', MediaController::class)->where('path', '.*')->name('media');
-Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
-Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1')->name('coupons.preview');
+Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:10,1,contact')->name('contact.store');
+Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1,coupon-preview')->name('coupons.preview');
 
 Route::get('/design-system', function () {
     return Inertia::render('DesignSystem');
@@ -53,40 +53,40 @@ Route::redirect('/news/{slug?}', '/');
 // Students read and download without an account
 Route::prefix('students')->group(function () {
     Route::get('/', [StudentController::class, 'index'])->name('students.index');
-    Route::get('/files/{attachment}', [StudentController::class, 'download'])->middleware('throttle:60,1')->name('students.download');
+    Route::get('/files/{attachment}', [StudentController::class, 'download'])->middleware('throttle:60,1,student-files')->name('students.download');
 });
 
 // Public Digital Store (Guest & Authenticated Checkout)
 Route::prefix('store')->group(function () {
     Route::get('/', [StoreController::class, 'index'])->name('store.index');
     Route::get('/orders/{token}', [StoreController::class, 'showOrder'])->name('store.orders.show');
-    Route::match(['get', 'post'], '/orders/{token}/callback', [StoreController::class, 'callback'])->name('store.orders.callback');
-    Route::get('/orders/{token}/download', [StoreController::class, 'download'])->name('store.orders.download');
-    Route::post('/{product}/checkout', [StoreController::class, 'checkout'])->middleware('throttle:15,1')->name('store.checkout');
+    Route::match(['get', 'post'], '/orders/{token}/callback', [StoreController::class, 'callback'])->middleware('throttle:30,1,store-callback')->name('store.orders.callback');
+    Route::get('/orders/{token}/download', [StoreController::class, 'download'])->middleware('throttle:30,1,store-download')->name('store.orders.download');
+    Route::post('/{product}/checkout', [StoreController::class, 'checkout'])->middleware('throttle:15,1,store-checkout')->name('store.checkout');
     Route::get('/{slug}', [StoreController::class, 'show'])->name('store.show');
 });
 
 // Pre-registration Email OTP verification (guest only)
 Route::middleware('guest')->group(function () {
-    Route::post('/register/otp/send', [RegistrationOtpController::class, 'sendOtp'])->name('register.otp.send');
-    Route::post('/register/otp/verify', [RegistrationOtpController::class, 'verifyAndRegister'])->name('register.otp.verify');
+    Route::post('/register/otp/send', [RegistrationOtpController::class, 'sendOtp'])->middleware('throttle:10,1,otp-send')->name('register.otp.send');
+    Route::post('/register/otp/verify', [RegistrationOtpController::class, 'verifyAndRegister'])->middleware('throttle:20,1,otp-verify')->name('register.otp.verify');
 });
 
 // Pending / rejected / blocked device screen (authenticated, active, before device approval)
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/device-pending', [DeviceController::class, 'pendingNotice'])->name('device.pending');
-    Route::post('/device-pending/replace/{device}', [DeviceController::class, 'replace'])->middleware(['verified', 'throttle:10,1'])->name('device.replace');
+    Route::post('/device-pending/replace/{device}', [DeviceController::class, 'replace'])->middleware(['verified', 'throttle:10,1,device-replace'])->name('device.replace');
 });
 
 // Protected application routes (auth + active + verified + approved device)
 Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/search', SearchController::class)->middleware('throttle:120,1')->name('search');
+    Route::get('/search', SearchController::class)->middleware('throttle:120,1,search')->name('search');
 
     // First sign-in of the admin
     Route::get('/setup', [SetupController::class, 'show'])->name('setup');
     Route::put('/setup/contact', [SetupController::class, 'contact'])->name('setup.contact');
-    Route::post('/setup/fill', [SetupController::class, 'fill'])->middleware('throttle:6,1')->name('setup.fill');
+    Route::post('/setup/fill', [SetupController::class, 'fill'])->middleware('throttle:6,1,setup')->name('setup.fill');
     Route::post('/setup/finish', [SetupController::class, 'finish'])->name('setup.finish');
 
     // First sign-in of a teacher
@@ -103,7 +103,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('profile.avatar.destroy');
     Route::put('/profile/gender', [ProfileController::class, 'updateGender'])->name('profile.gender');
     Route::put('/profile/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications.update');
-    Route::post('/profile/notifications/test', [ProfileController::class, 'sendTestNotification'])->name('profile.notifications.test');
+    Route::post('/profile/notifications/test', [ProfileController::class, 'sendTestNotification'])->middleware('throttle:5,1,test-mail')->name('profile.notifications.test');
     Route::post('/profile/devices/{device}/logout', [ProfileController::class, 'remoteLogoutOwnDevice'])->name('profile.devices.logout');
     Route::post('/profile/devices/logout-others', [ProfileController::class, 'logoutOtherDevices'])->name('profile.devices.logout-others');
     Route::patch('/profile/devices/{device}', [ProfileController::class, 'renameOwnDevice'])->name('profile.devices.rename');
@@ -111,19 +111,19 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
 
     // Users Management
     Route::get('/users', [UserController::class, 'index'])->middleware('permission:users.view')->name('users.index');
-    Route::post('/users', [UserController::class, 'store'])->middleware('permission:users.create')->name('users.store');
+    Route::post('/users', [UserController::class, 'store'])->middleware(['permission:users.create', 'protect.admins'])->name('users.store');
     Route::get('/users/{user}', [UserController::class, 'show'])->middleware('permission:users.view')->name('users.show');
-    Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:users.update')->name('users.update');
-    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
-    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->middleware('permission:users.toggle_status')->name('users.toggle-status');
-    Route::put('/users/{user}/role', [UserController::class, 'assignRole'])->middleware('permission:users.assign_roles')->name('users.assign-role');
-    Route::put('/users/{user}/permissions', [UserController::class, 'syncPermissions'])->middleware('permission:users.manage_permissions')->name('users.sync-permissions');
+    Route::put('/users/{user}', [UserController::class, 'update'])->middleware(['permission:users.update', 'protect.admins'])->name('users.update');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware(['permission:users.delete', 'protect.admins'])->name('users.destroy');
+    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->middleware(['permission:users.toggle_status', 'protect.admins'])->name('users.toggle-status');
+    Route::put('/users/{user}/role', [UserController::class, 'assignRole'])->middleware(['permission:users.assign_roles', 'protect.admins'])->name('users.assign-role');
+    Route::put('/users/{user}/permissions', [UserController::class, 'syncPermissions'])->middleware(['permission:users.manage_permissions', 'protect.admins'])->name('users.sync-permissions');
     Route::patch('/users/{user}/max-devices', [UserController::class, 'updateMaxDevices'])->middleware('permission:devices.manage')->name('users.max-devices');
     Route::post('/users/{user}/subscription', [UserController::class, 'activateSubscription'])->middleware('permission:subscriptions.manage')->name('users.subscription.activate');
 
     // Roles & Permissions
     Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:roles.view')->name('roles.index');
-    Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->middleware('permission:roles.manage_permissions')->name('roles.permissions.update');
+    Route::put('/roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->middleware(['permission:roles.manage_permissions', 'protect.admins'])->name('roles.permissions.update');
 
     // Devices Management
     Route::get('/devices', [DeviceController::class, 'index'])->middleware('permission:devices.view')->name('devices.index');
@@ -136,10 +136,10 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
 
     // Activity Logs
     Route::get('/system/update', [DatabaseUpdateController::class, 'index'])->name('system.update');
-    Route::post('/system/update', [DatabaseUpdateController::class, 'store'])->middleware('throttle:6,1')->name('system.update.run');
+    Route::post('/system/update', [DatabaseUpdateController::class, 'store'])->middleware('throttle:6,1,update')->name('system.update.run');
     Route::get('/system/reset', [ContentResetController::class, 'index'])->name('system.reset');
-    Route::get('/system/reset/backup', [ContentResetController::class, 'backup'])->middleware('throttle:6,1')->name('system.reset.backup');
-    Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1')->name('system.reset.run');
+    Route::get('/system/reset/backup', [ContentResetController::class, 'backup'])->middleware('throttle:6,1,backup')->name('system.reset.backup');
+    Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1,reset')->name('system.reset.run');
 
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
 
@@ -148,10 +148,10 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/subscriptions/history', [SubscriptionController::class, 'history'])->name('subscriptions.history');
     // Activates a plan without payment, so staff only. Everyone else goes through checkout.
     Route::post('/subscriptions/subscribe', [SubscriptionController::class, 'subscribe'])->middleware('permission:subscriptions.manage')->name('subscriptions.subscribe');
-    Route::post('/subscriptions/checkout', [CheckoutController::class, 'start'])->name('checkout.start');
+    Route::post('/subscriptions/checkout', [CheckoutController::class, 'start'])->middleware('throttle:15,1,checkout')->name('checkout.start');
     Route::get('/checkout/{reference}', [CheckoutController::class, 'show'])->name('checkout.show');
-    Route::post('/checkout/{reference}/coupon', [CheckoutController::class, 'applyCoupon'])->name('checkout.coupon');
-    Route::match(['get', 'post'], '/checkout/{reference}/callback', [CheckoutController::class, 'callback'])->name('checkout.callback');
+    Route::post('/checkout/{reference}/coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:20,1,checkout-coupon')->name('checkout.coupon');
+    Route::match(['get', 'post'], '/checkout/{reference}/callback', [CheckoutController::class, 'callback'])->middleware('throttle:30,1,checkout-callback')->name('checkout.callback');
     Route::post('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
     Route::post('/subscriptions/plans', [SubscriptionController::class, 'storePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.store');
     Route::put('/subscriptions/plans/{plan}', [SubscriptionController::class, 'updatePlan'])->middleware('permission:subscriptions.manage')->name('subscriptions.plans.update');
@@ -162,7 +162,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::redirect('/content-access', '/content');
 
     // Discount Coupons
-    Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->name('coupons.validate');
+    Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->middleware('throttle:20,1,coupons')->name('coupons.validate');
     Route::get('/coupons', [CouponController::class, 'index'])->middleware('permission:coupons.view')->name('coupons.index');
     Route::post('/coupons', [CouponController::class, 'store'])->middleware('permission:coupons.manage')->name('coupons.store');
     Route::patch('/coupons/{coupon}/toggle', [CouponController::class, 'toggle'])->middleware('permission:coupons.manage')->name('coupons.toggle');
@@ -194,7 +194,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/api-docs', [ApiDocsController::class, 'index'])->middleware('permission:landing.manage')->name('api-docs.index');
 
     // Direct Browser-to-R2 Pre-Signed Upload Endpoint (bypasses Vercel 4.5MB limit)
-    Route::post('/r2/presign-upload', [R2UploadController::class, 'presign'])->name('r2.presign');
+    Route::post('/r2/presign-upload', [R2UploadController::class, 'presign'])->middleware('throttle:240,1,presign')->name('r2.presign');
 
     // Digital Store — Buyer History & Admin Management
     Route::get('/my-purchases', [StoreController::class, 'myOrders'])->name('store.my-purchases');
@@ -218,7 +218,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // 1. Educational Settings (Master Data)
     Route::middleware('permission:edu_settings.manage')->prefix('edu')->group(function () {
         Route::get('/setup', [EducationalSettingsController::class, 'setup'])->name('edu.setup');
-        Route::post('/services', [EducationalSettingsController::class, 'addServices'])->middleware('throttle:6,1')->name('edu.services.add');
+        Route::post('/services', [EducationalSettingsController::class, 'addServices'])->middleware('throttle:6,1,services')->name('edu.services.add');
         // The older pages of the same lists
         Route::get('/stages-grades', fn () => redirect('/edu/setup?section=stages'))->name('edu.stages-grades');
         Route::post('/stages', [EducationalSettingsController::class, 'storeStage'])->name('edu.stages.store');

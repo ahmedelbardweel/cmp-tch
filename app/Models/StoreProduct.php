@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\SchemaReady;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 
 class StoreProduct extends Model
 {
@@ -54,7 +54,7 @@ class StoreProduct extends Model
     /** The site is live before an admin updates the database, and the store must sell until then */
     public static function secondCopyReady(): bool
     {
-        return Schema::hasColumn('store_products', 'second_file');
+        return SchemaReady::column('store_products', 'second_file');
     }
 
     protected function casts(): array

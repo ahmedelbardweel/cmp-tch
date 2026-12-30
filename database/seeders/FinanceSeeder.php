@@ -12,7 +12,8 @@ class FinanceSeeder extends Seeder
         // Keep Paylink.sa as the sole official payment gateway
         PaymentGateway::where('code', '!=', 'paylink')->delete();
 
-        PaymentGateway::updateOrCreate(
+        // Only when missing: running this again must not clear the keys the admin saved
+        PaymentGateway::firstOrCreate(
             ['code' => 'paylink'],
             [
                 'name_ar' => 'باي لينك (Paylink.sa — مدى / فيزا / ماستركارد / Apple Pay)',

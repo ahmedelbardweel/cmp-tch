@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Models\Invoice;
 use App\Models\PaymentGateway;
@@ -142,7 +143,9 @@ class PaymentGatewayService
 
         // If 100% discounted (0 SAR), activate immediately without payment
         if ($finalPrice <= 0) {
-            $this->completePayment($transaction, $user, $request, 'FREE_COUPON');
+            if (! $this->completePayment($transaction, $user, $request, 'FREE_COUPON')) {
+                return ['ok' => false, 'message' => $isAr ? 'لم يعد هذا الكوبون متاحًا.' : 'This coupon is no longer available.'];
+            }
 
             return [
                 'ok' => true,
@@ -187,17 +190,36 @@ class PaymentGatewayService
         ];
     }
 
-    public function completePayment(Transaction $transaction, ?User $actor, Request $request, ?string $gatewayRef = null): void
+    /** @return bool false when this payment was already settled or refunded, or its free coupon ran out */
+    public function completePayment(Transaction $transaction, ?User $actor, Request $request, ?string $gatewayRef = null): bool
     {
-        if ($transaction->status === Transaction::STATUS_COMPLETED) {
-            return;
-        }
-
         $invoice = $transaction->invoice;
         $subscription = $invoice?->subscription;
         $user = $transaction->user;
 
-        DB::transaction(function () use ($transaction, $invoice, $subscription, $user, $actor, $gatewayRef) {
+        $completed = DB::transaction(function () use ($transaction, $invoice, $subscription, $user, $actor, $gatewayRef) {
+            // Locked, so two callbacks at the same moment settle it once. A refunded payment never comes back.
+            $status = Transaction::whereKey($transaction->id)->lockForUpdate()->value('status');
+            if (! in_array($status, [Transaction::STATUS_PENDING, Transaction::STATUS_FAILED], true)) {
+                return false;
+            }
+
+            // Nothing was paid, so the coupon itself has to be still good at this moment
+            if ((float) $transaction->amount <= 0 && $subscription?->coupon_id) {
+                $coupon = Coupon::whereKey($subscription->coupon_id)->lockForUpdate()->first();
+                $spent = ! $coupon
+                    || ($coupon->max_uses !== null && $coupon->used_count >= $coupon->max_uses)
+                    || CouponRedemption::where('coupon_id', $coupon->id)->where('user_id', $user->id)->exists();
+
+                if ($spent) {
+                    $transaction->update(['status' => Transaction::STATUS_FAILED]);
+                    $invoice->update(['status' => Invoice::STATUS_FAILED]);
+                    $subscription->update(['status' => Subscription::STATUS_CANCELLED, 'cancelled_at' => now()]);
+
+                    return false;
+                }
+            }
+
             $transaction->update([
                 'status' => Transaction::STATUS_COMPLETED,
                 'gateway_reference' => $gatewayRef ?: $transaction->gateway_reference,
@@ -228,7 +250,15 @@ class PaymentGatewayService
                     }
                 }
             }
+
+            return true;
         });
+
+        if (! $completed) {
+            $transaction->refresh();
+
+            return false;
+        }
 
         ActivityLogger::log(
             category: 'subscriptions',
@@ -243,15 +273,17 @@ class PaymentGatewayService
             ],
             request: $request,
         );
+
+        return true;
     }
 
     public function failPayment(Transaction $transaction, ?User $actor, Request $request): void
     {
-        if ($transaction->status === Transaction::STATUS_COMPLETED) {
-            return;
-        }
+        $failed = DB::transaction(function () use ($transaction, $actor) {
+            if (Transaction::whereKey($transaction->id)->lockForUpdate()->value('status') !== Transaction::STATUS_PENDING) {
+                return false;
+            }
 
-        DB::transaction(function () use ($transaction, $actor) {
             $transaction->update([
                 'status' => Transaction::STATUS_FAILED,
                 'processed_by' => $actor?->id,
@@ -266,7 +298,13 @@ class PaymentGatewayService
                     ]);
                 }
             }
+
+            return true;
         });
+
+        if (! $failed) {
+            return;
+        }
 
         ActivityLogger::log(
             category: 'finance',

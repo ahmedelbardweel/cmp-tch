@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3';
 import { Search, X } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppIcon from './AppIcon.vue';
+import http from '../../utils/http';
 
 // The one search of the site, in the middle of the top bar. What it finds depends on the account:
 // the server answers a teacher and an admin differently, and `pages` are the links of their own menu.
@@ -51,7 +52,7 @@ const ask = async () => {
     request = new AbortController();
     const mine = request;
     try {
-        const { data } = await window.axios.get('/search', { params: { q: typed.value }, signal: mine.signal });
+        const { data } = await http.get('/search', { params: { q: typed.value }, signal: mine.signal });
         groups.value = data.groups;
         state.value = 'done';
     } catch {

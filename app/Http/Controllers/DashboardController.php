@@ -14,9 +14,9 @@ use App\Services\DatabaseUpdater;
 use App\Services\FinanceService;
 use App\Services\SubjectBrowser;
 use App\Services\TeacherSubjectList;
+use App\Support\SchemaReady;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -95,7 +95,7 @@ class DashboardController extends Controller
     /** A teacher who has no subjects yet goes through the first steps, and comes back to them until they end */
     private function teacherStarts(User $user): bool
     {
-        if (! $user->hasTours() || $user->hasSeen(User::START) || ! Schema::hasTable('teacher_subjects')) {
+        if (! $user->hasTours() || $user->hasSeen(User::START) || ! SchemaReady::table('teacher_subjects')) {
             return false;
         }
         if ($user->hasSeen(User::START_OPEN)) {
@@ -114,7 +114,7 @@ class DashboardController extends Controller
     private function teacherHome(User $user): Response
     {
         // An admin updates the database after a new version is live; sign-in must work until then
-        $hasSubjects = Schema::hasTable('teacher_subjects') && $user->teacherSubjects()->exists();
+        $hasSubjects = SchemaReady::table('teacher_subjects') && $user->teacherSubjects()->exists();
         $year = $hasSubjects ? $this->browser->currentYear() : null;
         $semester = $year ? $this->browser->currentSemester($this->browser->semesters($year->id)) : null;
 

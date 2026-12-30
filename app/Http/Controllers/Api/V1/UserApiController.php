@@ -144,6 +144,12 @@ class UserApiController extends Controller
     public function assignRole(Request $request, User $user): JsonResponse
     {
         $data = $request->validate(['role_id' => ['required', 'exists:roles,id']]);
+
+        if ($user->isAdmin() && Role::whereKey($data['role_id'])->value('slug') !== Role::ADMIN
+            && User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))->count() <= 1) {
+            return response()->json(['message' => 'The last system administrator keeps the role.'], 422);
+        }
+
         $user->update(['role_id' => $data['role_id']]);
         $user->load('role');
 

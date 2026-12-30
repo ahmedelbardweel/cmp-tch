@@ -163,7 +163,7 @@ class FinanceController extends Controller
     public function gateways(): Response
     {
         return Inertia::render('Finance/Gateways', [
-            'gateways' => PaymentGateway::orderBy('sort_order')->get(),
+            'gateways' => PaymentGateway::orderBy('sort_order')->get()->map(fn (PaymentGateway $g) => [...$g->toArray(), 'config' => $g->publicConfig()]),
         ]);
     }
 
@@ -173,12 +173,14 @@ class FinanceController extends Controller
             'mode' => ['required', 'in:sandbox,live'],
             'is_active' => ['required', 'boolean'],
             'config' => ['nullable', 'array'],
+            'config.api_id' => ['nullable', 'string', 'max:255'],
+            'config.secret_key' => ['nullable', 'string', 'max:500'],
         ]);
 
         $gateway->update([
             'mode' => $data['mode'],
             'is_active' => $data['is_active'],
-            'config' => $data['config'] ?? $gateway->config,
+            'config' => $gateway->withTyped($data['config'] ?? null),
         ]);
 
         ActivityLogger::log(

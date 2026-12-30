@@ -11,4 +11,7 @@ foreach (['/tmp/views', '/tmp/cache', '/tmp/sessions'] as $dir) {
 // and drop it from every API address. The site lives at the root.
 $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
 
+// The version of PHP is nobody's business
+header_remove('X-Powered-By');
+
 require __DIR__ . '/../public/index.php';

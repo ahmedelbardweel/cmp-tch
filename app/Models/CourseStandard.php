@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Support\SchemaReady;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 
 /** One part of a course, such as "Standard 1: Mathematics" */
 class CourseStandard extends Model
@@ -20,7 +20,7 @@ class CourseStandard extends Model
     /** The tables arrive with a database update that an admin runs after a new version is published */
     public static function ready(): bool
     {
-        return Schema::hasTable('course_standard_items');
+        return SchemaReady::table('course_standard_items');
     }
 
     public function course(): BelongsTo

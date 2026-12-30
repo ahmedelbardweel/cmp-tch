@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Notifications\SystemEventNotification;
 use App\Services\MailOutbox;
 use App\Services\PrivateFileStorage;
+use App\Support\SchemaReady;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
@@ -79,13 +79,13 @@ class User extends Authenticatable implements MustVerifyEmail
     /** False until an admin updates the database after this version is published */
     public static function avatarsReady(): bool
     {
-        return Schema::hasColumn('users', 'avatar_path');
+        return SchemaReady::column('users', 'avatar_path');
     }
 
     /** False until an admin updates the database after this version is published */
     public static function gendersReady(): bool
     {
-        return Schema::hasColumn('users', 'gender');
+        return SchemaReady::column('users', 'gender');
     }
 
     public function avatarUrl(): ?string

@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\SchemaReady;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 
 class ContentItem extends Model
 {
@@ -68,19 +68,19 @@ class ContentItem extends Model
     /** The column exists only after an admin updates the database from the site */
     public static function hasBody(): bool
     {
-        return Schema::hasColumn('content_items', 'body');
+        return SchemaReady::column('content_items', 'body');
     }
 
     /** One wording for men and another for women; also after an update from the site */
     public static function hasVersions(): bool
     {
-        return Schema::hasColumn('content_items', 'two_versions');
+        return SchemaReady::column('content_items', 'two_versions');
     }
 
     /** Named sections inside a service; also after an update from the site */
     public static function hasSections(): bool
     {
-        return Schema::hasColumn('content_items', 'section');
+        return SchemaReady::column('content_items', 'section');
     }
 
     /** Published files on the students' page: chosen on the file, or through its type.

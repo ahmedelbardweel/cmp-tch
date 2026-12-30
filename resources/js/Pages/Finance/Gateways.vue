@@ -28,7 +28,7 @@ const forms = reactive(
                 is_active: g.is_active,
                 config: {
                     api_id: g.config?.api_id || '',
-                    secret_key: g.config?.secret_key || '',
+                    secret_key: '',
                 },
             },
         ]),
@@ -49,6 +49,7 @@ const saveGateway = (id) => {
         },
         onSuccess: () => {
             savedId.value = id;
+            forms[id].config.secret_key = '';
         },
         onError: (errors) => {
             const firstErr = Object.values(errors || {})[0];
@@ -103,7 +104,7 @@ const saveGateway = (id) => {
 
             <FormSection :title="t('بيانات الربط', 'Connection')" :note="t('من حسابك في Paylink.', 'From your Paylink account.')">
                 <AppInput v-model="forms[gateway.id].config.api_id" class="wide" dir="ltr" :label="t('المعرّف (API ID)', 'API ID')" placeholder="APP_ID_..." />
-                <AppInput v-model="forms[gateway.id].config.secret_key" class="wide" type="password" dir="ltr" :label="t('المفتاح السري (Secret Key)', 'Secret Key')" placeholder="SECRET_KEY_..." />
+                <AppInput v-model="forms[gateway.id].config.secret_key" class="wide" type="password" autocomplete="new-password" dir="ltr" :label="t('المفتاح السري (Secret Key)', 'Secret Key')" :placeholder="gateway.config?.has_secret ? '••••••••••••' : 'SECRET_KEY_...'" :hint="gateway.config?.has_secret ? t('محفوظ ومخفي. اكتب مفتاحًا جديدًا فقط إذا أردت تغييره.', 'Saved and hidden. Type a new one only to change it.') : ''" />
             </FormSection>
 
             <template v-if="savedId === gateway.id" #more>

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import axios from 'axios';
+import http from '../../utils/http';
 import { useLocale } from '../../composables/useLocale';
 import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AppInput from '../../Components/UI/AppInput.vue';
@@ -125,7 +125,7 @@ const requestOtp = async () => {
     form.clearErrors();
 
     try {
-        const { data } = await axios.post('/register/otp/send', {
+        const { data } = await http.post('/register/otp/send', {
             name: form.name,
             email: form.email,
             phone: form.phone,

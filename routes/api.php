@@ -14,11 +14,11 @@ use App\Http\Controllers\MailRunController;
 use Illuminate\Support\Facades\Route;
 
 // Sends waiting mail: called by the browser after a page is shown, and once a day by Vercel's cron (GET)
-Route::match(['get', 'post'], '/mail/run', MailRunController::class)->middleware('throttle:120,1')->name('mail.run');
+Route::match(['get', 'post'], '/mail/run', MailRunController::class)->middleware('throttle:120,1,mail-run')->name('mail.run');
 
 Route::prefix('v1')->group(function () {
     // Public Authentication API
-    Route::prefix('auth')->middleware('throttle:30,1')->group(function () {
+    Route::prefix('auth')->middleware('throttle:30,1,api-auth')->group(function () {
         Route::post('/register', [AuthApiController::class, 'register']);
         Route::post('/login', [AuthApiController::class, 'login']);
         Route::post('/forgot-password', [AuthApiController::class, 'forgotPassword']);
@@ -46,20 +46,20 @@ Route::prefix('v1')->group(function () {
         // Users API
         Route::prefix('users')->group(function () {
             Route::get('/', [UserApiController::class, 'index'])->middleware('permission:users.view');
-            Route::post('/', [UserApiController::class, 'store'])->middleware('permission:users.create');
+            Route::post('/', [UserApiController::class, 'store'])->middleware(['permission:users.create', 'protect.admins']);
             Route::get('/{user}', [UserApiController::class, 'show'])->middleware('permission:users.view');
-            Route::put('/{user}', [UserApiController::class, 'update'])->middleware('permission:users.update');
-            Route::delete('/{user}', [UserApiController::class, 'destroy'])->middleware('permission:users.delete');
-            Route::patch('/{user}/toggle-status', [UserApiController::class, 'toggleStatus'])->middleware('permission:users.toggle_status');
-            Route::put('/{user}/role', [UserApiController::class, 'assignRole'])->middleware('permission:users.assign_roles');
-            Route::put('/{user}/permissions', [UserApiController::class, 'syncPermissions'])->middleware('permission:users.manage_permissions');
+            Route::put('/{user}', [UserApiController::class, 'update'])->middleware(['permission:users.update', 'protect.admins']);
+            Route::delete('/{user}', [UserApiController::class, 'destroy'])->middleware(['permission:users.delete', 'protect.admins']);
+            Route::patch('/{user}/toggle-status', [UserApiController::class, 'toggleStatus'])->middleware(['permission:users.toggle_status', 'protect.admins']);
+            Route::put('/{user}/role', [UserApiController::class, 'assignRole'])->middleware(['permission:users.assign_roles', 'protect.admins']);
+            Route::put('/{user}/permissions', [UserApiController::class, 'syncPermissions'])->middleware(['permission:users.manage_permissions', 'protect.admins']);
             Route::patch('/{user}/max-devices', [UserApiController::class, 'updateMaxDevices'])->middleware('permission:devices.manage');
         });
 
         // Roles & Permissions API
         Route::get('/roles', [RoleApiController::class, 'index'])->middleware('permission:roles.view');
         Route::get('/permissions', [RoleApiController::class, 'permissions'])->middleware('permission:roles.view');
-        Route::put('/roles/{role}/permissions', [RoleApiController::class, 'updatePermissions'])->middleware('permission:roles.manage_permissions');
+        Route::put('/roles/{role}/permissions', [RoleApiController::class, 'updatePermissions'])->middleware(['permission:roles.manage_permissions', 'protect.admins']);
 
         // Device Management API
         Route::prefix('devices')->group(function () {
@@ -83,7 +83,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/subscriptions/subscribe', [SubscriptionApiController::class, 'subscribe'])->middleware('permission:subscriptions.manage');
         Route::post('/subscriptions/{subscription}/cancel', [SubscriptionApiController::class, 'cancel']);
 
-        Route::post('/coupons/validate', [CouponApiController::class, 'validateCode']);
+        Route::post('/coupons/validate', [CouponApiController::class, 'validateCode'])->middleware('throttle:20,1,coupons');
         Route::get('/coupons', [CouponApiController::class, 'index'])->middleware('permission:coupons.view');
         Route::post('/coupons', [CouponApiController::class, 'store'])->middleware('permission:coupons.manage');
         Route::patch('/coupons/{coupon}/toggle', [CouponApiController::class, 'toggle'])->middleware('permission:coupons.manage');

@@ -163,6 +163,7 @@ class SubscriptionService
             'status' => Subscription::STATUS_ACTIVE,
             'starts_at' => $start,
             'ends_at' => $start->copy()->addDays($plan?->duration_days ?? 30),
+            'cancelled_at' => null,
         ]);
 
         if ($plan && $plan->max_devices > $user->max_devices) {
@@ -239,7 +240,7 @@ class SubscriptionService
 
         app(FinanceService::class)->recordSubscriptionPayment(
             subscription: $subscription,
-            gatewayCode: (string) $request->input('payment_method', 'moyasar'),
+            gatewayCode: (string) $request->input('payment_method', 'manual'),
             actor: $actor,
             request: $request,
         );

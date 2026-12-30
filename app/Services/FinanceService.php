@@ -32,7 +32,7 @@ class FinanceService
      */
     public function recordSubscriptionPayment(
         Subscription $subscription,
-        string $gatewayCode = 'moyasar',
+        string $gatewayCode = 'manual',
         ?User $actor = null,
         ?Request $request = null,
     ): Invoice {
@@ -91,6 +91,11 @@ class FinanceService
         }
 
         $refund = DB::transaction(function () use ($transaction, $actor) {
+            // A second click at the same moment must not record a second refund
+            if (Transaction::whereKey($transaction->id)->lockForUpdate()->value('status') !== Transaction::STATUS_COMPLETED) {
+                return null;
+            }
+
             $transaction->update(['status' => Transaction::STATUS_REFUNDED]);
 
             if ($transaction->invoice) {
@@ -116,6 +121,10 @@ class FinanceService
             ]);
         });
 
+        if (! $refund) {
+            return ['ok' => false, 'message' => $isAr ? 'استُردت هذه العملية من قبل.' : 'This transaction was already refunded.'];
+        }
+
         ActivityLogger::log(
             category: 'finance',
             action: 'finance.refunded',
@@ -139,7 +148,12 @@ class FinanceService
             return;
         }
 
-        DB::transaction(function () use ($invoice, $actor) {
+        $paid = DB::transaction(function () use ($invoice, $actor) {
+            $before = Invoice::whereKey($invoice->id)->lockForUpdate()->value('status');
+            if ($before === Invoice::STATUS_PAID) {
+                return false;
+            }
+
             $invoice->update([
                 'status' => Invoice::STATUS_PAID,
                 'paid_at' => now(),
@@ -169,10 +183,19 @@ class FinanceService
                 ]);
             }
 
-            if ($invoice->subscription && $invoice->subscription->status === Subscription::STATUS_PENDING) {
+            // A payment that came back as failed cancelled the subscription before it ever started
+            $waiting = $invoice->subscription?->status === Subscription::STATUS_PENDING
+                || ($before === Invoice::STATUS_FAILED && $invoice->subscription?->status === Subscription::STATUS_CANCELLED);
+            if ($waiting) {
                 app(SubscriptionService::class)->activate($invoice->subscription);
             }
+
+            return true;
         });
+
+        if (! $paid) {
+            return;
+        }
 
         ActivityLogger::log(
             category: 'finance',

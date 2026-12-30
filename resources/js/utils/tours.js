@@ -1,6 +1,6 @@
 import { reactive, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
-import axios from 'axios';
+import http from './http';
 
 // The guided tour goes through the menu page by page and opens each page itself.
 // The pages and their texts are in tourStops.js, loaded only when they are needed.
@@ -59,7 +59,7 @@ export const endTour = (finished) => {
         tour.asked = false;
         if (finished) tour.at = 0;
         // Not saved only means the tour is offered once more
-        axios.post('/tours', { tour: 'guide' }).catch(() => {});
+        http.post('/tours', { tour: 'guide' }).catch(() => {});
     }
     tour.mode = '';
 };

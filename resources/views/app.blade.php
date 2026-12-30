@@ -40,12 +40,6 @@
         <title inertia>{{ config('app.name', 'مُعَلِّمُ الحَاسِب') }}</title>
         <link rel="icon" type="image/png" href="/images/logo.png">
         <link rel="apple-touch-icon" href="/images/logo.png">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-        <noscript>
-            <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-        </noscript>
         @if ($page['component'] === 'Welcome')
             <link rel="preload" as="image" type="image/webp" href="/images/hero-poster-768.webp" imagesrcset="/images/hero-poster-768.webp 768w, /images/hero-poster.webp 1600w" imagesizes="100vw" fetchpriority="high">
         @endif

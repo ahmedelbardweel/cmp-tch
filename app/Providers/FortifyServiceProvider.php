@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -126,6 +127,13 @@ class FortifyServiceProvider extends ServiceProvider
                     $request->filled('recovery_code') ? 'recovery_code' : 'code' => __('auth.throttle', ['seconds' => $headers['Retry-After'] ?? 60]),
                 ])->status(429);
             });
+        });
+
+        // Fortify sets no limit on these two; each sends an email or tries a reset code
+        $this->app->booted(function () {
+            Route::getRoutes()->refreshNameLookups();
+            Route::getRoutes()->getByName('password.email')?->middleware('throttle:6,1,password-email');
+            Route::getRoutes()->getByName('password.update')?->middleware('throttle:10,1,password-reset');
         });
 
         Event::listen(Login::class, function (Login $event) {

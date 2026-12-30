@@ -54,7 +54,7 @@ class FinanceApiController extends Controller
     public function gateways(): JsonResponse
     {
         return response()->json([
-            'gateways' => PaymentGateway::orderBy('sort_order')->get(),
+            'gateways' => PaymentGateway::orderBy('sort_order')->get()->map(fn (PaymentGateway $g) => [...$g->toArray(), 'config' => $g->publicConfig()]),
         ]);
     }
 
@@ -64,10 +64,12 @@ class FinanceApiController extends Controller
             'mode' => ['required', 'in:sandbox,live'],
             'is_active' => ['required', 'boolean'],
             'config' => ['nullable', 'array'],
+            'config.api_id' => ['nullable', 'string', 'max:255'],
+            'config.secret_key' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $gateway->update($data);
+        $gateway->update([...$data, 'config' => $gateway->withTyped($data['config'] ?? null)]);
 
-        return response()->json(['gateway' => $gateway->fresh()]);
+        return response()->json(['gateway' => [...$gateway->fresh()->toArray(), 'config' => $gateway->publicConfig()]]);
     }
 }

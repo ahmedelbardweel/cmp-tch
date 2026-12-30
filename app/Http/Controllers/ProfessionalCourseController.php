@@ -12,9 +12,9 @@ use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use App\Services\SubscriptionAccessService;
 use App\Support\Reorder;
+use App\Support\SchemaReady;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -375,7 +375,7 @@ class ProfessionalCourseController extends Controller
     /** The column arrives with a database update that an admin runs after a new version is published */
     private function coversReady(): bool
     {
-        return Schema::hasColumn('professional_courses', 'cover_path');
+        return SchemaReady::column('professional_courses', 'cover_path');
     }
 
     public function togglePublish(Request $request, ProfessionalCourse $course): RedirectResponse

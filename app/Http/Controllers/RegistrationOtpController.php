@@ -161,7 +161,9 @@ class RegistrationOtpController extends Controller
             ]);
         }
 
-        if ($record->attempts >= 5) {
+        // The attempt is counted before the code is compared, so guesses sent together all count
+        $allowed = DB::table('email_registration_otps')->where('id', $record->id)->where('attempts', '<', 5)->increment('attempts');
+        if (! $allowed) {
             DB::table('email_registration_otps')->where('id', $record->id)->delete();
 
             throw ValidationException::withMessages([
@@ -170,8 +172,6 @@ class RegistrationOtpController extends Controller
         }
 
         if (! Hash::check($data['otp'], $record->code_hash)) {
-            DB::table('email_registration_otps')->where('id', $record->id)->increment('attempts');
-
             throw ValidationException::withMessages([
                 'otp' => $isAr ? 'رمز التحقق غير صحيح.' : 'The verification code is incorrect.',
             ]);

@@ -217,6 +217,11 @@ class UserController extends Controller
             'role_id' => ['required', 'exists:roles,id'],
         ]);
 
+        if ($user->isAdmin() && Role::whereKey($data['role_id'])->value('slug') !== Role::ADMIN
+            && User::whereHas('role', fn ($q) => $q->where('slug', Role::ADMIN))->count() <= 1) {
+            return back()->with('error', app()->getLocale() === 'ar' ? 'لا يمكن تغيير دور آخر مدير نظام.' : 'The last system administrator keeps the role.');
+        }
+
         $oldRole = $user->role?->slug;
         $user->update(['role_id' => $data['role_id']]);
         $user->load('role');

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import axios from 'axios';
+import http from '../../utils/http';
 import { useNames } from '../../composables/useNames';
 import { groupTypes } from '../../utils/fileTypeGroups';
 import { wantsAdd } from '../../utils/quickAdd';
@@ -176,7 +176,7 @@ const applyCouponForPlan = async (planId) => {
 
     checkingPlanId.value = planId;
     try {
-        const { data } = await axios.post('/coupons/validate', {
+        const { data } = await http.post('/coupons/validate', {
             code,
             plan_id: planId,
         });
