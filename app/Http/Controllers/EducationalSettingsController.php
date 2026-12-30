@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -150,17 +151,27 @@ class EducationalSettingsController extends Controller
             'kind' => ['required', 'in:content_type,question_type,difficulty_level'],
             'name_ar' => ['required', 'string', 'max:120'],
             'name_en' => ['nullable', 'string', 'max:120'],
+            'category' => ['nullable', Rule::in(ContentType::CATEGORIES)],
         ]);
 
         $slug = (Str::slug(($data['name_en'] ?? null) ?: $data['name_ar']) ?: 'item').'-'.Str::lower(Str::random(4));
 
         $added = match ($data['kind']) {
-            'content_type' => ContentType::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null]),
+            'content_type' => ContentType::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null, ...(($data['category'] ?? null) ? ['category' => $data['category']] : [])]),
             'question_type' => QuestionType::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null]),
             'difficulty_level' => DifficultyLevel::create(['slug' => $slug, 'name_ar' => $data['name_ar'], 'name_en' => ($data['name_en'] ?? null) ?: null, 'sort_order' => DifficultyLevel::max('sort_order') + 1]),
         };
 
         return back()->with('added', $added->id)->with('success', app()->getLocale() === 'ar' ? 'تمت الإضافة بنجاح.' : 'Item added.');
+    }
+
+    /** Moves a service to another section, such as exams */
+    public function moveService(Request $request, ContentType $contentType): RedirectResponse
+    {
+        $data = $request->validate(['category' => ['present', 'nullable', Rule::in(ContentType::CATEGORIES)]]);
+        $contentType->update(['category' => $data['category'] ?: null]);
+
+        return back()->with('success', app()->getLocale() === 'ar' ? "نُقلت «{$contentType->name_ar}» إلى القسم." : 'Service moved.');
     }
 
     public function destroyTaxonomy(string $kind, int $id): RedirectResponse

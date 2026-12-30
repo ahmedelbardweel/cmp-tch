@@ -75,6 +75,7 @@ const teacher = [
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما في المادة مرتب حسب الخدمة.', 'Everything in the subject, arranged by service.'],
         steps: [
             ['main [role="tablist"]', 'طريقة العرض', 'Ways to browse', 'تنقّل بين الخدمات وتوزيع المنهج.', 'Switch between the services and the weekly plan.'],
+            ['main [data-tour="groups"]', 'أقسام الخدمات', 'Sections', 'اضغط «الاختبارات» أو «المذكرات» لترى خدماتها وحدها. ويبقى القسم مفتوحًا في موادك الأخرى.', 'Press exams or booklets to see them alone. The section stays open in your other subjects.', 'main [data-tab="types"]'],
             ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد الملفات. اضغط الخدمة، مثل أوراق العمل، لتفتح ملفاتها.', 'The number on the icon is how many files it has. Press a service, such as worksheets, to open them.', 'main [data-tab="types"]'],
             ['main [data-tour="star"]', 'النجمة', 'The star', 'ترفع الخدمة التي تستخدمها كثيرًا إلى الأعلى. اضغطها مرة ثانية لترجع مكانها.', 'Lifts a service you use often to the top. Press it again to put it back.', 'main [data-tab="types"]'],
             [`${TOOLBAR} [data-tour="arrange"]`, 'ترتيب وإخفاء الخدمات', 'Arrange services', 'رتّب الخدمات كما تحب، وأخفِ ما لا تحتاجه. تستطيع إظهاره في أي وقت.', 'Order the services as you like and hide what you do not need. You can show it again at any time.', 'main [data-tab="types"]'],

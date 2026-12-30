@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Trash2 } from 'lucide-vue-next';
+import { groupOf, groupOptions, groupTypes } from '../../utils/fileTypeGroups';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
@@ -106,12 +107,23 @@ const menu = computed(() => {
 });
 const view = computed(() => list.value || { title: home.value.label, intro: t('', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
 
+// Services stand under their sections, as teachers see them
+const parts = computed(() => (kind.value === 'content_type' ? groupTypes(props.contentTypes, locale.value) : [{ key: 'all', types: list.value?.items || [] }]));
+const moving = ref(null);
+const moveTo = (row, category) => {
+    router.patch(`/edu/services/${row.id}`, { category }, {
+        preserveScroll: true,
+        onStart: () => { moving.value = row.id; },
+        onFinish: () => { moving.value = null; },
+    });
+};
+
 // Forms
 const stageForm = useForm({ name_ar: '', has_tracks: false, sort_order: 0 });
 const gradeForm = useForm({ educational_stage_id: '', name_ar: '', sort_order: 0 });
 const trackForm = useForm({ educational_stage_id: '', name_ar: '', sort_order: 0 });
 const subjectForm = useForm({ code: '', name_ar: '' });
-const taxonomyForm = useForm({ kind: '', name_ar: '' });
+const taxonomyForm = useForm({ kind: '', name_ar: '', category: '' });
 
 const submitStage = () => {
     stageForm.post('/edu/stages', {
@@ -159,7 +171,7 @@ const submitTaxonomy = () => {
     taxonomyForm.post('/edu/taxonomy', {
         preserveScroll: true,
         onSuccess: () => {
-            taxonomyForm.reset('name_ar');
+            taxonomyForm.reset('name_ar', 'category');
             adding.value = false;
         },
     });
@@ -228,19 +240,32 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                         :options="[{ value: '', label: t('كل المراحل', 'All stages') }, ...stages.map((s) => ({ value: s.id, label: nameOf(s) }))]"
                         :error="trackForm.errors.educational_stage_id"
                     />
+                    <AppSelect v-if="kind === 'content_type'" v-model="taxonomyForm.category" class="wide" :label="t('القسم', 'Section')" placeholder="" :options="groupOptions(locale)" :error="taxonomyForm.errors.category" />
                     <AppInput v-if="section === 'subjects'" v-model="subjectForm.code" dir="ltr" :label="t('الرمز', 'Code')" placeholder="CS101" :error="subjectForm.errors.code" />
                 </FormSection>
             </FormCard>
 
             <AddServices v-if="kind === 'content_type' && missingServices" :count="missingServices" />
-            <section v-if="list.items.length" data-tour="group">
+            <section v-if="list.items.length" data-tour="group" class="space-y-6">
+                <div v-for="part in parts" :key="part.key" class="space-y-3">
+                <h2 v-if="part.name" class="text-base font-bold text-ink">{{ part.name }} <span class="text-sm font-normal text-ink-secondary tabular-nums">{{ part.types.length }}</span></h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <div v-for="row in list.items" :key="row.id" :class="['relative p-4 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
+                    <div v-for="row in part.types" :key="row.id" :class="['relative p-4 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
                         <FileTypeIcon v-if="kind === 'content_type'" :slug="row.slug" />
                         <span v-else class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="list.icon" size="w-5 h-5" /></span>
                         <div class="flex-1 min-w-0">
                             <component :is="list.open ? Link : 'p'" :href="list.open?.(row)" :class="['block text-sm font-bold text-ink leading-relaxed', list.open ? 'after:absolute after:inset-0' : '']">{{ nameOf(row) }}</component>
                             <p v-if="list.note?.(row)" class="text-xs text-ink-secondary">{{ list.note(row) }}</p>
+                            <select
+                                v-if="kind === 'content_type'"
+                                :value="groupOf(row) === 'other' ? '' : row.category"
+                                :disabled="moving === row.id"
+                                :aria-label="t(`قسم ${nameOf(row)}`, `Section of ${nameOf(row)}`)"
+                                class="mt-1.5 w-full min-h-[40px] sm:min-h-9 rounded-[5px] border border-border bg-surface px-2 text-[16px] sm:text-sm text-ink-secondary focus:outline-none focus:border-primary cursor-pointer"
+                                @change="moveTo(row, $event.target.value)"
+                            >
+                                <option v-for="option in groupOptions(locale)" :key="option.value" :value="option.value">{{ option.label }}</option>
+                            </select>
                         </div>
                         <button
                             type="button"
@@ -251,6 +276,7 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                         ><Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></button>
                         <CardArrow v-if="list.open" />
                     </div>
+                </div>
                 </div>
             </section>
             <AppCard v-if="!list.items.length">

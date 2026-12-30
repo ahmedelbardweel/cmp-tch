@@ -16,6 +16,9 @@ class ContentType extends Model
 
     public const FREE_SCOPES = [self::FREE_NONE, self::FREE_ALL];
 
+    /** The sections of the services. Their names are in resources/js/utils/fileTypeGroups.js */
+    public const CATEGORIES = ['exams', 'booklets', 'lesson', 'homework', 'plans', 'records', 'books', 'lab', 'portfolio'];
+
     protected $fillable = ['slug', 'name_ar', 'name_en', 'is_active', 'free_scope', 'for_students', 'category', 'sort_order', 'free_note_ar', 'paid_note_ar'];
 
     protected function casts(): array

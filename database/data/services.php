@@ -30,19 +30,22 @@ return [
         [33, 'concept-map', 'خريطة مفاهيمية', 'Concept map', 'none', null, 'كل درس ووحدة'],
         [38, 'thinking-skills', 'مهارات التفكير', 'Thinking skills', 'none'],
         [19, 'active-learning', 'التعلم النشط المنظم', 'Structured active learning', 'all'],
-        [53, 'strategies', 'مذكرة الاستراتيجيات', 'Teaching strategies', 'none'],
         [54, 'vark', 'أنماط التعلم VARK', 'VARK learning styles', 'none'],
         [31, 'welcome', 'عرض ترحيبي لبداية العام', 'Welcome presentation', 'none'],
         [30, 'awareness', 'همسات توعوية', 'Awareness notes', 'all'],
     ],
 
-    // Exams and homework
+    // Exams
     'exams' => [
         [1, 'exam', 'اختبار الوحدة', 'Unit exam', 'none', null, 'نظري وعملي'],
         [2, 'periodic-exam', 'الاختبار الفتري', 'Periodic exam', 'none', null, 'نظري وعملي وبدون معمل'],
         [3, 'diagnostic-exam', 'الاختبار التشخيصي', 'Diagnostic exam', 'none'],
         [4, 'final-exam', 'الاختبار النهائي', 'Final exam', 'none', null, 'مع الدور الثاني'],
         [14, 'question-bank', 'بنك الأسئلة', 'Question bank', 'none'],
+    ],
+
+    // Homework and checking a lesson
+    'homework' => [
         [26, 'paper-assessment', 'تقويم الدرس الورقي', 'Paper lesson assessment', 'none'],
         [25, 'online-assessment', 'تقويم الدرس الإلكتروني', 'Online lesson assessment', 'none'],
         [24, 'online-homework', 'الواجب الإلكتروني لكل حصة', 'Online homework', 'none'],
@@ -50,24 +53,25 @@ return [
         [36, 'competition', 'المسابقات', 'Competitions', 'none'],
     ],
 
-    // Printed booklets
+    // What the owner calls a booklet
     'booklets' => [
         [45, 'worksheet', 'أوراق العمل والمشاريع', 'Worksheets and projects', 'none', null, 'جميع الدروس مع الحل'],
         [46, 'class-activities', 'الأنشطة الصفية والواجبات', 'Class activities and homework', 'none'],
         [47, 'summary', 'الملخصات', 'Summaries', 'none'],
         [48, 'enrichment', 'الخطط الإثرائية', 'Enrichment plans', 'none'],
         [49, 'enrichment-video', 'إثراءات فيديو', 'Enrichment videos', 'none'],
+        [50, 'weekly-plan', 'الخطة الأسبوعية', 'Weekly plan', 'none', 'الأسبوع الأول', 'جميع الأسابيع'],
+        [51, 'remedial', 'الخطة العلاجية', 'Remedial plan', 'none', null, 'جميع الوحدات مع الحل'],
+        [52, 'basic-skills', 'المهارات الأساسية', 'Basic skills', 'none'],
+        [53, 'strategies', 'مذكرة الاستراتيجيات', 'Teaching strategies', 'none'],
     ],
 
     // Plans, and helping students who fell behind
     'plans' => [
         [13, 'content-plan', 'خطوط المحتوى', 'Content outline', 'all'],
         [15, 'curriculum-plan', 'توزيع المنهج', 'Curriculum plan', 'none'],
-        [50, 'weekly-plan', 'الخطة الأسبوعية', 'Weekly plan', 'none', 'الأسبوع الأول', 'جميع الأسابيع'],
-        [51, 'remedial', 'الخطة العلاجية', 'Remedial plan', 'none', null, 'جميع الوحدات مع الحل'],
         [6, 'learning-loss-paper', 'الفاقد التعليمي (ورقي)', 'Learning loss (paper)', 'none'],
         [5, 'learning-loss-online', 'الفاقد التعليمي (إلكتروني)', 'Learning loss (online)', 'none'],
-        [52, 'basic-skills', 'المهارات الأساسية', 'Basic skills', 'none'],
     ],
 
     // Records, marks and analysis

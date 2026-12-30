@@ -235,6 +235,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::delete('/subjects/{subject}', [EducationalSettingsController::class, 'destroySubject'])->name('edu.subjects.destroy');
 
         Route::get('/content-types', fn () => redirect('/edu/setup?section=taxonomies'))->name('edu.content-types');
+        Route::patch('/services/{contentType}', [EducationalSettingsController::class, 'moveService'])->name('edu.services.move');
         Route::post('/taxonomy', [EducationalSettingsController::class, 'storeTaxonomy'])->name('edu.taxonomy.store');
         Route::delete('/taxonomy/{kind}/{id}', [EducationalSettingsController::class, 'destroyTaxonomy'])->name('edu.taxonomy.destroy');
     });

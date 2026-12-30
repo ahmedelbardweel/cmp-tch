@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { useServiceGroup } from '../../composables/useServiceGroup';
 import { arranged, inOrder, placeInto } from '../../utils/serviceLayout';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
+import ServiceGroups from '../../Components/Content/ServiceGroups.vue';
 import ServiceArranger from '../../Components/Content/ServiceArranger.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
@@ -59,8 +61,11 @@ const shown = computed(() => props.files.filter((f) => f.content_type_id === ope
 const layout = ref(props.serviceLayout);
 watch(() => props.serviceLayout, (value) => { layout.value = value; });
 const saving = ref(false);
-const cards = computed(() => arranged(usedTypes.value, layout.value));
-const hiddenCount = computed(() => usedTypes.value.length - cards.value.length);
+const visible = computed(() => arranged(usedTypes.value, layout.value));
+// One section of them, such as exams alone
+const { groups, group, choose, within } = useServiceGroup(visible);
+const cards = computed(() => within(visible.value));
+const hiddenCount = computed(() => within(usedTypes.value).length - cards.value.length);
 const isArranged = computed(() => ['order', 'hidden', 'starred'].some((key) => layout.value?.[key].length));
 const saveLayout = (next, done) => {
     const before = layout.value;
@@ -171,7 +176,7 @@ const view = computed(() => {
             <template v-else-if="tab === 'types'">
                 <ServiceArranger
                     v-if="arranging && layout"
-                    :types="inOrder(usedTypes, layout)"
+                    :types="within(inOrder(usedTypes, layout))"
                     :hidden="layout.hidden"
                     :starred="layout.starred"
                     :busy="saving"
@@ -181,6 +186,7 @@ const view = computed(() => {
                     @cancel="arranging = false"
                 />
                 <template v-else-if="files.length">
+                    <ServiceGroups :groups="groups" :active="group" @choose="choose" />
                     <FileTypeCards v-if="cards.length" :types="cards" :files="files" :url="typeUrl" :starred="layout?.starred" @star="star" />
                     <p v-if="hiddenCount" class="text-sm text-ink-secondary text-center">
                         {{ t(`خدمات مخفية: ${hiddenCount}`, `Hidden services: ${hiddenCount}`) }}

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { useServiceGroup } from '../../composables/useServiceGroup';
 import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
@@ -15,6 +16,7 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import FillSite from '../../Components/Content/FillSite.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import ServiceGroups from '../../Components/Content/ServiceGroups.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
 import InlineTitle from '../../Components/Content/InlineTitle.vue';
@@ -44,6 +46,8 @@ const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canPlan = computed(() => can('curriculum.manage'));
 // The open service is in the address, so the back button returns to the cards
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.curriculum?.service_ids?.includes(ct.id) || props.files.some((f) => f.content_type_id === ct.id)));
+// One section of them, such as exams alone
+const { groups, group, choose, within } = useServiceGroup(usedTypes);
 const openType = computed(() => {
     const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
     return props.curriculum && props.contentTypes.find((ct) => ct.slug === slug);
@@ -294,7 +298,8 @@ const removeWeek = async (week) => {
                             </AppSelect>
                         </FormSection>
                     </FormCard>
-                    <FileTypeCards v-if="usedTypes.length" :types="usedTypes" :files="files" :url="typeUrl" />
+                    <ServiceGroups :groups="groups" :active="group" @choose="choose" />
+                    <FileTypeCards v-if="usedTypes.length" :types="within(usedTypes)" :files="files" :url="typeUrl" />
                     <AppCard v-else-if="!addingService">
                         <EmptyState icon="content" :text="t('لا توجد خدمات بعد', 'No services yet')"><AppButton action="add" v-if="canAdd" data-tour="add" @click="addingService = true">{{ t('إضافة خدمة', 'Add service') }}</AppButton></EmptyState>
                     </AppCard>
