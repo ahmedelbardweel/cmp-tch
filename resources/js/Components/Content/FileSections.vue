@@ -27,7 +27,7 @@ const parts = computed(() => sectionsOf(props.files));
             :open="i === 0"
         >
             <summary class="min-h-[56px] px-3.5 sm:px-4 py-2.5 flex items-center gap-3 cursor-pointer list-none rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 [&::-webkit-details-marker]:hidden">
-                <span class="shrink-0 w-8 h-8 rounded-mini inline-flex items-center justify-center bg-primary text-white text-sm font-bold tabular-nums" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="shrink-0 glass-number w-9 h-9 inline-flex items-center justify-center text-sm leading-none font-bold tabular-nums" aria-hidden="true">{{ i + 1 }}</span>
                 <h2 class="flex-1 min-w-0 text-sm sm:text-base font-bold text-ink leading-relaxed break-words">{{ section.name }}</h2>
                 <span class="shrink-0 text-xs font-medium text-ink-secondary">{{ filesCount(section.files.length) }}</span>
                 <ChevronDown class="shrink-0 w-4 h-4 text-ink-muted transition-transform group-open/section:rotate-180" :stroke-width="1.75" aria-hidden="true" />
