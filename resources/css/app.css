@@ -647,6 +647,74 @@ button > svg:first-child {
     }
 }
 
+/* From light to dark and back: the new look opens in a circle from its button (composables/useTheme.js) */
+[data-theme-spread]::view-transition-old(root),
+[data-theme-spread]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+[data-theme-spread] aside .logo-panel a.bg-primary-soft {
+    view-transition-name: none;
+}
+
+/* Both pictures are taken in their full colours, so nothing fades on its own */
+[data-theme-spread] :not(.theme-icon, .theme-icon *) {
+    transition: none !important;
+}
+
+/* The button's own icon: the sun turns away and draws in its rays while the moon swings up, and the other way round */
+.theme-icon {
+    overflow: visible;
+    transition: rotate 400ms var(--ease-spring);
+}
+
+.theme-icon * {
+    transform-origin: 12px 12px;
+}
+
+.theme-sun,
+.theme-moon {
+    transition: transform 620ms var(--ease-spring) 80ms, opacity 260ms ease-out 80ms;
+}
+
+.theme-sun path {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 260ms ease-out calc(260ms + var(--ray) * 40ms), opacity 60ms linear calc(260ms + var(--ray) * 40ms);
+}
+
+.is-moon .theme-sun {
+    opacity: 0;
+    transform: rotate(120deg) scale(0.3);
+}
+
+.is-moon .theme-sun path {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition-delay: 0ms;
+}
+
+.is-sun .theme-moon {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-icon * {
+        transition: none !important;
+    }
+}
+
+@media (hover: hover) {
+    button:hover > .is-sun {
+        rotate: 45deg;
+    }
+
+    button:hover > .is-moon {
+        rotate: -15deg;
+    }
+}
+
 .toast-mark {
     animation: toast-mark 320ms ease-out 80ms backwards;
 }

@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 
 const isDark = ref(
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
@@ -16,8 +16,38 @@ const applyTheme = (dark) => {
     }
 };
 
+// The new look opens as a circle from the button that was pressed and covers the page.
+// Without a button, in an older browser, or for a person who asks for less motion, it changes at once.
+let running = null;
+const spread = (from, dark) => {
+    const root = document.documentElement;
+    if (!from || !document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return applyTheme(dark);
+    const box = from.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    running?.skipTransition();
+    root.setAttribute('data-theme-spread', '');
+    const view = document.startViewTransition(() => {
+        applyTheme(dark);
+        return nextTick();
+    });
+    running = view;
+    view.ready.then(() => {
+        root.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+            { duration: 700, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+    }).catch(() => {});
+    view.finished.catch(() => {}).then(() => {
+        if (running !== view) return;
+        running = null;
+        root.removeAttribute('data-theme-spread');
+    });
+};
+
 export function useTheme() {
-    const toggleTheme = () => applyTheme(!isDark.value);
+    const toggleTheme = (event) => spread(event?.currentTarget, !isDark.value);
     const setTheme = (mode) => applyTheme(mode === 'dark');
 
     return {
