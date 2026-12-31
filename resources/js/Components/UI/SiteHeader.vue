@@ -12,6 +12,8 @@ import Unfold from './Unfold.vue';
 defineProps({
     // Where the phone's back button leads: { href, label }
     back: { type: Object, default: null },
+    // The bar lies over the picture of the home page: clear, with light words
+    over: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -47,7 +49,7 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
 
 <template>
     <header
-        :class="['w-full site-head border-b border-border text-ink', bar]"
+        :class="['w-full site-head border-b border-border text-ink', bar, over && !menuOpen ? 'dark site-head-over' : '']"
     >
         <div class="home-wrap h-16 flex items-center justify-between gap-2 sm:gap-4">
             <BackButton v-if="back" :href="back.href" :label="back.label" class="md:hidden" />

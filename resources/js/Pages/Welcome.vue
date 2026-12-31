@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
@@ -31,13 +31,23 @@ const page = usePage();
 const { t } = useNames();
 const signedIn = computed(() => Boolean(page.props.auth?.user));
 const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en`] || props.landing[`${base}_ar`]) || '';
+
+// The bar is clear while it and its fade lie over the picture, and white over the sections under it
+const top = ref(null);
+const overTop = ref(true);
+let watcher = null;
+onMounted(() => {
+    watcher = new IntersectionObserver(([entry]) => { overTop.value = entry.isIntersecting; }, { rootMargin: '-150px 0px 0px 0px' });
+    watcher.observe(top.value.$el);
+});
+onUnmounted(() => watcher?.disconnect());
 </script>
 
 <template>
     <Head :title="t('معلم الحاسب', 'Computer Teacher')" />
 
-    <PublicLayout :landing="landing">
-        <HomeTop :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('تصفّح موادك', 'Browse your subjects')" />
+    <PublicLayout :landing="landing" :over="overTop">
+        <HomeTop ref="top" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('تصفّح موادك', 'Browse your subjects')" />
         <HomeFinder v-if="subjects.length" :subjects="subjects" />
         <div v-else id="finder" />
         <HomeLibrary v-if="landing.show_features && landing.features?.length" :title="field('features_title')" :text="field('features_subtitle')" :cards="landing.features" />

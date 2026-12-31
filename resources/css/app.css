@@ -175,9 +175,32 @@
     --color-surface: rgb(255 255 255 / 0.06);
 }
 
-/* The bar at the top: plain white */
+/* The bar at the top: plain white. Over the picture of the home page it is clear, and dark fades down from its top. */
 .site-head {
     background-color: var(--color-surface);
+}
+
+.site-head-over {
+    --color-surface: rgb(255 255 255 / 0.12);
+    --color-surface-subtle: rgb(255 255 255 / 0.22);
+    --color-border: rgb(255 255 255 / 0.28);
+    --color-ink-secondary: #FFFFFF;
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.site-head-over button svg {
+    color: #FFFFFF;
+}
+
+.site-head-over::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 9rem;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(16 24 23 / 0.92), rgb(16 24 23 / 0.74) 32%, rgb(16 24 23 / 0.32) 66%, transparent);
 }
 
 @layer base {
@@ -1222,6 +1245,40 @@ select:not([multiple]):dir(rtl) {
         .home-wrap {
             padding-inline: 24px;
         }
+    }
+
+    /* The top of the home page: a desk seen from above, upright for a phone, and dark in the dark look */
+    .home-desk {
+        --desk: #E8E9E7;
+        margin-top: calc(-4rem - 1px);
+        min-height: max(620px, 100svh);
+        background: var(--desk) url('../images/hero-desk-wide-light.webp') center / cover no-repeat;
+    }
+
+    .home-desk:where(.dark, .dark *) {
+        --desk: #2C322F;
+        background-image: url('../images/hero-desk-wide-dark.webp');
+    }
+
+    @media (orientation: portrait) {
+        .home-desk {
+            background-image: url('../images/hero-desk-tall-light.webp');
+        }
+
+        .home-desk:where(.dark, .dark *) {
+            background-image: url('../images/hero-desk-tall-dark.webp');
+        }
+    }
+
+    /* The desk stays clear behind the words, however the picture is cut */
+    .home-desk::before {
+        content: '';
+        position: absolute;
+        inset: 20% 0 16%;
+        z-index: -1;
+        margin-inline: auto;
+        max-width: 780px;
+        background: radial-gradient(closest-side, var(--desk) 45%, transparent);
     }
 
     .home-btn {
