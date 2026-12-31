@@ -40,12 +40,13 @@ const openTab = (id) => {
 const tabs = computed(() => {
     const ar = locale.value === 'ar';
     return [
-        { id: 'details', icon: UserRound, title: ar ? 'ملفي الشخصي' : 'My profile', note: ar ? 'الاسم والبريد' : 'Name and email' },
-        { id: 'security', icon: ShieldCheck, title: ar ? 'كلمة المرور والحماية' : 'Password & security', note: props.twoFactor.confirmed ? (ar ? 'الحماية الإضافية مفعّلة' : 'Extra security is on') : (ar ? 'الحماية الإضافية غير مفعّلة' : 'Extra security is off') },
-        { id: 'devices', icon: Monitor, title: ar ? 'أجهزتي' : 'My devices', note: ar ? `${approvedCount.value} من ${me.value.max_devices}` : `${approvedCount.value} of ${me.value.max_devices}` },
-        { id: 'emails', icon: Mail, title: ar ? 'رسائل البريد' : 'Emails', note: me.value.email_notifications_enabled ? (ar ? 'تصلك الإشعارات' : 'Notifications are on') : (ar ? 'متوقفة' : 'Off') },
+        { id: 'details', icon: UserRound, title: ar ? 'بياناتي' : 'Details' },
+        { id: 'security', icon: ShieldCheck, title: ar ? 'الحماية' : 'Security', warn: !props.twoFactor.confirmed && (ar ? 'الحماية الإضافية غير مفعّلة' : 'Extra security is off') },
+        { id: 'devices', icon: Monitor, title: ar ? 'أجهزتي' : 'Devices', count: `${approvedCount.value}/${me.value.max_devices}` },
+        { id: 'emails', icon: Mail, title: ar ? 'البريد' : 'Emails' },
     ];
 });
+const tabAt = computed(() => tabs.value.findIndex((x) => x.id === tab.value));
 onMounted(() => {
     const asked = new URLSearchParams(window.location.search).get('tab') || window.location.hash.slice(1);
     if (tabs.value.some((x) => x.id === asked)) tab.value = asked;
@@ -90,7 +91,12 @@ const notifForm = useForm({
 const updateNotifications = () => notifForm.put('/profile/notifications', { preserveScroll: true });
 const sendTestEmail = () => router.post('/profile/notifications/test', {}, { preserveScroll: true });
 
-const updateProfile = () => profileForm.put('/user/profile-information', { errorBag: 'updateProfileInformation', preserveScroll: true });
+// Only what was sent counts as saved: something typed meanwhile still waits for its own save
+const updateProfile = () => {
+    const sent = { ...profileForm.data() };
+    profileForm.put('/user/profile-information', { errorBag: 'updateProfileInformation', preserveScroll: true, onSuccess: () => profileForm.defaults(sent) });
+};
+const line = 'px-4 sm:px-6 py-4 sm:py-5 grid gap-2 sm:grid-cols-[11rem_minmax(0,28rem)] sm:items-center sm:gap-6';
 
 // Changing the password also signs every other device out.
 const updatePassword = () =>
@@ -152,39 +158,42 @@ const removeDevice = async (dev) => {
     <Head :title="locale === 'ar' ? 'حسابي' : 'My Account'" />
 
     <AppLayout :title="locale === 'ar' ? 'حسابي' : 'My Account'">
-        <!-- Who I am, then the parts of the account -->
-        <section class="rounded-[5px] border border-border bg-surface">
-            <div class="p-4 sm:p-5">
+        <!-- Who I am, on the colours of the logo, then the parts of the account -->
+        <section class="rounded-[5px] border border-border bg-surface overflow-hidden">
+            <div class="logo-panel bg-surface relative h-24 sm:h-32" aria-hidden="true">
+                <svg class="absolute inset-y-0 end-0 h-full ltr:-scale-x-100" viewBox="0 0 420 128" fill="currentColor">
+                    <path class="text-logo" d="M0 128V70L118 0h150L52 128Z" />
+                    <path class="text-white" opacity=".9" d="M76 128 292 0h10L86 128Z" />
+                    <path class="text-logo" opacity=".45" d="M112 128 328 0h34L146 128Z" />
+                    <path class="text-logo" opacity=".18" d="M172 128 388 0h32L204 128Z" />
+                </svg>
+            </div>
+
+            <div class="px-4 sm:px-6 pb-5 flex flex-col sm:flex-row items-center sm:items-end gap-3 sm:gap-5 max-sm:text-center">
                 <AvatarPicker
                     v-if="me.can_add_avatar"
+                    class="relative -mt-14 sm:-mt-16 shrink-0"
                     :src="me.avatar_url"
                     :name="me.name"
-                    size="w-20 h-20 sm:w-28 sm:h-28 text-3xl"
+                    size="w-28 h-28 sm:w-36 sm:h-36 text-4xl ring-4 ring-surface"
                     :busy="avatarForm.processing"
                     :error="avatarForm.errors.avatar_file"
                     @choose="saveAvatar"
                     @remove="removeAvatar"
-                >
-                    <h2 class="text-lg font-bold text-ink leading-snug break-words">{{ me.name }}</h2>
-                    <p class="text-sm text-ink-secondary break-all" dir="ltr"><span class="block rtl:text-right">{{ me.email }}</span></p>
-                    <div class="flex flex-wrap gap-1.5">
-                        <AppBadge v-if="roleName" variant="primary">{{ roleName }}</AppBadge>
+                />
+                <UserAvatar v-else class="relative -mt-14 sm:-mt-16" :name="me.name" size="w-28 h-28 sm:w-36 sm:h-36 text-4xl ring-4 ring-surface" />
+                <div class="min-w-0 sm:flex-1 sm:pt-4 space-y-1.5">
+                    <div class="flex flex-wrap items-center max-sm:justify-center gap-x-2.5 gap-y-1.5">
+                        <h2 class="text-xl sm:text-2xl font-bold text-ink leading-snug break-words">{{ me.name }}</h2>
+                        <AppBadge v-if="roleName" variant="accent">{{ roleName }}</AppBadge>
                         <AppBadge v-if="isTeacher" :variant="page.props.freeAccount ? 'neutral' : 'success'">{{ page.props.freeAccount ? (locale === 'ar' ? 'حساب مجاني' : 'Free account') : (locale === 'ar' ? 'مشترك' : 'Subscribed') }}</AppBadge>
                     </div>
-                </AvatarPicker>
-                <div v-else class="flex items-center gap-3.5">
-                    <UserAvatar :name="me.name" size="w-20 h-20 text-3xl border border-border" />
-                    <div class="min-w-0 space-y-1.5">
-                        <h2 class="text-lg font-bold text-ink leading-snug break-words">{{ me.name }}</h2>
-                        <p class="text-sm text-ink-secondary break-all" dir="ltr"><span class="block rtl:text-right">{{ me.email }}</span></p>
-                        <div class="flex flex-wrap gap-1.5">
-                            <AppBadge v-if="roleName" variant="primary">{{ roleName }}</AppBadge>
-                            <AppBadge v-if="isTeacher" :variant="page.props.freeAccount ? 'neutral' : 'success'">{{ page.props.freeAccount ? (locale === 'ar' ? 'حساب مجاني' : 'Free account') : (locale === 'ar' ? 'مشترك' : 'Subscribed') }}</AppBadge>
-                        </div>
-                    </div>
+                    <p class="text-sm text-ink-secondary break-all"><bdi dir="ltr">{{ me.email }}</bdi></p>
                 </div>
             </div>
-            <div class="p-3 border-t border-border-subtle grid grid-cols-2 lg:grid-cols-4 gap-2" role="tablist" :aria-label="locale === 'ar' ? 'أقسام الحساب' : 'Account sections'">
+
+            <div class="relative border-t border-border-subtle grid grid-cols-4" role="tablist" :aria-label="locale === 'ar' ? 'أقسام الحساب' : 'Account sections'">
+                <span class="absolute bottom-0 h-[3px] w-1/4 bg-logo transition-[inset-inline-start] duration-300 ease-spring" :style="{ insetInlineStart: `${tabAt * 25}%` }" aria-hidden="true" />
                 <button
                     v-for="x in tabs"
                     :key="x.id"
@@ -192,46 +201,39 @@ const removeDevice = async (dev) => {
                     role="tab"
                     :data-tab="x.id"
                     :aria-selected="tab === x.id"
-                    :class="['min-h-[60px] p-2.5 sm:p-3 rounded-[5px] border flex items-center gap-3 text-start transition-colors cursor-pointer', tab === x.id ? 'border-primary bg-primary-soft' : 'border-border hover:border-border-strong hover:bg-surface-subtle']"
+                    :class="['min-h-[60px] px-1.5 py-2.5 flex max-sm:flex-col items-center justify-center gap-1 sm:gap-2.5 text-xs sm:text-sm transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent', tab === x.id ? 'text-ink font-bold' : 'text-ink-secondary font-medium hover:text-ink hover:bg-surface-subtle']"
                     @click="openTab(x.id)"
                 >
-                    <component :is="x.icon" :class="['w-5 h-5 shrink-0', tab === x.id ? 'text-accent' : 'text-ink-muted']" :stroke-width="1.75" aria-hidden="true" />
-                    <span class="min-w-0">
-                        <span class="block text-sm font-semibold text-ink leading-snug">{{ x.title }}</span>
-                        <span class="block text-xs text-ink-secondary leading-relaxed">{{ x.note }}</span>
+                    <span class="relative shrink-0">
+                        <component :is="x.icon" :class="['w-5 h-5', tab === x.id ? 'text-accent' : '']" :stroke-width="1.75" aria-hidden="true" />
+                        <span v-if="x.warn" class="absolute -top-0.5 -end-0.5 w-2 h-2 rounded-full bg-logo ring-2 ring-surface" :title="x.warn"><span class="sr-only">{{ x.warn }}</span></span>
                     </span>
+                    <span>{{ x.title }} <bdi v-if="x.count" class="max-sm:hidden text-xs font-medium text-ink-muted tabular-nums">{{ x.count }}</bdi></span>
                 </button>
             </div>
         </section>
 
-        <div v-if="tab === 'details'" id="details" class="space-y-4 sm:space-y-5">
-            <AppCard
-                v-if="isTeacher && me.gender"
-                :title="locale === 'ar' ? 'صيغة الملفات' : 'Wording of the files'"
-            >
-                <GenderPicker class="sm:max-w-sm" :model-value="me.gender" :busy="genderForm.processing" @update:model-value="saveGender" />
-            </AppCard>
-            <AppCard
-                :title="locale === 'ar' ? 'تعديل ملفي الشخصي' : 'Edit my profile'"
-            >
-                <form @submit.prevent="updateProfile" class="space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <AppInput v-model="profileForm.name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :label="locale === 'ar' ? 'الاسم الكامل' : 'Full Name'" :error="profileForm.errors.name" required />
-                    <AppInput v-model="profileForm.email" type="email" dir="ltr" placeholder="name@example.com" :label="locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'" :error="profileForm.errors.email" required />
-                    </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-                        <AppButton action="save" :loading="profileForm.processing" type="submit" class="w-full sm:w-auto min-h-[44px]">
-                            {{ profileForm.processing ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (locale === 'ar' ? 'حفظ التغييرات' : 'Save Changes') }}
-                        </AppButton>
-                        <span v-if="profileForm.recentlySuccessful" class="text-xs font-medium text-success">
-                            {{ locale === 'ar' ? 'تم حفظ البيانات بنجاح.' : 'Profile saved.' }}
-                        </span>
-                    </div>
-                </form>
-            </AppCard>
-        </div>
+        <!-- One line for each fact: its name on one side, its value on the other -->
+        <form v-if="tab === 'details'" id="details" class="rise-in rounded-[5px] border border-border bg-surface divide-y divide-border-subtle" @submit.prevent="updateProfile">
+            <div :class="line">
+                <label for="profile-name" class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'الاسم الكامل' : 'Full name' }}</label>
+                <AppInput id="profile-name" v-model="profileForm.name" autocomplete="name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :error="profileForm.errors.name" required />
+            </div>
+            <div :class="line">
+                <label for="profile-email" class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'البريد الإلكتروني' : 'Email address' }}</label>
+                <AppInput id="profile-email" v-model="profileForm.email" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" :error="profileForm.errors.email" required />
+            </div>
+            <div v-if="isTeacher && me.gender" :class="line">
+                <span class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'صيغة الملفات' : 'Wording of the files' }}</span>
+                <GenderPicker :model-value="me.gender" :busy="genderForm.processing" @update:model-value="saveGender" />
+            </div>
+            <div class="px-4 sm:px-6 py-4 flex max-sm:flex-col-reverse items-center justify-end gap-3">
+                <span v-if="profileForm.recentlySuccessful" role="status" class="fade-in text-sm font-medium text-success">{{ locale === 'ar' ? 'حُفظت التغييرات' : 'Saved' }}</span>
+                <AppButton action="save" :loading="profileForm.processing" :disabled="!profileForm.isDirty" type="submit" class="w-full sm:w-auto min-h-[44px]">{{ locale === 'ar' ? 'حفظ التغييرات' : 'Save changes' }}</AppButton>
+            </div>
+        </form>
 
-        <div v-else-if="tab === 'security'" id="security" class="space-y-4 sm:space-y-5">
+        <div v-else-if="tab === 'security'" id="security" class="rise-in space-y-4 sm:space-y-5">
             <!-- Change Password -->
             <AppCard
                 :title="locale === 'ar' ? 'تغيير كلمة المرور' : 'Change Password'"
@@ -334,7 +336,7 @@ const removeDevice = async (dev) => {
             </AppCard>
         </div>
 
-        <div v-else-if="tab === 'devices'" id="devices" class="space-y-4 sm:space-y-5">
+        <div v-else-if="tab === 'devices'" id="devices" class="rise-in space-y-4 sm:space-y-5">
             <!-- My Devices -->
             <AppCard
                 :title="locale === 'ar' ? 'الأجهزة المسجلة لحسابي' : 'My Registered Devices'"
@@ -401,7 +403,7 @@ const removeDevice = async (dev) => {
             </AppCard>
         </div>
 
-        <div v-else id="emails">
+        <div v-else id="emails" class="rise-in">
             <!-- Email Notifications -->
             <AppCard
                 :title="locale === 'ar' ? 'إشعارات البريد الإلكتروني' : 'Email Notifications'"
