@@ -29,10 +29,6 @@ const facts = computed(() => [
     <div class="logo-panel night license text-ink py-20 sm:py-28 overflow-hidden">
         <div class="relative max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1.25fr_1fr] gap-12 items-center">
             <div class="max-lg:text-center space-y-6 min-w-0">
-                <p class="inline-flex items-center gap-2 h-9 px-4 rounded-full border border-white/20 bg-white/8 text-white text-sm font-semibold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-logo" aria-hidden="true" />
-                    الرخصة المهنية
-                </p>
                 <h2 class="text-[26px] sm:text-[40px] font-bold text-white leading-snug">خطوتك الأقرب للرخصة المهنية</h2>
                 <p class="text-sm sm:text-lg text-ink-secondary leading-relaxed">أربع محطات مرتّبة لتخصص الحاسب، من أول معيار إلى يوم الاختبار.</p>
 

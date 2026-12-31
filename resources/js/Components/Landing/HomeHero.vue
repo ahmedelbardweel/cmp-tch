@@ -5,7 +5,6 @@ import { ArrowLeft, Check, Layers, Search } from 'lucide-vue-next';
 import { sectionIcon } from './serviceIcons';
 
 const props = defineProps({
-    badge: { type: String, default: '' },
     title: { type: String, default: '' },
     text: { type: String, default: '' },
     primary: { type: String, default: '' },
@@ -42,11 +41,6 @@ onUnmounted(() => clearInterval(turning));
     <section class="hero relative overflow-hidden">
         <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:py-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
-                <p v-if="badge" class="hero-in inline-flex items-center gap-2 h-9 px-4 rounded-full border border-accent-muted bg-surface text-accent text-sm font-semibold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-logo" aria-hidden="true" />
-                    {{ badge }}
-                </p>
-
                 <h1 class="hero-in text-[30px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
                     {{ title }}
                     <span class="block text-accent h-[1.45em] overflow-hidden whitespace-nowrap">

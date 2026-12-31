@@ -156,7 +156,6 @@ const socialLinks = computed(() => {
 
         <main class="flex-1">
             <HomeHero
-                :badge="field('hero_badge')"
                 :title="field('hero_title')"
                 :text="field('hero_subtitle')"
                 :primary="field('hero_cta_primary')"
@@ -177,7 +176,7 @@ const socialLinks = computed(() => {
                 :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('reviews')]"
             >
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <SectionTitle badge="آراء المعلمين" title="ماذا يقول المعلمون؟" text="كلمات من زملاء جرّبوا المنصة." />
+                    <SectionTitle title="آراء المعلمين" text="كلمات من زملاء جرّبوا المنصة." />
 
                     <!-- One swipeable row on phones instead of a very long column -->
                     <div class="reviews-row md:grid md:grid-cols-3 gap-3 md:gap-5 max-md:flex max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:-mx-4 max-md:px-4 max-md:scroll-px-4" tabindex="0" role="region" :aria-label="locale === 'ar' ? 'آراء المعلمين' : 'Teacher reviews'">
@@ -221,7 +220,7 @@ const socialLinks = computed(() => {
             <!-- Pricing & Subscriptions Section -->
             <section v-if="landing.show_pricing && plans?.length" id="pricing" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('pricing')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <SectionTitle badge="الأسعار" :title="field('pricing_title')" :text="field('pricing_subtitle')" />
+                    <SectionTitle :title="field('pricing_title')" :text="field('pricing_subtitle')" />
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div
@@ -330,7 +329,7 @@ const socialLinks = computed(() => {
             <!-- About Us Section -->
             <section v-if="landing.show_about ?? true" id="about" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('about')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <SectionTitle :badge="field('about_badge') || 'من نحن'" :title="field('about_title')" :text="field('about_body')" />
+                    <SectionTitle :title="field('about_title') || 'من نحن'" :text="field('about_body')" />
 
                     <!-- Core Pillars / Cards -->
                     <div v-if="aboutPoints.length" class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -367,7 +366,7 @@ const socialLinks = computed(() => {
             <!-- FAQ Section -->
             <section v-if="landing.show_faq && landing.faqs?.length" id="faq" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('faq')]">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
-                    <SectionTitle badge="أسئلة" :title="field('faq_title')" />
+                    <SectionTitle :title="field('faq_title')" />
 
                     <div class="space-y-2.5">
                         <div
@@ -401,7 +400,6 @@ const socialLinks = computed(() => {
             <!-- Contact Us Section -->
             <section v-if="landing.show_contact ?? true" id="contact" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('contact')]">
                 <ContactSection
-                    :badge="field('contact_badge')"
                     :title="field('contact_title')"
                     :subtitle="field('contact_subtitle')"
                     :location="field('contact_location')"

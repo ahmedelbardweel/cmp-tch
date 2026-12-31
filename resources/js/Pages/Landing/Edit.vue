@@ -19,8 +19,6 @@ const props = defineProps({
 const { locale, t } = useNames();
 
 const form = useForm({
-    hero_badge_ar: props.landing.hero_badge_ar || '',
-    hero_badge_en: props.landing.hero_badge_en || '',
     hero_title_ar: props.landing.hero_title_ar || '',
     hero_title_en: props.landing.hero_title_en || '',
     hero_subtitle_ar: props.landing.hero_subtitle_ar || '',
@@ -31,8 +29,6 @@ const form = useForm({
     hero_cta_secondary_en: props.landing.hero_cta_secondary_en || '',
 
     show_about: props.landing.show_about ?? true,
-    about_badge_ar: props.landing.about_badge_ar || '',
-    about_badge_en: props.landing.about_badge_en || '',
     about_title_ar: props.landing.about_title_ar || '',
     about_title_en: props.landing.about_title_en || '',
     about_body_ar: props.landing.about_body_ar || '',
@@ -60,8 +56,6 @@ const form = useForm({
     cta_subtitle_ar: props.landing.cta_subtitle_ar || '',
 
     show_contact: props.landing.show_contact ?? true,
-    contact_badge_ar: props.landing.contact_badge_ar || '',
-    contact_badge_en: props.landing.contact_badge_en || '',
     contact_title_ar: props.landing.contact_title_ar || '',
     contact_title_en: props.landing.contact_title_en || '',
     contact_subtitle_ar: props.landing.contact_subtitle_ar || '',
@@ -101,13 +95,13 @@ const openSections = reactive({
 
 const sectionErrorKeys = {
     visibility: ['show_features', 'show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
-    hero: ['hero_badge_ar', 'hero_badge_en', 'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
+    hero: ['hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
     features: ['features_title_ar', 'features_subtitle_ar', 'features'],
     cta: ['cta_title_ar', 'cta_subtitle_ar'],
-    about: ['about_badge_ar', 'about_badge_en', 'about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
+    about: ['about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
     pricing: ['pricing_title_ar', 'pricing_title_en', 'pricing_subtitle_ar', 'pricing_subtitle_en'],
     faq: ['faq_title_ar', 'faq_title_en', 'faqs'],
-    contact: ['contact_badge_ar', 'contact_badge_en', 'contact_title_ar', 'contact_title_en', 'contact_subtitle_ar', 'contact_subtitle_en', 'contact_location_ar', 'contact_location_en', 'contact_email', 'contact_phone', 'contact_whatsapp'],
+    contact: ['contact_title_ar', 'contact_title_en', 'contact_subtitle_ar', 'contact_subtitle_en', 'contact_location_ar', 'contact_location_en', 'contact_email', 'contact_phone', 'contact_whatsapp'],
     socials: ['social_whatsapp', 'social_twitter', 'social_instagram', 'social_youtube', 'social_telegram', 'social_tiktok'],
     links: ['blog_url', 'login_url'],
     footer: ['footer_text_ar', 'footer_text_en'],
@@ -210,7 +204,6 @@ const submit = () => {
                 <FormSection :title="t('النصوص', 'Texts')">
                     <AppInput v-model="form.hero_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
                     <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
-                    <AppInput v-model="form.hero_badge_ar" dir="rtl" :label="t('عبارة فوق العنوان', 'Line above')" placeholder="مثال: منصة معلمي الحاسب" :error="form.errors.hero_badge_ar" />
                     <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_primary_ar" />
                     <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: تسجيل الدخول" :error="form.errors.hero_cta_secondary_ar" />
                 </FormSection>
@@ -237,7 +230,6 @@ const submit = () => {
             <FormFold v-model:open="openSections.about" :title="t('من نحن', 'About us')" :error="sectionHasError('about')" :count="form.about_points.length">
                 <FormSection :title="t('النصوص', 'Texts')">
                     <AppInput v-model="form.about_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: منصة لمعلمي الحاسب" :error="form.errors.about_title_ar" />
-                    <AppInput v-model="form.about_badge_ar" dir="rtl" :label="t('عبارة فوق العنوان', 'Line above')" placeholder="مثال: من نحن" :error="form.errors.about_badge_ar" />
                     <AppTextarea v-model="form.about_body_ar" class="wide" dir="rtl" :rows="4" :label="t('النص', 'Text')" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :error="form.errors.about_body_ar" />
                 </FormSection>
                 <FormSection :title="t('البطاقات', 'Cards')">
@@ -294,7 +286,6 @@ const submit = () => {
                     <AppInput v-model="form.contact_location_ar" dir="rtl" :label="t('الموقع', 'Location')" placeholder="مثال: الرياض، المملكة العربية السعودية" :error="form.errors.contact_location_ar" />
                     <AppInput v-model="form.contact_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: يسعدنا سماع رأيك" :error="form.errors.contact_title_ar" />
                     <AppInput v-model="form.contact_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: نرد على رسالتك خلال يوم عمل" :error="form.errors.contact_subtitle_ar" />
-                    <AppInput v-model="form.contact_badge_ar" dir="rtl" :label="t('عبارة فوق العنوان', 'Line above')" placeholder="مثال: تواصل معنا" :error="form.errors.contact_badge_ar" />
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.socials" :title="t('حسابات التواصل', 'Social links')" :error="sectionHasError('socials')" :note="t('الرابط الفارغ تختفي أيقونته.', 'An empty link hides its icon.')">
