@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { compressVideo } from '../../utils/compressVideo';
@@ -38,12 +38,6 @@ const standardOptions = computed(() => [
     { value: '', label: t('بدون معيار', 'No standard') },
     ...props.standards.map((s) => ({ value: s.id, label: titleOf(s) })),
 ]);
-
-const root = ref(null);
-onMounted(() => {
-    root.value?.$el.scrollIntoView({ block: 'nearest' });
-    root.value?.$el.querySelector('input')?.focus({ preventScroll: true });
-});
 
 const sending = ref(false);
 const compressing = ref(false);
@@ -150,8 +144,6 @@ const submit = async () => {
 
 <template>
     <FormCard
-        ref="root"
-        class="scroll-mt-20"
         :title="lesson ? t('تعديل الدرس', 'Edit lesson') : t('درس جديد', 'New lesson')"
         :submit="t('حفظ الدرس', 'Save lesson')"
         :busy="busy"

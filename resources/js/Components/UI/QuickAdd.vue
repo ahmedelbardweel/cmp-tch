@@ -60,6 +60,7 @@ onUnmounted(() => { stop(); quickAdd.value = null; });
     <Teleport to="body"><Transition name="leave">
         <div v-if="quickAdd" class="fade-in fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" @mousedown.self="close" @keydown.esc="close">
             <FormCard
+                inline
                 ref="root"
                 role="dialog"
                 aria-modal="true"

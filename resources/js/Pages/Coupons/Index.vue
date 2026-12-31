@@ -76,7 +76,7 @@ const remove = async (couponOrId) => {
         :title="locale === 'ar' ? 'كوبونات الخصم' : 'Coupons'"
     >
         <template #actions>
-            <AppButton :action="adding ? 'cancel' : 'add'" data-tour="add" :aria-expanded="adding" @click="adding = !adding">{{ adding ? (locale === 'ar' ? 'إغلاق' : 'Close') : (locale === 'ar' ? 'إضافة كوبون' : 'Add coupon') }}</AppButton>
+            <AppButton action="add" data-tour="add" :aria-expanded="adding" @click="adding = !adding">{{ (locale === 'ar' ? 'إضافة كوبون' : 'Add coupon') }}</AppButton>
         </template>
 
         <FormCard

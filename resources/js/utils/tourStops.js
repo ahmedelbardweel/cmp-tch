@@ -12,7 +12,7 @@
 const TITLE = 'main [data-tour="title"]';
 const ACTIONS = 'main [data-tour="actions"]';
 const TOOLBAR = 'main [data-tour="toolbar"]';
-const FORM = 'main [data-tour="form"]';
+const FORM = '[data-tour="form"]';
 const ADD = `${ACTIONS} [data-tour="add"]`;
 // An empty list is explained too, on the box that says it is empty
 const EMPTY = 'main > :last-child';

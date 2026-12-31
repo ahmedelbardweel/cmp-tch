@@ -298,7 +298,7 @@ const contentTypeLabelsFor = (ids) => {
                         {{ canManagePlans ? (locale === 'ar' ? 'المشتركون' : 'Subscribers') : (locale === 'ar' ? 'اشتراكاتي السابقة' : 'Past subscriptions') }}
                     </AppButton>
                 </Link>
-                <AppButton :action="showPlanModal ? 'cancel' : 'add'" v-if="canManagePlans" class="flex-1 sm:flex-initial" data-tour="add" :aria-expanded="showPlanModal" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">{{ showPlanModal ? t('إغلاق', 'Close') : t('إضافة باقة', 'Add plan') }}</AppButton>
+                <AppButton action="add" v-if="canManagePlans" class="flex-1 sm:flex-initial" data-tour="add" :aria-expanded="showPlanModal" @click="showPlanModal ? (showPlanModal = false) : openCreatePlan()">{{ t('إضافة باقة', 'Add plan') }}</AppButton>
             </div>
         </template>
 

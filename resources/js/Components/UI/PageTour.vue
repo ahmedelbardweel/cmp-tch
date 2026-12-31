@@ -91,6 +91,7 @@ const follow = () => {
 };
 
 const bringIntoView = (target) => {
+    if (target.closest('[data-window]')) return target.scrollIntoView({ block: 'center', behavior: 'instant' });
     // The menu and the header stay on screen by themselves
     if (target.closest('aside, header')?.matches('aside, header.sticky')) {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -105,13 +106,22 @@ const bringIntoView = (target) => {
 
 const focusNext = () => card.value?.querySelector('[data-next]')?.focus({ preventScroll: true });
 
+// The tour closes again the form that it opened
+let openedForm = false;
+const closeForm = () => {
+    openedForm = false;
+    find('[data-window-close]')?.click();
+};
+
 /** Shows a step, opening its form or tab first. A step whose part is not there is passed over. */
 const show = async (to, direction = 1) => {
     const [, , , , , press] = steps.value[to];
     let target = targetOf(steps.value[to]);
     if (!target && press) {
+        const already = find('[data-window]');
         find(press)?.click();
         await nextTick();
+        openedForm = !already && !!find('[data-window]');
         target = targetOf(steps.value[to]);
     }
     if (!target) {
@@ -119,6 +129,11 @@ const show = async (to, direction = 1) => {
         const next = direction < 0 ? to - 1 : to;
         if (steps.value[next]) return show(next, direction);
         return direction < 0 ? show(0) : leave(1);
+    }
+    // A form that an earlier step opened is over the page
+    if (!target.closest('[data-window]') && find('[data-window]')) {
+        closeForm();
+        await nextTick();
     }
     index.value = to;
     await nextTick();
@@ -220,8 +235,10 @@ onMounted(() => {
     } else {
         showCover('welcome');
     }
-    window.addEventListener('scroll', follow, { passive: true });
+    window.addEventListener('scroll', follow, { passive: true, capture: true });
     window.addEventListener('resize', follow);
+    // A form that slides in is measured again where it stops
+    document.addEventListener('animationend', follow);
     document.addEventListener('keydown', onKeydown);
     // Cards and pictures that arrive late move the page
     size = new ResizeObserver(follow);
@@ -230,8 +247,10 @@ onMounted(() => {
 onUnmounted(() => {
     cancelAnimationFrame(frame);
     size?.disconnect();
-    window.removeEventListener('scroll', follow);
+    window.removeEventListener('scroll', follow, { capture: true });
     window.removeEventListener('resize', follow);
+    document.removeEventListener('animationend', follow);
+    if (openedForm) closeForm();
     document.removeEventListener('keydown', onKeydown);
     if (!tour.mode) cameFrom?.focus?.({ preventScroll: true });
 });

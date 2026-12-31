@@ -94,15 +94,15 @@ const deleteSemester = async (id) => {
             <AppButton action="add" v-if="years.length" variant="secondary" :aria-expanded="adding === 'semester'" @click="adding = adding === 'semester' ? '' : 'semester'">{{ locale === 'ar' ? 'إضافة فصل' : 'Add semester' }}</AppButton>
         </template>
 
-        <div data-tour="form" v-if="adding">
-            <FormCard v-if="adding === 'year'" :title="t('عام دراسي جديد', 'New academic year')" :submit="t('حفظ العام', 'Save year')" :busy="yearForm.processing" @submit="submitYear" @cancel="adding = ''">
+        <template v-if="adding">
+            <FormCard v-if="adding === 'year'" data-tour="form" :title="t('عام دراسي جديد', 'New academic year')" :submit="t('حفظ العام', 'Save year')" :busy="yearForm.processing" @submit="submitYear" @cancel="adding = ''">
                 <FormSection>
                     <AppInput v-model="yearForm.name_ar" class="wide" :label="t('اسم العام', 'Year')" :placeholder="t('مثال: 1448–1449 هـ', 'e.g. 1448–1449 H')" :error="yearForm.errors.name_ar" required />
                     <FormCheck v-model="yearForm.is_current" class="wide" :label="t('هذا هو العام الحالي', 'This is the current year')" />
                 </FormSection>
             </FormCard>
 
-            <FormCard v-else :title="t('فصل دراسي جديد', 'New semester')" :submit="t('حفظ الفصل', 'Save semester')" :busy="semesterForm.processing" @submit="submitSemester" @cancel="adding = ''">
+            <FormCard v-else data-tour="form" :title="t('فصل دراسي جديد', 'New semester')" :submit="t('حفظ الفصل', 'Save semester')" :busy="semesterForm.processing" @submit="submitSemester" @cancel="adding = ''">
                 <FormSection>
                     <AppSelect
                         v-model="semesterForm.academic_year_id"
@@ -117,7 +117,7 @@ const deleteSemester = async (id) => {
                     <AppInput v-model="semesterForm.name_ar" class="wide" :label="t('اسم الفصل', 'Semester')" :placeholder="t('مثال: الأول', 'e.g. First')" :error="semesterForm.errors.name_ar" required />
                 </FormSection>
             </FormCard>
-        </div>
+        </template>
 
         <!-- Clone Year Panel -->
         <FormCard

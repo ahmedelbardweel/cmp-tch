@@ -119,7 +119,7 @@ const deleteCourse = async (courseId) => {
         :intro="opened ? [lessonsCount(opened), opened.instructor_name].filter(Boolean).join(' · ') : ''"
     >
         <template v-if="!opened" #actions>
-            <AppButton :action="showAddCourse ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showAddCourse" @click="showAddCourse = !showAddCourse">{{ showAddCourse ? t('إغلاق', 'Close') : t('إضافة دورة', 'Add course') }}</AppButton>
+            <AppButton action="add" data-tour="add" :aria-expanded="showAddCourse" @click="showAddCourse = !showAddCourse">{{ t('إضافة دورة', 'Add course') }}</AppButton>
         </template>
 
         <!-- Add Course Form -->

@@ -1,75 +1,112 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref } from 'vue';
 import { useNames } from '../../composables/useNames';
-import { actionOf } from '../../utils/actions';
-import AppButton from '../UI/AppButton.vue';
+import { askConfirm } from '../../utils/confirm';
+import FormPanel from './FormPanel.vue';
 
-// Every form of the admin: a title, the sections (FormSection), and the buttons always in the same place.
-// The cancel button shows when the page listens to it.
+// Every form of the admin (see FormPanel for its look). One that a button opens, so one that can be cancelled,
+// comes as a window over the page. "inline" keeps it in its place.
+defineOptions({ inheritAttrs: false });
 const props = defineProps({
-    title: { type: String, default: '' },
-    note: { type: String, default: '' },
-    submit: { type: String, default: '' },
-    busy: { type: Boolean, default: false },
-    // What the button says while it works, such as "Uploading 40%"
-    busyText: { type: String, default: '' },
-    disabled: { type: Boolean, default: false },
-    error: { type: String, default: '' },
-    // Keeps the buttons in sight. A form that can be cancelled always does.
-    sticky: { type: Boolean, default: false },
+    inline: { type: Boolean, default: false },
     onCancel: { type: Function, default: null },
 });
-defineEmits(['submit']);
 const { t } = useNames();
+const floats = computed(() => !!props.onCancel && !props.inline);
 
-// The button itself says that the save worked
-const page = usePage();
-const saved = ref(false);
-let timer;
-watch(() => props.busy, (now, before) => {
-    clearTimeout(timer);
-    saved.value = before && !now && !props.error && !!page.props.flash?.success && !Object.keys(page.props.errors || {}).length;
-    if (saved.value) timer = setTimeout(() => { saved.value = false; }, 2000);
-});
-onUnmounted(() => clearTimeout(timer));
-const label = computed(() => props.submit || t('حفظ', 'Save'));
+const shade = ref(null);
+const before = document.activeElement;
+// Something was typed or chosen, so a press outside must not lose it
+let touched = false;
+const touch = (e) => { if (e.type !== 'click' || e.target.closest('[aria-pressed]')) touched = true; };
+let asking = false;
+const leave = async () => {
+    if (asking) return;
+    asking = true;
+    const yes = !touched || await askConfirm(t('إغلاق النموذج دون حفظ؟ سيضيع ما كتبته.', 'Close without saving? What you wrote will be lost.'), 'cancel', t('إغلاق', 'Close'));
+    asking = false;
+    if (yes) props.onCancel?.();
+};
 
-// Opened from a button further down the page, the form is brought into sight
-const root = ref(null);
+// An open list closes by itself first. The browser may have closed it just before the key or the press arrives here.
+let listLeft = 0;
+const onFocusOut = (e) => { if (e.target.tagName === 'OPTION') listLeft = e.timeStamp; };
+const listOpen = (e) => e.target.tagName === 'OPTION' || document.activeElement?.tagName === 'OPTION' || e.timeStamp - listLeft < 100;
+const outside = (e) => { if (!listOpen(e)) leave(); };
+
+// The page behind does not scroll
+const hold = (e) => {
+    const panel = shade.value.firstElementChild;
+    if (!panel.contains(e.target) || (panel.scrollHeight <= panel.clientHeight && !e.target.closest('textarea, select'))) e.preventDefault();
+};
+
+const onKey = (e) => {
+    if (e.key === 'Escape') {
+        if (listOpen(e)) return;
+        e.preventDefault();
+        leave();
+    }
+    if (e.key !== 'Tab') return;
+    const all = [...shade.value.querySelectorAll('a[href], button, input, select, textarea, summary')].filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+    const [first, last] = [all[0], all.at(-1)];
+    if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+    }
+};
+
 onMounted(() => {
-    if (!props.onCancel) return;
-    const { top } = root.value.getBoundingClientRect();
-    if (top < 0 || top > window.innerHeight * 0.6) root.value.scrollIntoView({ block: 'start' });
+    if (!floats.value) return;
+    nextTick(() => {
+        // On a phone the keyboard would cover the form before it is read
+        const field = window.matchMedia('(pointer: coarse)').matches ? null : shade.value?.querySelector('input:not([type=hidden], [type=file]), select, textarea');
+        (field || shade.value?.firstElementChild)?.focus({ preventScroll: true });
+    });
 });
+// The window is gone at once, and only the shade fades
+onBeforeUnmount(() => {
+    if (!floats.value || !shade.value?.animate) return;
+    const ghost = shade.value.cloneNode(false);
+    ghost.removeAttribute('data-window');
+    ghost.classList.remove('fade-in');
+    ghost.style.pointerEvents = 'none';
+    document.body.append(ghost);
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in' }).onfinish = () => ghost.remove();
+});
+onUnmounted(() => { if (floats.value && before?.isConnected) before.focus?.({ preventScroll: true }); });
 </script>
 
 <template>
-    <section ref="root" class="scroll-mt-20 bg-surface border border-border rounded-card min-w-0 flex flex-col">
-        <form class="flex-1 flex flex-col" @submit.prevent="$emit('submit')">
-            <header v-if="title || $slots.header" class="px-4 sm:px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
-                <div class="min-w-0">
-                    <h2 class="text-base font-bold text-ink break-words">{{ title }}</h2>
-                    <p v-if="note" class="mt-0.5 text-xs text-ink-secondary leading-relaxed">{{ note }}</p>
-                </div>
-                <slot name="header" />
-            </header>
-
-            <div class="flex-1 @container px-4 sm:px-6 divide-y divide-border-subtle">
-                <slot />
-            </div>
-
-            <footer :class="['px-4 sm:px-6 py-3.5 border-t border-border rounded-b-card space-y-3', sticky || onCancel ? 'sheet bg-surface sticky bottom-0 z-10' : 'bg-surface-subtle']">
-                <slot name="status" />
-                <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
-                <div class="flex flex-wrap items-center gap-3 [&_button]:whitespace-nowrap">
-                    <slot name="buttons">
-                        <AppButton type="submit" :action="saved ? 'publish' : actionOf(label)" class="min-h-[44px] px-6 max-sm:flex-1" :loading="busy" :disabled="disabled">{{ busy ? busyText || t('جارٍ الحفظ', 'Saving') : saved ? t('تم', 'Done') : label }}</AppButton>
-                        <AppButton v-if="onCancel" action="cancel" class="min-h-[44px] px-5" @click="onCancel()">{{ t('إلغاء', 'Cancel') }}</AppButton>
-                    </slot>
-                    <slot name="more" />
-                </div>
-            </footer>
-        </form>
-    </section>
+    <Teleport v-if="floats" to="body">
+        <div
+            ref="shade"
+            data-window
+            class="fade-in fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 bg-black/50"
+            @mousedown.self="outside"
+            @focusout="onFocusOut"
+            @wheel="hold"
+            @touchmove="hold"
+            @keydown="onKey"
+            @input="touch"
+            @change="touch"
+            @click="touch"
+        >
+            <FormPanel
+                v-bind="$attrs"
+                window
+                role="dialog"
+                aria-modal="true"
+                tabindex="-1"
+                :aria-label="$attrs.title"
+                class="sheet form-window w-full max-w-xl has-[h3]:max-w-3xl max-h-[92dvh] sm:max-h-full overflow-y-auto overscroll-contain max-sm:rounded-b-none focus:outline-none"
+                :on-cancel="onCancel"
+                :on-close="leave"
+            >
+                <template v-for="(_, name) in $slots" :key="name" #[name]="data"><slot :name="name" v-bind="data || {}" /></template>
+            </FormPanel>
+        </div>
+    </Teleport>
+    <FormPanel v-else v-bind="$attrs" :on-cancel="onCancel">
+        <template v-for="(_, name) in $slots" :key="name" #[name]="data"><slot :name="name" v-bind="data || {}" /></template>
+    </FormPanel>
 </template>

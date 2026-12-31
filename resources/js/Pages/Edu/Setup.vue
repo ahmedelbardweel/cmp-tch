@@ -205,7 +205,7 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <template v-if="list" #actions>
-            <AppButton :action="adding ? 'cancel' : 'add'" data-tour="add" :aria-expanded="adding" @click="adding = !adding">{{ adding ? t('إغلاق', 'Close') : `${list.add}` }}</AppButton>
+            <AppButton action="add" data-tour="add" :aria-expanded="adding" @click="adding = !adding">{{ `${list.add}` }}</AppButton>
         </template>
 
         <template v-if="!list">

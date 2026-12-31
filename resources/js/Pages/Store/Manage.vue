@@ -219,7 +219,7 @@ const deleteProduct = async (p) => {
                         <span>{{ locale === 'ar' ? 'الطلبات' : 'Orders' }}</span>
                     </AppButton>
                 </Link>
-                <AppButton :action="showProductForm ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showProductForm" @click="showProductForm ? (showProductForm = false) : openCreateProduct()">{{ showProductForm ? t('إغلاق', 'Close') : t('إضافة منتج', 'Add product') }}</AppButton>
+                <AppButton action="add" data-tour="add" :aria-expanded="showProductForm" @click="showProductForm ? (showProductForm = false) : openCreateProduct()">{{ t('إضافة منتج', 'Add product') }}</AppButton>
             </div>
         </template>
 

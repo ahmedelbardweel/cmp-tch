@@ -300,7 +300,7 @@ const removeWeek = async (week) => {
                     </FormCard>
                     <ServiceGroups :groups="groups" :active="group" @choose="choose" />
                     <FileTypeCards v-if="usedTypes.length" :types="within(usedTypes)" :files="files" :url="typeUrl" />
-                    <AppCard v-else-if="!addingService">
+                    <AppCard v-else>
                         <EmptyState icon="content" :text="t('لا توجد خدمات بعد', 'No services yet')"><AppButton action="add" v-if="canAdd" data-tour="add" @click="addingService = true">{{ t('إضافة خدمة', 'Add service') }}</AppButton></EmptyState>
                     </AppCard>
                 </template>
@@ -315,7 +315,7 @@ const removeWeek = async (week) => {
                     </FormSection>
                 </FormCard>
                 <AppCard data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
-                    <template v-if="canPlan && !addingWeek" #header>
+                    <template v-if="canPlan" #header>
                         <AppButton action="add" size="sm" @click="openWeekForm">{{ t('إضافة أسبوع', 'Add week') }}</AppButton>
                     </template>
                     <ul v-if="weeks.length" class="divide-y divide-border-subtle">

@@ -126,7 +126,7 @@ const deleteUser = async (user) => {
         :title="t('المستخدمون والأجهزة', 'Users & devices')"
     >
         <template #actions>
-            <AppButton :action="showCreate ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showCreate" @click="showCreate = !showCreate">{{ showCreate ? t('إغلاق', 'Close') : t('إضافة مستخدم', 'Add user') }}</AppButton>
+            <AppButton action="add" data-tour="add" :aria-expanded="showCreate" @click="showCreate = !showCreate">{{ t('إضافة مستخدم', 'Add user') }}</AppButton>
         </template>
         <template #toolbar>
             <AccountTabs active="users" :pending="pendingDevices" :search="filters?.search || ''" />
@@ -317,6 +317,7 @@ const deleteUser = async (user) => {
             @click.self="closeSubscribeModal"
         >
             <FormCard
+                inline
                 class="sheet window-in w-full max-w-md max-h-full overflow-y-auto"
                 :title="t('تفعيل اشتراك', 'Activate a plan')"
                 :note="`${subscribeTarget.name} (${subscribeTarget.email})`"

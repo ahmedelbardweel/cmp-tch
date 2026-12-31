@@ -79,7 +79,7 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
             <ItemForm v-else-if="form === 'test' || form === 'file'" :key="form" :standard-id="standard.id" :kind="form" @close="form = ''" />
 
             <ManageLessons v-if="lessons.length" :lessons="lessons" :course-id="course.id" :standards="course.standards" :all-free="course.is_free || standard.is_free" />
-            <p v-else-if="form !== 'lesson'" class="text-sm text-ink-secondary py-1">{{ t('لا توجد دروس في هذا المعيار بعد.', 'No lessons in this standard yet.') }}</p>
+            <p v-else class="text-sm text-ink-secondary py-1">{{ t('لا توجد دروس في هذا المعيار بعد.', 'No lessons in this standard yet.') }}</p>
 
             <template v-for="kind in ['test', 'file']" :key="kind">
                 <div v-if="items(kind).length">

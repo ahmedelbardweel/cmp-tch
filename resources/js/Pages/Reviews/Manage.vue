@@ -86,7 +86,7 @@ const statusBadge = (status) => {
                         ? (locale === 'ar' ? 'إخفاء القسم من الرئيسية' : 'Hide from Homepage')
                         : (locale === 'ar' ? 'إظهار القسم في الرئيسية' : 'Show on Homepage') }}
                 </AppButton>
-                <AppButton :action="showAddForm ? 'cancel' : 'add'" data-tour="add" :aria-expanded="showAddForm" @click="showAddForm = !showAddForm">{{ showAddForm ? t('إغلاق', 'Close') : t('إضافة رأي', 'Add review') }}</AppButton>
+                <AppButton action="add" data-tour="add" :aria-expanded="showAddForm" @click="showAddForm = !showAddForm">{{ t('إضافة رأي', 'Add review') }}</AppButton>
             </div>
         </template>
         <template #toolbar>

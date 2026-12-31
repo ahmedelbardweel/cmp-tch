@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
@@ -22,12 +22,6 @@ const form = useForm({ kind: props.kind, title: '', url: '', file: null });
 const sending = ref(false);
 const progress = ref(null);
 const uploadError = ref('');
-
-const root = ref(null);
-onMounted(() => {
-    root.value?.$el.scrollIntoView({ block: 'nearest' });
-    root.value?.$el.querySelector('input')?.focus({ preventScroll: true });
-});
 
 const choose = (file) => {
     form.file = file;
@@ -65,7 +59,7 @@ const submit = async () => {
 </script>
 
 <template>
-    <FormCard ref="root" class="scroll-mt-20" :title="isTest ? t('اختبار جديد', 'New test') : t('ملف جديد', 'New file')" :busy="sending || form.processing" :error="uploadError" @submit="submit" @cancel="emit('close')">
+    <FormCard :title="isTest ? t('اختبار جديد', 'New test') : t('ملف جديد', 'New file')" :busy="sending || form.processing" :error="uploadError" @submit="submit" @cancel="emit('close')">
         <FormSection>
             <AppInput v-model="form.title" class="wide" :label="t('الاسم', 'Name')" :placeholder="isTest ? t('مثال: نموذج 1', 'e.g. Model 1') : t('مثال: ملخص المعيار', 'e.g. Standard summary')" :error="form.errors.title" required />
             <FormFile :label="t('رفع ملف', 'Upload a file')" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" :error="form.errors.file" @choose="choose" />

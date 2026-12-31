@@ -34,7 +34,7 @@ const remove = async (lesson) => {
     <ol class="space-y-2">
         <li v-for="(lesson, i) in lessons" :key="lesson.id">
             <LessonForm v-if="editing === lesson.id" :course-id="courseId" :lesson="lesson" :standards="standards" @close="editing = null" />
-            <div v-else class="rounded-ctl border border-border bg-surface px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div class="rounded-ctl border border-border bg-surface px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <div class="flex items-center gap-3 min-w-0 flex-1 basis-56">
                     <span class="w-7 h-7 rounded-mini bg-primary-soft text-primary-dark text-xs font-bold inline-flex items-center justify-center shrink-0">{{ i + 1 }}</span>
                     <div class="min-w-0">

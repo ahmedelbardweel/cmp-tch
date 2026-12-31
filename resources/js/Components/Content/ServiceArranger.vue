@@ -39,6 +39,7 @@ const tool = 'shrink-0 w-10 h-10 inline-flex items-center justify-center rounded
 
 <template>
     <FormCard
+        inline
         data-tour="arranger"
         :title="t('ترتيب وإخفاء الخدمات', 'Arrange and hide services')"
         :note="you('الأسهم للترتيب، والعين للإخفاء.', 'الأسهم للترتيب، والعين للإخفاء.', 'Move a service with the arrows, or press the eye to hide it.')"
