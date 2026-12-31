@@ -14,9 +14,9 @@ defineProps({
 const { t } = useNames();
 const form = useForm({});
 const answers = [
-    [t('ما هذه الصفحة؟', 'What is this page?'), t('تجهّز الموقع لميزة جديدة.', 'When the developer adds a feature, it may need a new place for its data. The update button prepares it.')],
-    [t('متى أستخدمها؟', 'When do I use it?'), t('عند ظهور تنبيه في لوحة التحكم.', 'Only when the dashboard shows a notice. Press the button once and wait a few seconds.')],
-    [t('هل تحذف شيئًا؟', 'Does it delete anything?'), t('لا، تضيف ما ينقص فقط.', 'No. The update only adds what is missing. Your files and subscribers stay as they are.')],
+    [t('ما هذه الصفحة؟', 'What is this page?'), t('صفحة صيانة، وليست من عملك اليومي. عندما يضيف المبرمج ميزة جديدة، قد يحتاج الموقع إلى تجهيز مكان لبياناتها، وهذا ما يفعله زر التحديث.', 'When the developer adds a feature, it may need a new place for its data. The update button prepares it.')],
+    [t('متى أستخدمها؟', 'When do I use it?'), t('فقط عندما يظهر لك تنبيه في لوحة التحكم. تضغط الزر مرة واحدة وتنتظر ثواني.', 'Only when the dashboard shows a notice. Press the button once and wait a few seconds.')],
+    [t('هل يحذف التحديث شيئًا؟', 'Does it delete anything?'), t('لا. التحديث يضيف ما ينقص فقط، وتبقى ملفاتك والمشتركون كما هم.', 'No. The update only adds what is missing. Your files and subscribers stay as they are.')],
 ];
 const run = () => form.post('/system/update', { preserveScroll: true });
 </script>
@@ -28,9 +28,9 @@ const run = () => form.post('/system/update', { preserveScroll: true });
         <AppCard>
             <div v-if="pending.length" class="space-y-4">
                 <div class="space-y-1">
-                    <h2 class="font-bold text-ink">{{ t('قاعدة البيانات تحتاج تحديثًا', 'The database needs an update') }}</h2>
+                    <h2 class="font-bold text-ink">{{ t('يوجد تحديث جاهز', 'The database needs an update') }}</h2>
                     <p class="text-sm text-ink-secondary">
-                        {{ t('يستغرق ثواني، ولا يحذف شيئًا.', 'A new version was published, and some of its pages will not work before this update. It adds what is missing and takes a few seconds.') }}
+                        {{ t('بعض الصفحات الجديدة لن تعمل قبله. يستغرق ثواني، ولا يحذف شيئًا.', 'A new version was published, and some of its pages will not work before this update. It adds what is missing and takes a few seconds.') }}
                     </p>
                 </div>
                 <AppButton action="refresh" variant="primary" :loading="form.processing" @click="run">
@@ -47,7 +47,7 @@ const run = () => form.post('/system/update', { preserveScroll: true });
                 <span class="shrink-0 w-11 h-11 rounded-mini bg-primary-soft text-success inline-flex items-center justify-center"><CircleCheck class="w-6 h-6" :stroke-width="1.75" aria-hidden="true" /></span>
                 <div>
                     <h2 class="font-bold text-ink">{{ t('الموقع محدّث', 'The site is up to date') }}</h2>
-                    <p class="text-sm text-ink-secondary">{{ t('لا يوجد ما تحتاج إلى فعله.', 'There is nothing to do.') }}</p>
+                    <p class="text-sm text-ink-secondary">{{ t('لا تحتاج إلى فعل شيء. سيظهر لك تنبيه إذا لزم تحديث.', 'There is nothing to do.') }}</p>
                 </div>
             </div>
         </AppCard>
@@ -61,7 +61,7 @@ const run = () => form.post('/system/update', { preserveScroll: true });
 
         <AppCard data-tour="reset" v-if="canReset" :title="t('بدء الموقع من جديد', 'Start over')">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('يحذف كل شيء ما عدا حسابات المديرين.', 'Delete everything except admin accounts and start from an empty site. Closes by itself after the first online payment.') }}</p>
+                <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('منفصل عن التحديث: يحذف كل شيء ما عدا حسابات المديرين، ليبدأ الموقع فارغًا. يُغلق تلقائيًا بعد أول دفعة عبر الإنترنت.', 'Delete everything except admin accounts and start from an empty site. Closes by itself after the first online payment.') }}</p>
                 <Link href="/system/reset" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-full border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('اعرض ما سيُحذف', 'See what is deleted') }}</Link>
             </div>
         </AppCard>

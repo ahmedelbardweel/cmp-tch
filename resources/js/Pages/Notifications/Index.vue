@@ -12,7 +12,6 @@ import FormCard from '../../Components/Form/FormCard.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import FormField from '../../Components/Form/FormField.vue';
 import FormChoice from '../../Components/Form/FormChoice.vue';
-import AppBadge from '../../Components/UI/AppBadge.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppPagination from '../../Components/UI/AppPagination.vue';
@@ -78,6 +77,42 @@ const submit = async () => {
     });
 };
 
+// Texts sent often, to change a word or two
+const ready = computed(() => [
+    { name: t('ملفات جديدة', 'New files'), title: t('ملفات جديدة في موادك', 'New files in your subjects'), body: t('أضفنا ملفات جديدة. افتح «موادي» لتراها.', 'We added new files. Open My subjects to see them.'), page: '/library', type: 'info' },
+    { name: t('عرض على الباقات', 'An offer'), title: t('خصم على الاشتراك', 'A discount on plans'), body: t('استخدم الكود ... عند الاشتراك قبل نهاية الأسبوع.', 'Use the code ... before the end of the week.'), page: '/subscriptions', type: 'success' },
+    { name: t('توقف مؤقت', 'Maintenance'), title: t('توقف مؤقت للموقع', 'The site will be down for a while'), body: t('سيتوقف الموقع قليلًا يوم ... الساعة ... للصيانة.', 'The site will be down on ... at ... for maintenance.'), page: '', type: 'warning' },
+]);
+const useReady = async (row) => {
+    if ((form.title || form.body) && !ready.value.some((r) => r.title === form.title && r.body === form.body)
+        && !await askConfirm(t('استبدال ما كتبته بالنص الجاهز؟', 'Replace what you wrote with the ready text?'), 'refresh')) return;
+    form.title = row.title;
+    form.body = row.body;
+    form.type = row.type;
+    choosePage(row.page);
+};
+
+// The sent ones, day by day
+const dateOf = (b, options) => new Date(b.created_at).toLocaleString(locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', options);
+const timeOf = (b) => dateOf(b, { hour: 'numeric', minute: '2-digit' });
+const days = computed(() => props.broadcasts.data.reduce((list, b) => {
+    const name = dateOf(b, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (list.at(-1)?.name === name) list.at(-1).items.push(b);
+    else list.push({ name, items: [b] });
+    return list;
+}, []));
+
+// Fills the form with a sent one. Nothing goes out until it is sent from there.
+const sendLike = (b) => {
+    Object.assign(form, { title: b.title, body: b.body, type: b.type, channel: b.channel, target_type: b.target_type });
+    form.target_role_id = b.target_role_id || props.roles?.[0]?.id || '';
+    form.target_user_id = b.target_user_id || '';
+    personSearch.value = '';
+    choosePage('');
+    tab.value = 'new';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
 const tones = { info: 'border-s-primary', success: 'border-s-success', warning: 'border-s-accent', danger: 'border-s-danger' };
 
 const channelLabel = (ch) => {
@@ -125,8 +160,21 @@ const targetLabel = (b) => {
             {{ locale === 'ar' ? `رسائل بريد لم تصل خلال آخر 7 أيام رغم تكرار المحاولة: ${mail.failed}. تأكد من بيانات خادم البريد وحد الإرسال اليومي.` : `Emails that could not be delivered in the last 7 days after several attempts: ${mail.failed}. Check the mail server settings and its daily limit.` }}
         </AppAlert>
 
-        <FormCard v-if="tab === 'new'" :title="t('إشعار جديد', 'New alert')" @submit="submit">
-            <FormSection :title="t('1. لمن؟', '1. To')">
+        <div v-if="tab === 'new'" class="grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <FormCard @submit="submit">
+            <FormSection :title="t('1. الرسالة', '1. Message')">
+                <FormField class="wide" :label="t('ابدأ من نص جاهز', 'Start from a ready text')">
+                    <div class="flex flex-wrap gap-2">
+                        <button v-for="row in ready" :key="row.name" type="button" class="min-h-[40px] px-4 rounded-full border border-border bg-surface text-sm text-ink-secondary hover:border-primary hover:text-ink transition-colors cursor-pointer" @click="useReady(row)">{{ row.name }}</button>
+                    </div>
+                </FormField>
+                <AppInput v-model="form.title" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: ملفات جديدة على المنصة', 'e.g. New files on the site')" :error="form.errors.title" required />
+                <AppTextarea v-model="form.body" class="wide" :rows="4" :label="t('النص', 'Text')" :placeholder="t('مثال: أضفنا أوراق عمل بايثون للصف الثالث المتوسط', 'e.g. We added Python worksheets')" :error="form.errors.body" required />
+                <AppSelect :model-value="chosenPage" :class="chosenPage === 'other' ? '' : 'wide'" :label="t('عند الضغط عليه يفتح', 'Pressing it opens')" :options="pages.map(([value, label]) => ({ value, label }))" :error="chosenPage === 'other' ? '' : form.errors.action_url" @update:model-value="choosePage" />
+                <AppInput v-if="chosenPage === 'other'" v-model="form.action_url" dir="ltr" :label="t('الرابط', 'Address')" placeholder="https://" :error="form.errors.action_url" required />
+            </FormSection>
+
+            <FormSection :title="t('2. لمن؟', '2. To')">
                 <FormField class="wide" :error="form.errors.target_type">
                     <FormChoice v-model="form.target_type" :label="t('لمن؟', 'To')" :options="[['all', t('الجميع', 'Everyone')], ['role', t('فئة', 'A group')], ['user', t('شخص واحد', 'One person')]]" />
                 </FormField>
@@ -152,13 +200,6 @@ const targetLabel = (b) => {
                 </template>
             </FormSection>
 
-            <FormSection :title="t('2. الرسالة', '2. Message')">
-                <AppInput v-model="form.title" class="wide" :label="t('العنوان', 'Title')" :placeholder="t('مثال: ملفات جديدة على المنصة', 'e.g. New files on the site')" :error="form.errors.title" required />
-                <AppTextarea v-model="form.body" class="wide" :rows="4" :label="t('النص', 'Text')" :placeholder="t('مثال: أضفنا أوراق عمل بايثون للصف الثالث المتوسط', 'e.g. We added Python worksheets')" :error="form.errors.body" required />
-                <AppSelect :model-value="chosenPage" :class="chosenPage === 'other' ? '' : 'wide'" :label="t('عند الضغط عليه يفتح', 'Pressing it opens')" :options="pages.map(([value, label]) => ({ value, label }))" :error="chosenPage === 'other' ? '' : form.errors.action_url" @update:model-value="choosePage" />
-                <AppInput v-if="chosenPage === 'other'" v-model="form.action_url" dir="ltr" :label="t('الرابط', 'Address')" placeholder="https://" :error="form.errors.action_url" required />
-            </FormSection>
-
             <FormSection :title="t('3. كيف يصل؟', '3. How')">
                 <FormField class="wide" :label="t('يصل عبر', 'Sent by')" :error="form.errors.channel">
                     <FormChoice v-model="form.channel" :label="t('يصل عبر', 'Sent by')" :options="[['both', t('الموقع والبريد', 'Site & email')], ['site', t('الموقع فقط', 'Site only')], ['email', t('البريد فقط', 'Email only')]]" />
@@ -168,18 +209,26 @@ const targetLabel = (b) => {
                 </FormField>
             </FormSection>
 
-            <FormSection v-if="form.title || form.body" :title="t('كما سيظهر', 'Preview')">
-                <div :class="['wide rounded-card border border-border border-s-4 bg-canvas p-4 space-y-1', tones[form.type]]">
-                    <p class="text-sm font-bold text-ink break-words">{{ form.title }}</p>
-                    <p class="text-sm text-ink-secondary leading-relaxed whitespace-pre-line break-words">{{ form.body }}</p>
-                </div>
-            </FormSection>
-
             <template #buttons>
                 <AppButton action="send" :loading="form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full" :disabled="form.processing || !reach">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الإشعار', 'Send alert') }}</AppButton>
                 <p class="text-sm text-ink-secondary">{{ reach ? t(`عدد من سيصلهم: ${reach}`, `People it reaches: ${reach}`) : form.target_type === 'user' ? t('اختر الشخص أولًا.', 'Choose a person first.') : t('لا يوجد أحد في هذه الفئة.', 'No one is in this group.') }}</p>
             </template>
         </FormCard>
+
+        <!-- How it will look, beside the form while it is written -->
+        <aside class="xl:sticky xl:top-20 rounded-card border border-border bg-surface p-4 space-y-3" data-tour="preview" :aria-label="t('كما سيظهر للمعلم', 'As the teacher sees it')">
+            <h2 class="text-sm font-bold text-ink">{{ t('كما سيظهر للمعلم', 'As the teacher sees it') }}</h2>
+            <div :class="['rounded-ctl border border-border border-s-4 bg-canvas p-3.5 space-y-1 transition-colors', form.channel === 'email' ? 'border-s-primary' : tones[form.type]]">
+                <p :class="['text-sm font-bold break-words', form.title ? 'text-ink' : 'text-ink-muted']">{{ form.title || t('عنوان الإشعار', 'The title') }}</p>
+                <p :class="['text-sm leading-relaxed whitespace-pre-line break-words', form.body ? 'text-ink-secondary' : 'text-ink-muted']">{{ form.body || t('نص الرسالة يظهر هنا.', 'The text shows here.') }}</p>
+            </div>
+            <dl class="text-xs space-y-1.5 text-ink-secondary">
+                <div class="flex justify-between gap-3"><dt>{{ t('يصل إلى', 'Reaches') }}</dt><dd class="font-bold text-ink tabular-nums">{{ reach }}</dd></div>
+                <div class="flex justify-between gap-3"><dt>{{ t('عبر', 'By') }}</dt><dd class="font-medium text-ink">{{ channelLabel(form.channel) }}</dd></div>
+                <div class="flex justify-between gap-3"><dt>{{ t('يفتح', 'Opens') }}</dt><dd class="font-medium text-ink text-end">{{ pages.find(([value]) => value === chosenPage)?.[1] }}</dd></div>
+            </dl>
+        </aside>
+        </div>
 
         <!-- Broadcast History -->
         <AppCard
@@ -188,60 +237,25 @@ const targetLabel = (b) => {
             :title="t('الإشعارات المرسلة', 'Sent alerts')"
             :padding="false"
         >
-            <!-- Mobile Cards -->
-            <div class="md:hidden divide-y divide-border-subtle">
-                <div v-for="b in broadcasts.data" :key="`m-${b.id}`" class="p-4 space-y-2">
-                    <div class="flex items-start justify-between gap-2">
-                        <p class="font-semibold text-sm text-ink break-words">{{ b.title }}</p>
-                        <AppBadge :variant="b.channel === 'both' ? 'accent' : 'primary'" class="shrink-0">
-                            {{ channelLabel(b.channel) }}
-                        </AppBadge>
-                    </div>
-                    <p class="text-xs text-ink-secondary line-clamp-2">{{ b.body }}</p>
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted pt-1 border-t border-border-subtle">
-                        <span>{{ targetLabel(b) }} ({{ b.recipients_count }})</span>
-                        <span>{{ new Date(b.created_at).toLocaleDateString() }}</span>
-                    </div>
-                </div>
-                <EmptyState v-if="!broadcasts.data?.length" icon="bell" :text="locale === 'ar' ? 'لا توجد إشعارات بعد' : 'Nothing sent yet'" />
-            </div>
-
-            <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-sm text-start">
-                    <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
-                        <tr>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'العنوان' : 'Title' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المستهدفون' : 'Target' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'القناة' : 'Channel' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المستلمون' : 'Recipients' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المرسل' : 'Sent By' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الوقت' : 'Date' }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border-subtle">
-                        <tr v-for="b in broadcasts.data" :key="b.id" class="hover:bg-canvas transition">
-                            <td class="px-4 py-3">
-                                <p class="font-medium text-ink">{{ b.title }}</p>
-                                <p class="text-xs text-ink-muted line-clamp-1">{{ b.body }}</p>
-                            </td>
-                            <td class="px-4 py-3 text-xs text-ink-secondary">{{ targetLabel(b) }}</td>
-                            <td class="px-4 py-3">
-                                <AppBadge :variant="b.channel === 'both' ? 'accent' : 'primary'">
-                                    {{ channelLabel(b.channel) }}
-                                </AppBadge>
-                            </td>
-                            <td class="px-4 py-3 font-medium text-ink">{{ b.recipients_count }}</td>
-                            <td class="px-4 py-3 text-xs text-ink-secondary">{{ b.sender?.name || '-' }}</td>
-                            <td class="px-4 py-3 text-xs text-ink-muted">{{ new Date(b.created_at).toLocaleString() }}</td>
-                        </tr>
-                        <tr v-if="!broadcasts.data.length">
-                            <td colspan="6" class="px-4 py-6 text-center text-ink-muted">
-                                {{ locale === 'ar' ? 'لم يتم إرسال أي إشعارات يدوية بعد.' : 'No manual notifications sent yet.' }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <EmptyState v-if="!broadcasts.data.length" icon="bell" :text="t('لا توجد إشعارات بعد', 'Nothing sent yet')" />
+            <section v-for="day in days" :key="day.name">
+                <h3 class="px-4 sm:px-5 py-2 bg-surface-subtle border-b border-border-subtle text-xs font-medium text-ink-secondary">{{ day.name }}</h3>
+                <ul class="divide-y divide-border-subtle border-b border-border-subtle">
+                    <li v-for="b in day.items" :key="b.id" class="px-4 sm:px-5 py-4 flex flex-wrap items-start gap-3">
+                        <div :class="['min-w-0 flex-1 basis-64 border-s-4 ps-3 space-y-1', tones[b.type] || tones.info]">
+                            <p class="text-sm font-bold text-ink break-words">{{ b.title }}</p>
+                            <p class="text-sm text-ink-secondary leading-relaxed line-clamp-2 break-words">{{ b.body }}</p>
+                            <p class="text-xs text-ink-muted flex flex-wrap gap-x-3 gap-y-1">
+                                <span>{{ timeOf(b) }}</span>
+                                <span>{{ t('إلى:', 'To:') }} {{ targetLabel(b) }} <span class="tabular-nums">({{ b.recipients_count }})</span></span>
+                                <span>{{ channelLabel(b.channel) }}</span>
+                                <span v-if="b.sender">{{ t('أرسله:', 'By:') }} {{ b.sender.name }}</span>
+                            </p>
+                        </div>
+                        <AppButton action="copy" size="sm" class="max-sm:w-full" @click="sendLike(b)">{{ t('إرسال مثله', 'Send again') }}</AppButton>
+                    </li>
+                </ul>
+            </section>
             <AppPagination :paginator="broadcasts" />
         </AppCard>
     </AppLayout>

@@ -14,6 +14,8 @@ import ActionBar from '../../Components/UI/ActionBar.vue';
 import FormCard from '../../Components/Form/FormCard.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import FormField from '../../Components/Form/FormField.vue';
+import FormChoice from '../../Components/Form/FormChoice.vue';
+import FormFold from '../../Components/Form/FormFold.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
 import FormChips from '../../Components/Form/FormChips.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
@@ -110,7 +112,45 @@ const planForm = useForm({
     allow_weekly_distribution: true,
 });
 
+// ---- The form, made short: a ready plan, the length by name, and the rare options folded
+const LENGTHS = [30, 120, 365];
+const otherLength = ref(false);
+const lengthChoice = computed(() => (!otherLength.value && LENGTHS.includes(Number(planForm.duration_days)) ? Number(planForm.duration_days) : 0));
+const chooseLength = (days) => {
+    otherLength.value = days === 0;
+    if (days) planForm.duration_days = days;
+};
+const ready = [
+    { name: 'باقة شهرية', about: 'كل المواد والخدمات لمدة شهر', days: 30, files: true },
+    { name: 'باقة الفصل الدراسي', about: 'كل المواد والخدمات لفصل دراسي كامل', days: 120, files: true },
+    { name: 'باقة السنة', about: 'كل المواد والخدمات لسنة كاملة', days: 365, files: true },
+    { name: 'الرخصة المهنية فقط', about: 'دورات الرخصة المهنية دون ملفات المواد', days: 365, files: false },
+];
+const useReady = (row) => {
+    planForm.name_ar = row.name;
+    planForm.description_ar = row.about;
+    planForm.covers_content = row.files;
+    planForm.includes_courses = true;
+    planForm.allow_weekly_distribution = row.files;
+    chooseLength(row.days);
+};
+const RARE = ['daily_download_limit', 'monthly_download_limit', 'allowed_stage_ids', 'allowed_grade_ids', 'allowed_subject_ids', 'allowed_content_type_ids'];
+const moreOpen = ref(false);
+const moreErrors = computed(() => Object.keys(planForm.errors).some((key) => RARE.includes(key.split('.')[0])));
+// One sentence that says what is about to be sold
+const summary = computed(() => {
+    const f = planForm;
+    const limited = ['allowed_stage_ids', 'allowed_grade_ids', 'allowed_subject_ids', 'allowed_content_type_ids'].some((key) => f[key].length);
+    const what = [
+        f.covers_content && (f.subjects_limit ? t(`مواد يختارها (حتى ${f.subjects_limit})`, `subjects they pick (up to ${f.subjects_limit})`) : limited ? t('المواد المحددة', 'the chosen subjects') : t('كل المواد', 'all subjects')),
+        f.includes_courses && t('الرخصة المهنية', 'the licence'),
+    ].filter(Boolean).join(' + ') || t('لا شيء بعد', 'nothing yet');
+    return [what, t(`المدة: ${f.duration_days || '—'} يومًا`, `${f.duration_days || '—'} days`), t(`الأجهزة: ${f.max_devices || '—'}`, `${f.max_devices || '—'} devices`), t(`السعر: ${f.price === '' ? '—' : f.price} ر.س`, `${f.price} SAR`)].join(' · ');
+});
+
 const openCreatePlan = () => {
+    otherLength.value = false;
+    moreOpen.value = false;
     editingPlanId.value = null;
     planForm.reset();
     planForm.allowed_grade_ids = [];
@@ -123,6 +163,8 @@ const openCreatePlan = () => {
 };
 
 const openEditPlan = (plan) => {
+    planForm.clearErrors();
+    otherLength.value = false;
     editingPlanId.value = plan.id;
     planForm.name_ar = plan.name_ar || '';
     planForm.name_en = plan.name_en || '';
@@ -142,7 +184,16 @@ const openEditPlan = (plan) => {
     planForm.daily_download_limit = plan.daily_download_limit ?? '';
     planForm.monthly_download_limit = plan.monthly_download_limit ?? '';
     planForm.allow_weekly_distribution = plan.allow_weekly_distribution !== false;
+    moreOpen.value = RARE.some((key) => (Array.isArray(planForm[key]) ? planForm[key].length : planForm[key]));
     showPlanModal.value = true;
+};
+
+// A new plan that starts from this one, saved apart from it
+const copyPlan = (plan) => {
+    openEditPlan(plan);
+    editingPlanId.value = null;
+    planForm.name_ar = `${plan.name_ar} (نسخة)`;
+    planForm.name_en = '';
 };
 
 const savePlan = () => {
@@ -262,17 +313,21 @@ const contentTypeLabelsFor = (ids) => {
             @submit="savePlan"
             @cancel="showPlanModal = false"
         >
+            <FormSection v-if="!editingPlanId" :title="t('ابدأ من باقة جاهزة', 'Start from a ready plan')" optional>
+                <div class="wide flex flex-wrap gap-2">
+                    <button v-for="row in ready" :key="row.name" type="button" :aria-pressed="planForm.name_ar === row.name" :class="['min-h-[40px] px-4 rounded-full border text-sm transition-colors cursor-pointer', planForm.name_ar === row.name ? 'bg-primary text-white border-primary font-medium' : 'bg-surface border-border text-ink-secondary hover:border-primary hover:text-ink']" @click="useReady(row)">{{ row.name }}</button>
+                </div>
+            </FormSection>
+
             <FormSection :title="t('الباقة', 'Plan')">
                 <AppInput v-model="planForm.name_ar" class="wide" :label="t('الاسم', 'Name')" placeholder="مثال: باقة المهارات الرقمية" :error="planForm.errors.name_ar" required />
                 <AppInput v-model="planForm.description_ar" class="wide" :label="t('وصف مختصر', 'Short description')" placeholder="مثال: ملفات مقرر واحد لفصل دراسي كامل" :error="planForm.errors.description_ar" />
                 <AppInput v-model="planForm.price" type="number" step="0.01" min="0" dir="ltr" placeholder="99" :label="t('السعر (ر.س)', 'Price (SAR)')" :error="planForm.errors.price" required />
-                <AppInput v-model="planForm.duration_days" type="number" min="1" dir="ltr" placeholder="120" :label="t('المدة (بالأيام)', 'Length (days)')" :error="planForm.errors.duration_days" required />
+                <FormField class="wide" :label="t('المدة', 'Length')" :error="lengthChoice === 0 ? '' : planForm.errors.duration_days">
+                    <FormChoice :model-value="lengthChoice" :label="t('المدة', 'Length')" :options="[[30, t('شهر', 'Month')], [120, t('فصل', 'Semester')], [365, t('سنة', 'Year')], [0, t('أخرى', 'Other')]]" @update:model-value="chooseLength" />
+                </FormField>
+                <AppInput v-if="lengthChoice === 0" v-model="planForm.duration_days" type="number" min="1" dir="ltr" placeholder="120" :label="t('المدة (بالأيام)', 'Length (days)')" :error="planForm.errors.duration_days" required />
                 <AppInput v-model="planForm.max_devices" type="number" min="1" dir="ltr" placeholder="2" :label="t('عدد الأجهزة', 'Devices')" :error="planForm.errors.max_devices" required />
-            </FormSection>
-
-            <FormSection :title="t('حدود التحميل', 'Download limits')" optional>
-                <AppInput v-model="planForm.daily_download_limit" type="number" min="1" dir="ltr" :label="t('ملفات في اليوم', 'Files a day')" :placeholder="t('بلا حد', 'No limit')" :error="planForm.errors.daily_download_limit" />
-                <AppInput v-model="planForm.monthly_download_limit" type="number" min="1" dir="ltr" :label="t('ملفات في الشهر', 'Files a month')" :placeholder="t('بلا حد', 'No limit')" :error="planForm.errors.monthly_download_limit" />
             </FormSection>
 
             <FormSection :title="t('ما تشمله', 'Includes')" :note="t('لبيع الدورة وحدها ألغِ «ملفات المواد».', 'To sell a course alone, untick subject files.')">
@@ -283,23 +338,36 @@ const contentTypeLabelsFor = (ids) => {
                 <FormField v-if="planForm.includes_courses && courses.length" class="wide" :label="t('الدورات', 'Courses')" :error="planForm.errors.allowed_course_ids">
                     <FormChips v-model="planForm.allowed_course_ids" :label="t('الدورات', 'Courses')" :all="t('كل الدورات', 'All courses')" :options="courses.map((c) => ({ id: c.id, label: locale === 'ar' ? c.title_ar : (c.title_en || c.title_ar) }))" />
                 </FormField>
+                <AppInput v-model="planForm.subjects_limit" v-if="planForm.covers_content" class="wide" type="number" min="1" dir="ltr" :label="t('كم مادة يختار المعلم؟', 'How many subjects can they pick?')" :placeholder="t('كل المواد', 'All of them')" :error="planForm.errors.subjects_limit" />
             </FormSection>
 
-            <FormSection v-if="planForm.covers_content" :title="t('ملفات المواد', 'Subject files')">
-                <AppInput v-model="planForm.subjects_limit" class="wide" type="number" min="1" dir="ltr" :label="t('كم مادة يختار المعلم؟', 'How many subjects can they pick?')" :placeholder="t('كل المواد', 'All of them')" :error="planForm.errors.subjects_limit" />
-                <FormField class="wide" :label="t('المراحل', 'Stages')" :error="planForm.errors.allowed_stage_ids">
-                    <FormChips v-model="planForm.allowed_stage_ids" :label="t('المراحل', 'Stages')" :all="t('كل المراحل', 'All stages')" :options="choicesOf(stages)" />
-                </FormField>
-                <FormField class="wide" :label="t('الصفوف', 'Grades')" :error="planForm.errors.allowed_grade_ids">
-                    <FormChips v-model="planForm.allowed_grade_ids" :label="t('الصفوف', 'Grades')" :all="t('كل الصفوف', 'All grades')" :options="choicesOf(grades)" />
-                </FormField>
-                <FormField v-if="subjects.length" class="wide" :label="t('المواد', 'Subjects')" :error="planForm.errors.allowed_subject_ids">
-                    <FormChips v-model="planForm.allowed_subject_ids" :label="t('المواد', 'Subjects')" :all="t('كل المواد', 'All subjects')" :options="choicesOf(subjects)" />
-                </FormField>
-                <FormField class="wide" :label="t('الخدمات', 'Services')" :error="planForm.errors.allowed_content_type_ids">
-                    <FormChips v-model="planForm.allowed_content_type_ids" :label="t('الخدمات', 'Services')" :all="t('كل الخدمات', 'All services')" :groups="typeChoices" />
-                </FormField>
-            </FormSection>
+            <div class="py-5 sm:py-6">
+                <FormFold v-model:open="moreOpen" :title="t('خيارات إضافية', 'More options')" :note="t('حد للتحميل، أو صفوف ومواد وخدمات محددة. معظم الباقات لا تحتاجها.', 'A download limit, or only some grades, subjects and services. Most plans need none.')" :error="moreErrors">
+                <FormSection :title="t('حدود التحميل', 'Download limits')" optional>
+                    <AppInput v-model="planForm.daily_download_limit" type="number" min="1" dir="ltr" :label="t('ملفات في اليوم', 'Files a day')" :placeholder="t('بلا حد', 'No limit')" :error="planForm.errors.daily_download_limit" />
+                    <AppInput v-model="planForm.monthly_download_limit" type="number" min="1" dir="ltr" :label="t('ملفات في الشهر', 'Files a month')" :placeholder="t('بلا حد', 'No limit')" :error="planForm.errors.monthly_download_limit" />
+                </FormSection>
+
+                <FormSection v-if="planForm.covers_content" :title="t('مواد محددة', 'Only some subjects')" :note="t('اتركها كما هي لتشمل الباقة كل شيء.', 'Leave them as they are to include everything.')">
+                    <FormField class="wide" :label="t('المراحل', 'Stages')" :error="planForm.errors.allowed_stage_ids">
+                        <FormChips v-model="planForm.allowed_stage_ids" :label="t('المراحل', 'Stages')" :all="t('كل المراحل', 'All stages')" :options="choicesOf(stages)" />
+                    </FormField>
+                    <FormField class="wide" :label="t('الصفوف', 'Grades')" :error="planForm.errors.allowed_grade_ids">
+                        <FormChips v-model="planForm.allowed_grade_ids" :label="t('الصفوف', 'Grades')" :all="t('كل الصفوف', 'All grades')" :options="choicesOf(grades)" />
+                    </FormField>
+                    <FormField v-if="subjects.length" class="wide" :label="t('المواد', 'Subjects')" :error="planForm.errors.allowed_subject_ids">
+                        <FormChips v-model="planForm.allowed_subject_ids" :label="t('المواد', 'Subjects')" :all="t('كل المواد', 'All subjects')" :options="choicesOf(subjects)" />
+                    </FormField>
+                    <FormField class="wide" :label="t('الخدمات', 'Services')" :error="planForm.errors.allowed_content_type_ids">
+                        <FormChips v-model="planForm.allowed_content_type_ids" :label="t('الخدمات', 'Services')" :all="t('كل الخدمات', 'All services')" :groups="typeChoices" />
+                    </FormField>
+                </FormSection>
+                </FormFold>
+            </div>
+
+            <template #status>
+                <p class="text-sm text-ink-secondary leading-relaxed" data-tour="summary"><strong class="text-ink">{{ t('المعلم يشتري:', 'The teacher buys:') }}</strong> {{ summary }}</p>
+            </template>
         </FormCard>
 
         <AppCard data-tour="status" v-if="activeSubscriptions.length" :title="locale === 'ar' ? 'اشتراكاتك الحالية' : 'Your active subscriptions'">
@@ -475,6 +543,7 @@ const contentTypeLabelsFor = (ids) => {
                                 <AppButton action="edit" size="sm" class="min-h-[40px] sm:min-h-0" @click="openEditPlan(plan)">
                                     {{ locale === 'ar' ? 'تعديل' : 'Edit Scope' }}
                                 </AppButton>
+                                <AppButton action="copy" size="sm" class="min-h-[40px] sm:min-h-0" @click="copyPlan(plan)">{{ t('نسخ', 'Copy') }}</AppButton>
                                 <AppButton :action="plan.is_active ? 'disable' : 'enable'" size="sm" class="min-h-[40px] sm:min-h-0" @click="togglePlan(plan.id)">
                                     {{ plan.is_active ? (locale === 'ar' ? 'تعطيل' : 'Disable Plan') : (locale === 'ar' ? 'تفعيل' : 'Enable Plan') }}
                                 </AppButton>

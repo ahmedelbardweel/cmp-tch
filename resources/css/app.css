@@ -666,6 +666,7 @@ button > svg:first-child {
 
 .action-bar-wide > a:has(> button) {
     display: flex;
+    padding-inline: 0 !important;
 }
 
 .action-bar:not(:has(> :nth-child(2))) {

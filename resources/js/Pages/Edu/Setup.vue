@@ -51,30 +51,30 @@ const adding = ref(false);
 // Everything a list page needs: its words, its cards, and how each one is deleted
 const list = computed(() => {
     if (stage.value) return {
-        title: t(`صفوف المرحلة ${nameOf(stage.value)}`, `${nameOf(stage.value)} grades`), intro: t('', 'Grades that subjects are added to.'),
+        title: t(`صفوف المرحلة ${nameOf(stage.value)}`, `${nameOf(stage.value)} grades`), intro: t('الصفوف التي تُضاف إليها المواد.', 'Grades that subjects are added to.'),
         back: { href: `${base}?section=stages`, label: t('المراحل', 'Stages') }, add: t('إضافة صف', 'Add grade'), icon: 'users', items: stage.value.grades || [], url: 'grades',
         warning: t('قد يؤثر حذف الصف على المواد والملفات المرتبطة به.', 'Deleting this grade may affect linked subjects and files.'),
     };
     if (section.value === 'stages') return {
-        title: t('المراحل والصفوف', 'Stages & grades'), intro: t('', 'Open a stage to see its grades.'),
+        title: t('المراحل والصفوف', 'Stages & grades'), intro: t('اضغط المرحلة لترى صفوفها.', 'Open a stage to see its grades.'),
         back: home.value, add: t('إضافة مرحلة', 'Add stage'), icon: 'edu', items: props.stages, url: 'stages', open: (row) => `${base}?section=stages&stage=${row.id}`,
         note: (row) => t(`الصفوف: ${row.grades?.length || 0}`, `Grades: ${row.grades?.length || 0}`) + (row.has_tracks ? t(' · مسارات', ' · Tracks') : ''),
         warning: t('قد يؤثر حذف المرحلة على الصفوف والمواد المرتبطة بها.', 'Deleting this stage may affect linked grades and subjects.'),
     };
     if (section.value === 'tracks') return {
-        title: t('المسارات', 'Tracks'), intro: t('', 'High school tracks that subjects belong to.'),
+        title: t('المسارات', 'Tracks'), intro: t('مسارات المرحلة الثانوية، وتختار منها عند إضافة مادة.', 'High school tracks that subjects belong to.'),
         back: home.value, add: t('إضافة مسار', 'Add track'), icon: 'track', items: props.tracks, url: 'tracks',
         note: (row) => (row.stage ? nameOf(row.stage) : t('عام', 'General')),
         warning: t('قد يؤثر حذف المسار على المواد المرتبطة به.', 'Deleting this track may affect linked subjects.'),
     };
     if (section.value === 'subjects') return {
-        title: t('المواد الدراسية', 'Subjects'), intro: t('', 'Names that are added to grades from the subjects page.'),
+        title: t('المواد الدراسية', 'Subjects'), intro: t('اكتب اسم المادة هنا مرة واحدة، ثم اختره لأي صف.', 'Names that are added to grades from the subjects page.'),
         back: home.value, add: t('إضافة مادة', 'Add subject'), icon: 'library', items: props.subjects, url: 'subjects',
         note: (row) => row.code || '',
         warning: t('قد يؤثر حذف المادة على المحتوى المرتبط بها.', 'Deleting this subject may affect its content.'),
     };
     if (kind.value) return {
-        title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('', 'The services teachers choose from, in the order they see.') : t('', 'Shown when content is added.'),
+        title: taxonomyMeta.value.label, intro: kind.value === 'content_type' ? t('الأيقونات التي يراها المعلم داخل كل مادة.', 'The services teachers choose from, in the order they see.') : t('تختار منها عند إضافة اختبار أو بنك أسئلة.', 'Shown when content is added.'),
         back: home.value, add: kind.value === 'content_type' ? t('إضافة خدمة', 'Add service') : t('إضافة نوع', 'Add'), icon: taxonomyMeta.value.icon, items: taxonomyMeta.value.items, url: `taxonomy/${kind.value}`,
         warning: t('سيُزال من القائمة.', 'This item will be removed from the list.'),
     };
@@ -87,25 +87,26 @@ const menu = computed(() => {
     return [
         {
             title: t('أساس الموقع', 'The basics'),
-            note: t('', 'You choose from these when adding a subject or content.'),
+            steps: true,
+            note: t('ابدأ بها بالترتيب.', 'You choose from these when adding a subject or content.'),
             rows: [
-                card('stages', 'edu', t('المراحل والصفوف', 'Stages & grades'), t('', 'Such as middle school, with its three grades inside.'), props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)),
-                card('tracks', 'track', t('المسارات', 'Tracks'), t('', 'High school only, such as computer science and engineering.'), props.tracks.length),
-                card('subjects', 'library', t('أسماء المواد', 'Subject names'), t('', 'Such as Digital Skills. Add the name once, then choose it for any grade.'), props.subjects.length),
-                card('taxonomies&kind=content_type', 'file', t('الخدمات', 'Services'), t('', 'Such as lesson plans. These are the icons teachers see inside a subject.'), props.contentTypes.length),
+                card('stages', 'edu', t('المراحل والصفوف', 'Stages & grades'), t('مثال: المرحلة المتوسطة، وداخلها ثلاثة صفوف.', 'Such as middle school, with its three grades inside.'), props.stages.reduce((n, s) => n + (s.grades?.length || 0), 0)),
+                card('tracks', 'track', t('المسارات', 'Tracks'), t('للثانوية فقط. مثال: علوم الحاسب والهندسة.', 'High school only, such as computer science and engineering.'), props.tracks.length),
+                card('subjects', 'library', t('أسماء المواد', 'Subject names'), t('مثال: المهارات الرقمية. يُكتب الاسم مرة ثم تختاره لأي صف.', 'Such as Digital Skills. Add the name once, then choose it for any grade.'), props.subjects.length),
+                card('taxonomies&kind=content_type', 'file', t('الخدمات', 'Services'), t('مثال: تحضير الدرس. هي الأيقونات التي يراها المعلم داخل المادة.', 'Such as lesson plans. These are the icons teachers see inside a subject.'), props.contentTypes.length),
             ],
         },
         {
             title: t('وصف الأسئلة (اختياري)', 'Describing questions (optional)'),
-            note: t('', 'Two extra fields when adding an exam or question bank.'),
+            note: t('خانتان إضافيتان عند رفع اختبار، ويمكنك تركهما.', 'Two extra fields when adding an exam or question bank.'),
             rows: [
-                card('taxonomies&kind=question_type', 'question', t('أنواع الأسئلة', 'Question types'), t('', 'Such as multiple choice, and true or false.'), props.questionTypes.length),
-                card('taxonomies&kind=difficulty_level', 'level', t('مستويات الصعوبة', 'Difficulty levels'), t('', 'Such as easy, medium and hard.'), props.difficultyLevels.length),
+                card('taxonomies&kind=question_type', 'question', t('أنواع الأسئلة', 'Question types'), t('مثال: اختيار من متعدد، صح وخطأ.', 'Such as multiple choice, and true or false.'), props.questionTypes.length),
+                card('taxonomies&kind=difficulty_level', 'level', t('مستويات الصعوبة', 'Difficulty levels'), t('مثال: سهل، متوسط، صعب.', 'Such as easy, medium and hard.'), props.difficultyLevels.length),
             ],
         },
     ];
 });
-const view = computed(() => list.value || { title: home.value.label, intro: t('', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
+const view = computed(() => list.value || { title: home.value.label, intro: t('الأسماء التي يُبنى عليها الموقع. تجهّزها مرة واحدة، وعملك اليومي من «المواد والمحتوى».', 'The names the site is built on. Set them once, then work from Subjects & content.'), back: null });
 
 // Services stand under their sections, as teachers see them
 const parts = computed(() => (kind.value === 'content_type' ? groupTypes(props.contentTypes, locale.value) : [{ key: 'all', types: list.value?.items || [] }]));
@@ -214,16 +215,20 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                     <p v-if="part.note" class="text-sm text-ink-secondary">{{ part.note }}</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Link v-for="row in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-center gap-3 rounded-card border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
+                    <Link v-for="(row, i) in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-center gap-3 rounded-card border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
                         <span class="shrink-0 w-10 h-10 rounded-mini inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="row.icon" size="w-5 h-5" /></span>
                         <span class="min-w-0 flex-1">
-                            <span class="flex items-center gap-2 text-sm font-bold text-ink leading-relaxed">{{ row.title }} <span class="px-1.5 rounded-full bg-surface-subtle border border-border text-xs text-ink-secondary tabular-nums">{{ row.count }}</span></span>
+                            <span class="flex items-center gap-2 text-sm font-bold text-ink leading-relaxed">{{ part.steps ? `${i + 1}. ` : '' }}{{ row.title }} <span class="px-1.5 rounded-full bg-surface-subtle border border-border text-xs text-ink-secondary tabular-nums">{{ row.count }}</span></span>
                             <span v-if="row.note" class="block text-xs text-ink-secondary leading-relaxed mt-0.5">{{ row.note }}</span>
                         </span>
                         <CardArrow class="self-center" />
                     </Link>
                 </div>
             </section>
+            <div class="rounded-card border border-border bg-surface p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                <p class="min-w-0 flex-1 basis-60 text-sm text-ink-secondary leading-relaxed"><strong class="text-ink">{{ t('بعد تجهيزها:', 'Once they are ready:') }}</strong> {{ t('أضف المادة إلى صفها، ثم ارفع ملفاتها داخل الخدمات.', 'add the subject to its grade, then upload its files inside the services.') }}</p>
+                <Link href="/content" class="max-sm:w-full"><AppButton action="next" class="max-sm:w-full">{{ t('المواد والمحتوى', 'Subjects & content') }}</AppButton></Link>
+            </div>
         </template>
 
         <template v-else>

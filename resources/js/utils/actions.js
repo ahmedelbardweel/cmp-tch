@@ -1,6 +1,6 @@
 import {
     ArrowDown, ArrowLeft, ArrowUp, Ban, Check, CircleCheck, Copy, CreditCard, Download, ExternalLink, Eye, EyeOff, Gift, KeyRound, ListChecks,
-    LogOut, Pencil, Play, Plus, Power, RefreshCw, RotateCcw, Search, Send, ShoppingBag, Trash2, Undo2, Upload, X,
+    LogOut, Pencil, Play, Plus, Power, RefreshCw, RotateCcw, Search, Send, ShoppingBag, Smartphone, Trash2, Undo2, Upload, X,
 } from 'lucide-vue-next';
 
 // One look for each kind of action on the whole site: its colour and its icon. Used by AppButton and the confirm window.
@@ -23,6 +23,7 @@ export const ACTIONS = {
     delete: { variant: 'danger', icon: Trash2 },
 
     edit: { variant: 'secondary', icon: Pencil },
+    devices: { variant: 'secondary', icon: Smartphone },
     view: { variant: 'secondary', icon: Eye },
     preview: { variant: 'secondary', icon: ExternalLink },
     hide: { variant: 'secondary', icon: EyeOff },

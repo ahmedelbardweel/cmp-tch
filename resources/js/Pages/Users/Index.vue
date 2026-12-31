@@ -199,12 +199,6 @@ const deleteUser = async (user) => {
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-ink-muted">{{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Devices' }}</dt>
-                            <dd class="mt-0.5 font-semibold text-ink tabular-nums">
-                                <component :is="canDevices ? Link : 'span'" :href="`/devices?search=${encodeURIComponent(u.email)}`" class="text-primary-dark underline underline-offset-4">{{ u.approved_devices_count }} / {{ u.max_devices }}</component>
-                            </dd>
-                        </div>
-                        <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'آخر دخول' : 'Last Login' }}</dt>
                             <dd class="mt-0.5 text-ink-secondary truncate">
                                 {{ u.last_login_at ? new Date(u.last_login_at).toLocaleString(locale === 'ar' ? 'ar-SA' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }) : '—' }}
@@ -229,6 +223,9 @@ const deleteUser = async (user) => {
                     <AppButton action="subscribe" variant="secondary" size="sm" @click="openSubscribeModal(u)">
                         {{ locale === 'ar' ? 'اشتراك' : 'Subscribe' }}
                     </AppButton>
+                    <Link v-if="canDevices" :href="`/devices?search=${encodeURIComponent(u.email)}`" :title="t('المعتمدة من الحد المسموح', 'Approved, out of the limit')">
+                        <AppButton action="devices" size="sm">{{ t('الأجهزة', 'Devices') }} <span class="tabular-nums" dir="ltr">{{ u.approved_devices_count }}/{{ u.max_devices }}</span></AppButton>
+                    </Link>
                     <Link :href="`/users/${u.id}`">
                         <AppButton action="view" size="sm">{{ locale === 'ar' ? 'تفاصيل' : 'Details' }}</AppButton>
                     </Link>
@@ -244,40 +241,38 @@ const deleteUser = async (user) => {
                 <table class="w-full text-sm text-start">
                     <thead class="bg-surface-subtle border-b border-border text-ink-secondary">
                         <tr>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المستخدم' : 'User' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الدور' : 'Role' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الاشتراك' : 'Subscription' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الأجهزة' : 'Devices' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'آخر دخول' : 'Last Login' }}</th>
-                            <th class="px-4 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'إجراءات' : 'Actions' }}</th>
+                            <th class="px-3 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'المستخدم' : 'User' }}</th>
+                            <th class="px-3 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الدور' : 'Role' }}</th>
+                            <th class="px-3 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الاشتراك' : 'Subscription' }}</th>
+                            <th class="px-3 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</th>
+                            <th class="px-3 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'آخر دخول' : 'Last Login' }}</th>
+                            <th class="px-3 py-2.5 text-start font-medium">{{ locale === 'ar' ? 'إجراءات' : 'Actions' }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border-subtle">
                         <tr v-for="u in users.data" :key="u.id" class="hover:bg-canvas transition">
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <Link :href="`/users/${u.id}`" class="font-medium text-primary-dark hover:underline block">{{ u.name }}</Link>
                                 <span class="text-xs text-ink-muted">{{ u.email }}</span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <AppBadge variant="primary">{{ u.role ? (locale === 'ar' ? u.role.name_ar : u.role.name_en) : '-' }}</AppBadge>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <AppBadge v-if="u.subscriptions?.length" variant="success">
                                     {{ planNames(u) }}
                                 </AppBadge>
                                 <span v-else class="text-xs text-ink-muted">{{ locale === 'ar' ? 'غير مشترك' : 'None' }}</span>
                             </td>
-                            <td class="px-4 py-3"><component :is="canDevices ? Link : 'span'" :href="`/devices?search=${encodeURIComponent(u.email)}`" :title="t('أجهزته', 'Devices')" class="tabular-nums text-primary-dark underline underline-offset-4">{{ u.approved_devices_count }} / {{ u.max_devices }}</component></td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <AppBadge :variant="u.is_active ? 'success' : 'danger'">
                                     {{ u.is_active ? (locale === 'ar' ? 'نشط' : 'Active') : (locale === 'ar' ? 'معطل' : 'Inactive') }}
                                 </AppBadge>
                             </td>
-                            <td class="px-4 py-3 text-xs text-ink-muted">
+                            <td class="px-3 py-3 text-xs text-ink-muted">
                                 {{ u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '-' }}
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-3 py-3">
                                 <ActionBar class="!flex-nowrap">
                                     <a
                                         v-if="whatsappUrl(u.phone)"
@@ -295,6 +290,9 @@ const deleteUser = async (user) => {
                                     <AppButton action="subscribe" variant="secondary" size="sm" @click="openSubscribeModal(u)">
                                         {{ locale === 'ar' ? 'اشتراك' : 'Subscribe' }}
                                     </AppButton>
+                                    <Link v-if="canDevices" :href="`/devices?search=${encodeURIComponent(u.email)}`" :title="t('المعتمدة من الحد المسموح', 'Approved, out of the limit')">
+                                        <AppButton action="devices" size="sm">{{ t('الأجهزة', 'Devices') }} <span class="tabular-nums" dir="ltr">{{ u.approved_devices_count }}/{{ u.max_devices }}</span></AppButton>
+                                    </Link>
                                     <Link :href="`/users/${u.id}`">
                                         <AppButton action="view" size="sm">{{ locale === 'ar' ? 'تفاصيل' : 'Details' }}</AppButton>
                                     </Link>

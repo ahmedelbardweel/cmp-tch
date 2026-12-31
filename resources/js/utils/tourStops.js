@@ -248,10 +248,10 @@ const staff = [
         page: 'Subscriptions/Index', href: '/subscriptions', nav: '/subscriptions', icon: 'billing',
         title: ['الباقات', 'Plans'], text: ['ما يشتريه المعلم: السعر والمدة وما تفتحه كل باقة.', 'What teachers buy: the price, the length, and what each plan opens.'],
         steps: [
-            ['main [data-tour="plan"]', 'بطاقة الباقة', 'A plan card', 'هكذا يراها المعلم. وفي أسفلها أزرار الإدارة: تعديل الباقة أو تعطيلها. التعطيل يوقف بيعها فقط.', 'This is how teachers see it. The buttons at the bottom edit or disable it. Disabling only stops new sales.'],
-            [part(1), 'الاسم والسعر والمدة', 'Name, price & length', 'زر «+ إضافة باقة» يفتح هذا النموذج. ابدأ بالاسم والسعر وعدد الأيام وعدد الأجهزة.', 'The "+ Add plan" button opens this form. Start with the name, price, days, and devices.', ADD],
-            [part(2), 'حدود التحميل', 'Download limits', 'كم ملفًا يحمّل المعلم في اليوم والشهر. اترك الخانة فارغة ليكون بلا حد.', 'How many files a teacher can download a day and a month. Leave it empty for no limit.', ADD],
+            ['main [data-tour="plan"]', 'بطاقة الباقة', 'A plan card', 'هكذا يراها المعلم. وفي أسفلها أزرار الإدارة: تعديل الباقة أو نسخها أو تعطيلها. التعطيل يوقف بيعها فقط.', 'This is how teachers see it. The buttons at the bottom edit or disable it. Disabling only stops new sales.'],
+            [part(2), 'الاسم والسعر والمدة', 'Name, price & length', 'زر «+ إضافة باقة» يفتح هذا النموذج. ابدأ بالاسم والسعر وعدد الأيام وعدد الأجهزة.', 'The "+ Add plan" button opens this form. Start with the name, price, days, and devices.', ADD],
             [part(3), 'ما تشمله الباقة', 'What it includes', 'ملفات المواد، والرخصة المهنية، وأي صفوف وخدمات. ولبيع الرخصة وحدها ألغِ «ملفات المواد».', 'Subject files, the licence, and which grades and services. To sell the licence alone, turn off subject files.', ADD],
+            [`${FORM} form > div > div:last-of-type`, 'خيارات إضافية', 'More options', 'مطوية لأن معظم الباقات لا تحتاجها: حد للتحميل، أو صفوف ومواد محددة.', 'Folded because most plans need none: a download limit, or only some grades and subjects.', ADD],
         ],
     },
     {
@@ -297,7 +297,7 @@ const staff = [
         steps: [
             ['main [data-tour="account-tabs"]', 'المستخدمون والأجهزة', 'Users & devices', 'تنتقل بين الحسابات وأجهزتها. الرقم يعني أجهزة تنتظر موافقتك.', 'Move between accounts and their devices. A number means devices waiting for you.'],
             [`${TOOLBAR} [role="search"]`, 'البحث', 'Search', 'اكتب اسم المعلم أو بريده أو جواله، ثم اضغط «بحث».', 'Type a name, email or phone, then press Search.'],
-            [ROW, 'المستخدم', 'A user', 'من هنا تفعّل له اشتراكًا، وتفتح تفاصيله، وتعطّل حسابه أو تحذفه.', 'Give a plan, open the details, disable the account, or delete it.'],
+            [ROW, 'المستخدم', 'A user', 'من هنا تفعّل له اشتراكًا، وترى أجهزته، وتفتح تفاصيله، وتعطّل حسابه أو تحذفه.', 'Give a plan, open the details, disable the account, or delete it.'],
             [FORM, 'إضافة مستخدم', 'Adding a user', 'زر «+ إضافة مستخدم» يفتح هذا النموذج: الاسم والبريد وكلمة المرور والدور.', 'The "+ Add user" button opens this form: name, email, password, and role.', ADD],
         ],
     },
@@ -347,8 +347,8 @@ const staff = [
         page: 'Notifications/Index', href: '/notifications-management', nav: '/notifications-management', icon: 'bell',
         title: ['إرسال الإشعارات', 'Send notifications'], text: ['ترسل تنبيهًا للمعلمين داخل الموقع أو على بريدهم.', 'Send teachers an alert on the site or by email.'],
         steps: [
-            ['main form', 'إشعار جديد', 'A new alert', 'ثلاث خطوات: لمن يصل، ثم الرسالة، ثم كيف يصل. وترى شكله وعدد من سيصلهم قبل الإرسال.', 'Three steps: who gets it, the message, and how it is sent. You see how it looks and how many it reaches first.'],
-            ['main [role="tablist"]', 'المرسلة', 'Sent alerts', 'هنا كل إشعار أرسلته، ومن استلمه ومتى.', 'Every alert you sent, who got it, and when.'],
+            ['main form', 'إشعار جديد', 'A new alert', 'ثلاث خطوات: الرسالة، ثم لمن تصل، ثم كيف تصل. وترى بجانبها شكل الإشعار وعدد من سيصلهم قبل الإرسال.', 'Three steps: who gets it, the message, and how it is sent. You see how it looks and how many it reaches first.'],
+            ['main [role="tablist"]', 'المرسلة', 'Sent alerts', 'هنا كل إشعار أرسلته، ومن استلمه ومتى. وزر «إرسال مثله» يعيد نصه إلى النموذج.', 'Every alert you sent, who got it, and when.'],
         ],
     },
     {
