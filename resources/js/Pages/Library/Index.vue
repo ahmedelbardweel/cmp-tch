@@ -142,7 +142,7 @@ const view = computed(() => {
             >
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
-            <div data-tour="choose" class="flex gap-2 max-sm:[&>*]:flex-1">
+            <div data-tour="choose" class="sm:ms-auto flex gap-2 max-sm:[&>*]:flex-1">
                 <Link href="/library?choose=1"><AppButton action="edit" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
                 <AppButton :action="browsing ? 'cancel' : 'search'" variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
             </div>
