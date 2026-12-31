@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Menu, X } from 'lucide-vue-next';
+import { barClass } from '../../utils/topBar';
 import { useLocale } from '../../composables/useLocale';
 import BackButton from './BackButton.vue';
 import ThemeToggle from './ThemeToggle.vue';
@@ -16,6 +17,7 @@ defineProps({
 });
 
 const page = usePage();
+const bar = barClass();
 const { locale, t } = useLocale();
 
 const path = computed(() => page.url.split(/[?#]/)[0]);
@@ -45,7 +47,7 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
 
 <template>
     <header
-        :class="['w-full site-head border-b border-border text-ink', over && !menuOpen ? 'dark site-head-over' : '']"
+        :class="['w-full site-head border-b border-border text-ink', bar, over && !menuOpen ? 'dark site-head-over' : '']"
     >
         <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <BackButton v-if="back" :href="back.href" :label="back.label" class="md:hidden" />

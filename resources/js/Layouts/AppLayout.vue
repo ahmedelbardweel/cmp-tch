@@ -7,6 +7,7 @@ import Unfold from '../Components/UI/Unfold.vue';
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
+import { barClass } from '../utils/topBar';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeToggle from '../Components/UI/ThemeToggle.vue';
@@ -54,6 +55,7 @@ const page = usePage();
 // The first page comes in with the side menu; the next ones come in alone and quicker
 const entering = visited.any;
 visited.any = true;
+const bar = barClass();
 
 // A refused action must be seen even when the person has scrolled down
 const errorBox = ref(null);
@@ -459,7 +461,7 @@ const logout = () => logoutForm.post('/logout');
         <slot name="top" />
 
         <!-- Header -->
-        <header class="sticky top-0 z-30 site-head border-b border-border">
+        <header :class="['sticky top-0 z-30 site-head border-b border-border', bar]">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
                 <div class="md:flex-1 flex items-center gap-1.5 sm:gap-3 min-w-0">
                     <BackButton v-if="title && back" :href="back.href" :label="back.label" class="lg:hidden" />

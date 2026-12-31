@@ -501,6 +501,38 @@
 .menu-in > :nth-child(5) { animation-delay: 340ms; }
 .menu-in > :nth-child(6) { animation-delay: 380ms; }
 
+/* The bar at the top comes down from its own edge, and its parts follow it */
+@keyframes bar-in {
+    from {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes bar-part {
+    from {
+        opacity: 0;
+        transform: translateY(-14px);
+    }
+}
+
+.bar-in {
+    animation: bar-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.bar-in > :first-child > * {
+    animation: bar-part 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms backwards;
+}
+
+.bar-in > :first-child > :nth-child(2) { animation-delay: 240ms; }
+.bar-in > :first-child > :nth-child(n + 3) { animation-delay: 300ms; }
+
+/* On a phone the search has no box of its own, so its button moves by itself */
+@media (max-width: 767px) {
+    .bar-in > :first-child > .max-md\:contents > * {
+        animation: bar-part 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 240ms backwards;
+    }
+}
+
 .badge-pop {
     animation: badge-pop 400ms var(--ease-spring);
 }
