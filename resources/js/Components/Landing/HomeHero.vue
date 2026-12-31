@@ -133,12 +133,12 @@ const slides = computed(() => [
                 <p v-if="text" class="hero-in text-[15px] sm:text-lg text-ink-secondary leading-relaxed max-w-xl max-lg:mx-auto">{{ text }}</p>
 
                 <div class="grid grid-cols-2 sm:flex sm:flex-wrap max-lg:justify-center gap-3 pt-1">
-                    <Link :href="signedIn ? '/dashboard' : '/register'" class="max-sm:col-span-2 min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-base font-semibold transition">
+                    <Link :href="signedIn ? '/dashboard' : '/register'" class="max-sm:col-span-2 min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-full glass glass-orange text-on-accent text-base font-semibold">
                         {{ signedIn ? 'لوحة التحكم' : primary || 'ابدأ الآن مجانًا' }}
                         <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
                     </Link>
-                    <a v-if="hasPlans" href="#pricing" class="min-h-[48px] px-4 sm:px-6 inline-flex items-center justify-center rounded-[5px] border border-border-strong bg-surface hover:bg-surface-subtle text-ink text-sm sm:text-base font-semibold transition">{{ secondary || 'الباقات' }}</a>
-                    <Link href="/students" :class="['min-h-[48px] px-4 sm:px-6 inline-flex items-center justify-center rounded-[5px] border border-border-strong bg-surface hover:bg-surface-subtle text-ink text-sm sm:text-base font-semibold transition', hasPlans ? '' : 'max-sm:col-span-2']">ملفات الطلاب</Link>
+                    <a v-if="hasPlans" href="#pricing" class="min-h-[48px] px-4 sm:px-6 inline-flex items-center justify-center rounded-full glass text-ink text-sm sm:text-base font-semibold">{{ secondary || 'الباقات' }}</a>
+                    <Link href="/students" :class="['min-h-[48px] px-4 sm:px-6 inline-flex items-center justify-center rounded-full glass text-ink text-sm sm:text-base font-semibold', hasPlans ? '' : 'max-sm:col-span-2']">ملفات الطلاب</Link>
                 </div>
 
                 <a v-if="reviews.count" href="#reviews" class="inline-flex items-center gap-2 min-h-[40px] text-sm font-semibold text-ink-secondary hover:text-ink">
@@ -154,34 +154,34 @@ const slides = computed(() => [
                     <ellipse cx="200" cy="200" rx="185" ry="165" stroke="#5D7272" stroke-opacity=".3" transform="rotate(-18 200 200)" vector-effect="non-scaling-stroke" />
                 </svg>
 
-                <div class="relative rounded-[5px] border border-border bg-surface shadow-[0_24px_60px_-24px_rgb(20_25_25/0.35)] overflow-hidden">
-                    <div class="h-12 px-4 flex items-center gap-3 border-b border-border-subtle">
+                <div class="relative rounded-[28px] glass overflow-hidden">
+                    <div class="h-12 px-4 flex items-center gap-3 border-b border-ink/10">
                         <span class="flex gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-logo" /><i class="w-2.5 h-2.5 rounded-full bg-border-strong" /><i class="w-2.5 h-2.5 rounded-full bg-primary" /></span>
-                        <span class="flex-1 h-7 rounded-[5px] bg-surface-subtle flex items-center justify-center gap-1.5 text-xs text-ink-muted"><Search class="w-3 h-3" /> معلم الحاسب / خدماتي</span>
+                        <span class="flex-1 h-7 rounded-full bg-ink/8 flex items-center justify-center gap-1.5 text-xs text-ink-secondary"><Search class="w-3 h-3" /> معلم الحاسب / خدماتي</span>
                     </div>
                     <div class="flex">
-                        <div class="logo-panel w-14 sm:w-20 shrink-0 bg-surface p-2.5 sm:p-3 space-y-2.5">
+                        <div class="logo-panel glass-bar w-14 sm:w-20 shrink-0 p-2.5 sm:p-3 space-y-2.5">
                             <i class="block h-3 rounded-[3px] bg-logo" />
                             <i v-for="n in 7" :key="n" :class="['block h-2 rounded-[3px] bg-border-strong/60', n > 4 ? 'max-sm:hidden' : '']" :style="{ width: `${[80, 95, 60, 85, 70, 90, 55][n - 1]}%` }" />
                         </div>
                         <div class="flex-1 min-w-0 p-3 sm:p-4 grid grid-cols-3 gap-2 sm:gap-3">
-                            <div v-for="(service, n) in services.shown" :key="service.name_ar" :class="['rounded-[5px] border border-border-subtle bg-canvas px-1.5 py-3 sm:py-4 flex flex-col items-center gap-2 text-center', n > 2 ? 'max-sm:hidden' : '']">
-                                <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center"><component :is="sectionIcon(service.category)" class="w-[18px] h-[18px]" :stroke-width="1.75" /></span>
+                            <div v-for="(service, n) in services.shown" :key="service.name_ar" :class="['rounded-[18px] glass-tile px-1.5 py-3 sm:py-4 flex flex-col items-center gap-2 text-center', n > 2 ? 'max-sm:hidden' : '']">
+                                <span class="w-9 h-9 rounded-[12px] bg-accent-soft text-accent inline-flex items-center justify-center"><component :is="sectionIcon(service.category)" class="w-[18px] h-[18px]" :stroke-width="1.75" /></span>
                                 <span class="text-[11px] sm:text-xs font-semibold text-ink leading-snug line-clamp-2">{{ service.name_ar }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="float absolute -top-6 start-2 sm:-start-4 rounded-[5px] border border-border bg-surface shadow-lg px-3 py-2.5 flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-[5px] bg-success-soft text-success inline-flex items-center justify-center"><Check class="w-5 h-5" /></span>
-                    <span class="text-sm font-bold text-ink leading-tight">الاختبار جاهز<small class="block text-xs font-normal text-ink-muted mt-0.5">مع نموذج الإجابة</small></span>
+                <div class="float absolute -top-6 start-2 sm:-start-4 rounded-[20px] glass px-3 py-2.5 flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-[12px] bg-success-soft text-success inline-flex items-center justify-center"><Check class="w-5 h-5" /></span>
+                    <span class="text-sm font-bold text-ink leading-tight">الاختبار جاهز<small class="block text-xs font-normal text-ink-secondary mt-0.5">مع نموذج الإجابة</small></span>
                 </div>
-                <div class="float float-late absolute -bottom-7 start-6 sm:start-16 rounded-[5px] border border-border bg-surface shadow-lg px-3 py-2.5 flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center"><Layers class="w-5 h-5" /></span>
-                    <span class="text-sm font-bold text-ink leading-tight">توزيع المنهج<small class="block text-xs font-normal text-ink-muted mt-0.5">مرتّب بالأسابيع</small></span>
+                <div class="float float-late absolute -bottom-7 start-6 sm:start-16 rounded-[20px] glass px-3 py-2.5 flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-[12px] bg-accent-soft text-accent inline-flex items-center justify-center"><Layers class="w-5 h-5" /></span>
+                    <span class="text-sm font-bold text-ink leading-tight">توزيع المنهج<small class="block text-xs font-normal text-ink-secondary mt-0.5">مرتّب بالأسابيع</small></span>
                 </div>
-                <div v-if="services.count" class="float float-late absolute -top-5 -end-1 sm:-top-7 sm:-end-6 rounded-[5px] bg-logo text-on-accent shadow-lg px-4 py-2 text-center -rotate-3">
+                <div v-if="services.count" class="float float-late absolute -top-5 -end-1 sm:-top-7 sm:-end-6 rounded-[20px] glass glass-orange text-on-accent px-4 py-2 text-center -rotate-3">
                     <b class="block text-2xl leading-tight tabular-nums">{{ services.count }}</b>
                     <span class="text-xs font-semibold">خدمة</span>
                 </div>
@@ -195,13 +195,13 @@ const slides = computed(() => [
                 <component
                     :is="slide.link.plain ? 'a' : Link"
                     :href="slide.link.href"
-                    class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center gap-2 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-base font-semibold transition"
+                    class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center gap-2 rounded-full glass glass-orange text-on-accent text-base font-semibold"
                 >
                     {{ slide.link.label }}
                     <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
                 </component>
             </div>
-            <LicenceBook v-if="slide.key === 'license'" :license="license" />
+            <LicenceBook v-if="slide.key === 'license'" :license="license" glass />
             <HeroList v-else :icon="slide.icon" :title="slide.listTitle" :rows="slide.rows" />
         </div>
         </HeroSlider>
