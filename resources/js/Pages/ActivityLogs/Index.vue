@@ -33,7 +33,7 @@ const applyFilters = () => router.get('/activity-logs', filterForm.value, { pres
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'التصنيف' : 'Category' }}</label>
-                    <select v-model="filterForm.category" @change="applyFilters" class="w-full rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select v-model="filterForm.category" @change="applyFilters" class="field w-full">
                         <option value="">{{ locale === 'ar' ? 'كل العمليات' : 'All activity' }}</option>
                         <option value="auth">{{ locale === 'ar' ? 'المصادقة والدخول' : 'Authentication' }}</option>
                         <option value="users">{{ locale === 'ar' ? 'إدارة المستخدمين' : 'Users' }}</option>

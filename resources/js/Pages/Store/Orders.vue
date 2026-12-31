@@ -92,7 +92,7 @@ const tabs = [
                         type="button"
                         @click="applyFilters(tab.key)"
                         :class="[
-                            'min-h-[40px] px-3.5 rounded-ctl text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
+                            'min-h-[40px] px-3.5 rounded-full text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
                             currentStatus === tab.key
                                 ? 'bg-primary text-white border-primary'
                                 : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',

@@ -107,7 +107,7 @@ const tabs = [
                         type="button"
                         @click="applyFilters(tab.key)"
                         :class="[
-                            'min-h-[40px] px-3.5 rounded-ctl text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
+                            'min-h-[40px] px-3.5 rounded-full text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
                             currentStatus === tab.key
                                 ? 'bg-primary text-white border-primary'
                                 : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -157,7 +157,7 @@ const tabs = [
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <a
                                 :href="`mailto:${msg.email}`"
-                                class="min-h-[36px] px-2.5 rounded-ctl border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
+                                class="min-h-[36px] px-2.5 rounded-full border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
                                 dir="ltr"
                             >
                                 <Mail class="w-3.5 h-3.5 text-accent shrink-0" :stroke-width="1.75" />
@@ -166,7 +166,7 @@ const tabs = [
                             <a
                                 v-if="msg.phone"
                                 :href="`tel:${msg.phone}`"
-                                class="min-h-[36px] px-2.5 rounded-ctl border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
+                                class="min-h-[36px] px-2.5 rounded-full border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
                                 dir="ltr"
                             >
                                 <Phone class="w-3.5 h-3.5 text-accent shrink-0" :stroke-width="1.75" />
@@ -177,7 +177,7 @@ const tabs = [
                                 :href="whatsappLink(msg.phone)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="min-h-[36px] px-2.5 rounded-ctl bg-[#16A34A] hover:bg-[#15803D] text-white inline-flex items-center gap-1.5 font-medium transition"
+                                class="min-h-[36px] px-2.5 rounded-full bg-[#16A34A] hover:bg-[#15803D] text-white inline-flex items-center gap-1.5 font-medium transition"
                             >
                                 <span>{{ locale === 'ar' ? 'واتساب' : 'WhatsApp' }}</span>
                             </a>

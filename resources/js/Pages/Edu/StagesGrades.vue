@@ -112,7 +112,7 @@ const deleteGrade = async (id) => {
                         <select
                             v-model="gradeForm.educational_stage_id"
                             required
-                            class="w-full rounded-card border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                            class="field w-full"
                         >
                             <AddOption kind="stage" @added="gradeForm.educational_stage_id = $event" />
                             <option value="">{{ locale === 'ar' ? 'اختر المرحلة...' : 'Select stage...' }}</option>

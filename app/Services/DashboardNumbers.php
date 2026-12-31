@@ -31,6 +31,8 @@ class DashboardNumbers
 
         return [
             'period' => $period,
+            'since' => $since->toDateString(),
+            'days' => $days,
             'cards' => array_filter([
                 'revenue' => $finance ? $card($revenue) : null,
                 'subscriptions' => $user->hasPermission('subscriptions.view') ? $card($this->daily($this->sold(), 'starts_at')) : null,

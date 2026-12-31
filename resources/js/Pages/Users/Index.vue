@@ -134,14 +134,14 @@ const deleteUser = async (user) => {
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الدور' : 'Role' }}</label>
-                    <select v-model="filterForm.role" @change="applyFilters" class="w-full rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select v-model="filterForm.role" @change="applyFilters" class="field w-full">
                         <option value="">{{ locale === 'ar' ? 'كل الأدوار' : 'All roles' }}</option>
                         <option v-for="r in roles" :key="r.slug" :value="r.slug">{{ locale === 'ar' ? r.name_ar : r.name_en }}</option>
                     </select>
                 </div>
                 <div class="space-y-1.5">
                     <label class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select v-model="filterForm.status" @change="applyFilters" class="w-full rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select v-model="filterForm.status" @change="applyFilters" class="field w-full">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="active">{{ locale === 'ar' ? 'نشط' : 'Active' }}</option>
                         <option value="inactive">{{ locale === 'ar' ? 'معطل' : 'Inactive' }}</option>

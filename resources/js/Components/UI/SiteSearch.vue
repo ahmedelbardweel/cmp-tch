@@ -115,11 +115,11 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
         data-tour="search"
         aria-haspopup="dialog"
         :aria-label="label"
-        class="max-md:ms-auto h-9 w-9 md:h-10 md:w-full md:max-w-md md:px-3 inline-flex items-center max-md:justify-center gap-3 rounded-full border border-border bg-surface md:bg-canvas text-ink-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0 md:shrink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+        class="max-md:ms-auto h-9 w-9 md:h-[44px] md:w-full md:max-w-md md:px-4 inline-flex items-center max-md:justify-center gap-3 rounded-full border border-border bg-surface text-ink-muted hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0 md:shrink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         @click="show"
     >
         <Search class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" />
-        <span class="max-md:hidden text-sm truncate">{{ label }}</span>
+        <span class="max-md:hidden text-[16px] truncate">{{ label }}</span>
     </button>
 
     <Teleport to="body"><Transition name="leave">
@@ -128,7 +128,8 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
 
             <div class="sheet window-in relative w-full md:max-w-2xl max-md:h-[100dvh] md:max-h-[80vh] flex flex-col bg-surface md:border md:border-border md:rounded-card overflow-hidden">
                 <div class="h-16 md:h-14 px-3 flex items-center gap-2 border-b border-border shrink-0">
-                    <Search class="w-5 h-5 ms-1 shrink-0 text-ink-muted" :stroke-width="1.75" aria-hidden="true" />
+                    <div class="relative flex-1 min-w-0">
+                    <Search class="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" :stroke-width="1.75" aria-hidden="true" />
                     <input
                         ref="inputRef"
                         v-model="words"
@@ -139,11 +140,12 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                         maxlength="80"
                         :aria-label="label"
                         :placeholder="placeholder"
-                        class="flex-1 min-w-0 h-11 bg-transparent px-1 text-[16px] text-ink placeholder:text-ink-muted border-0 focus:outline-none focus:ring-0"
+                        class="field w-full ps-10"
                         @keydown.down.prevent="move(1)"
                         @keydown.up.prevent="move(-1)"
                         @keydown.enter.prevent="go"
                     />
+                    </div>
                     <button type="button" class="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0" :aria-label="t('إغلاق البحث', 'Close search')" @click="hide(true)">
                         <X class="w-4 h-4" :stroke-width="1.75" />
                     </button>

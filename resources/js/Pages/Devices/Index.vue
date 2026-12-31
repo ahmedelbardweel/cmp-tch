@@ -112,7 +112,7 @@ const formatDate = (value) => {
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="devices-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select id="devices-status-filter" v-model="filterForm.status" @change="applyFilters" class="field w-full">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</option>
                         <option value="approved">{{ locale === 'ar' ? 'معتمد' : 'Approved' }}</option>

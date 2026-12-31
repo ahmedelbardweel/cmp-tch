@@ -93,6 +93,8 @@ class DashboardNumbersTest extends TestCase
         $this->actingAs($this->admin)->get('/dashboard?period=month')->assertInertia(fn (Page $p) => $p
             ->component('Dashboard')
             ->where('numbers.period', 'month')
+            ->where('numbers.days', 30)
+            ->where('numbers.since', now()->subDays(29)->toDateString())
             ->where('numbers.cards.subscriptions.total', 3)
             ->where('numbers.plans.0.total', 2)
             ->where('numbers.plans.1.total', 1)

@@ -68,7 +68,7 @@ const destroy = async (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-ctl border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <ActionBar><button type="button" @click="destroy('content_type', item.id)" class="is-danger cursor-pointer rounded-ctl">
+                        <ActionBar><button type="button" @click="destroy('content_type', item.id)" class="is-danger cursor-pointer rounded-full">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button></ActionBar>
                     </div>
@@ -99,7 +99,7 @@ const destroy = async (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-ctl border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <ActionBar><button type="button" @click="destroy('question_type', item.id)" class="is-danger cursor-pointer rounded-ctl">
+                        <ActionBar><button type="button" @click="destroy('question_type', item.id)" class="is-danger cursor-pointer rounded-full">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button></ActionBar>
                     </div>
@@ -130,7 +130,7 @@ const destroy = async (kind, id) => {
                         class="flex items-center justify-between px-3 py-2 rounded-ctl border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <ActionBar><button type="button" @click="destroy('difficulty_level', item.id)" class="is-danger cursor-pointer rounded-ctl">
+                        <ActionBar><button type="button" @click="destroy('difficulty_level', item.id)" class="is-danger cursor-pointer rounded-full">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button></ActionBar>
                     </div>

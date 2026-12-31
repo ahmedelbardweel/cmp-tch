@@ -170,13 +170,13 @@ const deleteSemester = async (id) => {
                         <span>{{ locale === 'ar' ? sem.name_ar : (sem.name_en || sem.name_ar) }}</span>
                         <AppBadge v-if="sem.is_current" variant="success">{{ locale === 'ar' ? 'الفصل الحالي' : 'Current' }}</AppBadge>
                         <ActionBar>
-                        <button v-if="!sem.is_current" type="button" class="is-success rounded-ctl cursor-pointer" @click="setCurrentSemester(sem.id)">
+                        <button v-if="!sem.is_current" type="button" class="is-success rounded-full cursor-pointer" @click="setCurrentSemester(sem.id)">
                             <CircleCheck class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'اجعله الحالي' : 'Set current' }}
                         </button>
                         <button
                             type="button"
                             @click="deleteSemester(sem.id)"
-                            class="is-icon is-danger rounded-ctl cursor-pointer"
+                            class="is-icon is-danger rounded-full cursor-pointer"
                             :title="locale === 'ar' ? 'حذف' : 'Delete'"
                             :aria-label="locale === 'ar' ? 'حذف' : 'Delete'"
                         >

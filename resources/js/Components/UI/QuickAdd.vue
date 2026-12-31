@@ -87,7 +87,7 @@ onUnmounted(() => { stop(); quickAdd.value = null; });
                                 :key="name"
                                 type="button"
                                 :aria-pressed="form.name === name"
-                                :class="['min-h-[40px] px-3.5 text-sm rounded-ctl border transition-colors cursor-pointer', form.name === name ? 'border-primary bg-primary text-white font-medium' : 'border-border text-ink-secondary hover:border-primary hover:text-ink']"
+                                :class="['min-h-[40px] px-3.5 text-sm rounded-full border transition-colors cursor-pointer', form.name === name ? 'border-primary bg-primary text-white font-medium' : 'border-border text-ink-secondary hover:border-primary hover:text-ink']"
                                 @click="form.name = name"
                             >{{ name }}</button>
                         </div>

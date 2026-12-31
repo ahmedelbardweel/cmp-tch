@@ -21,7 +21,7 @@ defineEmits(['select']);
             type="button"
             @click="$emit('select', item.key)"
             :class="[
-                'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-ctl transition-colors duration-150 cursor-pointer text-start',
+                'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-full transition-colors duration-150 cursor-pointer text-start',
                 activeKey === item.key
                     ? 'bg-primary-soft text-primary-dark font-medium'
                     : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',

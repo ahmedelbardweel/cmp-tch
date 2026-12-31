@@ -38,11 +38,11 @@ const amount = (value) => Number(value).toLocaleString('en-US', { maximumFractio
 const cards = computed(() => {
     const { revenue, subscriptions, teachers, downloads } = props.numbers.cards;
     return [
-        revenue && { ...revenue, href: '/finance', strong: true, label: t('الإيرادات', 'Revenue'), unit: t('ر.س', 'SAR') },
-        subscriptions && { ...subscriptions, href: '/subscriptions/history', label: t('اشتراكات جديدة', 'New subscriptions'), note: t(`النشط الآن: ${amount(props.stats.active_subscriptions)}`, `Active now: ${amount(props.stats.active_subscriptions)}`) },
-        teachers && { ...teachers, href: '/users', label: t('معلمون جدد', 'New teachers'), note: t(`الكل: ${amount(props.stats.total_users)}`, `All: ${amount(props.stats.total_users)}`) },
-        downloads && { ...downloads, href: '/content', label: t('التحميلات', 'Downloads'), note: t(`الملفات: ${amount(props.stats.published_content)}`, `Files: ${amount(props.stats.published_content)}`) },
-    ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: total }));
+        revenue && { ...revenue, href: '/finance', strong: true, kind: 'area', label: t('الإيرادات', 'Revenue'), unit: t('ر.س', 'SAR') },
+        subscriptions && { ...subscriptions, href: '/subscriptions/history', kind: 'bars', label: t('اشتراكات جديدة', 'New subscriptions'), note: t(`النشط الآن: ${amount(props.stats.active_subscriptions)}`, `Active now: ${amount(props.stats.active_subscriptions)}`) },
+        teachers && { ...teachers, href: '/users', kind: 'steps', label: t('معلمون جدد', 'New teachers'), note: t(`الكل: ${amount(props.stats.total_users)}`, `All: ${amount(props.stats.total_users)}`) },
+        downloads && { ...downloads, href: '/content', kind: 'pulse', label: t('التحميلات', 'Downloads'), note: t(`الملفات: ${amount(props.stats.published_content)}`, `Files: ${amount(props.stats.published_content)}`) },
+    ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: total, since: props.numbers.since, days: props.numbers.days }));
 });
 
 const ranks = computed(() => [

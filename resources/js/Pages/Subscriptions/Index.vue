@@ -438,7 +438,7 @@ const contentTypeLabelsFor = (ids) => {
                                     v-model="planCoupons[plan.id]"
                                     type="text"
                                     :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
-                                    class="flex-1 min-w-0 rounded-ctl border border-border bg-canvas px-2.5 py-1.5 text-[16px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                                    class="field flex-1 min-w-0"
                                 />
                                 <AppButton action="save"
                                     type="submit"

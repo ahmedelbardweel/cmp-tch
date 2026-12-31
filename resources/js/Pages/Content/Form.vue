@@ -300,7 +300,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <AppInput v-model="form.section" maxlength="120" :label="t('القسم داخل الخدمة (اختياري)', 'Section inside the service (optional)')" :placeholder="t('مثال: النموذج الأول', 'e.g. Model 1')" :error="form.errors.section" />
                     <div v-if="newSections.length" class="flex flex-wrap items-center gap-2">
                         <span class="text-xs text-ink-secondary">{{ t('أقسام موجودة:', 'Existing:') }}</span>
-                        <button v-for="name in newSections" :key="name" type="button" class="min-h-[40px] px-3 rounded-ctl border border-border bg-surface text-sm text-ink hover:border-primary cursor-pointer" @click="form.section = name">{{ name }}</button>
+                        <button v-for="name in newSections" :key="name" type="button" class="min-h-[40px] px-3 rounded-full border border-border bg-surface text-sm text-ink hover:border-primary cursor-pointer" @click="form.section = name">{{ name }}</button>
                     </div>
                 </div>
                 <FormField class="wide" data-tour="who" :label="t('من يفتحه؟', 'Who can open it?')">

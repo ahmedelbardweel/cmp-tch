@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
 
         <div v-if="hasError" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#141919]/90 px-6 text-center text-sm text-white" role="alert" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
             <p>{{ locale === 'ar' ? 'تعذر تشغيل الفيديو. قد يكون الملف غير متاح أو الاتصال ضعيفًا.' : 'The video could not be played. The file may be unavailable or your connection is weak.' }}</p>
-            <button type="button" class="min-h-[40px] px-4 rounded-ctl bg-[#C87828] hover:bg-[#A6611E] font-medium cursor-pointer" @click="retry">
+            <button type="button" class="min-h-[40px] px-4 rounded-full bg-[#C87828] hover:bg-[#A6611E] font-medium cursor-pointer" @click="retry">
                 {{ locale === 'ar' ? 'إعادة المحاولة' : 'Try again' }}
             </button>
         </div>
@@ -480,7 +480,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="skip(-10)"
-                        class="h-10 min-w-10 sm:h-8 px-2 rounded-ctl bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2 rounded-full bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
                         title="-10s"
                     >
                         -10s
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="skip(10)"
-                        class="h-10 min-w-10 sm:h-8 px-2 rounded-ctl bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2 rounded-full bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
                         title="+10s"
                     >
                         +10s
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="cycleSpeed"
-                        class="h-10 min-w-9 sm:min-w-10 sm:h-8 px-1 sm:px-2.5 rounded-ctl sm:bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
+                        class="h-10 min-w-9 sm:min-w-10 sm:h-8 px-1 sm:px-2.5 rounded-full sm:bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
                         title="Playback speed"
                     >
                         {{ playbackRate }}x

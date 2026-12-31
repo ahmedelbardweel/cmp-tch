@@ -137,7 +137,7 @@ const view = computed(() => {
                 v-if="semesters.length > 1"
                 :value="place.semester_id"
                 :aria-label="t('الفصل الدراسي', 'Semester')"
-                class="min-h-[42px] rounded-ctl border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                class="field"
                 @change="router.get('/library', { year_id: place.year_id, semester_id: $event.target.value })"
             >
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>

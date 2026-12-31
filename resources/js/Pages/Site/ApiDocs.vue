@@ -239,7 +239,7 @@ const buildBulkText = (items) => {
                             :aria-selected="selectedRole === r.key"
                             @click="selectedRole = r.key"
                             :class="[
-                                'min-h-[42px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer inline-flex items-center justify-between sm:justify-center gap-2',
+                                'min-h-[42px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full border text-xs sm:text-sm transition cursor-pointer inline-flex items-center justify-between sm:justify-center gap-2',
                                 selectedRole === r.key
                                     ? 'bg-primary text-white border-primary font-semibold'
                                     : 'bg-canvas border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -267,7 +267,7 @@ const buildBulkText = (items) => {
                         <select
                             id="api-module-select"
                             v-model="selectedModule"
-                            class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink"
+                            class="field w-full"
                         >
                             <option value="all">{{ locale === 'ar' ? 'كل الواجهات والأقسام' : 'All Modules' }}</option>
                             <option v-for="(label, key) in moduleLabels" :key="key" :value="key">{{ label }}</option>
@@ -281,7 +281,7 @@ const buildBulkText = (items) => {
                         <select
                             id="api-kind-select"
                             v-model="selectedKind"
-                            class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink"
+                            class="field w-full"
                         >
                             <option value="all">{{ locale === 'ar' ? 'الكل (REST API + الويب)' : 'All (REST API + Web)' }}</option>
                             <option value="api">{{ locale === 'ar' ? 'REST API v1 (JSON / Bearer)' : 'REST API v1 (JSON / Bearer)' }}</option>
@@ -299,7 +299,7 @@ const buildBulkText = (items) => {
                                 v-model="searchQuery"
                                 type="search"
                                 :placeholder="locale === 'ar' ? 'ابحث، مثال: subscriptions' : 'Search, e.g. subscriptions'"
-                                class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
+                                class="field w-full"
                             />
                         </div>
                     </div>

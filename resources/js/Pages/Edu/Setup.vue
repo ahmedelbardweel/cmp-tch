@@ -261,7 +261,7 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                                 :value="groupOf(row) === 'other' ? '' : row.category"
                                 :disabled="moving === row.id"
                                 :aria-label="t(`قسم ${nameOf(row)}`, `Section of ${nameOf(row)}`)"
-                                class="mt-1.5 w-full min-h-[40px] sm:min-h-9 rounded-ctl border border-border bg-surface px-2 text-[16px] sm:text-sm text-ink-secondary focus:outline-none focus:border-primary cursor-pointer"
+                                class="field mt-1.5 w-full cursor-pointer"
                                 @change="moveTo(row, $event.target.value)"
                             >
                                 <option v-for="option in groupOptions(locale)" :key="option.value" :value="option.value">{{ option.label }}</option>

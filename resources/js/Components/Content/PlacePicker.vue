@@ -15,8 +15,6 @@ const props = defineProps({
 });
 
 const { t, nameOf, subjectName, filesCount } = useNames();
-const selectClass =
-    'w-full min-h-[44px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
 
 const activeStages = computed(() => props.stages.filter((s) => s.grades?.length));
 
@@ -40,7 +38,7 @@ const pickSemester = (id) =>
         <div :class="['grid grid-cols-1 gap-3', years.length > 1 ? 'sm:grid-cols-3' : 'sm:grid-cols-2']">
             <label class="space-y-1.5 block">
                 <span class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</span>
-                <select :value="place.grade_id || ''" :class="selectClass" @change="pickGrade($event.target.value)">
+                <select :value="place.grade_id || ''" class="field w-full" @change="pickGrade($event.target.value)">
                     <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>
                     <optgroup v-for="stage in activeStages" :key="stage.id" :label="nameOf(stage)">
                         <option v-for="grade in stage.grades" :key="grade.id" :value="grade.id">{{ nameOf(grade) }}</option>
@@ -49,14 +47,14 @@ const pickSemester = (id) =>
             </label>
             <label class="space-y-1.5 block">
                 <span class="block text-sm font-medium text-ink">{{ t('الفصل الدراسي', 'Semester') }}</span>
-                <select :value="place.semester_id || ''" :class="selectClass" @change="pickSemester($event.target.value)">
+                <select :value="place.semester_id || ''" class="field w-full" @change="pickSemester($event.target.value)">
                     <option v-if="!semesters.length" value="">{{ t('لا توجد فصول', 'No semesters') }}</option>
                     <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
                 </select>
             </label>
             <label v-if="years.length > 1" class="space-y-1.5 block">
                 <span class="block text-sm font-medium text-ink">{{ t('العام الدراسي', 'Academic year') }}</span>
-                <select :value="place.year_id || ''" :class="selectClass" @change="pickYear($event.target.value)">
+                <select :value="place.year_id || ''" class="field w-full" @change="pickYear($event.target.value)">
                     <option v-for="y in years" :key="y.id" :value="y.id">{{ nameOf(y) }}</option>
                 </select>
             </label>
@@ -71,7 +69,7 @@ const pickSemester = (id) =>
                     type="button"
                     :aria-pressed="curriculum?.id === row.id"
                     :class="[
-                        'min-h-[44px] px-4 py-2 rounded-ctl border text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2',
+                        'min-h-[44px] px-4 py-2 rounded-full border text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2',
                         curriculum?.id === row.id
                             ? 'bg-primary border-primary text-white'
                             : 'bg-surface border-border text-ink hover:border-primary',

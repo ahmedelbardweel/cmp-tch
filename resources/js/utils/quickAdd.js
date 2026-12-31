@@ -36,7 +36,10 @@ export const wantsAdd = (url) => new URLSearchParams(url.split('?')[1]).get('add
 export const watchAddOptions = (visit) => {
     const earlier = new WeakMap();
     const remember = (e) => {
-        if (e.target instanceof HTMLSelectElement) earlier.set(e.target, e.target.selectedOptions[0]);
+        // The drawn list (app.css) gives the focus to its options, then back to the list once one is chosen
+        const select = e.target.closest?.('select');
+        const chosen = select?.selectedOptions[0];
+        if (chosen && !chosen.quickAdd) earlier.set(select, chosen);
     };
     const changed = (e) => {
         if (!(e.target instanceof HTMLSelectElement)) return;

@@ -97,7 +97,7 @@ const statusBadge = (status) => {
                 :aria-selected="!filters?.status"
                 @click="filterBy('')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     !filters?.status ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
@@ -110,7 +110,7 @@ const statusBadge = (status) => {
                 :aria-selected="filters?.status === 'pending'"
                 @click="filterBy('pending')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     filters?.status === 'pending' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
@@ -123,7 +123,7 @@ const statusBadge = (status) => {
                 :aria-selected="filters?.status === 'approved'"
                 @click="filterBy('approved')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     filters?.status === 'approved' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
@@ -136,7 +136,7 @@ const statusBadge = (status) => {
                 :aria-selected="filters?.status === 'rejected'"
                 @click="filterBy('rejected')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-full border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     filters?.status === 'rejected' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >

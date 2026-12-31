@@ -43,7 +43,7 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
                 :href="`/content/review?tab=${key}`"
                 :aria-current="tab === key ? 'page' : undefined"
                 :class="[
-                    'min-h-[42px] px-3.5 inline-flex items-center gap-2 rounded-ctl border text-sm font-medium transition-colors',
+                    'min-h-[42px] px-3.5 inline-flex items-center gap-2 rounded-full border text-sm font-medium transition-colors',
                     tab === key ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink-secondary hover:text-ink hover:border-primary',
                 ]"
             >
@@ -52,7 +52,7 @@ const hasFilters = computed(() => Boolean(props.filters?.search || props.filters
             </Link>
         </nav>
         <div class="w-full flex flex-col sm:flex-row gap-2">
-            <select v-model="filter.stage_id" :aria-label="t('المرحلة', 'Stage')" class="min-h-[42px] rounded-ctl border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary" @change="apply">
+            <select v-model="filter.stage_id" :aria-label="t('المرحلة', 'Stage')" class="field" @change="apply">
                 <option value="">{{ t('جميع المراحل', 'All stages') }}</option>
                 <option v-for="s in stages" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>

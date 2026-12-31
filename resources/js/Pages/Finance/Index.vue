@@ -157,11 +157,11 @@ const typeLabel = (type) => {
                 <div class="grid grid-cols-2 gap-3 sm:max-w-md">
                     <label v-for="[key, label] in [['from', t('من تاريخ', 'From')], ['to', t('إلى تاريخ', 'To')]]" :key="key" class="min-w-0 block space-y-1.5 text-sm font-medium text-ink">
                         <span class="block">{{ label }}</span>
-                        <input v-model="filterForm[key]" type="date" class="w-full min-w-0 min-h-[44px] rounded-ctl border border-border bg-surface px-3 text-[16px] font-normal text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" @change="applyFilters" />
+                        <input v-model="filterForm[key]" type="date" class="field w-full min-w-0" @change="applyFilters" />
                     </label>
                 </div>
                 <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                    <button v-for="range in ranges" :key="range.label" type="button" :aria-pressed="isRange(range)" :class="['min-h-[40px] px-3.5 rounded-ctl border text-sm transition-colors cursor-pointer', isRange(range) ? 'border-primary bg-primary-soft text-primary-dark font-semibold' : 'border-border bg-surface text-ink-secondary hover:text-ink']" @click="pickRange(range)">{{ range.label }}</button>
+                    <button v-for="range in ranges" :key="range.label" type="button" :aria-pressed="isRange(range)" :class="['min-h-[40px] px-3.5 rounded-full border text-sm transition-colors cursor-pointer', isRange(range) ? 'border-primary bg-primary-soft text-primary-dark font-semibold' : 'border-border bg-surface text-ink-secondary hover:text-ink']" @click="pickRange(range)">{{ range.label }}</button>
                 </div>
                 <p v-if="period" class="text-sm text-ink">{{ t('المدفوع في هذه الفترة:', 'Paid in these days:') }} <strong class="tabular-nums">{{ period.total.toLocaleString('en-US', { minimumFractionDigits: 2 }) }} {{ t('ر.س', 'SAR') }}</strong> · {{ t('الفواتير المدفوعة:', 'Paid invoices:') }} <strong class="tabular-nums">{{ period.count }}</strong></p>
             </div>
@@ -170,7 +170,7 @@ const typeLabel = (type) => {
             <form data-tour="status" @submit.prevent="applyFilters" class="max-sm:w-full [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="finance-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="finance-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select id="finance-status-filter" v-model="filterForm.status" @change="applyFilters" class="field w-full">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <template v-if="activeTab === 'invoices'">
                             <option value="paid">{{ locale === 'ar' ? 'مدفوعة' : 'Paid' }}</option>

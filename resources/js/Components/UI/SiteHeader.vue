@@ -112,12 +112,12 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                     v-for="link in links"
                     :key="link.href"
                     :href="link.href"
-                    :class="['min-h-[46px] px-3 flex items-center rounded-ctl text-[15px] font-medium hover:bg-surface-subtle', isCurrent(link.href) ? 'text-accent' : 'text-ink']"
+                    :class="['min-h-[46px] px-3 flex items-center rounded-full text-[15px] font-medium hover:bg-surface-subtle', isCurrent(link.href) ? 'text-accent' : 'text-ink']"
                     @click="menuOpen = false"
                 >
                     {{ link.label }}
                 </component>
-                <a v-if="nav.blog_url" :href="nav.blog_url" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-3 flex items-center rounded-ctl text-[15px] font-medium text-ink hover:bg-surface-subtle">{{ label(['المدونة', 'Blog']) }}</a>
+                <a v-if="nav.blog_url" :href="nav.blog_url" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-3 flex items-center rounded-full text-[15px] font-medium text-ink hover:bg-surface-subtle">{{ label(['المدونة', 'Blog']) }}</a>
             </nav>
         </Unfold>
     </header>

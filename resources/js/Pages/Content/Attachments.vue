@@ -77,7 +77,7 @@ const formatSize = (bytes) => {
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="attachments-grade" class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</label>
-                    <select id="attachments-grade" v-model="filterForm.grade" class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" @change="applyFilters">
+                    <select id="attachments-grade" v-model="filterForm.grade" class="field w-full" @change="applyFilters">
                         <option value="">{{ t('كل الصفوف', 'All grades') }}</option>
                         <option v-for="grade in grades" :key="grade.id" :value="String(grade.id)">{{ nameOf(grade) }}</option>
                     </select>
@@ -90,7 +90,7 @@ const formatSize = (bytes) => {
                         id="attachments-ext"
                         v-model="filterForm.ext"
                         @change="applyFilters"
-                        class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                        class="field w-full"
                     >
                         <option value="">{{ locale === 'ar' ? 'كل الصيغ' : 'All Formats' }}</option>
                         <option value="pdf">PDF</option>

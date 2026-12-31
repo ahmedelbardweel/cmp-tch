@@ -60,12 +60,7 @@ defineEmits(['update:modelValue']);
             :value="modelValue"
             :placeholder="placeholder"
             @input="$emit('update:modelValue', $event.target.value)"
-            :class="[
-                'w-full rounded-ctl border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2',
-                error
-                    ? 'border-danger focus:border-danger focus:ring-danger/15'
-                    : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
-            ]"
+            class="field w-full"
         />
 
         <p v-if="error" class="text-xs text-danger">{{ error }}</p>

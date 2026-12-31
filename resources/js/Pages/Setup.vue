@@ -160,7 +160,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <section v-for="stage in stages" :key="stage.id" :class="[box, 'space-y-3']">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-base font-bold text-ink">{{ nameOf(stage) }}</h2>
-                            <ActionBar v-if="!stage.grades.length && !tracksOf(stage).length"><button type="button" class="is-danger rounded-ctl cursor-pointer" @click="removeStage(stage)">{{ t('حذف المرحلة', 'Delete stage') }}</button></ActionBar>
+                            <ActionBar v-if="!stage.grades.length && !tracksOf(stage).length"><button type="button" class="is-danger rounded-full cursor-pointer" @click="removeStage(stage)">{{ t('حذف المرحلة', 'Delete stage') }}</button></ActionBar>
                         </div>
                         <SetupNames :items="stage.grades" url="/edu/grades" :used="used.grades" />
                         <SetupAdd url="/edu/grades" :data="{ educational_stage_id: stage.id }" :label="t('صف', 'Grade')" :placeholder="t('مثال: الأول المتوسط', 'e.g. Grade 7')" />

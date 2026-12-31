@@ -290,19 +290,19 @@ onUnmounted(() => watcher?.disconnect());
                             <div class="space-y-2.5 pt-2 border-t border-border-subtle">
                                 <!-- Per-Card Coupon Input -->
                                 <div class="space-y-1.5">
-                                    <div class="flex items-center gap-1.5 min-w-0">
+                                    <div class="flex items-stretch gap-1.5 min-w-0">
                                         <input
                                             v-model="couponCodes[plan.id]"
                                             type="text"
                                             :aria-label="locale === 'ar' ? 'كود الخصم' : 'Coupon code'"
                                             :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
-                                            class="flex-1 min-w-0 min-h-[42px] sm:h-9 rounded-ctl border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                            class="field flex-1 min-w-0"
                                             @keyup.enter.prevent="applyPlanCoupon(plan)"
                                         />
                                         <AppButton action="save"
                                             type="button"
                                             size="sm"
-                                            class="min-h-[42px] sm:h-9 shrink-0"
+                                            class="shrink-0"
                                             :loading="couponLoading[plan.id]"
                                             @click="applyPlanCoupon(plan)"
                                         >
@@ -312,7 +312,7 @@ onUnmounted(() => watcher?.disconnect());
                                             v-if="couponResults[plan.id]"
                                             type="button"
                                             @click="clearPlanCoupon(plan.id)"
-                                            class="h-9 px-2 rounded-ctl border border-border text-xs text-ink-muted hover:text-ink cursor-pointer shrink-0"
+                                            class="h-9 px-2 rounded-full border border-border text-xs text-ink-muted hover:text-ink cursor-pointer shrink-0"
                                         >
                                             ×
                                         </button>
@@ -509,7 +509,7 @@ onUnmounted(() => watcher?.disconnect());
                         <a
                             v-if="landing.contact_email"
                             :href="`mailto:${landing.contact_email}`"
-                            class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-ctl border border-white/20 bg-white/5 text-sm text-white hover:bg-white/10 transition"
+                            class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/20 bg-white/5 text-sm text-white hover:bg-white/10 transition"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#E39A4E] shrink-0">
                                 <rect width="20" height="16" x="2" y="4" rx="2" />

@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { CheckCircle2, ExternalLink, FileText, ShieldCheck, ShoppingBag } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
+import AppInput from '../../Components/UI/AppInput.vue';
 import { formatName } from '../../utils/fileFormats';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
@@ -99,7 +100,7 @@ const submitCheckout = () => {
                                         :href="product.preview_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="min-h-[42px] px-4 inline-flex items-center gap-2 rounded-ctl border border-border bg-canvas hover:bg-surface-subtle text-sm font-medium text-ink transition"
+                                        class="min-h-[42px] px-4 inline-flex items-center gap-2 rounded-full border border-border bg-canvas hover:bg-surface-subtle text-sm font-medium text-ink transition"
                                     >
                                         <ExternalLink class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" />
                                         <span>{{ locale === 'ar' ? 'معاينة عينة من المنتج' : 'Preview Sample' }}</span>
@@ -140,72 +141,52 @@ const submitCheckout = () => {
                             </div>
 
                             <form class="space-y-4" @submit.prevent="submitCheckout">
-                                <div class="space-y-1.5">
-                                    <label for="buyer-name" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'الاسم الكامل' : 'Full Name' }} <span class="text-danger">*</span>
-                                    </label>
-                                    <input
-                                        id="buyer-name"
-                                        v-model="form.buyer_name"
-                                        type="text"
-                                        required
-                                        autocomplete="name"
-                                        :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'"
-                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
-                                    />
-                                    <p v-if="form.errors.buyer_name" class="text-xs text-danger">{{ form.errors.buyer_name }}</p>
-                                </div>
+                                <AppInput
+                                    id="buyer-name"
+                                    v-model="form.buyer_name"
+                                    :label="locale === 'ar' ? 'الاسم الكامل' : 'Full Name'"
+                                    :error="form.errors.buyer_name"
+                                    type="text"
+                                    required
+                                    autocomplete="name"
+                                    :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'"
+                                />
 
-                                <div class="space-y-1.5">
-                                    <label for="buyer-email" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'البريد الإلكتروني (لإرسال رابط التحميل)' : 'Email (for download link)' }} <span class="text-danger">*</span>
-                                    </label>
-                                    <input
-                                        id="buyer-email"
-                                        v-model="form.buyer_email"
-                                        type="email"
-                                        dir="ltr"
-                                        inputmode="email"
-                                        autocomplete="email"
-                                        required
-                                        placeholder="you@example.com"
-                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
-                                    />
-                                    <p v-if="form.errors.buyer_email" class="text-xs text-danger">{{ form.errors.buyer_email }}</p>
-                                </div>
+                                <AppInput
+                                    id="buyer-email"
+                                    v-model="form.buyer_email"
+                                    :label="locale === 'ar' ? 'البريد الإلكتروني (لإرسال رابط التحميل)' : 'Email (for download link)'"
+                                    :error="form.errors.buyer_email"
+                                    type="email"
+                                    dir="ltr"
+                                    inputmode="email"
+                                    autocomplete="email"
+                                    required
+                                    placeholder="you@example.com"
+                                />
 
-                                <div class="space-y-1.5">
-                                    <label for="buyer-phone" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'رقم الجوال' : 'Mobile Number' }} <span class="text-danger">*</span>
-                                    </label>
-                                    <input
-                                        id="buyer-phone"
-                                        v-model="form.buyer_phone"
-                                        type="tel"
-                                        dir="ltr"
-                                        inputmode="tel"
-                                        autocomplete="tel"
-                                        required
-                                        placeholder="05xxxxxxxx"
-                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
-                                    />
-                                    <p v-if="form.errors.buyer_phone" class="text-xs text-danger">{{ form.errors.buyer_phone }}</p>
-                                </div>
+                                <AppInput
+                                    id="buyer-phone"
+                                    v-model="form.buyer_phone"
+                                    :label="locale === 'ar' ? 'رقم الجوال' : 'Mobile Number'"
+                                    :error="form.errors.buyer_phone"
+                                    type="tel"
+                                    dir="ltr"
+                                    inputmode="tel"
+                                    autocomplete="tel"
+                                    required
+                                    placeholder="05xxxxxxxx"
+                                />
 
-                                <div class="space-y-1.5">
-                                    <label for="buyer-coupon" class="block text-sm font-medium text-ink">
-                                        {{ locale === 'ar' ? 'كود خصم (اختياري)' : 'Coupon Code (optional)' }}
-                                    </label>
-                                    <input
-                                        id="buyer-coupon"
-                                        v-model="form.coupon_code"
-                                        type="text"
-                                        dir="ltr"
-                                        :placeholder="locale === 'ar' ? 'مثال: SAVE25' : 'e.g. SAVE25'"
-                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
-                                    />
-                                    <p v-if="form.errors.coupon_code" class="text-xs text-danger">{{ form.errors.coupon_code }}</p>
-                                </div>
+                                <AppInput
+                                    id="buyer-coupon"
+                                    v-model="form.coupon_code"
+                                    :label="locale === 'ar' ? 'كود خصم (اختياري)' : 'Coupon Code (optional)'"
+                                    :error="form.errors.coupon_code"
+                                    type="text"
+                                    dir="ltr"
+                                    :placeholder="locale === 'ar' ? 'مثال: SAVE25' : 'e.g. SAVE25'"
+                                />
 
                                 <button
                                     type="submit"

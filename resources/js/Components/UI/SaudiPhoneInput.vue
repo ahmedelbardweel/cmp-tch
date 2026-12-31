@@ -14,7 +14,7 @@ const { t } = useNames();
             <span class="text-accent">*</span>
         </label>
         <div dir="ltr" class="flex items-stretch">
-            <span class="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-s-ctl border border-e-0 border-border bg-surface-subtle text-sm font-semibold text-ink-secondary select-none shrink-0">
+            <span class="inline-flex items-center gap-1.5 ps-4 pe-3 min-h-[44px] rounded-s-full border border-e-0 border-border bg-surface-subtle text-sm font-semibold text-ink-secondary select-none shrink-0">
                 <span>🇸🇦</span>
                 <span class="font-mono">+966</span>
             </span>
@@ -29,12 +29,7 @@ const { t } = useNames();
                 @input="emit('update:modelValue', $event.target.value)"
                 required
                 :aria-invalid="error ? 'true' : undefined"
-                :class="[
-                    'w-full min-h-[44px] rounded-e-ctl border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 font-mono',
-                    error
-                        ? 'border-danger focus:border-danger focus:ring-danger/15'
-                        : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
-                ]"
+                class="field w-full rounded-s-none font-mono"
             />
         </div>
         <p v-if="error" class="text-xs text-danger">{{ error }}</p>

@@ -13,7 +13,7 @@ const clear = () => { words.value = ''; emit('search'); };
 <template>
     <form role="search" class="flex gap-2 min-w-0" @submit.prevent="$emit('search')">
         <div class="relative flex-1 min-w-0">
-            <Search class="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" :stroke-width="1.75" aria-hidden="true" />
+            <Search class="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none" :stroke-width="1.75" aria-hidden="true" />
             <input
                 v-model="words"
                 type="text"
@@ -21,7 +21,7 @@ const clear = () => { words.value = ''; emit('search'); };
                 enterkeyhint="search"
                 :aria-label="label"
                 :placeholder="placeholder"
-                class="w-full min-h-[44px] rounded-ctl border border-border bg-surface ps-9 pe-11 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                class="field w-full ps-10 pe-11"
             />
             <button v-if="words" type="button" :aria-label="t('مسح البحث', 'Clear search')" class="absolute end-0.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer" @click="clear"><X class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></button>
         </div>

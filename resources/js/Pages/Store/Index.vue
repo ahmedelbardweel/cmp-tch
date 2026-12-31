@@ -59,12 +59,12 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                     <div class="space-y-3">
                         <form class="flex flex-col sm:flex-row gap-2 max-w-xl" @submit.prevent="applyFilters(activeCategory)">
                             <div class="relative flex-1">
-                                <Search class="w-4 h-4 text-ink-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" :stroke-width="1.75" />
+                                <Search class="w-4 h-4 text-ink-muted absolute top-1/2 -translate-y-1/2 start-4 pointer-events-none" :stroke-width="1.75" />
                                 <input
                                     v-model="search"
                                     type="search"
                                     :placeholder="locale === 'ar' ? 'ابحث في المتجر، مثال: بايثون' : 'Search the store, e.g. Python'"
-                                    class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                    class="field w-full ps-10"
                                 />
                             </div>
                             <AppButton action="search" type="submit" class="min-h-[44px] sm:w-auto w-full">
@@ -77,7 +77,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 type="button"
                                 @click="applyFilters('')"
                                 :class="[
-                                    'min-h-[38px] px-3.5 rounded-ctl text-xs sm:text-sm font-medium border transition cursor-pointer',
+                                    'min-h-[38px] px-3.5 rounded-full text-xs sm:text-sm font-medium border transition cursor-pointer',
                                     activeCategory === ''
                                         ? 'bg-primary text-white border-primary'
                                         : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -91,7 +91,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 type="button"
                                 @click="applyFilters(cat.slug)"
                                 :class="[
-                                    'min-h-[38px] px-3.5 rounded-ctl text-xs sm:text-sm font-medium border transition inline-flex items-center gap-1.5 cursor-pointer',
+                                    'min-h-[38px] px-3.5 rounded-full text-xs sm:text-sm font-medium border transition inline-flex items-center gap-1.5 cursor-pointer',
                                     activeCategory === cat.slug
                                         ? 'bg-primary text-white border-primary'
                                         : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
