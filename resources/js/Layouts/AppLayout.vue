@@ -560,6 +560,7 @@ const logout = () => logoutForm.post('/logout');
                             <Link
                                 href="/dashboard"
                                 @click="closeMobileDrawer(false); closeAllGroups()"
+                                :aria-current="isActive('/dashboard') ? 'page' : undefined"
                                 :class="[
                                     'flex-1 flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-ctl transition-colors duration-150 text-start',
                                     isActive('/dashboard')
@@ -772,6 +773,7 @@ const logout = () => logoutForm.post('/logout');
                         <Link
                             href="/dashboard"
                             @click="closeAllGroups()"
+                            :aria-current="isActive('/dashboard') ? 'page' : undefined"
                             :class="[
                                 'flex-1 flex items-center gap-2.5 px-3 py-2 text-sm rounded-ctl transition-colors duration-150 text-start',
                                 isActive('/dashboard')

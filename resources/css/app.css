@@ -823,3 +823,45 @@ select:not([multiple]):dir(rtl) {
         }
     }
 }
+
+/* Icons that draw themselves (utils/icons.js). Each line is 1 long: it leaves, is drawn again, then rests. */
+[data-draw] > * {
+    stroke-dasharray: 1 2;
+}
+
+[data-draw='on'] > * {
+    animation: icon-redraw 5s cubic-bezier(0.4, 0, 0.2, 1) var(--turn, 0s) infinite;
+}
+
+[data-draw='once'] > * {
+    animation: icon-draw 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes icon-redraw {
+    0%,
+    6% {
+        stroke-dashoffset: 0;
+    }
+    15% {
+        stroke-dashoffset: -1.1;
+    }
+    15.01% {
+        stroke-dashoffset: 1.1;
+    }
+    42%,
+    100% {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes icon-draw {
+    from {
+        stroke-dashoffset: 1.1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-draw] > * {
+        animation: none;
+    }
+}

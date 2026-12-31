@@ -2,6 +2,7 @@ import { router } from '@inertiajs/vue3';
 import { animate } from 'motion/mini';
 import { inView, spring } from 'motion';
 import autoAnimate from '@formkit/auto-animate';
+import { startIcons } from './icons';
 
 // The movement every page shares. It works on what is in the page, so a new page gets it without asking:
 // what is under the fold comes in when it is reached, and lists slide to their new places.
@@ -79,4 +80,5 @@ export const startMotion = () => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     router.on('navigate', soon);
     soon();
+    startIcons();
 };
