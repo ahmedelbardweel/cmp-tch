@@ -35,6 +35,9 @@
     /* Calm Neutrals & Light Gray Borders */
     /* Plain white and a light gray, one after the other. No gradients and no shadows: edges are drawn by a thin border. */
     --color-page: #F3F5F5;
+    /* The home page: a quiet strip across it, and the dark panels that lie on it */
+    --color-band: #E7ECEA;
+    --color-panel: #344745;
     --color-canvas: #F6F8F8;
     --color-surface: #FFFFFF;
     --color-surface-subtle: #EFF2F2;
@@ -80,6 +83,8 @@
     --color-logo-hover: #E39A4E;
 
     --color-page: #141919;
+    --color-band: #283734;
+    --color-panel: #283A38;
     --color-canvas: #181E1E;
     --color-surface: #1E2626;
     --color-surface-subtle: #283232;
@@ -170,27 +175,9 @@
     --color-surface: rgb(255 255 255 / 0.06);
 }
 
-/* The bar at the top: plain white. Over the film of the home page it is clear, with black fading down from its top. */
+/* The bar at the top: plain white */
 .site-head {
     background-color: var(--color-surface);
-}
-
-.site-head-over {
-    --color-surface: rgb(255 255 255 / 0.1);
-    --color-surface-subtle: rgb(255 255 255 / 0.2);
-    --color-border: rgb(255 255 255 / 0.25);
-    --color-ink-secondary: #FFFFFF;
-    background: linear-gradient(to bottom, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 55%, transparent) border-box;
-    border-color: transparent;
-}
-
-.site-head-over button svg {
-    color: #FFFFFF;
-}
-
-/* A dark sheet on the landing page */
-.night {
-    background: #2C3737;
 }
 
 @layer base {
@@ -1221,6 +1208,65 @@ select:not([multiple]):dir(rtl) {
 
     .dark .glass-bar {
         background: rgb(44 55 55 / 0.6);
+    }
+
+    /* The home page: its width, its buttons, the tile of an icon, and the dots on its dark panel */
+    .home-wrap {
+        width: 100%;
+        max-width: 1248px;
+        margin-inline: auto;
+        padding-inline: 20px;
+    }
+
+    @media (min-width: 640px) {
+        .home-wrap {
+            padding-inline: 24px;
+        }
+    }
+
+    .home-btn {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding-inline: 20px;
+        border-radius: 9999px;
+        font-size: 16px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 150ms, scale 200ms;
+    }
+
+    .home-btn:active {
+        scale: 0.97;
+    }
+
+    /* On a white card the field is the grey of the page */
+    .home-select {
+        min-height: 50px;
+        background-color: var(--color-page);
+    }
+
+    .home-select:disabled {
+        opacity: 1;
+        background-color: var(--color-page);
+    }
+
+    .home-tile {
+        display: inline-flex;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: var(--color-band);
+    }
+
+    .home-dots {
+        background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.5px);
+        background-size: 22px 22px;
     }
 
     /* The number of a section: a small round drop of glass, lit from above */

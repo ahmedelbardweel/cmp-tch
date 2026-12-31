@@ -45,7 +45,7 @@ const submit = () => form.post('/contact', {
 </script>
 
 <template>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
+    <div class="home-wrap space-y-8 sm:space-y-10">
         <SectionTitle
             :title="title || t('لا تتردد في الاتصال بنا', 'Feel Free to Reach Out')"
             :text="subtitle || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.')"

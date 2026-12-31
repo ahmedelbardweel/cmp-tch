@@ -1,28 +1,15 @@
-import { Award, BookOpen, ClipboardCheck, FileText, Files, GraduationCap, Layers, ListChecks, Monitor, NotebookPen, Presentation, Table2 } from 'lucide-vue-next';
-
-const BY_SECTION = {
-    exams: ClipboardCheck,
-    booklets: Files,
-    lesson: NotebookPen,
-    homework: ListChecks,
-    plans: Layers,
-    records: Table2,
-    books: BookOpen,
-    lab: Monitor,
-    portfolio: Award,
-};
-export const sectionIcon = (key) => BY_SECTION[key] || FileText;
+import { Award, CalendarDays, ChartNoAxesColumn, FileCheck, BookOpen, FileText, Files, GraduationCap, Monitor, Presentation } from 'lucide-vue-next';
 
 // The admin writes the cards as text, so the picture is found from the words of the title
 const BY_WORD = [
     [/رخصة/, GraduationCap],
-    [/اختبار|أسئلة/, ClipboardCheck],
-    [/سجل|تقرير|تقارير|درجات/, Table2],
+    [/اختبار|أسئلة/, FileCheck],
+    [/سجل|تقرير|تقارير|درجات/, ChartNoAxesColumn],
     [/إنجاز|شهاد/, Award],
     [/عرض|عروض/, Presentation],
-    [/تحضير/, NotebookPen],
+    [/تحضير/, FileText],
     [/مذكر|أوراق|ملخص/, Files],
-    [/توزيع|خطة|خطط/, Layers],
+    [/توزيع|خطة|خطط/, CalendarDays],
     [/كتاب|كتب/, BookOpen],
     [/برنامج|برامج|معمل/, Monitor],
 ];

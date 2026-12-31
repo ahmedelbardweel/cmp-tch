@@ -87,7 +87,90 @@ class LandingSetting extends Model
 
     public static function current(): self
     {
-        return self::first() ?? self::create(self::defaults());
+        return self::first()?->withNewTexts() ?? self::create([...self::defaults(), ...self::texts()]);
+    }
+
+    /** The words of the home page as it is designed now. Everything here can be edited from the site. */
+    public static function texts(): array
+    {
+        $rows = fn (array $list, array $keys) => array_map(fn ($row) => array_combine($keys, $row), $list);
+
+        return [
+            'hero_badge_ar' => 'منصة سعودية لمعلّمي الحاسب',
+            'hero_badge_en' => 'A Saudi platform for computer teachers',
+            'hero_title_ar' => 'ملفات درسك جاهزة، عدّلها بطريقتك.',
+            'hero_title_en' => 'Your lesson files are ready. Edit them your way.',
+            'hero_subtitle_ar' => 'تحضير وعروض واختبارات قابلة للتعديل لمواد الحاسب والمهارات الرقمية، من رابع ابتدائي إلى ثالث ثانوي.',
+            'hero_subtitle_en' => 'Editable plans, slides and exams for computing and digital skills, from grade 4 to grade 12.',
+            'hero_cta_primary_ar' => 'أنشئ حسابًا مجانيًا',
+            'hero_cta_primary_en' => 'Create a free account',
+            'hero_cta_secondary_ar' => 'تصفّح موادك',
+            'hero_cta_secondary_en' => 'Browse your subjects',
+            'features_title_ar' => 'كل ما تحتاجه للحصّة',
+            'features_title_en' => 'Everything for your lesson',
+            'features_subtitle_ar' => 'ملفات مرتّبة حسب الدرس، جاهزة للتعديل بما يناسب صفّك.',
+            'features_subtitle_en' => 'Files arranged by lesson, ready to edit for your class.',
+            'features' => $rows([
+                ['تحضير الدرس', 'Lesson plan', 'الأهداف وخطوات التنفيذ.', 'Goals and steps.'],
+                ['العرض التقديمي', 'Presentation', 'شرائح جاهزة للشرح.', 'Slides ready to teach.'],
+                ['الاختبار ونموذج الإجابة', 'Exam and answer key', 'أسئلة مع حلولها.', 'Questions with answers.'],
+                ['أوراق العمل', 'Worksheets', 'تطبيقات وأنشطة للطلاب.', 'Practice and activities.'],
+                ['سجلات المتابعة', 'Follow-up records', 'وثّق أداء الطلاب.', 'Record how students do.'],
+                ['توزيع المنهج', 'Curriculum plan', 'رتّب الدروس على الأسابيع.', 'Arrange lessons by week.'],
+            ], ['title_ar', 'title_en', 'desc_ar', 'desc_en']),
+            'faq_title_ar' => 'أسئلة قد تهمّك',
+            'faq_title_en' => 'Questions you may have',
+            'faqs' => $rows([
+                ['ما الذي يمكنني استخدامه مجانًا؟', 'What can I use for free?', 'إنشاء الحساب مجاني، ويمكن للطلاب تحميل ملفاتهم من صفحتهم دون تسجيل.', 'An account is free, and students download their files without signing in.'],
+                ['هل أستطيع تعديل الملفات؟', 'Can I edit the files?', 'نعم، ملفات الدروس قابلة للتعديل لتناسب أسلوبك واحتياجات صفّك.', 'Yes, lesson files can be edited to suit you and your class.'],
+                ['ما الصفوف التي تغطّيها المكتبة؟', 'Which grades are covered?', 'تغطّي المكتبة مواد الحاسب والمهارات الرقمية من الصف الرابع الابتدائي إلى الثالث الثانوي.', 'Computing and digital skills from grade 4 to grade 12.'],
+                ['هل أحتاج اشتراكًا للشراء من المتجر؟', 'Do I need a plan to buy from the store?', 'لا، تشتري الحقيبة أو الملف الذي تحتاجه مرة واحدة دون اشتراك.', 'No, you buy the pack or file once, without a plan.'],
+            ], ['q_ar', 'q_en', 'a_ar', 'a_en']),
+            'cta_title_ar' => 'درس الغد يبدأ من هنا',
+            'cta_title_en' => 'Tomorrow’s lesson starts here',
+            'cta_subtitle_ar' => 'أنشئ حسابك المجاني وابدأ بتصفّح ملفات مادّتك.',
+            'cta_subtitle_en' => 'Create your free account and browse the files of your subject.',
+        ];
+    }
+
+    /** The first texts of the earlier design. Whatever still holds one of them was never edited by the owner. */
+    private const EARLIER = [
+        'hero_badge_ar' => ['منصة معلم الحاسب'],
+        'hero_title_ar' => ['كل ما يحتاجه معلم الحاسب طوال العام', 'إدارة تعليمية آمنة ومنظمة لمعلمي الحاسب'],
+        'hero_subtitle_ar' => ['تحضير، وعروض، واختبارات، ومذكرات، وسجلات لمواد الحاسب من الرابع الابتدائي إلى الثالث الثانوي. ابدأ مجانًا.', 'منصة متكاملة تجمع بين أمان الحسابات وإدارة الأجهزة، الاشتراكات وكوبونات الخصم، الإشعارات الفورية، وتقارير مالية واضحة بواجهة هادئة.'],
+        'hero_cta_primary_ar' => ['ابدأ الآن مجاناً'],
+        'hero_cta_secondary_ar' => ['استعراض الباقات'],
+        'features_title_ar' => ['كل ما تحتاجه في مكان واحد'],
+        'features_subtitle_ar' => ['خدمات مرتبة حسب الصف والمادة.', 'مزايا مبنية بعناية لتوفير تجربة آمنة وسلسة للمعلمين وإدارة المنصة.'],
+        'faq_title_ar' => ['الأسئلة الشائعة'],
+        'cta_title_ar' => ['جاهز للبدء مع منصة معلم الحاسب؟'],
+        'cta_subtitle_ar' => ['أنشئ حسابك الآن واستفد من تجربة هادئة وآمنة ومصممة خصيصاً لك.'],
+        // Lists are known by all of their titles and texts together
+        'features' => ['eff4c8af10f9ef01d513f2145e8cddec', 'ddf9608b6c79060fe4ee79984dee3ada'],
+        'faqs' => ['d1def1d8f825024aa041959b33297dca', '759ccf90eeb47b71c66d6d17eeb8f5f1'],
+    ];
+
+    /** Shows the new words in place of the earlier ones, and never touches what the owner wrote. They are saved with the next change. */
+    private function withNewTexts(): self
+    {
+        $new = self::texts();
+        foreach (self::EARLIER as $key => $earlier) {
+            $now = is_array($this->{$key}) ? self::fingerprint($this->{$key}) : $this->{$key};
+            if (! in_array($now, $earlier, true)) {
+                continue;
+            }
+            $this->{$key} = $new[$key];
+            $english = str_replace('_ar', '_en', $key);
+            $this->{$english} = $new[$english];
+        }
+
+        return $this;
+    }
+
+    /** The Arabic words of a list, whatever order its keys were stored in */
+    private static function fingerprint(array $rows): string
+    {
+        return md5(collect($rows)->map(fn ($row) => ($row['title_ar'] ?? $row['q_ar'] ?? '').'|'.($row['desc_ar'] ?? $row['a_ar'] ?? ''))->implode("\n"));
     }
 
     /**

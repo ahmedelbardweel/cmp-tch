@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -9,10 +9,7 @@ import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import FormFold from '../../Components/Form/FormFold.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
-import FormFile from '../../Components/Form/FormFile.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
-import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
@@ -22,6 +19,8 @@ const props = defineProps({
 const { locale, t } = useNames();
 
 const form = useForm({
+    hero_badge_ar: props.landing.hero_badge_ar || '',
+    hero_badge_en: props.landing.hero_badge_en || '',
     hero_title_ar: props.landing.hero_title_ar || '',
     hero_title_en: props.landing.hero_title_en || '',
     hero_subtitle_ar: props.landing.hero_subtitle_ar || '',
@@ -30,8 +29,6 @@ const form = useForm({
     hero_cta_primary_en: props.landing.hero_cta_primary_en || '',
     hero_cta_secondary_ar: props.landing.hero_cta_secondary_ar || '',
     hero_cta_secondary_en: props.landing.hero_cta_secondary_en || '',
-    hero_video_url: props.landing.hero_video_url || '',
-    hero_video_file: null,
 
     show_about: props.landing.show_about ?? true,
     about_title_ar: props.landing.about_title_ar || '',
@@ -100,7 +97,7 @@ const openSections = reactive({
 
 const sectionErrorKeys = {
     visibility: ['show_features', 'show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
-    hero: ['hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en', 'hero_video_url', 'hero_video_file'],
+    hero: ['hero_badge_ar', 'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
     features: ['features_title_ar', 'features_subtitle_ar', 'features'],
     cta: ['cta_title_ar', 'cta_subtitle_ar'],
     about: ['about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
@@ -176,43 +173,8 @@ const removeFaq = async (idx) => {
     }
 };
 
-const uploading = ref(false);
-const uploadProgress = ref(null);
-const uploadError = ref('');
-
-const submit = async () => {
-    if (uploading.value || form.processing) return;
-
-    let videoFile = form.hero_video_file;
-    let videoKey = '';
-    uploadError.value = '';
-    if (videoFile) {
-        uploading.value = true;
-        try {
-            const res = await uploadDirectToR2(videoFile, 'public-media', (p) => {
-                uploadProgress.value = p;
-            });
-            if (res.usedR2) {
-                videoKey = res.key;
-                videoFile = null;
-            }
-        } catch {
-            uploadError.value = r2ErrorMessage(locale.value);
-            return;
-        } finally {
-            uploading.value = false;
-            uploadProgress.value = null;
-        }
-    }
-
-    form.transform((data) => ({ ...data, hero_video_file: videoFile, r2_hero_video_key: videoKey, _method: 'put' }))
-        .post('/landing-management', {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                form.hero_video_file = null;
-            },
-        });
+const submit = () => {
+    if (!form.processing) form.put('/landing-management', { preserveScroll: true });
 };
 </script>
 
@@ -232,7 +194,7 @@ const submit = async () => {
         <form class="space-y-3" novalidate @submit.prevent="submit">
             <FormFold v-model:open="openSections.visibility" :title="t('إظهار الأقسام', 'Shown sections')" :error="sectionHasError('visibility')">
                 <FormSection>
-                    <FormCheck v-model="form.show_features" :label="t('المزايا', 'Features')" />
+                    <FormCheck v-model="form.show_features" :label="t('مكتبة الدروس', 'Lesson library')" />
                     <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
                     <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
                     <FormCheck v-model="form.show_faq" :label="t('الأسئلة الشائعة', 'Questions')" />
@@ -242,17 +204,14 @@ const submit = async () => {
             </FormFold>
             <FormFold v-model:open="openSections.hero" :title="t('أعلى الصفحة', 'Top of the page')" :error="sectionHasError('hero')">
                 <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.hero_badge_ar" class="wide" dir="rtl" :label="t('السطر الصغير فوق العنوان', 'Small line above the title')" placeholder="مثال: منصة سعودية لمعلّمي الحاسب" :error="form.errors.hero_badge_ar" />
                     <AppInput v-model="form.hero_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
                     <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
-                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_primary_ar" />
-                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: تسجيل الدخول" :error="form.errors.hero_cta_secondary_ar" />
-                </FormSection>
-                <FormSection :title="t('فيديو الخلفية', 'Background video')">
-                    <FormFile :label="t('رفع فيديو', 'Upload a video')" accept="video/mp4,video/webm" :hint="t('MP4 أو WebM خفيف.', 'A light MP4 or WebM.')" :error="uploadError || form.errors.hero_video_file" @choose="form.hero_video_file = $event" />
-                    <AppInput v-model="form.hero_video_url" dir="ltr" :label="t('أو رابط', 'Or a link')" placeholder="/videos/hero.mp4" :error="form.errors.hero_video_url" />
+                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: أنشئ حسابًا مجانيًا" :error="form.errors.hero_cta_primary_ar" />
+                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: تصفّح موادك" :error="form.errors.hero_cta_secondary_ar" />
                 </FormSection>
             </FormFold>
-            <FormFold v-model:open="openSections.features" :title="t('المزايا', 'Features')" :error="sectionHasError('features')" :count="form.features.length" :note="t('الأيقونة تتبع كلمات العنوان.', 'The icon follows the words of the title.')">
+            <FormFold v-model:open="openSections.features" :title="t('مكتبة الدروس', 'Lesson library')" :error="sectionHasError('features')" :count="form.features.length" :note="t('الأيقونة تتبع كلمات العنوان.', 'The icon follows the words of the title.')">
                 <FormSection :title="t('النصوص', 'Texts')">
                     <AppInput v-model="form.features_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما تحتاجه لبدء الفصل الدراسي" :error="form.errors.features_title_ar" />
                     <AppInput v-model="form.features_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: خدمات مرتبة حسب الصف والمادة" :error="form.errors.features_subtitle_ar" />
@@ -356,8 +315,7 @@ const submit = async () => {
 
             <!-- Stays in sight while the page is scrolled -->
             <div class="sheet sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-ctl border border-border bg-surface space-y-3">
-                <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
-                <AppButton action="save" :loading="uploading || form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ uploading || form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
+                <AppButton action="save" :loading="form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
             </div>
         </form>
     </AppLayout>

@@ -41,6 +41,9 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [LandingController::class, 'show'])->name('home');
+Route::get('/plans', [LandingController::class, 'plans'])->name('home.plans');
+Route::get('/licence', [LandingController::class, 'licence'])->name('home.licence');
+Route::get('/about', [LandingController::class, 'about'])->name('home.about');
 Route::get('/media/{path}', MediaController::class)->where('path', '.*')->name('media');
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:10,1,contact')->name('contact.store');
 Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1,coupon-preview')->name('coupons.preview');

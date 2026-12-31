@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ContentType;
 use App\Models\CourseStandard;
+use App\Models\Curriculum;
 use App\Models\LandingSetting;
 use App\Models\ProfessionalCourse;
-use App\Models\StoreProduct;
 use App\Models\SubscriptionPlan;
 use App\Models\TeacherReview;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
+use App\Services\SubjectBrowser;
 use App\Support\SiteNav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,12 +20,90 @@ use Inertia\Response;
 
 class LandingController extends Controller
 {
-    public function __construct(private readonly PrivateFileStorage $files) {}
+    public function __construct(
+        private readonly PrivateFileStorage $files,
+        private readonly SubjectBrowser $browser,
+    ) {}
 
     public function show(): Response
     {
+        // The page itself carries the visitor's language, session and CSRF token, so only its data is cached.
+        $data = $this->data();
+
+        return Inertia::render('Welcome', [
+            ...array_intersect_key($data, array_flip(['landing', 'reviews'])),
+            'license' => $data['license'],
+            // Read again when a file is published, a minute later at most
+            'subjects' => Cache::remember('landing_subjects', 60, fn () => $this->subjects()),
+        ]);
+    }
+
+    public function plans(): Response|RedirectResponse
+    {
+        $data = $this->data();
+
+        return $data['plans']
+            ? Inertia::render('Landing/Plans', array_intersect_key($data, array_flip(['landing', 'plans'])))
+            : redirect()->route('home');
+    }
+
+    public function licence(): Response|RedirectResponse
+    {
+        $data = $this->data();
+
+        return $data['license']
+            ? Inertia::render('Landing/Licence', ['landing' => $data['landing'], 'license' => $data['license'], 'hasPlans' => $data['plans'] !== []])
+            : redirect()->route('home');
+    }
+
+    public function about(): Response|RedirectResponse
+    {
+        $landing = $this->data()['landing'];
+
+        return ($landing['show_about'] ?? true) || ($landing['show_contact'] ?? true)
+            ? Inertia::render('Landing/About', ['landing' => $landing])
+            : redirect()->route('home');
+    }
+
+    /**
+     * The subjects of this semester with their number of published files, for a visitor who asks whether theirs is here.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function subjects(): array
+    {
+        $year = $this->browser->currentYear();
+        $semester = $year ? $this->browser->currentSemester($this->browser->semesters($year->id)) : null;
+        if (! $semester) {
+            return [];
+        }
+        $subjects = Curriculum::query()
+            ->where('academic_year_id', $year->id)
+            ->where('semester_id', $semester->id)
+            ->with(['subject:id,name_ar,name_en', 'track:id,name_ar,name_en', 'grade:id,educational_stage_id,name_ar,name_en,sort_order', 'grade.stage:id,name_ar,name_en,sort_order'])
+            ->get()
+            ->filter(fn (Curriculum $row) => $row->grade && $row->subject)
+            ->sortBy([fn ($a, $b) => [$a->grade->stage?->sort_order, $a->grade->sort_order, $a->grade_id, $a->subject->name_ar] <=> [$b->grade->stage?->sort_order, $b->grade->sort_order, $b->grade_id, $b->subject->name_ar]])
+            ->values();
+        $this->browser->countFiles($subjects, publishedOnly: true);
+
+        $names = fn ($row) => $row?->only(['id', 'name_ar', 'name_en']);
+
+        return $subjects->map(fn (Curriculum $row) => [
+            'id' => $row->id,
+            'grade' => $names($row->grade),
+            'stage' => $names($row->grade->stage),
+            'subject' => $names($row->subject),
+            'track' => $names($row->track),
+            'files_count' => $row->files_count,
+        ])->all();
+    }
+
+    /** What the public pages show, kept for a minute */
+    private function data(): array
+    {
         // Plain arrays only: the cache store refuses to restore model objects.
-        $payload = Cache::remember('landing_page_data', 60, function () {
+        return Cache::remember('landing_page_data', 60, function () {
             $settings = LandingSetting::current();
 
             $plans = $settings->show_pricing
@@ -41,44 +119,17 @@ class LandingController extends Controller
                     ->toArray()
                 : [];
 
-            $approvedCount = TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->count();
-            $averageRating = $approvedCount > 0
-                ? round((float) TeacherReview::where('status', TeacherReview::STATUS_APPROVED)->avg('rating'), 1)
-                : 0;
-
             return [
                 'landing' => $settings->toArray(),
                 'plans' => $plans,
                 'reviews' => $reviews,
-                'reviewsSummary' => [
-                    'count' => $approvedCount,
-                    'average' => $averageRating,
-                ],
-                'services' => $this->services(),
-                'license' => $this->licence(),
-                'products' => StoreProduct::where('is_active', true)->orderByDesc('is_featured')->orderBy('sort_order')->orderByDesc('id')
-                    ->limit(4)->get(['title_ar', 'price'])->map(fn (StoreProduct $product) => $product->only(['title_ar', 'price']))->all(),
+                'license' => $this->licenceCourse(),
             ];
         });
-
-        // The page itself carries the visitor's language, session and CSRF token, so only its data is cached.
-        return Inertia::render('Welcome', $payload);
-    }
-
-    /** How many services there are, and one of each section to show */
-    private function services(): array
-    {
-        $types = ContentType::ordered(activeOnly: true);
-
-        return [
-            'count' => $types->count(),
-            'shown' => $types->unique('category')->concat($types)->unique('id')->take(9)
-                ->map(fn (ContentType $type) => ['name_ar' => $type->name_ar, 'category' => $type->category])->values()->all(),
-        ];
     }
 
     /** What the licence course really holds, or null while there is none */
-    private function licence(): ?array
+    private function licenceCourse(): ?array
     {
         $course = ProfessionalCourse::licence();
         if (! $course) {

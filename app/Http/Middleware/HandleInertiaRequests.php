@@ -43,7 +43,7 @@ class HandleInertiaRequests extends Middleware
                 && ! $user->subscriptions()->where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->exists(),
             // Tours this person has not finished yet; null means they cannot be shown at all
             'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
-            'siteNav' => fn () => $request->routeIs('home', 'students.*', 'store.index', 'store.show', 'store.orders.show') ? SiteNav::get() : null,
+            'siteNav' => fn () => $request->routeIs('home', 'home.*', 'students.*', 'store.index', 'store.show', 'store.orders.show') ? SiteNav::get() : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

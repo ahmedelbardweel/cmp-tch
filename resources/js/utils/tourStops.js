@@ -385,7 +385,7 @@ const staff = [
         steps: [
             [ACTIONS, 'المعاينة', 'Preview', 'عاين الصفحة كما يراها الزائر. لا يتغير شيء قبل «حفظ التغييرات».', 'See the page as visitors do. Nothing changes until you press Save Changes.'],
             ['main form > section:nth-of-type(1)', 'إظهار الأقسام', 'Show sections', 'أظهر أو أخفِ «من نحن» والباقات والأسئلة والتواصل.', 'Show or hide About, plans, questions, and contact.'],
-            ['main form > section:nth-of-type(2)', 'أعلى الصفحة', 'Top of the page', 'العنوان الكبير والوصف والأزرار وفيديو الخلفية. اضغط أي قسم لفتحه.', 'The main title, text, buttons, and background video. Press a section to open it.'],
+            ['main form > section:nth-of-type(2)', 'أعلى الصفحة', 'Top of the page', 'العنوان الكبير والوصف والزران. اضغط أي قسم لفتحه.', 'The main title, text, and buttons. Press a section to open it.'],
             ['main form > section:nth-of-type(3)', 'من نحن', 'About us', 'نص التعريف بالموقع وبطاقاته.', 'The text about the site and its cards.'],
             ['main form > section:nth-of-type(4)', 'عناوين الباقات', 'Plan titles', 'عنوان القسم فقط، أما الباقات فتأتي من صفحتها.', 'Only the section title. The plans come from their own page.'],
             ['main form > section:nth-of-type(5)', 'الأسئلة الشائعة', 'Questions', 'أضف الأسئلة المتكررة وإجاباتها.', 'Add common questions and their answers.'],

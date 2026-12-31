@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\ContentItem;
 use App\Models\ContentType;
+use App\Models\Curriculum;
 use App\Models\LandingSetting;
 use App\Models\ProfessionalCourse;
 use App\Models\User;
@@ -64,26 +66,65 @@ class LandingPageTest extends TestCase
         $this->assertCount(1, $settings->features);
     }
 
-    public function test_the_page_shows_the_real_services_and_only_a_published_licence_course(): void
+    public function test_the_pages_around_the_home_page_follow_what_the_site_holds(): void
     {
         Cache::flush();
-        $count = ContentType::where('is_active', true)->count();
         ProfessionalCourse::query()->update(['is_published' => false]);
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page
-            ->where('services.count', $count)
-            ->has('services.shown', min(9, $count))
             ->where('license', null)
             ->where('siteNav.sections', fn ($sections) => ! collect($sections)->contains('license'))
-            ->missing('stats'));
+            ->missing('plans'));
+        $this->get('/licence')->assertRedirect('/');
+        $this->get('/plans')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Landing/Plans')->has('plans.0.price'));
+        $this->get('/about')->assertInertia(fn (Assert $page) => $page->component('Landing/About')->has('landing.contact_email'));
 
         $course = ProfessionalCourse::create(['title_ar' => 'الرخصة المهنية', 'title_en' => 'Licence', 'is_published' => true, 'is_free' => true]);
         $course->lessons()->create(['title_ar' => 'درس', 'title_en' => 'Lesson', 'sort_order' => 1]);
+        LandingSetting::current()->update(['show_pricing' => false, 'show_about' => false, 'show_contact' => false]);
         Cache::flush();
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('siteNav.sections', fn ($sections) => collect($sections)->contains('license')));
+        $this->get('/licence')->assertInertia(fn (Assert $page) => $page
+            ->component('Landing/Licence')
             ->where('license.lessons', 1)
             ->where('license.free', true)
-            ->where('siteNav.sections', fn ($sections) => collect($sections)->contains('license')));
+            ->where('hasPlans', false));
+        $this->get('/plans')->assertRedirect('/');
+        $this->get('/about')->assertRedirect('/');
+    }
+
+    public function test_a_visitor_sees_how_many_published_files_a_subject_has(): void
+    {
+        $row = Curriculum::whereHas('semester', fn ($q) => $q->where('is_current', true))->whereNull('academic_track_id')->firstOrFail();
+        $admin = User::where('email', 'admin@cmptch.sa')->firstOrFail();
+        foreach (['published', 'published', 'draft'] as $i => $status) {
+            ContentItem::create([
+                ...$row->only(['academic_year_id', 'educational_stage_id', 'semester_id', 'grade_id', 'subject_id']),
+                'content_type_id' => ContentType::value('id'), 'title' => "ملف {$i}", 'status' => $status, 'created_by' => $admin->id,
+            ]);
+        }
+        Cache::flush();
+
+        $subjects = collect($this->get('/')->assertOk()->viewData('page')['props']['subjects']);
+        $found = $subjects->firstWhere('id', $row->id);
+        $this->assertSame(2, $found['files_count']);
+        $this->assertSame($row->grade_id, $found['grade']['id']);
+        $this->assertStringNotContainsString('ملف 0', json_encode($subjects->all(), JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_the_new_words_replace_only_what_the_owner_never_wrote(): void
+    {
+        LandingSetting::current()->update([
+            'hero_title_ar' => 'كل ما يحتاجه معلم الحاسب طوال العام',
+            'cta_title_ar' => 'عنوان كتبه المالك',
+            'faqs' => [['q_ar' => 'سؤال المالك؟', 'q_en' => '', 'a_ar' => 'إجابة', 'a_en' => '']],
+        ]);
+
+        $now = LandingSetting::current();
+        $this->assertSame(LandingSetting::texts()['hero_title_ar'], $now->hero_title_ar);
+        $this->assertSame('عنوان كتبه المالك', $now->cta_title_ar);
+        $this->assertSame('سؤال المالك؟', $now->faqs[0]['q_ar']);
     }
 }

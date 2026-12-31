@@ -24,7 +24,7 @@ const steps = [
 
 <template>
     <div class="overflow-hidden">
-        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1.25fr_1fr] gap-12 items-center">
+        <div class="relative home-wrap grid lg:grid-cols-[1.25fr_1fr] gap-12 items-center">
             <div class="max-lg:text-center space-y-6 min-w-0">
                 <h2 class="text-[26px] sm:text-[40px] font-bold text-primary-dark leading-snug">خطوتك الأقرب للرخصة المهنية</h2>
                 <p class="text-sm sm:text-lg text-ink-secondary leading-relaxed">أربع محطات مرتّبة لتخصص الحاسب، من أول معيار إلى يوم الاختبار.</p>
@@ -41,7 +41,7 @@ const steps = [
                         {{ signedIn ? 'افتح الرخصة المهنية' : license.free ? 'جرّب الجزء المجاني' : 'ابدأ الاستعداد' }}
                         <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
                     </Link>
-                    <a v-if="hasPlans && !signedIn" href="#pricing" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center rounded-full border border-border-strong bg-surface hover:bg-surface-subtle text-ink text-base font-semibold transition">الباقات</a>
+                    <Link v-if="hasPlans && !signedIn" href="/plans" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center rounded-full border border-border-strong bg-surface hover:bg-surface-subtle text-ink text-base font-semibold transition">الباقات</Link>
                 </div>
             </div>
 

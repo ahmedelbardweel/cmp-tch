@@ -123,7 +123,7 @@ class ContentResetTest extends TestCase
         $this->assertSame(0, UserDevice::whereNotIn('user_id', User::select('id'))->count());
         $filled = collect((new \ReflectionClass(ContentReset::class))->getConstant('GROUPS'))->flatten()->filter(fn ($table) => DB::table($table)->exists());
         $this->assertSame(['landing_settings', 'activity_logs'], $filled->values()->all());
-        $this->assertSame('كل ما يحتاجه معلم الحاسب طوال العام', DB::table('landing_settings')->value('hero_title_ar'));
+        $this->assertSame('ملفات درسك جاهزة، عدّلها بطريقتك.', DB::table('landing_settings')->value('hero_title_ar'));
         $this->assertSame(['site.emptied'], ActivityLog::pluck('action')->all());
         $this->assertSame([], User::pluck('tours_seen')->filter()->all());
 
