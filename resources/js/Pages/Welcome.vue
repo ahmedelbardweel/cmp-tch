@@ -22,6 +22,7 @@ const props = defineProps({
     reviewsSummary: { type: Object, default: () => ({ count: 0, average: 0 }) },
     services: { type: Object, default: () => ({ count: 0, shown: [] }) },
     license: { type: Object, default: null },
+    products: { type: Array, default: () => [] },
 });
 
 const { locale, t } = useLocale();
@@ -153,7 +154,9 @@ const socialLinks = computed(() => {
                 :text="field('hero_subtitle')"
                 :primary="field('hero_cta_primary')"
                 :secondary="field('hero_cta_secondary')"
-                :has-plans="hasPlans"
+                :plans="hasPlans ? plans : []"
+                :license="license"
+                :products="products"
                 :video="landing.hero_video_url || ''"
                 :services="services"
                 :reviews="reviewsSummary"

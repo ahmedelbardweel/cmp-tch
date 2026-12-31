@@ -1,9 +1,12 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Check, Layers, Search } from 'lucide-vue-next';
+import { ArrowLeft, BookOpen, Check, ClipboardCheck, CreditCard, Download, Files, GraduationCap, Layers, NotebookPen, Presentation, Search, ShoppingBag } from 'lucide-vue-next';
 import HeroBackdrop from './HeroBackdrop.vue';
+import HeroList from './HeroList.vue';
+import HeroSlider from './HeroSlider.vue';
 import HeroVideo from './HeroVideo.vue';
+import LicenceBook from './LicenceBook.vue';
 import { sectionIcon } from './serviceIcons';
 
 const props = defineProps({
@@ -13,7 +16,10 @@ const props = defineProps({
     secondary: { type: String, default: '' },
     // A film behind everything. The section is dark then, in both themes.
     video: { type: String, default: '' },
-    hasPlans: { type: Boolean, default: false },
+    plans: { type: Array, default: () => [] },
+    license: { type: Object, default: null },
+    // Some of what the store sells: [{ title_ar, price }]
+    products: { type: Array, default: () => [] },
     services: { type: Object, default: () => ({ count: 0, shown: [] }) },
     reviews: { type: Object, default: () => ({ count: 0, average: 0 }) },
 });
@@ -21,6 +27,7 @@ const props = defineProps({
 const page = usePage();
 const signedIn = computed(() => Boolean(page.props.auth?.user));
 
+const hasPlans = computed(() => props.plans.length > 0);
 const reviewsLabel = computed(() => {
     const n = props.reviews.count;
     if (n < 3) return n === 1 ? 'رأي واحد' : 'رأيان';
@@ -39,16 +46,81 @@ onMounted(() => {
     }, 2600);
 });
 onUnmounted(() => clearInterval(turning));
+
+const riyals = (price) => `${Number(price)} ر.س`;
+const cheapest = computed(() => Math.min(...props.plans.map((plan) => Number(plan.price))));
+
+// The platform first, then one slide for each part of it. A part that is empty has no slide.
+const slides = computed(() => [
+    { key: 'all', label: 'المنصة' },
+    {
+        key: 'teacher',
+        label: 'ملفات المعلم',
+        title: 'كل ملفات درسك في مكان واحد',
+        text: 'اختر صفك ومادتك مرة واحدة، فتجد التحضير والعرض والاختبار وأوراق العمل جاهزة للتعديل والطباعة.',
+        link: signedIn.value ? { href: '/library', label: 'خدماتي' } : { href: '/register', label: 'أنشئ حسابك مجانًا' },
+        icon: NotebookPen,
+        listTitle: 'ملفات الدرس',
+        rows: [
+            { icon: NotebookPen, name: 'تحضير الدرس', note: 'Word' },
+            { icon: Presentation, name: 'العرض التقديمي', note: 'PowerPoint' },
+            { icon: ClipboardCheck, name: 'الاختبار ونموذج إجابته', note: 'PDF' },
+            { icon: Files, name: 'أوراق العمل', note: 'Word' },
+        ],
+    },
+    props.license && {
+        key: 'license',
+        label: 'الرخصة المهنية',
+        title: 'استعد للرخصة المهنية بثقة',
+        text: 'شرح المعايير، وأسئلة تتدرّب عليها، وملخصات للمراجعة، في مسار مرتّب لتخصص الحاسب.',
+        link: { href: '#license', label: 'اكتشف المسار', plain: true },
+    },
+    {
+        key: 'students',
+        label: 'ملفات الطلاب',
+        title: 'ملفات الطلاب بلا تسجيل',
+        text: 'يختار الطالب صفه ومادته، ويحمّل الملفات المتاحة له مباشرة.',
+        link: { href: '/students', label: 'افتح ملفات الطلاب' },
+        icon: BookOpen,
+        listTitle: 'ثلاث خطوات',
+        rows: [
+            { icon: GraduationCap, name: 'اختر صفك', note: '1' },
+            { icon: Layers, name: 'اختر المادة', note: '2' },
+            { icon: Download, name: 'حمّل الملف', note: '3' },
+        ],
+    },
+    props.products.length && {
+        key: 'store',
+        label: 'المتجر',
+        title: 'اشترِ ملفًا واحدًا بلا اشتراك',
+        text: 'حقائب وملفات جاهزة تدفع ثمنها مرة واحدة، وتحمّلها بعد الدفع مباشرة.',
+        link: { href: '/store', label: 'تصفّح المتجر' },
+        icon: ShoppingBag,
+        listTitle: 'من المتجر',
+        rows: props.products.map((product) => ({ icon: Files, name: product.title_ar, note: riyals(product.price) })),
+    },
+    hasPlans.value && {
+        key: 'plans',
+        label: 'الباقات',
+        title: `اشتراكات تبدأ من ${riyals(cheapest.value)}`,
+        text: 'اشترك في مادة واحدة أو في كل المواد، بالمدة التي تناسبك.',
+        link: { href: '#pricing', label: 'قارن الباقات', plain: true },
+        icon: CreditCard,
+        listTitle: 'الباقات',
+        rows: props.plans.slice(0, 4).map((plan) => ({ icon: Check, name: plan.name_ar, note: riyals(plan.price) })),
+    },
+].filter(Boolean));
 </script>
 
 <template>
     <!-- Fills the first screen, together with the header -->
-    <section :class="['relative overflow-hidden flex items-center min-h-[calc(100svh-4rem)]', video ? 'dark' : '']">
+    <section :class="['relative overflow-hidden flex min-h-[calc(100svh-4rem)]', video ? 'dark' : '']">
         <HeroVideo v-if="video" :src="video" />
         <HeroBackdrop v-else />
-        <div class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:py-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
+        <HeroSlider v-slot="{ slide }" :slides="slides">
+        <div v-if="slide.key === 'all'" class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-14 sm:pb-14 lg:py-14 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
-                <h1 class="hero-in text-[30px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
+                <h1 class="hero-in text-[28px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
                     {{ title }}
                     <span class="relative block text-accent h-[1.45em] overflow-hidden whitespace-nowrap">
                         <span class="sr-only">{{ lead }}{{ WORDS.join('، ') }}</span>
@@ -90,10 +162,10 @@ onUnmounted(() => clearInterval(turning));
                     <div class="flex">
                         <div class="logo-panel w-14 sm:w-20 shrink-0 bg-surface p-2.5 sm:p-3 space-y-2.5">
                             <i class="block h-3 rounded-[3px] bg-logo" />
-                            <i v-for="n in 7" :key="n" class="block h-2 rounded-[3px] bg-border-strong/60" :style="{ width: `${[80, 95, 60, 85, 70, 90, 55][n - 1]}%` }" />
+                            <i v-for="n in 7" :key="n" :class="['block h-2 rounded-[3px] bg-border-strong/60', n > 4 ? 'max-sm:hidden' : '']" :style="{ width: `${[80, 95, 60, 85, 70, 90, 55][n - 1]}%` }" />
                         </div>
                         <div class="flex-1 min-w-0 p-3 sm:p-4 grid grid-cols-3 gap-2 sm:gap-3">
-                            <div v-for="(service, n) in services.shown" :key="service.name_ar" :class="['rounded-[5px] border border-border-subtle bg-canvas px-1.5 py-3 sm:py-4 flex flex-col items-center gap-2 text-center', n > 5 ? 'max-sm:hidden' : '']">
+                            <div v-for="(service, n) in services.shown" :key="service.name_ar" :class="['rounded-[5px] border border-border-subtle bg-canvas px-1.5 py-3 sm:py-4 flex flex-col items-center gap-2 text-center', n > 2 ? 'max-sm:hidden' : '']">
                                 <span class="w-9 h-9 rounded-[5px] bg-accent-soft text-accent inline-flex items-center justify-center"><component :is="sectionIcon(service.category)" class="w-[18px] h-[18px]" :stroke-width="1.75" /></span>
                                 <span class="text-[11px] sm:text-xs font-semibold text-ink leading-snug line-clamp-2">{{ service.name_ar }}</span>
                             </div>
@@ -115,6 +187,24 @@ onUnmounted(() => clearInterval(turning));
                 </div>
             </div>
         </div>
+
+        <div v-else class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-10 lg:py-14 grid lg:grid-cols-[1.05fr_1fr] gap-10 items-center">
+            <div class="max-lg:text-center space-y-5 min-w-0">
+                <h2 class="text-[28px] sm:text-[42px] lg:text-[48px] font-bold text-primary-dark leading-[1.35]">{{ slide.title }}</h2>
+                <p class="text-[15px] sm:text-lg text-ink-secondary leading-relaxed max-w-xl max-lg:mx-auto">{{ slide.text }}</p>
+                <component
+                    :is="slide.link.plain ? 'a' : Link"
+                    :href="slide.link.href"
+                    class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center gap-2 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-base font-semibold transition"
+                >
+                    {{ slide.link.label }}
+                    <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
+                </component>
+            </div>
+            <LicenceBook v-if="slide.key === 'license'" :license="license" />
+            <HeroList v-else :icon="slide.icon" :title="slide.listTitle" :rows="slide.rows" />
+        </div>
+        </HeroSlider>
     </section>
 </template>
 

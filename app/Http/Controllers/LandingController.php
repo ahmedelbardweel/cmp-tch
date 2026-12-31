@@ -6,6 +6,7 @@ use App\Models\ContentType;
 use App\Models\CourseStandard;
 use App\Models\LandingSetting;
 use App\Models\ProfessionalCourse;
+use App\Models\StoreProduct;
 use App\Models\SubscriptionPlan;
 use App\Models\TeacherReview;
 use App\Services\ActivityLogger;
@@ -55,6 +56,8 @@ class LandingController extends Controller
                 ],
                 'services' => $this->services(),
                 'license' => $this->licence(),
+                'products' => StoreProduct::where('is_active', true)->orderByDesc('is_featured')->orderBy('sort_order')->orderByDesc('id')
+                    ->limit(4)->get(['title_ar', 'price'])->map(fn (StoreProduct $product) => $product->only(['title_ar', 'price']))->all(),
             ];
         });
 
