@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 
-// Slides that follow one another sideways by themselves, without end and without buttons. A slide stays seven
+// Slides that follow one another sideways by themselves, without end and without buttons. A slide stays four
 // seconds. It waits while a link in it is pointed at or focused, so it never slides away from under a click.
 const props = defineProps({
     // [{ key, label }]; the slot draws each one
@@ -20,7 +20,7 @@ const go = (n) => {
     stayed = 0;
 };
 
-const STAY = 7000;
+const STAY = 4000;
 const box = ref(null);
 let clock = null;
 let stayed = 0;
@@ -84,6 +84,6 @@ const up = (e) => {
 
 <style scoped>
 .moves {
-    transition: transform 750ms cubic-bezier(0.65, 0, 0.2, 1);
+    transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 </style>
