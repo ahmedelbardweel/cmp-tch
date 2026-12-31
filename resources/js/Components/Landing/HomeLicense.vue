@@ -2,68 +2,50 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, BookOpen, ListChecks, RefreshCw, Timer } from 'lucide-vue-next';
+import { useNames } from '../../composables/useNames';
+import HomeSection from './HomeSection.vue';
 import LicenceBook from './LicenceBook.vue';
 
 defineProps({
-    // White on a gray section, gray on a white one
-    stepClass: { type: String, default: 'bg-surface' },
+    first: { type: Boolean, default: false },
     license: { type: Object, required: true },
     hasPlans: { type: Boolean, default: false },
 });
 
 const page = usePage();
+const { t } = useNames();
 const signedIn = computed(() => Boolean(page.props.auth?.user));
 
-const steps = [
-    [BookOpen, 'تعلّم', 'كتاب ودورة'],
-    [ListChecks, 'تدرّب', 'بنك أسئلة'],
-    [RefreshCw, 'راجع', 'ملخصات'],
-    [Timer, 'اختبر', 'نماذج محاكية'],
-];
+const steps = computed(() => [
+    [BookOpen, t('تعلّم', 'Learn'), t('كتاب ودورة', 'A book and a course')],
+    [ListChecks, t('تدرّب', 'Practise'), t('بنك أسئلة', 'A question bank')],
+    [RefreshCw, t('راجع', 'Review'), t('ملخصات', 'Summaries')],
+    [Timer, t('اختبر', 'Test'), t('نماذج محاكية', 'Mock exams')],
+]);
 </script>
 
 <template>
-    <div class="overflow-hidden">
-        <div class="relative home-wrap grid lg:grid-cols-[1.25fr_1fr] gap-12 items-center">
-            <div class="max-lg:text-center space-y-6 min-w-0">
-                <h2 class="text-[26px] sm:text-[40px] font-bold text-primary-dark leading-snug">خطوتك الأقرب للرخصة المهنية</h2>
-                <p class="text-sm sm:text-lg text-ink-secondary leading-relaxed">أربع محطات مرتّبة لتخصص الحاسب، من أول معيار إلى يوم الاختبار.</p>
-
-                <ol class="steps grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-1 text-start">
-                    <li v-for="[icon, name, note] in steps" :key="name" :class="['step py-3 px-3 sm:ps-6 sm:pe-5 flex items-center gap-2.5 min-w-0', stepClass]">
-                        <span class="w-9 h-9 shrink-0 rounded-mini bg-accent-soft text-accent inline-flex items-center justify-center"><component :is="icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" /></span>
-                        <span class="min-w-0"><b class="block text-[15px] text-ink leading-tight">{{ name }}</b><span class="block text-xs text-ink-secondary mt-1 whitespace-nowrap">{{ note }}</span></span>
+    <HomeSection id="license" :first="first" :label="t('الرخصة المهنية', 'Professional licence')" :title="t('خطوتك الأقرب للرخصة المهنية', 'Your nearest step to the licence')" :text="t('أربع محطات مرتّبة لتخصص الحاسب، من أول معيار إلى يوم الاختبار.', 'Four stations for computing teachers, from the first standard to exam day.')">
+        <div class="grid lg:grid-cols-[1fr_47.5%] gap-3 sm:gap-4">
+            <div class="flex flex-col gap-3 sm:gap-4 min-w-0">
+                <ol class="flex-1 grid grid-cols-2 gap-2.5 sm:gap-4">
+                    <li v-for="[icon, name, note] in steps" :key="name" class="rounded-card border border-border bg-surface p-4 sm:p-5 flex flex-col justify-center min-w-0">
+                        <span class="home-tile text-accent"><component :is="icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" /></span>
+                        <span class="mt-2 text-base sm:text-[20px] font-bold text-primary-dark leading-relaxed">{{ name }}</span>
+                        <span class="mt-0.5 text-sm sm:text-[16px] text-ink-secondary leading-relaxed">{{ note }}</span>
                     </li>
                 </ol>
-
-                <div class="flex flex-wrap max-lg:justify-center gap-3">
-                    <Link :href="signedIn ? '/courses' : '/register'" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center gap-2 rounded-full bg-logo hover:bg-logo-hover text-on-accent text-base font-semibold transition">
-                        {{ signedIn ? 'افتح الرخصة المهنية' : license.free ? 'جرّب الجزء المجاني' : 'ابدأ الاستعداد' }}
-                        <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
+                <div class="flex flex-wrap gap-2.5 sm:gap-3">
+                    <Link :href="signedIn ? '/courses' : '/register'" class="home-btn max-sm:w-full bg-logo hover:bg-logo-hover text-on-accent">
+                        {{ signedIn ? t('افتح الرخصة المهنية', 'Open the licence') : license.free ? t('جرّب الجزء المجاني', 'Try the free part') : t('ابدأ الاستعداد', 'Start preparing') }}
+                        <ArrowLeft class="w-[18px] h-[18px] shrink-0 ltr:rotate-180" :stroke-width="2" aria-hidden="true" />
                     </Link>
-                    <Link v-if="hasPlans && !signedIn" href="/plans" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center rounded-full border border-border-strong bg-surface hover:bg-surface-subtle text-ink text-base font-semibold transition">الباقات</Link>
+                    <Link v-if="hasPlans && !signedIn" href="/plans" class="home-btn max-sm:w-full border border-border-strong text-ink hover:bg-surface">{{ t('الباقات', 'Plans') }}</Link>
                 </div>
             </div>
-
-            <LicenceBook :license="license" />
+            <div class="home-dots rounded-[20px] bg-panel px-4 py-10 grid place-items-center overflow-hidden">
+                <LicenceBook :license="license" />
+            </div>
         </div>
-    </div>
+    </HomeSection>
 </template>
-
-<style scoped>
-.step {
-    border-radius: 16px;
-}
-
-@media (min-width: 640px) {
-    /* Each step points to the next one, to the left */
-    .step {
-        border-radius: 0;
-        clip-path: polygon(100% 0, 14px 0, 0 50%, 14px 100%, 100% 100%, calc(100% - 14px) 50%);
-    }
-
-    .step:first-child {
-        clip-path: polygon(100% 0, 14px 0, 0 50%, 14px 100%, 100% 100%);
-    }
-}
-</style>

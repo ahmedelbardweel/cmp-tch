@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContentType;
 use App\Models\CourseStandard;
 use App\Models\Curriculum;
 use App\Models\LandingSetting;
 use App\Models\ProfessionalCourse;
+use App\Models\StoreProduct;
 use App\Models\SubscriptionPlan;
 use App\Models\TeacherReview;
 use App\Services\ActivityLogger;
@@ -31,7 +33,8 @@ class LandingController extends Controller
         $data = $this->data();
 
         return Inertia::render('Welcome', [
-            ...array_intersect_key($data, array_flip(['landing', 'reviews'])),
+            ...array_intersect_key($data, array_flip(['landing', 'plans', 'reviews'])),
+            ...Cache::remember('landing_home_lists', 60, fn () => $this->lists()),
             'license' => $data['license'],
             // Read again when a file is published, a minute later at most
             'subjects' => Cache::remember('landing_subjects', 60, fn () => $this->subjects()),
@@ -97,6 +100,22 @@ class LandingController extends Controller
             'track' => $names($row->track),
             'files_count' => $row->files_count,
         ])->all();
+    }
+
+    /**
+     * The services of the library, and the first products of the store in the store's own order.
+     *
+     * @return array<string, mixed>
+     */
+    private function lists(): array
+    {
+        return [
+            'services' => ContentType::ordered(activeOnly: true)
+                ->map(fn (ContentType $type) => $type->only(['id', 'name_ar', 'name_en', 'category']))->all(),
+            'products' => StoreProduct::where('is_active', true)
+                ->orderByDesc('is_featured')->orderBy('sort_order')->latest('id')->limit(3)->get()
+                ->map(fn (StoreProduct $product) => $product->only(['id', 'slug', 'title_ar', 'title_en', 'summary_ar', 'summary_en', 'price', 'compare_at_price', 'cover_image_url']))->all(),
+        ];
     }
 
     /** What the public pages show, kept for a minute */

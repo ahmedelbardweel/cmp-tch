@@ -4,10 +4,16 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import PublicLayout from '../Layouts/PublicLayout.vue';
+import ContactSection from '../Components/Landing/ContactSection.vue';
+import HomeAbout from '../Components/Landing/HomeAbout.vue';
 import HomeFinder from '../Components/Landing/HomeFinder.vue';
 import HomeLibrary from '../Components/Landing/HomeLibrary.vue';
+import HomeLicense from '../Components/Landing/HomeLicense.vue';
 import HomePaths from '../Components/Landing/HomePaths.vue';
+import HomePlans from '../Components/Landing/HomePlans.vue';
 import HomeReviews from '../Components/Landing/HomeReviews.vue';
+import HomeServices from '../Components/Landing/HomeServices.vue';
+import HomeStore from '../Components/Landing/HomeStore.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
 
@@ -16,6 +22,9 @@ const props = defineProps({
     reviews: { type: Array, default: () => [] },
     license: { type: Object, default: null },
     subjects: { type: Array, default: () => [] },
+    services: { type: Array, default: () => [] },
+    products: { type: Array, default: () => [] },
+    plans: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -28,12 +37,17 @@ const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en
     <Head :title="t('معلم الحاسب', 'Computer Teacher')" />
 
     <PublicLayout :landing="landing">
-        <HomeTop :badge="field('hero_badge')" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('تصفّح موادك', 'Browse your subjects')" />
+        <HomeTop :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('تصفّح موادك', 'Browse your subjects')" />
         <HomeFinder v-if="subjects.length" :subjects="subjects" />
         <div v-else id="finder" />
         <HomeLibrary v-if="landing.show_features && landing.features?.length" :title="field('features_title')" :text="field('features_subtitle')" :cards="landing.features" />
         <HomePaths :license="Boolean(license)" />
+        <HomeServices v-if="services.length" :services="services" />
+        <HomeLicense v-if="license" :license="license" />
+        <HomeStore v-if="products.length" :products="products" />
+        <HomePlans v-if="plans.length" :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
         <HomeReviews v-if="reviews.length" :reviews="reviews" />
+        <HomeAbout v-if="landing.show_about ?? true" :landing="landing" />
 
         <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px] grid lg:grid-cols-[1fr_63%] gap-5 items-start">
             <SectionHead :label="t('قبل أن تبدأ', 'Before you start')" :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />
@@ -44,6 +58,8 @@ const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en
                 </div>
             </dl>
         </section>
+
+        <ContactSection v-if="landing.show_contact ?? true" :landing="landing" />
 
         <div class="home-wrap pt-10 sm:pt-[74px] pb-9 sm:pb-[68px]">
             <section v-if="landing.show_cta && field('cta_title')" class="rounded-[20px] bg-panel px-5 py-6 sm:px-9 sm:py-10 flex flex-col md:flex-row md:items-center justify-between gap-4">

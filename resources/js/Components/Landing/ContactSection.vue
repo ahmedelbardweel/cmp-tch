@@ -7,29 +7,37 @@ import AppButton from '../UI/AppButton.vue';
 import AppInput from '../UI/AppInput.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
 import CardArrow from '../UI/CardArrow.vue';
-import SectionTitle from './SectionTitle.vue';
+import HomeSection from './HomeSection.vue';
 
 // The ways to reach the team, each one a card that opens it, beside a form for writing here
-const props = defineProps({
-    title: { type: String, default: '' },
-    subtitle: { type: String, default: '' },
-    location: { type: String, default: '' },
-    email: { type: String, default: '' },
-    phone: { type: String, default: '' },
-    whatsapp: { type: String, default: '' },
-    cardClass: { type: String, default: 'bg-surface' },
-});
+const props = defineProps({ landing: { type: Object, required: true } });
 
 const page = usePage();
 const { t } = useNames();
+const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en`] || props.landing[`${base}_ar`]) || '';
+const phone = computed(() => props.landing.contact_phone || '');
+const email = computed(() => props.landing.contact_email || '');
+const location = computed(() => field('contact_location'));
+
+const whatsappDigits = computed(() => {
+    const raw = props.landing.contact_whatsapp || props.landing.contact_phone || '';
+    // wa.me wants 9665…, however the number was written in the settings
+    return String(raw).replace(/\D+/g, '').replace(/^00/, '').replace(/^0?5(?=\d{8}$)/, '9665');
+});
+
+const whatsappHref = computed(() => {
+    if (props.landing.social_whatsapp) return props.landing.social_whatsapp;
+    if (whatsappDigits.value) return `https://wa.me/${whatsappDigits.value}`;
+    return '';
+});
 
 // 00966504883472 is easier to read as +966 50 488 3472
-const readablePhone = computed(() => props.phone.replace(/[\s-]/g, '').replace(/^00/, '+').replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3'));
+const readablePhone = computed(() => phone.value.replace(/[\s-]/g, '').replace(/^00/, '+').replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3'));
 
 const channels = computed(() => [
-    props.whatsapp && { icon: MessageCircle, label: t('واتساب', 'WhatsApp'), value: t('راسلنا مباشرة', 'Message us directly'), href: props.whatsapp, blank: true },
-    props.phone && { icon: Phone, label: t('اتصال', 'Call'), value: readablePhone.value, href: `tel:${readablePhone.value.replace(/\s/g, '')}`, ltr: true },
-    props.email && { icon: Mail, label: t('البريد الإلكتروني', 'Email'), value: props.email, href: `mailto:${props.email}`, ltr: true },
+    whatsappHref.value && { icon: MessageCircle, label: t('واتساب', 'WhatsApp'), value: t('راسلنا مباشرة', 'Message us directly'), href: whatsappHref.value, blank: true },
+    phone.value && { icon: Phone, label: t('اتصال', 'Call'), value: readablePhone.value, href: `tel:${readablePhone.value.replace(/\s/g, '')}`, ltr: true },
+    email.value && { icon: Mail, label: t('البريد الإلكتروني', 'Email'), value: email.value, href: `mailto:${email.value}`, ltr: true },
 ].filter(Boolean));
 
 const form = useForm({ name: '', email: '', phone: '', subject: '', message: '' });
@@ -45,12 +53,13 @@ const submit = () => form.post('/contact', {
 </script>
 
 <template>
-    <div class="home-wrap space-y-8 sm:space-y-10">
-        <SectionTitle
-            :title="title || t('لا تتردد في الاتصال بنا', 'Feel Free to Reach Out')"
-            :text="subtitle || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.')"
-        />
-
+    <HomeSection
+        id="contact"
+        band
+        :label="t('تواصل معنا', 'Contact us')"
+        :title="field('contact_title') || t('لا تتردد في الاتصال بنا', 'Feel Free to Reach Out')"
+        :text="field('contact_subtitle') || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.')"
+    >
         <div :class="['grid grid-cols-1 gap-3 sm:gap-4 items-stretch', channels.length ? 'lg:grid-cols-12' : 'max-w-2xl mx-auto']">
             <div v-if="channels.length" class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
                 <a
@@ -59,14 +68,14 @@ const submit = () => form.post('/contact', {
                     :href="channel.href"
                     :target="channel.blank ? '_blank' : undefined"
                     :rel="channel.blank ? 'noopener noreferrer' : undefined"
-                    :class="['group card-link flex-1 lg:max-h-48 rounded-card border border-border p-4 sm:p-5 flex items-center gap-3.5', cardClass]"
+                    :class="['group card-link flex-1 lg:max-h-48 rounded-card border border-border p-4 sm:p-5 flex items-center gap-3.5 bg-surface']"
                 >
-                    <span class="w-11 h-11 rounded-mini bg-primary-soft text-primary-dark inline-flex items-center justify-center shrink-0">
-                        <component :is="channel.icon" class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" />
+                    <span class="home-tile text-accent">
+                        <component :is="channel.icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" />
                     </span>
                     <span class="min-w-0 flex-1 space-y-0.5">
-                        <span class="block text-base font-bold text-primary-dark">{{ channel.label }}</span>
-                        <span class="block text-sm text-ink-secondary break-words"><bdi :dir="channel.ltr ? 'ltr' : undefined">{{ channel.value }}</bdi></span>
+                        <span class="block text-base sm:text-[20px] font-bold text-primary-dark">{{ channel.label }}</span>
+                        <span class="block text-[15px] sm:text-[16px] text-ink-secondary break-words"><bdi :dir="channel.ltr ? 'ltr' : undefined">{{ channel.value }}</bdi></span>
                     </span>
                     <CardArrow />
                 </a>
@@ -76,7 +85,7 @@ const submit = () => form.post('/contact', {
                 </p>
             </div>
 
-            <div :class="['rounded-card border border-border p-4 sm:p-6', channels.length ? 'lg:col-span-8' : '', cardClass]">
+            <div :class="['rounded-card border border-border p-4 sm:p-6', channels.length ? 'lg:col-span-8' : '', 'bg-surface']">
                 <div v-if="sent" role="status" class="h-full min-h-64 flex flex-col items-center justify-center text-center gap-3">
                     <span class="w-14 h-14 rounded-mini bg-success-soft text-success inline-flex items-center justify-center">
                         <CheckCircle2 class="w-7 h-7" :stroke-width="1.75" aria-hidden="true" />
@@ -88,8 +97,8 @@ const submit = () => form.post('/contact', {
 
                 <form v-else class="space-y-4" @submit.prevent="submit">
                     <div>
-                        <h3 class="text-base sm:text-lg font-bold text-primary-dark">{{ t('أو اكتب لنا هنا', 'Or write to us here') }}</h3>
-                        <p class="text-sm text-ink-secondary mt-0.5">{{ t('نرد عليك على بريدك أو جوالك.', 'We will reply by email or phone.') }}</p>
+                        <h3 class="text-lg sm:text-[20px] font-bold text-primary-dark">{{ t('أو اكتب لنا هنا', 'Or write to us here') }}</h3>
+                        <p class="text-[15px] sm:text-[16px] text-ink-secondary mt-0.5">{{ t('نرد عليك على بريدك أو جوالك.', 'We will reply by email or phone.') }}</p>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <AppInput id="contact-name" v-model="form.name" autocomplete="name" :label="t('الاسم', 'Name')" :placeholder="t('مثال: أحمد محمد', 'e.g. Ahmed Mohammed')" :error="form.errors.name" required />
@@ -98,9 +107,9 @@ const submit = () => form.post('/contact', {
                         <AppInput id="contact-subject" v-model="form.subject" :label="t('الموضوع', 'Subject')" :placeholder="t('مثال: سؤال عن باقة المهارات الرقمية', 'e.g. A question about a plan')" :error="form.errors.subject" required />
                     </div>
                     <AppTextarea id="contact-message" v-model="form.message" :rows="5" :label="t('الرسالة', 'Message')" :placeholder="t('مثال: أدرّس الصف الأول المتوسط، فما الباقة المناسبة لي؟', 'e.g. I teach grade 7, which plan suits me?')" :error="form.errors.message" required />
-                    <AppButton action="send" :loading="form.processing" type="submit" class="w-full sm:w-auto sm:min-w-44 min-h-[44px]">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الرسالة', 'Send message') }}</AppButton>
+                    <AppButton action="send" :loading="form.processing" type="submit" class="w-full sm:w-auto sm:min-w-44 min-h-[48px] !text-[16px]">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الرسالة', 'Send message') }}</AppButton>
                 </form>
             </div>
         </div>
-    </div>
+    </HomeSection>
 </template>

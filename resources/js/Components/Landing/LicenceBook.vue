@@ -25,7 +25,7 @@ const facts = computed(() => [
                 <span class="rounded-ctl bg-logo text-on-accent text-sm sm:text-base font-bold px-4 py-1.5">تخصص الحاسب</span>
             </div>
         </div>
-        <span v-for="(fact, n) in facts" :key="fact" :class="['absolute inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-white text-sm font-semibold', glass ? 'glass' : 'border border-white/20 bg-[#2C3737]', n ? 'bottom-8 -end-6 sm:-end-14' : 'top-4 -start-6 sm:-start-12']">
+        <span v-for="(fact, n) in facts" :key="fact" :class="['absolute inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-white text-sm font-semibold', glass ? 'glass' : 'border border-white/20 bg-[#2C3737]', n ? '-bottom-2 sm:bottom-8 -end-6 sm:-end-14' : 'top-4 -start-6 sm:-start-12']">
             <Check class="w-4 h-4 text-[#E39A4E]" aria-hidden="true" /> {{ fact }}
         </span>
     </div>

@@ -97,7 +97,7 @@ const openSections = reactive({
 
 const sectionErrorKeys = {
     visibility: ['show_features', 'show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
-    hero: ['hero_badge_ar', 'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
+    hero: ['hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
     features: ['features_title_ar', 'features_subtitle_ar', 'features'],
     cta: ['cta_title_ar', 'cta_subtitle_ar'],
     about: ['about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
@@ -204,7 +204,6 @@ const submit = () => {
             </FormFold>
             <FormFold v-model:open="openSections.hero" :title="t('أعلى الصفحة', 'Top of the page')" :error="sectionHasError('hero')">
                 <FormSection :title="t('النصوص', 'Texts')">
-                    <AppInput v-model="form.hero_badge_ar" class="wide" dir="rtl" :label="t('السطر الصغير فوق العنوان', 'Small line above the title')" placeholder="مثال: منصة سعودية لمعلّمي الحاسب" :error="form.errors.hero_badge_ar" />
                     <AppInput v-model="form.hero_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
                     <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
                     <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: أنشئ حسابًا مجانيًا" :error="form.errors.hero_cta_primary_ar" />

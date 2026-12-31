@@ -16,8 +16,6 @@ const { t } = useNames();
     <Head :title="t('الرخصة المهنية', 'Professional licence')" />
 
     <PublicLayout :landing="landing">
-        <section class="py-10 sm:py-[72px]">
-            <HomeLicense :license="license" :has-plans="hasPlans" />
-        </section>
+        <HomeLicense first class="pb-10 sm:pb-[60px]" :license="license" :has-plans="hasPlans" />
     </PublicLayout>
 </template>

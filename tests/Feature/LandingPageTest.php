@@ -74,7 +74,9 @@ class LandingPageTest extends TestCase
         $this->get('/')->assertInertia(fn (Assert $page) => $page
             ->where('license', null)
             ->where('siteNav.sections', fn ($sections) => ! collect($sections)->contains('license'))
-            ->missing('plans'));
+            ->has('plans.0.price')
+            ->has('services.0.name_ar')
+            ->where('products', fn ($products) => count($products) <= 3 && ! str_contains(json_encode($products), 'file_')));
         $this->get('/licence')->assertRedirect('/');
         $this->get('/plans')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Landing/Plans')->has('plans.0.price'));
         $this->get('/about')->assertInertia(fn (Assert $page) => $page->component('Landing/About')->has('landing.contact_email'));
@@ -85,7 +87,8 @@ class LandingPageTest extends TestCase
         Cache::flush();
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page
-            ->where('siteNav.sections', fn ($sections) => collect($sections)->contains('license')));
+            ->where('siteNav.sections', fn ($sections) => collect($sections)->contains('license'))
+            ->where('plans', []));
         $this->get('/licence')->assertInertia(fn (Assert $page) => $page
             ->component('Landing/Licence')
             ->where('license.lessons', 1)
