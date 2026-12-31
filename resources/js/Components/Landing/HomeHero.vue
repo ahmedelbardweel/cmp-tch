@@ -9,6 +9,8 @@ const props = defineProps({
     text: { type: String, default: '' },
     primary: { type: String, default: '' },
     secondary: { type: String, default: '' },
+    // Whether the announcement line is above the header
+    strip: { type: Boolean, default: false },
     hasPlans: { type: Boolean, default: false },
     services: { type: Object, default: () => ({ count: 0, shown: [] }) },
     reviews: { type: Object, default: () => ({ count: 0, average: 0 }) },
@@ -38,14 +40,15 @@ onUnmounted(() => clearInterval(turning));
 </script>
 
 <template>
-    <section class="hero relative overflow-hidden">
-        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:py-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
+    <!-- Fills the first screen, together with what is above it -->
+    <section :class="['hero relative overflow-hidden flex items-center', strip ? 'min-h-[calc(100svh-4rem-44px)]' : 'min-h-[calc(100svh-4rem)]']">
+        <div class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:py-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
                 <h1 class="hero-in text-[30px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
                     {{ title }}
-                    <span class="block text-accent h-[1.45em] overflow-hidden whitespace-nowrap">
+                    <span class="relative block text-accent h-[1.45em] overflow-hidden whitespace-nowrap">
                         <span class="sr-only">{{ lead }}{{ WORDS.join('، ') }}</span>
-                        <Transition name="word" mode="out-in">
+                        <Transition name="word">
                             <span :key="word" class="block" aria-hidden="true">{{ lead }}{{ WORDS[word] }}</span>
                         </Transition>
                     </span>
@@ -123,6 +126,13 @@ onUnmounted(() => clearInterval(turning));
 .word-enter-active,
 .word-leave-active {
     transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 220ms;
+}
+
+/* The old word leaves while the new one comes, so the line is never empty */
+.word-leave-active {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
 }
 
 .word-enter-from {

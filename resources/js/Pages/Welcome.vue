@@ -161,6 +161,7 @@ const socialLinks = computed(() => {
                 :primary="field('hero_cta_primary')"
                 :secondary="field('hero_cta_secondary')"
                 :has-plans="hasPlans"
+                :strip="licenseWithPlan"
                 :services="services"
                 :reviews="reviewsSummary"
             />
