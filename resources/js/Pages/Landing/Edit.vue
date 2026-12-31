@@ -207,7 +207,7 @@ const submit = () => {
                     <AppInput v-model="form.hero_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
                     <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
                     <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: أنشئ حسابًا مجانيًا" :error="form.errors.hero_cta_primary_ar" />
-                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: تصفّح موادك" :error="form.errors.hero_cta_secondary_ar" />
+                    <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_secondary_ar" />
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.features" :title="t('مكتبة الدروس', 'Lesson library')" :error="sectionHasError('features')" :count="form.features.length" :note="t('الأيقونة تتبع كلمات العنوان.', 'The icon follows the words of the title.')">

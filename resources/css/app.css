@@ -1247,26 +1247,79 @@ select:not([multiple]):dir(rtl) {
         }
     }
 
-    /* The top of the home page: a desk seen from above, upright for a phone, and dark in the dark look */
+    /* The top of the home page: a desk seen from above, upright for a phone, and dark in the dark look (HomeDesk.vue) */
     .home-desk {
-        --desk: #E8E9E7;
+        --desk: #E9EAE8;
         margin-top: calc(-4rem - 1px);
         min-height: max(620px, 100svh);
-        background: var(--desk) url('../images/hero-desk-wide-light.webp') center / cover no-repeat;
+        background-color: var(--desk);
     }
 
     .home-desk:where(.dark, .dark *) {
         --desk: #2C322F;
-        background-image: url('../images/hero-desk-wide-dark.webp');
+    }
+
+    .desk {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        overflow: hidden;
+        container-type: size;
+        pointer-events: none;
+    }
+
+    /* The desk covers the section, whatever its shape */
+    .desk-top {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100cqw, 100cqh * 16 / 9);
+        aspect-ratio: 16 / 9;
+        translate: -50% -50%;
+    }
+
+    .desk-tall {
+        display: none;
+        width: max(100cqw, 100cqh * 9 / 16);
+        aspect-ratio: 9 / 16;
     }
 
     @media (orientation: portrait) {
-        .home-desk {
-            background-image: url('../images/hero-desk-tall-light.webp');
+        .desk-wide {
+            display: none;
         }
 
-        .home-desk:where(.dark, .dark *) {
-            background-image: url('../images/hero-desk-tall-dark.webp');
+        .desk-tall {
+            display: block;
+        }
+    }
+
+    .desk-piece {
+        position: absolute;
+        visibility: hidden;
+        background-repeat: no-repeat;
+    }
+
+    /* Each piece slides in from outside to its place, until the desk is laid */
+    .desk-ready .desk-piece {
+        visibility: visible;
+        background-image: var(--sheet-light);
+        animation: desk-piece 1000ms cubic-bezier(0.16, 0.84, 0.24, 1) backwards;
+    }
+
+    .desk-ready .desk-piece:where(.dark, .dark *) {
+        background-image: var(--sheet-dark);
+    }
+
+    @keyframes desk-piece {
+        from {
+            transform: translate(var(--from-x), var(--from-y)) rotate(var(--turn)) scale(1.08);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .desk-ready .desk-piece {
+            animation: none;
         }
     }
 

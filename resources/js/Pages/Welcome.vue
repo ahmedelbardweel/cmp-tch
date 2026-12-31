@@ -47,7 +47,7 @@ onUnmounted(() => watcher?.disconnect());
     <Head :title="t('معلم الحاسب', 'Computer Teacher')" />
 
     <PublicLayout :landing="landing" :over="overTop">
-        <HomeTop ref="top" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('تصفّح موادك', 'Browse your subjects')" />
+        <HomeTop ref="top" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('الاشتراكات', 'Subscriptions')" />
         <HomeFinder v-if="subjects.length" :subjects="subjects" />
         <div v-else id="finder" />
         <HomeLibrary v-if="landing.show_features && landing.features?.length" :title="field('features_title')" :text="field('features_subtitle')" :cards="landing.features" />
