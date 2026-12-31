@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Check, Layers, Search } from 'lucide-vue-next';
+import HeroBackdrop from './HeroBackdrop.vue';
 import { sectionIcon } from './serviceIcons';
 
 const props = defineProps({
@@ -42,6 +43,7 @@ onUnmounted(() => clearInterval(turning));
 <template>
     <!-- Fills the first screen, together with what is above it -->
     <section :class="['hero relative overflow-hidden flex items-center', strip ? 'min-h-[calc(100svh-4rem-44px)]' : 'min-h-[calc(100svh-4rem)]']">
+        <HeroBackdrop />
         <div class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:py-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
                 <h1 class="hero-in text-[30px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
@@ -115,14 +117,6 @@ onUnmounted(() => clearInterval(turning));
 </template>
 
 <style scoped>
-.hero {
-    background:
-        repeating-linear-gradient(115deg, transparent 0 46px, color-mix(in srgb, var(--color-logo) 7%, transparent) 46px 47px),
-        radial-gradient(60% 80% at 12% 0%, color-mix(in srgb, var(--color-logo) 24%, transparent), transparent 70%),
-        radial-gradient(45% 70% at 78% 20%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 70%),
-        var(--color-canvas);
-}
-
 .word-enter-active,
 .word-leave-active {
     transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 220ms;
