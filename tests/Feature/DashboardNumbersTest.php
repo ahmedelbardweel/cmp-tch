@@ -10,8 +10,10 @@ use App\Models\SubscriptionPlan;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\DashboardNumbers;
+use App\Services\FinanceService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestCase;
 
@@ -63,6 +65,18 @@ class DashboardNumbersTest extends TestCase
         $this->assertSame([100.0, 10], [last($numbers['cards']['revenue']['points']) - 10, count($numbers['cards']['revenue']['points'])]);
         $this->assertSame(['month' => '2026-12', 'now' => 110.0, 'before' => 40.0], last($numbers['months']));
         $this->assertCount(12, $numbers['months']);
+    }
+
+    public function test_a_refund_leaves_the_net_revenue_once(): void
+    {
+        $this->paid(100, '2026-12-15 01:00:00');
+        $this->paid(60, '2026-12-14 01:00:00');
+        $finance = app(FinanceService::class);
+        $this->assertTrue($finance->refundTransaction(Transaction::where('amount', 60)->sole(), $this->admin, Request::create('/'))['ok']);
+
+        $summary = $finance->summary();
+        $this->assertSame([160.0, 60.0, 100.0, 100.0], [$summary['gross_revenue'], $summary['total_refunds'], $summary['net_revenue'], $summary['monthly_revenue']]);
+        $this->assertSame(100.0, app(DashboardNumbers::class)->for($this->admin, 'month')['cards']['revenue']['total']);
     }
 
     public function test_plans_are_ranked_and_unpaid_ones_do_not_count(): void

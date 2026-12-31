@@ -215,13 +215,14 @@ class FinanceService
     {
         $payments = [Transaction::TYPE_PAYMENT, Transaction::TYPE_MANUAL];
 
+        // A returned payment is marked "refunded" and its refund is a row of its own: it counts in the gross, then the refund takes it out once
         $money = Transaction::query()->toBase()
-            ->where('status', Transaction::STATUS_COMPLETED)
+            ->whereIn('status', [Transaction::STATUS_COMPLETED, Transaction::STATUS_REFUNDED])
             ->selectRaw(
                 'sum(case when type in (?, ?) then amount else 0 end) as gross, '
                 .'sum(case when type = ? then amount else 0 end) as refunds, '
-                .'sum(case when type in (?, ?) and created_at >= ? then amount else 0 end) as monthly',
-                [...$payments, Transaction::TYPE_REFUND, ...$payments, now()->startOfMonth()->toDateTimeString()]
+                .'sum(case when type in (?, ?) and status = ? and created_at >= ? then amount else 0 end) as monthly',
+                [...$payments, Transaction::TYPE_REFUND, ...$payments, Transaction::STATUS_COMPLETED, now()->startOfMonth()->toDateTimeString()]
             )
             ->first();
 
