@@ -326,7 +326,7 @@
 
 .chart-grow {
     transform-origin: bottom;
-    animation: chart-grow 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation: chart-grow 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 /* The year before: the grey of the logo in slanted lines, so the two years differ by more than their colour */
@@ -337,11 +337,11 @@
 
 .chart-reach {
     transform-origin: right;
-    animation: chart-reach 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation: chart-reach 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 .chart-wipe {
-    animation: chart-wipe 600ms ease-out;
+    animation: chart-wipe 420ms ease-out;
 }
 
 .fade-in {
@@ -349,7 +349,7 @@
 }
 
 .rise-in {
-    animation: rise-in 260ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    animation: rise-in 200ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
 /* The page comes from the edge across from the side menu, one part after the other.
@@ -362,17 +362,17 @@
 }
 
 .page-in {
-    --page-from: 35%;
-    --page-time: 460ms;
+    --page-from: 48px;
+    --page-time: 280ms;
 }
 
 .page-open {
     --page-from: 110%;
-    --page-time: 650ms;
+    --page-time: 420ms;
 }
 
 [dir='rtl'] .page-in {
-    --page-from: -35%;
+    --page-from: -48px;
 }
 
 [dir='rtl'] .page-open {
@@ -383,10 +383,10 @@
     animation: page-in var(--page-time) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
-.page-in > :nth-child(2) { animation-delay: 50ms; }
-.page-in > :nth-child(3) { animation-delay: 100ms; }
-.page-in > :nth-child(4) { animation-delay: 150ms; }
-.page-in > :nth-child(n + 5) { animation-delay: 200ms; }
+.page-in > :nth-child(2) { animation-delay: 25ms; }
+.page-in > :nth-child(3) { animation-delay: 50ms; }
+.page-in > :nth-child(4) { animation-delay: 75ms; }
+.page-in > :nth-child(n + 5) { animation-delay: 100ms; }
 
 /* Windows and menus: they open from where they belong and close a little faster */
 @keyframes window-in {
@@ -425,34 +425,34 @@
 }
 
 .window-in {
-    animation: window-in 380ms var(--ease-spring) backwards;
+    animation: window-in 280ms var(--ease-spring) backwards;
 }
 
 /* A form over the page: it rises from the bottom edge on a phone, and its parts follow it */
 .form-window {
-    animation: window-in 380ms var(--ease-spring) backwards;
+    animation: window-in 280ms var(--ease-spring) backwards;
 }
 
 @media (max-width: 639px) {
     .form-window {
-        animation: form-up 340ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+        animation: form-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     }
 }
 
 .form-window form > div > section {
-    animation: rise-in 300ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    animation: rise-in 220ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
 .form-window form > div > section:nth-of-type(1) {
-    animation-delay: 70ms;
+    animation-delay: 40ms;
 }
 
 .form-window form > div > section:nth-of-type(2) {
-    animation-delay: 120ms;
+    animation-delay: 70ms;
 }
 
 .form-window form > div > section:nth-of-type(n + 3) {
-    animation-delay: 170ms;
+    animation-delay: 100ms;
 }
 
 @keyframes form-up {
@@ -463,7 +463,7 @@
 
 .pop-in {
     transform-origin: top;
-    animation: pop-in 300ms var(--ease-spring) backwards;
+    animation: pop-in 220ms var(--ease-spring) backwards;
 }
 
 /* The side menu comes from its own edge of the screen, and its lines follow it */
@@ -483,7 +483,7 @@
 .menu-in {
     --from: -120%;
     overflow: clip;
-    animation: menu-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation: menu-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 [dir='rtl'] .menu-in {
@@ -491,15 +491,15 @@
 }
 
 .menu-in > * {
-    animation: menu-line 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 420ms backwards;
+    animation: menu-line 300ms cubic-bezier(0.2, 0.8, 0.2, 1) 240ms backwards;
 }
 
-.menu-in > :nth-child(1) { animation-delay: 180ms; }
-.menu-in > :nth-child(2) { animation-delay: 220ms; }
-.menu-in > :nth-child(3) { animation-delay: 260ms; }
-.menu-in > :nth-child(4) { animation-delay: 300ms; }
-.menu-in > :nth-child(5) { animation-delay: 340ms; }
-.menu-in > :nth-child(6) { animation-delay: 380ms; }
+.menu-in > :nth-child(1) { animation-delay: 90ms; }
+.menu-in > :nth-child(2) { animation-delay: 115ms; }
+.menu-in > :nth-child(3) { animation-delay: 140ms; }
+.menu-in > :nth-child(4) { animation-delay: 165ms; }
+.menu-in > :nth-child(5) { animation-delay: 190ms; }
+.menu-in > :nth-child(6) { animation-delay: 215ms; }
 
 /* The bar at the top comes down from its own edge, and its parts follow it */
 @keyframes bar-in {
@@ -516,20 +516,20 @@
 }
 
 .bar-in {
-    animation: bar-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation: bar-in 400ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .bar-in > :first-child > * {
-    animation: bar-part 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms backwards;
+    animation: bar-part 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 100ms backwards;
 }
 
-.bar-in > :first-child > :nth-child(2) { animation-delay: 240ms; }
-.bar-in > :first-child > :nth-child(n + 3) { animation-delay: 300ms; }
+.bar-in > :first-child > :nth-child(2) { animation-delay: 130ms; }
+.bar-in > :first-child > :nth-child(n + 3) { animation-delay: 160ms; }
 
 /* On a phone the search has no box of its own, so its button moves by itself */
 @media (max-width: 767px) {
     .bar-in > :first-child > .max-md\:contents > * {
-        animation: bar-part 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 240ms backwards;
+        animation: bar-part 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 130ms backwards;
     }
 }
 
@@ -539,15 +539,15 @@
 
 /* The words of the home page are there from the first moment; they only settle */
 .hero-in {
-    animation: hero-in 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation: hero-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 .hero-in + .hero-in {
-    animation-duration: 750ms;
+    animation-duration: 500ms;
 }
 
 .hero-in + .hero-in + .hero-in {
-    animation-duration: 900ms;
+    animation-duration: 580ms;
 }
 
 .leave-leave-active {
@@ -561,7 +561,7 @@
 
 .drawer-enter-active,
 .drawer-leave-active {
-    transition: opacity 220ms ease-out;
+    transition: opacity 180ms ease-out;
 }
 
 .drawer-leave-active {
@@ -570,7 +570,7 @@
 
 .drawer-enter-active .drawer-panel,
 .drawer-leave-active .drawer-panel {
-    transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .drawer-enter-from,
@@ -627,15 +627,15 @@ button > svg:first-child {
 }
 
 ::view-transition-old(root) {
-    animation-duration: 120ms;
+    animation-duration: 90ms;
 }
 
 ::view-transition-new(root) {
-    animation-duration: 180ms;
+    animation-duration: 140ms;
 }
 
 ::view-transition-group(menu-mark) {
-    animation-duration: 320ms;
+    animation-duration: 240ms;
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -659,14 +659,14 @@ button > svg:first-child {
 }
 
 /* Both pictures are taken in their full colours, so nothing fades on its own */
-[data-theme-spread] :not(.theme-icon, .theme-icon *) {
+[data-theme-swap] :not(.theme-icon, .theme-icon *) {
     transition: none !important;
 }
 
 /* The button's own icon: the sun turns away and draws in its rays while the moon swings up, and the other way round */
 .theme-icon {
     overflow: visible;
-    transition: rotate 400ms var(--ease-spring);
+    transition: rotate 280ms var(--ease-spring);
 }
 
 .theme-icon * {
@@ -675,12 +675,12 @@ button > svg:first-child {
 
 .theme-sun,
 .theme-moon {
-    transition: transform 620ms var(--ease-spring) 80ms, opacity 260ms ease-out 80ms;
+    transition: transform 420ms var(--ease-spring) 40ms, opacity 180ms ease-out 40ms;
 }
 
 .theme-sun path {
     stroke-dasharray: 1;
-    transition: stroke-dashoffset 260ms ease-out calc(260ms + var(--ray) * 40ms), opacity 60ms linear calc(260ms + var(--ray) * 40ms);
+    transition: stroke-dashoffset 180ms ease-out calc(160ms + var(--ray) * 25ms), opacity 60ms linear calc(160ms + var(--ray) * 25ms);
 }
 
 .is-moon .theme-sun {
@@ -1031,7 +1031,7 @@ select:not([multiple]):dir(rtl) {
         opacity: 0;
         translate: 0 -10px;
         clip-path: inset(0 0 100% 0 round 20px);
-        transition: opacity 160ms ease-out, translate 260ms cubic-bezier(0.2, 0.7, 0.2, 1), clip-path 260ms cubic-bezier(0.2, 0.7, 0.2, 1), overlay 260ms allow-discrete, display 260ms allow-discrete;
+        transition: opacity 160ms ease-out, translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1), clip-path 200ms cubic-bezier(0.2, 0.7, 0.2, 1), overlay 200ms allow-discrete, display 200ms allow-discrete;
         position-try-fallbacks: --list-above;
     }
 
@@ -1110,12 +1110,12 @@ select:not([multiple]):dir(rtl) {
 
     /* A long list does not keep anyone waiting: only its first lines take turns */
     select:not([multiple]):open option {
-        animation: list-line 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-        animation-delay: calc(min(sibling-index(), 8) * 30ms);
+        animation: list-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+        animation-delay: calc(min(sibling-index(), 8) * 18ms);
     }
 
     select:not([multiple]):open option:checked::checkmark {
-        animation: list-mark 420ms var(--ease-spring) 220ms backwards;
+        animation: list-mark 300ms var(--ease-spring) 120ms backwards;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1235,29 +1235,8 @@ select:not([multiple]):dir(rtl) {
     stroke-dasharray: 1 2;
 }
 
-[data-draw='on'] > * {
-    animation: icon-redraw 5s cubic-bezier(0.4, 0, 0.2, 1) var(--turn, 0s) infinite;
-}
-
 [data-draw='once'] > * {
-    animation: icon-draw 700ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes icon-redraw {
-    0%,
-    6% {
-        stroke-dashoffset: 0;
-    }
-    15% {
-        stroke-dashoffset: -1.1;
-    }
-    15.01% {
-        stroke-dashoffset: 1.1;
-    }
-    42%,
-    100% {
-        stroke-dashoffset: 0;
-    }
+    animation: icon-draw 450ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes icon-draw {

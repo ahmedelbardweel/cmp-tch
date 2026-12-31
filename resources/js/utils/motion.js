@@ -16,6 +16,13 @@ let root = null;
 let lists = [];
 let stopWatching = null;
 let together = 0;
+// Watching the lists can wait until the page has come in
+let listsLater = 0;
+const whenQuiet = window.requestIdleCallback ? (run) => requestIdleCallback(run, { timeout: 1500 }) : (run) => setTimeout(run, 100);
+const watchListsLater = () => {
+    clearTimeout(listsLater);
+    listsLater = setTimeout(() => whenQuiet(watchLists), 500);
+};
 
 const fixed = (el) => ['fixed', 'sticky'].includes(getComputedStyle(el).position);
 
@@ -40,8 +47,8 @@ const arrive = (el) => {
     el.removeAttribute('data-wait');
     // The page tour measures these, so they fade in without moving
     const still = el.closest('[data-tour]') || el.querySelector('[data-tour]');
-    const frames = still ? { opacity: [0, 1] } : { opacity: [0, 1], transform: ['translateY(20px)', 'translateY(0px)'] };
-    const run = animate(el, frames, { type: spring, bounce: 0.15, duration: 0.55, delay: Math.min(place, 6) * 0.05 });
+    const frames = still ? { opacity: [0, 1] } : { opacity: [0, 1], transform: ['translateY(14px)', 'translateY(0px)'] };
+    const run = animate(el, frames, { type: spring, bounce: 0, duration: 0.35, delay: Math.min(place, 6) * 0.03 });
     run.finished.catch(() => {}).then(() => {
         run.cancel();
         el.style.removeProperty('opacity');
@@ -50,17 +57,18 @@ const arrive = (el) => {
 };
 
 const watchLists = () => {
+    if (!root?.isConnected) return;
     for (const list of root.querySelectorAll(LISTS)) {
         if (lists.length >= 30) return;
         if (list.children.length > LONGEST || list.closest('[data-still]') || lists.some(([el]) => el === list)) continue;
-        lists.push([list, autoAnimate(list, { duration: 220, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' })]);
+        lists.push([list, autoAnimate(list, { duration: 180, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' })]);
     }
 };
 
 const enter = () => {
     const now = document.querySelector('#app main');
     if (now === root) {
-        if (root) watchLists();
+        if (root) watchListsLater();
         return;
     }
     stopWatching?.();
@@ -71,7 +79,7 @@ const enter = () => {
     const waiting = below(root);
     waiting.forEach((el) => el.setAttribute('data-wait', ''));
     stopWatching = waiting.length ? inView(waiting, arrive) : null;
-    watchLists();
+    watchListsLater();
 };
 
 const soon = () => requestAnimationFrame(() => requestAnimationFrame(enter));

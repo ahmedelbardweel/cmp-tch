@@ -37,5 +37,5 @@ watch(real, (value) => { if (seen.value) shown.value = value; });
 </script>
 
 <template>
-    <span ref="el" class="tabular-nums"><NumberFlow :value="shown" :format="format" locales="en-US" :transform-timing="{ duration: 650, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }" /></span>
+    <span ref="el" class="tabular-nums"><NumberFlow :value="shown" :format="format" locales="en-US" :transform-timing="{ duration: 420, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }" /></span>
 </template>

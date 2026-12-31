@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
     ghost.classList.remove('fade-in');
     ghost.style.pointerEvents = 'none';
     document.body.append(ghost);
-    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in' }).onfinish = () => ghost.remove();
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in' }).onfinish = () => ghost.remove();
 });
 onUnmounted(() => { if (floats.value && before?.isConnected) before.focus?.({ preventScroll: true }); });
 </script>

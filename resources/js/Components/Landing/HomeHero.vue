@@ -42,10 +42,20 @@ let turning = null;
 onMounted(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     turning = setInterval(() => {
-        if (!document.hidden) word.value = (word.value + 1) % WORDS.length;
+        if (!document.hidden && !away.value) word.value = (word.value + 1) % WORDS.length;
     }, 2600);
 });
 onUnmounted(() => clearInterval(turning));
+
+// Further down the page nothing up here moves
+const root = ref(null);
+const away = ref(false);
+let looking = null;
+onMounted(() => {
+    looking = new IntersectionObserver(([entry]) => { away.value = !entry.isIntersecting; });
+    looking.observe(root.value);
+});
+onUnmounted(() => looking?.disconnect());
 
 // A phone goes without the slide of the lesson files
 const small = window.matchMedia('(max-width: 767px)');
@@ -121,7 +131,7 @@ const slides = computed(() => [
 
 <template>
     <!-- Fills the first screen. The film goes on under the header; without a film the header lies above. -->
-    <section :class="['relative overflow-hidden flex', video ? 'dark -mt-16 pt-16 min-h-[100svh]' : 'min-h-[calc(100svh-4rem)]']">
+    <section ref="root" :class="['relative overflow-hidden flex', away ? 'away' : '', video ? 'dark -mt-16 pt-16 min-h-[100svh]' : 'min-h-[calc(100svh-4rem)]']">
         <HeroVideo v-if="video" :src="video" />
         <HeroBackdrop v-else />
         <HeroSlider v-slot="{ slide }" :slides="slides">
@@ -245,6 +255,11 @@ const slides = computed(() => [
 
     .float-late {
         animation-delay: -2.5s;
+    }
+
+    .away .float,
+    .invisible .float {
+        animation: none;
     }
 }
 

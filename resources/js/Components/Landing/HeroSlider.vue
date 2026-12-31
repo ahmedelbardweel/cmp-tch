@@ -31,7 +31,7 @@ onMounted(() => {
     calm.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (calm.value) return;
     clock = setInterval(() => {
-        if (document.hidden || box.value?.querySelector('a:hover, a:focus-visible')) return;
+        if (document.hidden || box.value?.closest('.away') || box.value?.querySelector('a:hover, a:focus-visible')) return;
         stayed += 250;
         if (stayed >= STAY) go(now.value + 1);
     }, 250);
@@ -87,6 +87,6 @@ const up = (e) => {
 
 <style scoped>
 .moves {
-    transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 </style>

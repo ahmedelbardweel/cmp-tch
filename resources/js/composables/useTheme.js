@@ -29,6 +29,8 @@ const spread = (from, dark) => {
     running?.skipTransition();
     root.setAttribute('data-theme-spread', '');
     const view = document.startViewTransition(() => {
+        // Together with the new colours, so the page is worked out once
+        root.setAttribute('data-theme-swap', '');
         applyTheme(dark);
         return nextTick();
     });
@@ -36,13 +38,14 @@ const spread = (from, dark) => {
     view.ready.then(() => {
         root.animate(
             { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
-            { duration: 700, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+            { duration: 450, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
         );
     }).catch(() => {});
     view.finished.catch(() => {}).then(() => {
         if (running !== view) return;
         running = null;
         root.removeAttribute('data-theme-spread');
+        root.removeAttribute('data-theme-swap');
     });
 };
 

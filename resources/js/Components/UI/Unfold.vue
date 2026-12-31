@@ -7,7 +7,7 @@ const move = (el, done, opening) => {
     const { paddingTop, paddingBottom } = getComputedStyle(el);
     const shut = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, overflow: 'hidden' };
     const full = { height: `${el.offsetHeight}px`, paddingTop, paddingBottom, opacity: 1, overflow: 'hidden' };
-    const run = el.animate(opening ? [shut, full] : [full, shut], { duration: opening ? 240 : 180, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    const run = el.animate(opening ? [shut, full] : [full, shut], { duration: opening ? 200 : 140, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
     run.onfinish = done;
     run.oncancel = done;
 };
