@@ -46,6 +46,12 @@ class ProfessionalCourse extends Model
         });
     }
 
+    /** The published course that prepares for the professional licence, found by its name */
+    public static function licence(): ?self
+    {
+        return self::where('is_published', true)->where('title_ar', 'like', '%رخصة%')->orderBy('sort_order')->orderBy('id')->first();
+    }
+
     public function lessons(): HasMany
     {
         return $this->hasMany(CourseLesson::class)->orderBy('sort_order')->orderBy('id');

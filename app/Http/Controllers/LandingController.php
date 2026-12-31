@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContentType;
+use App\Models\CourseStandard;
 use App\Models\LandingSetting;
-use App\Models\Subscription;
+use App\Models\ProfessionalCourse;
 use App\Models\SubscriptionPlan;
 use App\Models\TeacherReview;
-use App\Models\User;
-use App\Models\UserDevice;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Support\SiteNav;
@@ -53,17 +53,42 @@ class LandingController extends Controller
                     'count' => $approvedCount,
                     'average' => $averageRating,
                 ],
-                'stats' => [
-                    'users' => User::where('is_active', true)->count(),
-                    'plans' => SubscriptionPlan::where('is_active', true)->count(),
-                    'subscriptions' => Subscription::where('status', Subscription::STATUS_ACTIVE)->count(),
-                    'devices' => UserDevice::where('status', UserDevice::STATUS_APPROVED)->count(),
-                ],
+                'services' => $this->services(),
+                'license' => $this->licence(),
             ];
         });
 
         // The page itself carries the visitor's language, session and CSRF token, so only its data is cached.
         return Inertia::render('Welcome', $payload);
+    }
+
+    /** How many services there are, and one of each section to show */
+    private function services(): array
+    {
+        $types = ContentType::ordered(activeOnly: true);
+
+        return [
+            'count' => $types->count(),
+            'shown' => $types->unique('category')->concat($types)->unique('id')->take(9)
+                ->map(fn (ContentType $type) => ['name_ar' => $type->name_ar, 'category' => $type->category])->values()->all(),
+        ];
+    }
+
+    /** What the licence course really holds, or null while there is none */
+    private function licence(): ?array
+    {
+        $course = ProfessionalCourse::licence();
+        if (! $course) {
+            return null;
+        }
+        $standards = CourseStandard::ready() ? $course->standards()->get() : collect();
+
+        return [
+            'cover_url' => $course->cover_url,
+            'lessons' => $course->lessons()->count(),
+            'standards' => $standards->count(),
+            'free' => $course->is_free || $standards->contains('is_free', true),
+        ];
     }
 
     public function edit(): Response

@@ -1,33 +1,31 @@
 <script setup>
 import AppNumber from '../Components/UI/AppNumber.vue';
 import Unfold from '../Components/UI/Unfold.vue';
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import {
-    ArrowDown,
-} from 'lucide-vue-next';
+import { ArrowLeft, MessageCircle } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import SiteHeader from '../Components/UI/SiteHeader.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import ContactSection from '../Components/Landing/ContactSection.vue';
+import HomeCta from '../Components/Landing/HomeCta.vue';
+import HomeDoors from '../Components/Landing/HomeDoors.vue';
+import HomeFeatures from '../Components/Landing/HomeFeatures.vue';
+import HomeHero from '../Components/Landing/HomeHero.vue';
+import HomeLicense from '../Components/Landing/HomeLicense.vue';
+import SectionTitle from '../Components/Landing/SectionTitle.vue';
 
 const props = defineProps({
     landing: Object,
     plans: Array,
     reviews: { type: Array, default: () => [] },
     reviewsSummary: { type: Object, default: () => ({ count: 0, average: 0 }) },
-    stats: Object,
+    services: { type: Object, default: () => ({ count: 0, shown: [] }) },
+    license: { type: Object, default: null },
 });
 
 const { locale, t } = useLocale();
 const openFaq = ref(0);
-
-const scrollToPricing = () => {
-    const el = document.getElementById('pricing');
-    if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-};
 
 // Per-card Coupon State on Landing Page
 const couponCodes = reactive({});
@@ -85,21 +83,23 @@ const subscribeHref = (planId, isLoggedIn) => {
     const applied = couponResults[planId]?.valid ? (couponCodes[planId] || '').trim() : '';
     return applied ? `${base}?coupon=${encodeURIComponent(applied)}` : base;
 };
-const isScrolled = ref(false);
-const videoReady = ref(false);
 
 const field = (base) => {
     const key = `${base}_${locale.value === 'en' ? 'en' : 'ar'}`;
     return props.landing?.[key] || props.landing?.[`${base}_ar`] || '';
 };
 
-const fullHeroTitle = computed(() => field('hero_title'));
+const hasPlans = computed(() => Boolean(props.landing?.show_pricing && props.plans?.length));
+const hasFeatures = computed(() => Boolean(props.landing?.show_features && props.landing?.features?.length));
+// Said above the page only while a plan of the subjects really brings the licence course with it
+const licenseWithPlan = computed(() => Boolean(props.license && props.plans?.some((plan) => plan.covers_content !== false && plan.includes_courses)));
 
 const visibleSections = computed(() => {
-    const order = [];
-    if (props.landing?.show_pricing && props.plans?.length) order.push('pricing');
-    if (props.landing?.show_about ?? true) order.push('about');
+    const order = ['start'];
     if ((props.landing?.show_reviews ?? true) && props.reviews?.length) order.push('reviews');
+    if (hasFeatures.value) order.push('features');
+    if (hasPlans.value) order.push('pricing');
+    if (props.landing?.show_about ?? true) order.push('about');
     if (props.landing?.show_faq && props.landing?.faqs?.length) order.push('faq');
     if (props.landing?.show_contact ?? true) order.push('contact');
     return order;
@@ -141,160 +141,87 @@ const socialLinks = computed(() => {
     return items.filter((item) => Boolean(item.url && item.url.trim()));
 });
 
-const handleScroll = () => {
-    isScrolled.value = window.scrollY > 40;
-};
-
-onMounted(() => {
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
-    // Load background video on desktop after paint; phones, data-saver and reduced-motion visitors keep the still image
-    const saveData = navigator.connection?.saveData;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (window.innerWidth >= 768 && !saveData && !reducedMotion) {
-        setTimeout(() => {
-            videoReady.value = true;
-        }, 1200);
-    }
-});
-
-onUnmounted(() => {
-    window.removeEventListener('scroll', handleScroll);
-});
 </script>
 
 <template>
     <Head :title="t('brand.name')" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <!-- Navbar -->
-        <div class="fixed top-0 inset-x-0 z-30">
-            <!-- Navbar (Transparent over Hero, Solid Surface on Scroll) -->
-            <SiteHeader :overlay="!isScrolled" />
-        </div>
+        <a v-if="licenseWithPlan" href="#license" class="logo-panel night min-h-[44px] px-4 py-2 flex items-center justify-center gap-2.5 text-white text-[13px] sm:text-[15px]">
+            <span class="rounded-full bg-logo text-on-accent text-xs font-bold px-3 py-1 shrink-0">جديد</span>
+            <span class="min-w-0"><b>الرخصة المهنية</b> مشمولة مع اشتراك المواد</span>
+            <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
+        </a>
+        <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1">
-            <!-- 1. Hero Section (Full 100dvh for Mobile Chrome/Safari + Bottom Stats Cards) -->
-            <section class="relative min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-primary-dark pt-16">
-                <!-- Still image shown immediately, and instead of the video on phones -->
-                <img
-                    v-if="landing.hero_video_url"
-                    src="/images/hero-poster.webp"
-                    srcset="/images/hero-poster-768.webp 768w, /images/hero-poster.webp 1600w"
-                    sizes="100vw"
-                    width="1600"
-                    height="900"
-                    alt=""
-                    fetchpriority="high"
-                    class="absolute inset-0 w-full h-full object-cover"
-                />
+            <HomeHero
+                :badge="field('hero_badge')"
+                :title="field('hero_title')"
+                :text="field('hero_subtitle')"
+                :primary="field('hero_cta_primary')"
+                :secondary="field('hero_cta_secondary')"
+                :has-plans="hasPlans"
+                :services="services"
+                :reviews="reviewsSummary"
+            />
 
-                <!-- Background Video (Deferred after initial paint for fast LCP) -->
-                <video
-                    v-if="landing.hero_video_url && videoReady"
-                    :src="landing.hero_video_url"
-                    autoplay
-                    muted
-                    loop
-                    playsinline
-                    preload="none"
-                    aria-hidden="true"
-                    class="absolute inset-0 w-full h-full object-cover"
-                />
+            <section id="start" :class="['scroll-mt-16 py-14 sm:py-20', sectionBgClass('start')]">
+                <HomeDoors :has-plans="hasPlans" :license="license" :services-count="services.count" />
+            </section>
 
-                <!-- Calm Brand Slate Overlay for Crisp Legibility -->
-                <div class="absolute inset-0 bg-gradient-to-b from-[#242E2E]/70 via-[#242E2E]/60 to-[#141919]/90" />
+            <!-- Teacher Reviews Section -->
+            <section
+                v-if="(landing.show_reviews ?? true) && reviews?.length"
+                id="reviews"
+                :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('reviews')]"
+            >
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+                    <SectionTitle badge="آراء المعلمين" title="ماذا يقول المعلمون؟" text="كلمات من زملاء جرّبوا المنصة." />
 
-                <!-- Centered Title & Subtitle -->
-                <div class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-14 sm:pb-10 text-center space-y-4 sm:space-y-5">
-                    <h1 class="hero-in text-[22px] sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-snug md:whitespace-nowrap">
-                        {{ fullHeroTitle }}
-                    </h1>
-
-                    <p class="hero-in text-[15px] sm:text-lg text-white/92 max-w-2xl mx-auto leading-relaxed">
-                        {{ field('hero_subtitle') }}
-                    </p>
-
-                    <div
-                        v-if="(landing.show_pricing && plans?.length) || !$page.props.auth?.user"
-                        class="hero-in pt-1 sm:pt-2 w-full sm:w-auto flex flex-wrap items-center justify-center gap-3"
-                    >
-                        <a
-                            v-if="landing.show_pricing && plans?.length"
-                            href="#pricing"
-                            @click.prevent="scrollToPricing"
-                            class="max-sm:flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
+                    <!-- One swipeable row on phones instead of a very long column -->
+                    <div class="reviews-row md:grid md:grid-cols-3 gap-3 md:gap-5 max-md:flex max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:-mx-4 max-md:px-4 max-md:scroll-px-4" tabindex="0" role="region" :aria-label="locale === 'ar' ? 'آراء المعلمين' : 'Teacher reviews'">
+                        <div
+                            v-for="rev in reviews"
+                            :key="rev.id"
+                            :class="[cardBgClass('reviews'), 'border border-border rounded-[5px] p-5 md:p-6 flex flex-col justify-between gap-5 max-md:w-[85%] max-md:shrink-0 max-md:snap-start']"
                         >
-                            <span>{{ locale === 'ar' ? 'الاشتراكات' : 'Subscriptions' }}</span>
-                            <ArrowDown class="w-4 h-4 shrink-0" :stroke-width="2" />
-                        </a>
-
-                        <template v-if="!$page.props.auth?.user">
-                            <a
-                                v-if="landing.login_url && landing.login_url.startsWith('http')"
-                                :href="landing.login_url"
-                                class="max-sm:flex-1 inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
-                            >
-                                {{ t('nav.login') }}
-                            </a>
-                            <Link
-                                v-else
-                                :href="landing.login_url || '/login'"
-                                class="max-sm:flex-1 inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors"
-                            >
-                                {{ t('nav.login') }}
-                            </Link>
-                            <div class="w-full flex justify-center">
-                                <Link href="/students" class="max-sm:w-full inline-flex items-center justify-center min-h-[44px] px-7 rounded-[5px] bg-[#1B2222]/85 hover:bg-[#242E2E] text-white text-sm sm:text-base font-medium border border-white/25 shadow-sm transition-colors">
-                                    {{ locale === 'ar' ? 'ملفات الطلاب' : 'Student files' }}
-                                </Link>
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-0.5 text-base">
+                                    <span
+                                        v-for="s in 5"
+                                        :key="s"
+                                        :class="s <= rev.rating ? 'text-accent' : 'text-border-strong'"
+                                    >
+                                        ★
+                                    </span>
+                                </div>
+                                <p class="text-sm text-ink-secondary leading-relaxed">
+                                    «{{ rev.content }}»
+                                </p>
                             </div>
-                        </template>
-                    </div>
-                </div>
 
-                <!-- Bottom Numbers / Stats Cards Inside Hero (Instant Render, No Scroll Animation) -->
-                <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-10">
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums"><AppNumber :value="stats.users || 0" count />+</p>
-                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
-                                {{ locale === 'ar' ? 'المعلمون والمستخدمون' : 'Teachers & Users' }}
-                            </p>
-                        </div>
-
-                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums"><AppNumber :value="stats.plans || 0" count /></p>
-                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
-                                {{ locale === 'ar' ? 'باقات الاشتراك المتاحة' : 'Subscription Plans' }}
-                            </p>
-                        </div>
-
-                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums"><AppNumber :value="stats.subscriptions || 0" count />+</p>
-                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
-                                {{ locale === 'ar' ? 'الاشتراكات النشطة' : 'Active Subscriptions' }}
-                            </p>
-                        </div>
-
-                        <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums"><AppNumber :value="stats.devices || 0" count />+</p>
-                            <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
-                                {{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Approved Devices' }}
-                            </p>
+                            <div class="pt-3 border-t border-border-subtle">
+                                <div class="font-semibold text-sm text-ink">{{ rev.author_name }}</div>
+                                <div v-if="rev.author_title" class="text-xs text-ink-muted mt-0.5">{{ rev.author_title }}</div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- 2. Pricing & Subscriptions Section -->
+            <section v-if="license" id="license" class="scroll-mt-10 py-10 sm:py-14">
+                <HomeLicense :license="license" :has-plans="hasPlans" />
+            </section>
+
+            <section v-if="hasFeatures" id="features" :class="['scroll-mt-16 py-14 sm:py-20', sectionBgClass('features')]">
+                <HomeFeatures :title="field('features_title')" :text="field('features_subtitle')" :features="landing.features" :card-class="cardBgClass('features')" />
+            </section>
+
+            <!-- Pricing & Subscriptions Section -->
             <section v-if="landing.show_pricing && plans?.length" id="pricing" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('pricing')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <div class="text-center max-w-2xl mx-auto space-y-2">
-                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">{{ field('pricing_title') }}</h2>
-                        <p class="text-sm sm:text-base text-ink-secondary">{{ field('pricing_subtitle') }}</p>
-                    </div>
+                    <SectionTitle badge="الأسعار" :title="field('pricing_title')" :text="field('pricing_subtitle')" />
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div
@@ -400,23 +327,10 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <!-- 2.2 About Us Section -->
+            <!-- About Us Section -->
             <section v-if="landing.show_about ?? true" id="about" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('about')]">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <!-- Centered Header (Consistent with all other sections) -->
-                    <div class="text-center max-w-3xl mx-auto space-y-3">
-                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
-                            {{ field('about_badge') || (locale === 'ar' ? 'من نحن' : 'About Us') }}
-                        </h2>
-
-                        <p v-if="field('about_title')" class="text-base sm:text-lg font-semibold text-ink">
-                            {{ field('about_title') }}
-                        </p>
-
-                        <p v-if="field('about_body')" class="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                            {{ field('about_body') }}
-                        </p>
-                    </div>
+                    <SectionTitle :badge="field('about_badge') || 'من نحن'" :title="field('about_title')" :text="field('about_body')" />
 
                     <!-- Core Pillars / Cards -->
                     <div v-if="aboutPoints.length" class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -450,59 +364,10 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <!-- 2.5 Teacher Reviews Section -->
-            <section
-                v-if="(landing.show_reviews ?? true) && reviews?.length"
-                id="reviews"
-                :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('reviews')]"
-            >
-                <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-                    <div class="text-center max-w-2xl mx-auto space-y-2.5">
-                        <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">
-                            {{ locale === 'ar' ? 'آراء المعلمين' : 'What Teachers Say' }}
-                        </h2>
-                        <p class="text-sm sm:text-base text-ink-secondary">
-                            {{ locale === 'ar' ? 'تجارب حقيقية لمعلمين يعتمدون على منصة معلم الحاسب في تحضير وإدارة دروسهم.' : 'Real feedback from educators using cmp-tch daily.' }}
-                        </p>
-                    </div>
-
-                    <!-- One swipeable row on phones instead of a very long column -->
-                    <div class="reviews-row md:grid md:grid-cols-3 gap-3 md:gap-5 max-md:flex max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:-mx-4 max-md:px-4 max-md:scroll-px-4" tabindex="0" role="region" :aria-label="locale === 'ar' ? 'آراء المعلمين' : 'Teacher reviews'">
-                        <div
-                            v-for="rev in reviews"
-                            :key="rev.id"
-                            :class="[cardBgClass('reviews'), 'border border-border rounded-[5px] p-5 md:p-6 flex flex-col justify-between gap-5 max-md:w-[85%] max-md:shrink-0 max-md:snap-start']"
-                        >
-                            <div class="space-y-3">
-                                <div class="flex items-center gap-0.5 text-base">
-                                    <span
-                                        v-for="s in 5"
-                                        :key="s"
-                                        :class="s <= rev.rating ? 'text-accent' : 'text-border-strong'"
-                                    >
-                                        ★
-                                    </span>
-                                </div>
-                                <p class="text-sm text-ink-secondary leading-relaxed">
-                                    «{{ rev.content }}»
-                                </p>
-                            </div>
-
-                            <div class="pt-3 border-t border-border-subtle">
-                                <div class="font-semibold text-sm text-ink">{{ rev.author_name }}</div>
-                                <div v-if="rev.author_title" class="text-xs text-ink-muted mt-0.5">{{ rev.author_title }}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. FAQ Section -->
+            <!-- FAQ Section -->
             <section v-if="landing.show_faq && landing.faqs?.length" id="faq" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('faq')]">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
-                    <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark text-center">
-                        {{ field('faq_title') }}
-                    </h2>
+                    <SectionTitle badge="أسئلة" :title="field('faq_title')" />
 
                     <div class="space-y-2.5">
                         <div
@@ -529,9 +394,14 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <!-- 4. Contact Us Section -->
+            <section v-if="landing.show_cta && field('cta_title')" class="py-14 sm:py-20">
+                <HomeCta :title="field('cta_title')" :text="field('cta_subtitle')" :has-plans="hasPlans" />
+            </section>
+
+            <!-- Contact Us Section -->
             <section v-if="landing.show_contact ?? true" id="contact" :class="['scroll-mt-10 py-16 sm:py-20', sectionBgClass('contact')]">
                 <ContactSection
+                    :badge="field('contact_badge')"
                     :title="field('contact_title')"
                     :subtitle="field('contact_subtitle')"
                     :location="field('contact_location')"
@@ -545,7 +415,7 @@ onUnmounted(() => {
 
         <!-- Professional Footer (Distinct Deep Brand Slate) -->
         <footer class="bg-[#1F2929] dark:bg-[#0F1313] text-white border-t border-white/10">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-8 space-y-10">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-24 sm:pb-8 space-y-10">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
                     <!-- Brand & Summary -->
                     <div class="md:col-span-4 space-y-4">
@@ -696,5 +566,9 @@ onUnmounted(() => {
                 </div>
             </div>
         </footer>
+
+        <a v-if="whatsappHref" :href="whatsappHref" target="_blank" rel="noopener noreferrer" aria-label="راسلنا على واتساب" class="fixed z-20 end-4 sm:end-6 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6 w-13 h-13 rounded-full bg-[#2F7D5B] text-white shadow-lg inline-flex items-center justify-center transition hover:scale-105">
+            <MessageCircle class="w-6 h-6" :stroke-width="1.75" aria-hidden="true" />
+        </a>
     </div>
 </template>

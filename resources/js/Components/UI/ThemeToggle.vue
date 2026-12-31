@@ -3,13 +3,6 @@ import { useTheme } from '../../composables/useTheme';
 import { useLocale } from '../../composables/useLocale';
 import AppIcon from './AppIcon.vue';
 
-defineProps({
-    forceDark: {
-        type: Boolean,
-        default: false,
-    },
-});
-
 const { isDark, toggleTheme } = useTheme();
 const { t } = useLocale();
 </script>
@@ -20,12 +13,7 @@ const { t } = useLocale();
         <button
             type="button"
             @click="toggleTheme"
-            :class="[
-                'h-9 w-9 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-[5px] border transition cursor-pointer shrink-0',
-                forceDark
-                    ? 'border-[#2D3838] bg-[#1B2222]/85 text-[#D1D8D8] hover:text-white hover:bg-[#242E2E]'
-                    : 'border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle',
-            ]"
+            class="h-10 w-10 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition cursor-pointer shrink-0"
             :aria-label="isDark ? t('theme.switchToLight') : t('theme.switchToDark')"
             :title="isDark ? t('theme.switchToLight') : t('theme.switchToDark')"
         >
@@ -33,7 +21,7 @@ const { t } = useLocale();
             <AppIcon v-if="isDark" name="sun" size="w-4 h-4" class="text-accent" />
 
             <!-- Moon Icon (shown in light mode) -->
-            <AppIcon v-else name="moon" size="w-4 h-4" :class="forceDark ? 'text-[#D1D8D8]' : 'text-primary'" />
+            <AppIcon v-else name="moon" size="w-4 h-4" class="text-primary" />
         </button>
     </div>
 </template>

@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\ContentType;
 use App\Models\LandingSetting;
+use App\Models\ProfessionalCourse;
 use App\Models\User;
 use App\Services\DeviceManager;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class LandingPageTest extends TestCase
@@ -58,5 +62,28 @@ class LandingPageTest extends TestCase
         $this->assertEquals('عنوان رئيسي محدث', $settings->hero_title_ar);
         $this->assertFalse($settings->show_pricing);
         $this->assertCount(1, $settings->features);
+    }
+
+    public function test_the_page_shows_the_real_services_and_only_a_published_licence_course(): void
+    {
+        Cache::flush();
+        $count = ContentType::where('is_active', true)->count();
+        ProfessionalCourse::query()->update(['is_published' => false]);
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('services.count', $count)
+            ->has('services.shown', min(9, $count))
+            ->where('license', null)
+            ->where('siteNav.sections', fn ($sections) => ! collect($sections)->contains('license'))
+            ->missing('stats'));
+
+        $course = ProfessionalCourse::create(['title_ar' => 'الرخصة المهنية', 'title_en' => 'Licence', 'is_published' => true, 'is_free' => true]);
+        $course->lessons()->create(['title_ar' => 'درس', 'title_en' => 'Lesson', 'sort_order' => 1]);
+        Cache::flush();
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('license.lessons', 1)
+            ->where('license.free', true)
+            ->where('siteNav.sections', fn ($sections) => collect($sections)->contains('license')));
     }
 }

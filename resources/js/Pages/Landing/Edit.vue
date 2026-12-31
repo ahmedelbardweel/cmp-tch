@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -9,10 +9,7 @@ import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import FormFold from '../../Components/Form/FormFold.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
-import FormFile from '../../Components/Form/FormFile.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
-import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
-import { r2ErrorMessage, uploadDirectToR2 } from '../../utils/r2DirectUpload';
 import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
@@ -32,8 +29,6 @@ const form = useForm({
     hero_cta_primary_en: props.landing.hero_cta_primary_en || '',
     hero_cta_secondary_ar: props.landing.hero_cta_secondary_ar || '',
     hero_cta_secondary_en: props.landing.hero_cta_secondary_en || '',
-    hero_video_url: props.landing.hero_video_url || '',
-    hero_video_file: null,
 
     show_about: props.landing.show_about ?? true,
     about_badge_ar: props.landing.about_badge_ar || '',
@@ -44,8 +39,10 @@ const form = useForm({
     about_body_en: props.landing.about_body_en || '',
     about_points: (props.landing.about_points || []).map((p) => ({ ...p })),
 
-    show_features: false,
-    features: [],
+    show_features: Boolean(props.landing.show_features ?? true),
+    features_title_ar: props.landing.features_title_ar || '',
+    features_subtitle_ar: props.landing.features_subtitle_ar || '',
+    features: (props.landing.features || []).map((f) => ({ ...f })),
 
     show_pricing: props.landing.show_pricing ?? true,
     pricing_title_ar: props.landing.pricing_title_ar || '',
@@ -58,7 +55,9 @@ const form = useForm({
     faq_title_en: props.landing.faq_title_en || '',
     faqs: (props.landing.faqs || []).map((q) => ({ ...q })),
 
-    show_cta: false,
+    show_cta: Boolean(props.landing.show_cta ?? true),
+    cta_title_ar: props.landing.cta_title_ar || '',
+    cta_subtitle_ar: props.landing.cta_subtitle_ar || '',
 
     show_contact: props.landing.show_contact ?? true,
     contact_badge_ar: props.landing.contact_badge_ar || '',
@@ -89,9 +88,11 @@ const form = useForm({
 const openSections = reactive({
     visibility: true,
     hero: true,
+    features: false,
     about: false,
     pricing: false,
     faq: false,
+    cta: false,
     contact: false,
     socials: false,
     links: false,
@@ -99,8 +100,10 @@ const openSections = reactive({
 });
 
 const sectionErrorKeys = {
-    visibility: ['show_about', 'show_pricing', 'show_faq', 'show_contact'],
-    hero: ['hero_badge_ar', 'hero_badge_en', 'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en', 'hero_video_url', 'hero_video_file'],
+    visibility: ['show_features', 'show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
+    hero: ['hero_badge_ar', 'hero_badge_en', 'hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
+    features: ['features_title_ar', 'features_subtitle_ar', 'features'],
+    cta: ['cta_title_ar', 'cta_subtitle_ar'],
     about: ['about_badge_ar', 'about_badge_en', 'about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
     pricing: ['pricing_title_ar', 'pricing_title_en', 'pricing_subtitle_ar', 'pricing_subtitle_en'],
     faq: ['faq_title_ar', 'faq_title_en', 'faqs'],
@@ -149,6 +152,15 @@ const removeAboutPoint = async (idx) => {
     }
 };
 
+const addFeature = () => {
+    openSections.features = true;
+    form.features.push({ title_ar: '', title_en: '', desc_ar: '', desc_en: '' });
+};
+
+const removeFeature = async (idx) => {
+    if (await askConfirm(`حذف البطاقة رقم ${idx + 1} (${form.features[idx]?.title_ar || idx + 1})؟ لن تُحذف نهائياً إلا بعد حفظ التغييرات.`)) form.features.splice(idx, 1);
+};
+
 const addFaq = () => {
     openSections.faq = true;
     form.faqs.push({ q_ar: '', q_en: '', a_ar: '', a_en: '' });
@@ -165,43 +177,8 @@ const removeFaq = async (idx) => {
     }
 };
 
-const uploading = ref(false);
-const uploadProgress = ref(null);
-const uploadError = ref('');
-
-const submit = async () => {
-    if (uploading.value || form.processing) return;
-
-    let videoFile = form.hero_video_file;
-    let videoKey = '';
-    uploadError.value = '';
-    if (videoFile) {
-        uploading.value = true;
-        try {
-            const res = await uploadDirectToR2(videoFile, 'public-media', (p) => {
-                uploadProgress.value = p;
-            });
-            if (res.usedR2) {
-                videoKey = res.key;
-                videoFile = null;
-            }
-        } catch {
-            uploadError.value = r2ErrorMessage(locale.value);
-            return;
-        } finally {
-            uploading.value = false;
-            uploadProgress.value = null;
-        }
-    }
-
-    form.transform((data) => ({ ...data, hero_video_file: videoFile, r2_hero_video_key: videoKey, _method: 'put' }))
-        .post('/landing-management', {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                form.hero_video_file = null;
-            },
-        });
+const submit = () => {
+    if (!form.processing) form.put('/landing-management', { preserveScroll: true });
 };
 </script>
 
@@ -221,9 +198,11 @@ const submit = async () => {
         <form class="space-y-3" novalidate @submit.prevent="submit">
             <FormFold v-model:open="openSections.visibility" :title="t('إظهار الأقسام', 'Shown sections')" :error="sectionHasError('visibility')">
                 <FormSection>
+                    <FormCheck v-model="form.show_features" :label="t('المزايا', 'Features')" />
                     <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
                     <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
                     <FormCheck v-model="form.show_faq" :label="t('الأسئلة الشائعة', 'Questions')" />
+                    <FormCheck v-model="form.show_cta" :label="t('دعوة الاشتراك', 'Closing call')" />
                     <FormCheck v-model="form.show_contact" :label="t('تواصل معنا', 'Contact us')" />
                 </FormSection>
             </FormFold>
@@ -235,9 +214,24 @@ const submit = async () => {
                     <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_primary_ar" />
                     <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: تسجيل الدخول" :error="form.errors.hero_cta_secondary_ar" />
                 </FormSection>
-                <FormSection :title="t('فيديو الخلفية', 'Background video')">
-                    <FormFile :label="t('رفع فيديو', 'Upload a video')" accept="video/mp4,video/webm" :hint="t('MP4 أو WebM خفيف.', 'A light MP4 or WebM.')" :error="uploadError || form.errors.hero_video_file" @choose="form.hero_video_file = $event" />
-                    <AppInput v-model="form.hero_video_url" dir="ltr" :label="t('أو رابط', 'Or a link')" placeholder="/videos/hero.mp4" :error="form.errors.hero_video_url" />
+            </FormFold>
+            <FormFold v-model:open="openSections.features" :title="t('المزايا', 'Features')" :error="sectionHasError('features')" :count="form.features.length" :note="t('الأيقونة تتبع كلمات العنوان.', 'The icon follows the words of the title.')">
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.features_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما تحتاجه لبدء الفصل الدراسي" :error="form.errors.features_title_ar" />
+                    <AppInput v-model="form.features_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: خدمات مرتبة حسب الصف والمادة" :error="form.errors.features_subtitle_ar" />
+                </FormSection>
+                <FormSection :title="t('البطاقات', 'Cards')">
+                    <div v-for="(row, idx) in form.features" :key="idx" class="wide rounded-[5px] border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
+                            <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
+                            <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeFeature(idx)">{{ t('حذف', 'Delete') }}</AppButton>
+                        </div>
+                        <div class="p-4 grid gap-4">
+                            <AppInput v-model="row.title_ar" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: العرض التقديمي" :error="form.errors[`features.${idx}.title_ar`]" required />
+                            <AppTextarea v-model="row.desc_ar" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: شرح الحصة وأنشطة تفاعلية لدرس البرمجة" :error="form.errors[`features.${idx}.desc_ar`]" :rows="2" required />
+                        </div>
+                    </div>
+                    <div class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFeature">{{ t('إضافة بطاقة', 'Add a card') }}</AppButton></div>
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.about" :title="t('من نحن', 'About us')" :error="sectionHasError('about')" :count="form.about_points.length">
@@ -284,6 +278,12 @@ const submit = async () => {
                     <div class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFaq">{{ t('إضافة سؤال', 'Add a question') }}</AppButton></div>
                 </FormSection>
             </FormFold>
+            <FormFold v-model:open="openSections.cta" :title="t('دعوة الاشتراك', 'Closing call')" :error="sectionHasError('cta')">
+                <FormSection :title="t('النصوص', 'Texts')">
+                    <AppInput v-model="form.cta_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: ابدأ فصلك الدراسي جاهزًا تمامًا" :error="form.errors.cta_title_ar" />
+                    <AppInput v-model="form.cta_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: تحاضير واختبارات وعروض بين يديك من أول يوم" :error="form.errors.cta_subtitle_ar" />
+                </FormSection>
+            </FormFold>
             <FormFold v-model:open="openSections.contact" :title="t('تواصل معنا', 'Contact us')" :error="sectionHasError('contact')">
                 <FormSection :title="t('بيانات التواصل', 'Details')">
                     <AppInput v-model="form.contact_whatsapp" type="tel" dir="ltr" :label="t('واتساب', 'WhatsApp')" placeholder="966504883472" :error="form.errors.contact_whatsapp" :hint="t('يبدأ بـ 966 وبلا علامة +', 'Starts with 966, no + sign')" />
@@ -321,8 +321,7 @@ const submit = async () => {
 
             <!-- Stays in sight while the page is scrolled -->
             <div class="sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-[5px] border border-border bg-surface-subtle space-y-3">
-                <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
-                <AppButton action="save" :loading="uploading || form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ uploading || form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
+                <AppButton action="save" :loading="form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
             </div>
         </form>
     </AppLayout>

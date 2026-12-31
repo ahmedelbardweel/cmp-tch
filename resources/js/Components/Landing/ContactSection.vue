@@ -7,9 +7,11 @@ import AppButton from '../UI/AppButton.vue';
 import AppInput from '../UI/AppInput.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
 import CardArrow from '../UI/CardArrow.vue';
+import SectionTitle from './SectionTitle.vue';
 
 // The ways to reach the team, each one a card that opens it, beside a form for writing here
 const props = defineProps({
+    badge: { type: String, default: '' },
     title: { type: String, default: '' },
     subtitle: { type: String, default: '' },
     location: { type: String, default: '' },
@@ -45,10 +47,11 @@ const submit = () => form.post('/contact', {
 
 <template>
     <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
-        <div class="text-center max-w-2xl mx-auto space-y-2.5">
-            <h2 class="text-2xl sm:text-3xl font-bold text-primary-dark">{{ title || t('لا تتردد في الاتصال بنا', 'Feel Free to Reach Out') }}</h2>
-            <p class="text-sm sm:text-base text-ink-secondary">{{ subtitle || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.') }}</p>
-        </div>
+        <SectionTitle
+            :badge="badge"
+            :title="title || t('لا تتردد في الاتصال بنا', 'Feel Free to Reach Out')"
+            :text="subtitle || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.')"
+        />
 
         <div :class="['grid grid-cols-1 gap-3 sm:gap-4 items-stretch', channels.length ? 'lg:grid-cols-12' : 'max-w-2xl mx-auto']">
             <div v-if="channels.length" class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">

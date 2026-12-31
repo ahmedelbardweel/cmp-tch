@@ -141,6 +141,14 @@
     color: var(--color-ink);
 }
 
+/* The dark sheets of the landing page: the slate of the logo with its orange glowing from a corner */
+.night {
+    background:
+        radial-gradient(50% 70% at 92% 0%, rgb(200 120 40 / 0.32), transparent 70%),
+        radial-gradient(50% 60% at 0% 100%, rgb(93 114 114 / 0.45), transparent 70%),
+        linear-gradient(135deg, #2c3737, #1b2222);
+}
+
 @layer base {
     html {
         font-family: var(--font-sans);
