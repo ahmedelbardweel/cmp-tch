@@ -765,7 +765,8 @@ const logout = () => logoutForm.post('/logout');
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
             <!-- Desktop Sidebar -->
             <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-22">
-                <nav class="logo-panel bg-surface border border-border rounded-[5px] p-1.5 space-y-1">
+                <!-- Slides in when the site is opened; from page to page it stays where it is -->
+                <nav :class="['logo-panel bg-surface border border-border rounded-[5px] p-1.5 space-y-1', entering ? '' : 'menu-in']">
                     <!-- Dashboard -->
                     <div class="flex items-center gap-1">
                         <Link
