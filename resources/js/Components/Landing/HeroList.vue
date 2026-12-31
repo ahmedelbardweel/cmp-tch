@@ -23,15 +23,3 @@ defineProps({
         </ul>
     </div>
 </template>
-
-<style scoped>
-@media (max-width: 639px) and (max-height: 740px) {
-    li {
-        min-height: 50px;
-    }
-
-    li:nth-child(n + 4) {
-        display: none;
-    }
-}
-</style>

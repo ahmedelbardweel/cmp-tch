@@ -16,7 +16,7 @@ const facts = computed(() => [
 </script>
 
 <template>
-    <div :class="['relative w-52 sm:w-72 mx-auto', glass ? 'short' : '']">
+    <div class="relative w-52 sm:w-72 mx-auto">
         <div :class="['book relative aspect-[3/4] overflow-hidden -rotate-3', glass ? 'rounded-[28px]' : 'rounded-ctl']">
             <img v-if="license.cover_url" :src="license.cover_url" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" />
             <div v-else class="absolute inset-0 p-6 flex flex-col items-center justify-between text-center">
@@ -34,11 +34,5 @@ const facts = computed(() => [
 <style scoped>
 .book {
     background: #3F4F4F;
-}
-
-@media (max-width: 639px) and (max-height: 740px) {
-    .short {
-        width: 11rem;
-    }
 }
 </style>

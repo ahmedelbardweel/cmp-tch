@@ -125,9 +125,9 @@ const slides = computed(() => [
         <HeroVideo v-if="video" :src="video" />
         <HeroBackdrop v-else />
         <HeroSlider v-slot="{ slide }" :slides="slides">
-        <div v-if="slide.key === 'all'" class="slide-in relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-16 sm:pb-14 lg:py-14 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
+        <div v-if="slide.key === 'all'" class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-16 sm:pb-14 lg:py-14 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
-                <h1 class="hero-in text-[28px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
+                <h1 class="hero-in text-[32px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">
                     {{ title }}
                     <span class="relative block text-accent h-[1.45em] overflow-hidden whitespace-nowrap">
                         <span class="sr-only">{{ lead }}{{ WORDS.join('، ') }}</span>
@@ -154,8 +154,8 @@ const slides = computed(() => [
                 </a>
             </div>
 
-            <!-- What the account looks like inside. A picture only: nothing here can be opened. On a phone it comes before the words. -->
-            <div class="relative max-lg:order-first mx-1 sm:mx-6 lg:mx-0 select-none" aria-hidden="true">
+            <!-- What the account looks like inside. A picture only: nothing here can be opened. A phone shows the words alone; a tablet shows the picture above them. -->
+            <div class="relative max-md:hidden max-lg:order-first mx-1 sm:mx-6 lg:mx-0 select-none" aria-hidden="true">
                 <svg class="absolute -inset-10 w-[calc(100%+5rem)] h-[calc(100%+5rem)] text-logo max-sm:hidden" viewBox="0 0 400 400" fill="none" preserveAspectRatio="none">
                     <ellipse cx="200" cy="200" rx="190" ry="150" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 5" transform="rotate(24 200 200)" vector-effect="non-scaling-stroke" />
                     <ellipse cx="200" cy="200" rx="185" ry="165" stroke="#5D7272" stroke-opacity=".3" transform="rotate(-18 200 200)" vector-effect="non-scaling-stroke" />
@@ -195,9 +195,9 @@ const slides = computed(() => [
             </div>
         </div>
 
-        <div v-else class="slide-in relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-10 lg:py-14 grid lg:grid-cols-[1.05fr_1fr] gap-10 items-center">
+        <div v-else class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-10 lg:py-14 grid lg:grid-cols-[1.05fr_1fr] gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
-                <h2 class="text-[28px] sm:text-[42px] lg:text-[48px] font-bold text-primary-dark leading-[1.35]">{{ slide.title }}</h2>
+                <h2 class="text-[32px] sm:text-[42px] lg:text-[48px] font-bold text-primary-dark leading-[1.35]">{{ slide.title }}</h2>
                 <p class="text-[15px] sm:text-lg text-ink-secondary leading-relaxed max-w-xl max-lg:mx-auto">{{ slide.text }}</p>
                 <component
                     :is="slide.link.plain ? 'a' : Link"
@@ -208,8 +208,8 @@ const slides = computed(() => [
                     <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
                 </component>
             </div>
-            <LicenceBook v-if="slide.key === 'license'" class="max-lg:order-first" :license="license" glass />
-            <HeroList v-else class="max-lg:order-first" :icon="slide.icon" :title="slide.listTitle" :rows="slide.rows" />
+            <LicenceBook v-if="slide.key === 'license'" class="max-md:hidden max-lg:order-first" :license="license" glass />
+            <HeroList v-else class="max-md:hidden max-lg:order-first" :icon="slide.icon" :title="slide.listTitle" :rows="slide.rows" />
         </div>
         </HeroSlider>
     </section>
@@ -254,27 +254,6 @@ const slides = computed(() => [
     }
     to {
         translate: 0 5px;
-    }
-}
-
-/* A short phone, or one whose browser bars take their share: everything still fits, down to the button */
-@media (max-width: 639px) and (max-height: 740px) {
-    .slide-in {
-        gap: 28px;
-        padding-block: 16px;
-    }
-
-    .slide-in:has(h1) {
-        gap: 40px;
-        padding-top: 36px;
-    }
-
-    .slide-in > :first-child > :not(:first-child) {
-        margin-top: 12px;
-    }
-
-    .slide-in :is(h1, h2) {
-        font-size: 24px;
     }
 }
 </style>
