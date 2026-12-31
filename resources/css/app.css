@@ -348,26 +348,45 @@
     animation: fade-in 160ms ease-out backwards;
 }
 
-.rise-in,
-.page-in > *,
-.page-in .card-link {
+.rise-in {
     animation: rise-in 260ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
-.page-in > :nth-child(2),
-.page-in .card-link:nth-child(2) {
-    animation-delay: 40ms;
+/* The page comes from the edge across from the side menu, one part after the other.
+   When the site is opened it crosses the whole way, as the menu does; from page to page the way is shorter. */
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--page-from));
+    }
 }
 
-.page-in > :nth-child(3),
-.page-in .card-link:nth-child(3) {
-    animation-delay: 80ms;
+.page-in {
+    --page-from: 35%;
+    --page-time: 460ms;
 }
 
-.page-in > :nth-child(n + 4),
-.page-in .card-link:nth-child(n + 4) {
-    animation-delay: 120ms;
+.page-open {
+    --page-from: 110%;
+    --page-time: 650ms;
 }
+
+[dir='rtl'] .page-in {
+    --page-from: -35%;
+}
+
+[dir='rtl'] .page-open {
+    --page-from: -110%;
+}
+
+.page-in > * {
+    animation: page-in var(--page-time) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.page-in > :nth-child(2) { animation-delay: 50ms; }
+.page-in > :nth-child(3) { animation-delay: 100ms; }
+.page-in > :nth-child(4) { animation-delay: 150ms; }
+.page-in > :nth-child(n + 5) { animation-delay: 200ms; }
 
 /* Windows and menus: they open from where they belong and close a little faster */
 @keyframes window-in {

@@ -51,7 +51,7 @@ defineProps({
 });
 
 const page = usePage();
-// Pages opened from inside the site come in softly; the first one shows at once
+// The first page comes in with the side menu; the next ones come in alone and quicker
 const entering = visited.any;
 visited.any = true;
 
@@ -969,7 +969,7 @@ const logout = () => logoutForm.post('/logout');
             </aside>
 
             <!-- Main -->
-            <main :class="['lg:col-span-9 space-y-4 sm:space-y-5 min-w-0', entering ? 'page-in' : '']">
+            <main :class="['lg:col-span-9 space-y-4 sm:space-y-5 min-w-0 page-in', entering ? '' : 'page-open']">
                 <div v-if="page.props.flash?.error" ref="errorBox">
                     <AppAlert variant="danger">
                         {{ page.props.flash.error }}
