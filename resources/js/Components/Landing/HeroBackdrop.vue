@@ -28,8 +28,6 @@ const HALVES = [
 
 <template>
     <div class="backdrop absolute inset-0 pointer-events-none" aria-hidden="true">
-        <i class="glow glow-orange" />
-        <i class="glow glow-slate" />
         <i class="grid-lines" />
         <!-- On a phone the words take the whole width, so the lines would run under them -->
         <svg v-for="half in HALVES" :key="half.fit" class="absolute inset-0 w-full h-full max-lg:hidden" viewBox="0 0 1440 900" :preserveAspectRatio="half.fit" fill="none" stroke-linejoin="round" stroke-linecap="round">
@@ -47,27 +45,6 @@ const HALVES = [
 .backdrop {
     --line: color-mix(in srgb, var(--color-ink) 15%, transparent);
     background: var(--color-page);
-    /* Melts into the section under it */
-    mask-image: linear-gradient(to bottom, #000 92%, transparent);
-}
-
-.glow {
-    position: absolute;
-    width: 70vmax;
-    aspect-ratio: 1;
-    border-radius: 50%;
-}
-
-.glow-orange {
-    inset-block-start: -38vmax;
-    inset-inline-end: -14vmax;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--color-logo) 34%, transparent), transparent);
-}
-
-.glow-slate {
-    inset-block-end: -36vmax;
-    inset-inline-start: -16vmax;
-    background: radial-gradient(closest-side, color-mix(in srgb, #5d7272 34%, transparent), transparent);
 }
 
 .grid-lines {
@@ -116,13 +93,6 @@ const HALVES = [
         animation: run linear infinite;
     }
 
-    .glow {
-        animation: drift 16s ease-in-out infinite alternate;
-    }
-
-    .glow-slate {
-        animation-delay: -8s;
-    }
 }
 
 @keyframes run {

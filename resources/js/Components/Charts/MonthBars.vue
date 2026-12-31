@@ -65,7 +65,7 @@ const said = (row) => `${name(row.month, true)}: ${number(row.now)} ${props.unit
                 </div>
                 <div
                     v-if="open !== null"
-                    class="sheet fade-in pointer-events-none absolute z-10 -top-2 w-max max-w-[220px] rounded-ctl border border-border bg-surface px-3 py-2 text-xs shadow-sm"
+                    class="sheet fade-in pointer-events-none absolute z-10 -top-2 w-max max-w-[220px] rounded-ctl border border-border bg-surface px-3 py-2 text-xs"
                     :style="open < rows.length / 2 ? { insetInlineStart: `calc(${((open + 1) / rows.length) * 100}% + 4px)` } : { insetInlineEnd: `calc(${((rows.length - open) / rows.length) * 100}% + 4px)` }"
                     aria-hidden="true"
                 >

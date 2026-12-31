@@ -519,7 +519,7 @@ const logout = () => logoutForm.post('/logout');
                 />
 
                 <!-- Slide-over Panel -->
-                <div class="drawer-panel relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] logo-panel bg-surface border-e border-border shadow-xl">
+                <div class="drawer-panel relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] logo-panel bg-surface border-e border-border">
                     <!-- Drawer Header -->
                     <div class="px-4 h-16 border-b border-border flex items-center justify-between gap-2 shrink-0">
                         <Link href="/dashboard" @click="closeMobileDrawer(false)">

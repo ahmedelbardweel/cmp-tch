@@ -33,11 +33,11 @@
     --color-logo-hover: #B96B1E;
 
     /* Calm Neutrals & Light Gray Borders */
-    /* The page is solid. All that lies on it is clear glass, so these let it show through (.sheet is for what floats). */
-    --color-page: #EDF1F0;
-    --color-canvas: rgb(255 255 255 / 0.5);
-    --color-surface: rgb(255 255 255 / 0.66);
-    --color-surface-subtle: rgb(72 88 88 / 0.07);
+    /* Plain white and a light gray, one after the other. No gradients and no shadows: edges are drawn by a thin border. */
+    --color-page: #F3F5F5;
+    --color-canvas: #F6F8F8;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #EFF2F2;
     --color-border: rgb(72 88 88 / 0.16);
     --color-border-subtle: rgb(72 88 88 / 0.1);
     --color-border-strong: rgb(72 88 88 / 0.3);
@@ -79,10 +79,10 @@
     --color-logo: #D98A3A;
     --color-logo-hover: #E39A4E;
 
-    --color-page: #121717;
-    --color-canvas: rgb(0 0 0 / 0.18);
-    --color-surface: rgb(255 255 255 / 0.06);
-    --color-surface-subtle: rgb(255 255 255 / 0.07);
+    --color-page: #141919;
+    --color-canvas: #181E1E;
+    --color-surface: #1E2626;
+    --color-surface-subtle: #283232;
     --color-border: rgb(255 255 255 / 0.12);
     --color-border-subtle: rgb(255 255 255 / 0.08);
     --color-border-strong: rgb(255 255 255 / 0.24);
@@ -104,12 +104,11 @@
 /* A card that opens something: a quiet change under the pointer, a clear one when pressed */
 @utility card-link {
     cursor: pointer;
-    transition: background-color 150ms, border-color 150ms, box-shadow 200ms, translate 350ms var(--ease-spring), scale 250ms var(--ease-spring);
+    transition: background-color 150ms, border-color 150ms, translate 350ms var(--ease-spring), scale 250ms var(--ease-spring);
 
     @media (hover: hover) {
         &:hover {
             translate: 0 -3px;
-            box-shadow: 0 6px 16px -8px rgb(20 25 25 / 0.25);
             background-color: var(--color-surface-subtle);
             border-color: var(--color-border-strong);
         }
@@ -146,15 +145,9 @@
     color: var(--color-ink);
 }
 
-/* The panel itself: slate glass, nearly solid so its white words stay clear on any page */
+/* The panel itself, in one flat colour */
 .logo-panel.bg-surface {
-    background: linear-gradient(165deg, rgb(74 92 92 / 0.94), rgb(40 50 50 / 0.95) 45%, rgb(32 40 40 / 0.96));
-}
-
-/* The menu of a phone lies over the page: what is behind it is softened, never read through it */
-.drawer-panel.bg-surface {
-    -webkit-backdrop-filter: blur(22px);
-    backdrop-filter: blur(22px);
+    background: #2C3737;
 }
 
 /* What floats over the page: windows, menus, bars that stay while the page moves */
@@ -193,12 +186,9 @@
     backdrop-filter: blur(20px) saturate(180%);
 }
 
-/* The dark sheets of the landing page: the slate of the logo with its orange glowing from a corner */
+/* A dark sheet on the landing page */
 .night {
-    background:
-        radial-gradient(50% 70% at 92% 0%, rgb(200 120 40 / 0.32), transparent 70%),
-        radial-gradient(50% 60% at 0% 100%, rgb(93 114 114 / 0.45), transparent 70%),
-        linear-gradient(135deg, #2c3737, #1b2222);
+    background: #2C3737;
 }
 
 @layer base {
@@ -211,28 +201,6 @@
         -ms-overflow-style: none;
         overflow-x: clip;
         background-color: var(--color-page);
-    }
-
-    /* Soft light in the two colours of the logo. It stays while the page moves, and it is what the glass shows. */
-    body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        pointer-events: none;
-        background:
-            radial-gradient(42rem 34rem at 88% -6%, rgb(222 150 78 / 0.28), transparent 70%),
-            radial-gradient(46rem 38rem at 4% 22%, rgb(112 150 150 / 0.27), transparent 70%),
-            radial-gradient(40rem 32rem at 78% 88%, rgb(112 150 150 / 0.24), transparent 70%),
-            radial-gradient(36rem 28rem at 10% 104%, rgb(222 150 78 / 0.26), transparent 70%);
-    }
-
-    html.dark body::before {
-        background:
-            radial-gradient(42rem 34rem at 88% -6%, rgb(200 120 40 / 0.24), transparent 70%),
-            radial-gradient(46rem 38rem at 4% 22%, rgb(93 130 130 / 0.3), transparent 70%),
-            radial-gradient(40rem 32rem at 78% 88%, rgb(93 130 130 / 0.24), transparent 70%),
-            radial-gradient(36rem 28rem at 10% 104%, rgb(200 120 40 / 0.18), transparent 70%);
     }
 
     /* The list of a select is drawn by the browser: it cannot be glass */
@@ -619,7 +587,7 @@ button > svg:first-child {
 }
 
 #nprogress .peg {
-    box-shadow: 0 0 10px #D98A3A, 0 0 5px #D98A3A !important;
+    box-shadow: none !important;
 }
 
 /* Phones: a table marked stack-table shows every row as a small block, so nothing is cut off or needs sideways scrolling */
@@ -785,21 +753,12 @@ select:not([multiple]):dir(rtl) {
         --glass-edge: rgb(93 114 114 / 0.35);
         position: relative;
         isolation: isolate;
-        background: linear-gradient(150deg, rgb(255 255 255 / 0.2), transparent 45%), var(--glass-tint);
-    }
-
-    /* Words reach the bright corner of a tile, so it shines less */
-    .glass-tile {
-        background: linear-gradient(150deg, rgb(255 255 255 / 0.1), transparent 45%), var(--glass-tint);
+        background: var(--glass-tint);
     }
 
     .glass {
         -webkit-backdrop-filter: blur(16px) saturate(170%);
         backdrop-filter: blur(16px) saturate(170%);
-        box-shadow:
-            inset 0 1px 1px rgb(255 255 255 / 0.35),
-            inset 0 -10px 24px -14px rgb(255 255 255 / 0.3),
-            0 20px 50px -20px rgb(10 14 14 / 0.55);
     }
 
     .dark .glass {
@@ -829,35 +788,6 @@ select:not([multiple]):dir(rtl) {
         background: linear-gradient(140deg, var(--glass-shine), var(--glass-edge) 28%, var(--glass-edge) 70%, var(--glass-shine));
         -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
         mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    }
-
-    /* A card anywhere: light along its upper edge, and a soft shadow under it */
-    .rounded-card:where(.bg-surface, .bg-canvas) {
-        box-shadow:
-            inset 0 1px 0 rgb(255 255 255 / 0.95),
-            inset 0 -14px 24px -20px rgb(255 255 255 / 0.9),
-            0 14px 34px -22px rgb(30 44 44 / 0.35);
-    }
-
-    .dark .rounded-card:where(.bg-surface, .bg-canvas),
-    .logo-panel .rounded-card:where(.bg-surface, .bg-canvas),
-    .logo-panel.rounded-card {
-        box-shadow:
-            inset 0 1px 0 rgb(255 255 255 / 0.2),
-            inset 0 -14px 24px -20px rgb(255 255 255 / 0.16),
-            0 14px 34px -20px rgb(0 0 0 / 0.5);
-    }
-
-    /* Buttons: a drop of glass, lit from above */
-    :is(a, button).rounded-full:is(.bg-logo, .bg-primary, .bg-surface) {
-        box-shadow:
-            inset 0 1px 0 rgb(255 255 255 / 0.4),
-            inset 0 -6px 10px -8px rgb(255 255 255 / 0.4),
-            0 6px 16px -10px rgb(30 44 44 / 0.5);
-    }
-
-    .dark :is(a, button).rounded-full.bg-surface {
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
     }
 
     a.glass {

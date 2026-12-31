@@ -257,7 +257,7 @@ const scrollTo = (key) => {
 
                                 <div
                                     v-if="dropdownOpen"
-                                    class="mt-1.5 w-52 bg-surface border border-border rounded-[5px] p-1.5 shadow-sm space-y-0.5"
+                                    class="mt-1.5 w-52 bg-surface border border-border rounded-[5px] p-1.5 space-y-0.5"
                                 >
                                     <button
                                         type="button"

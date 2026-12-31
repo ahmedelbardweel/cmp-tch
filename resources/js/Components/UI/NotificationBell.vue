@@ -107,7 +107,7 @@ onUnmounted(() => {
             v-if="open"
             role="dialog"
             :aria-label="t('الإشعارات', 'Notifications')"
-            class="sheet pop-in fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-96 bg-surface border border-border rounded-card shadow-lg z-50 overflow-hidden"
+            class="sheet pop-in fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-96 bg-surface border border-border rounded-card z-50 overflow-hidden"
         >
             <div class="ps-3.5 pe-2 min-h-[44px] border-b border-border-subtle flex items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-ink">{{ t('الإشعارات', 'Notifications') }}</span>

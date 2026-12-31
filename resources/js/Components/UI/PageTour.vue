@@ -257,7 +257,7 @@ onUnmounted(() => {
                 :aria-busy="tour.opening"
                 :style="place"
                 :class="[
-                    'sheet fixed rounded-card border border-border bg-surface shadow-xl overflow-hidden',
+                    'sheet fixed rounded-card border border-border bg-surface overflow-hidden',
                     cover ? 'inset-x-3 top-1/2 -translate-y-1/2 mx-auto max-w-sm text-center' : 'inset-x-3 bottom-3 sm:inset-x-auto sm:w-[360px]',
                 ]"
             >

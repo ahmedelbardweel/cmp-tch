@@ -96,10 +96,12 @@ const hasFeatures = computed(() => Boolean(props.landing?.show_features && props
 const visibleSections = computed(() => {
     const order = ['start'];
     if ((props.landing?.show_reviews ?? true) && props.reviews?.length) order.push('reviews');
+    if (props.license) order.push('license');
     if (hasFeatures.value) order.push('features');
     if (hasPlans.value) order.push('pricing');
     if (props.landing?.show_about ?? true) order.push('about');
     if (props.landing?.show_faq && props.landing?.faqs?.length) order.push('faq');
+    if (props.landing?.show_cta && field('cta_title')) order.push('cta');
     if (props.landing?.show_contact ?? true) order.push('contact');
     return order;
 });
@@ -109,7 +111,7 @@ const isAltSection = (key) => {
     return idx >= 0 && idx % 2 === 1;
 };
 
-const sectionBgClass = (key) => (isAltSection(key) ? 'bg-surface border-t border-border' : 'bg-canvas border-t border-border');
+const sectionBgClass = (key) => (isAltSection(key) ? 'bg-surface' : '');
 const cardBgClass = (key) => (isAltSection(key) ? 'bg-canvas' : 'bg-surface');
 
 const aboutPoints = computed(() => {
@@ -206,8 +208,8 @@ const socialLinks = computed(() => {
                 </div>
             </section>
 
-            <section v-if="license" id="license" class="scroll-mt-10 py-10 sm:py-14">
-                <HomeLicense :license="license" :has-plans="hasPlans" />
+            <section v-if="license" id="license" :class="['scroll-mt-10 py-16 sm:py-24', sectionBgClass('license')]">
+                <HomeLicense :step-class="cardBgClass('license')" :license="license" :has-plans="hasPlans" />
             </section>
 
             <section v-if="hasFeatures" id="features" :class="['scroll-mt-16 py-14 sm:py-20', sectionBgClass('features')]">
@@ -390,7 +392,7 @@ const socialLinks = computed(() => {
                 </div>
             </section>
 
-            <section v-if="landing.show_cta && field('cta_title')" class="py-14 sm:py-20">
+            <section v-if="landing.show_cta && field('cta_title')" :class="['py-16 sm:py-24', sectionBgClass('cta')]">
                 <HomeCta :title="field('cta_title')" :text="field('cta_subtitle')" :has-plans="hasPlans" />
             </section>
 
@@ -562,7 +564,7 @@ const socialLinks = computed(() => {
             </div>
         </footer>
 
-        <a v-if="whatsappHref" :href="whatsappHref" target="_blank" rel="noopener noreferrer" aria-label="راسلنا على واتساب" class="fixed z-20 end-4 sm:end-6 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6 w-13 h-13 rounded-full bg-[#2F7D5B] text-white shadow-lg inline-flex items-center justify-center transition hover:scale-105">
+        <a v-if="whatsappHref" :href="whatsappHref" target="_blank" rel="noopener noreferrer" aria-label="راسلنا على واتساب" class="fixed z-20 end-4 sm:end-6 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6 w-13 h-13 rounded-full bg-[#2F7D5B] text-white inline-flex items-center justify-center transition hover:scale-105">
             <MessageCircle class="w-6 h-6" :stroke-width="1.75" aria-hidden="true" />
         </a>
     </div>

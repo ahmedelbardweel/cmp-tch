@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
             aria-label="Play video"
             class="max-sm:hidden absolute inset-0 pb-10 flex items-center justify-center bg-[#141919]/30 transition cursor-pointer"
         >
-            <span class="w-14 h-14 rounded-full bg-[#C87828] hover:bg-[#A6611E] text-white shadow-lg border border-white/20 flex items-center justify-center transition transform hover:scale-105">
+            <span class="w-14 h-14 rounded-full bg-[#C87828] hover:bg-[#A6611E] text-white border border-white/20 flex items-center justify-center transition transform hover:scale-105">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 block">
                     <path d="M7.5 5.25v13.5L18.75 12 7.5 5.25Z" />
                 </svg>
@@ -386,14 +386,14 @@ onBeforeUnmount(() => {
             :class="['sm:hidden pointer-events-none absolute inset-0 flex items-center justify-center gap-7 text-white transition-opacity duration-200', showControls || !isPlaying ? 'bg-[#141919]/30 opacity-100 [&>*]:pointer-events-auto' : 'opacity-0']"
         >
             <button type="button" class="relative w-11 h-11 rounded-full inline-flex items-center justify-center active:bg-white/15 cursor-pointer" :aria-label="locale === 'ar' ? 'رجوع 10 ثوانٍ' : 'Back 10 seconds'" @click="skip(-10)">
-                <RotateCcw class="w-8 h-8 drop-shadow" :stroke-width="1.5" aria-hidden="true" />
+                <RotateCcw class="w-8 h-8" :stroke-width="1.5" aria-hidden="true" />
                 <span class="absolute inset-0 pt-0.5 flex items-center justify-center text-[10px] font-bold" aria-hidden="true">10</span>
             </button>
-            <button type="button" class="w-12 h-12 rounded-full bg-[#C87828] active:bg-[#A6611E] shadow-lg inline-flex items-center justify-center cursor-pointer" :aria-label="isPlaying ? (locale === 'ar' ? 'إيقاف مؤقت' : 'Pause') : (locale === 'ar' ? 'تشغيل' : 'Play')" @click="togglePlay">
+            <button type="button" class="w-12 h-12 rounded-full bg-[#C87828] active:bg-[#A6611E] inline-flex items-center justify-center cursor-pointer" :aria-label="isPlaying ? (locale === 'ar' ? 'إيقاف مؤقت' : 'Pause') : (locale === 'ar' ? 'تشغيل' : 'Play')" @click="togglePlay">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 block" aria-hidden="true"><path :d="isPlaying ? 'M6.5 5h3.5v14H6.5V5Zm7.5 0h3.5v14H14V5Z' : 'M7.5 5.25v13.5L18.75 12 7.5 5.25Z'" /></svg>
             </button>
             <button type="button" class="relative w-11 h-11 rounded-full inline-flex items-center justify-center active:bg-white/15 cursor-pointer" :aria-label="locale === 'ar' ? 'تقديم 10 ثوانٍ' : 'Forward 10 seconds'" @click="skip(10)">
-                <RotateCw class="w-8 h-8 drop-shadow" :stroke-width="1.5" aria-hidden="true" />
+                <RotateCw class="w-8 h-8" :stroke-width="1.5" aria-hidden="true" />
                 <span class="absolute inset-0 pt-0.5 flex items-center justify-center text-[10px] font-bold" aria-hidden="true">10</span>
             </button>
         </div>
@@ -452,7 +452,7 @@ onBeforeUnmount(() => {
                     class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
                 <div
-                    class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-ctl bg-[#E39A4E] border-2 border-white shadow transition-transform group-hover/seek:scale-110"
+                    class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-ctl bg-[#E39A4E] border-2 border-white transition-transform group-hover/seek:scale-110"
                     :style="{ left: `${progressPercent}%` }"
                 />
             </div>

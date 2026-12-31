@@ -82,7 +82,7 @@ const now = computed(() => doors.value.find((door) => door.key === open.value) |
                     aria-controls="door-panel"
                     :class="[
                         'rounded-card border bg-surface p-3 sm:p-4 lg:p-6 flex max-lg:flex-col items-center gap-2.5 lg:gap-5 text-center lg:text-start cursor-pointer transition',
-                        now.key === door.key ? 'border-logo shadow-[0_10px_30px_-18px_var(--color-logo)]' : 'border-border hover:border-border-strong',
+                        now.key === door.key ? 'border-logo' : 'border-border hover:border-border-strong',
                     ]"
                     @click="open = door.key"
                 >

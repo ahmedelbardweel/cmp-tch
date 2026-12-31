@@ -95,7 +95,7 @@ const row = 'w-full min-h-[48px] sm:min-h-[44px] px-4 flex items-center gap-3 te
 
     <Teleport to="body"><Transition name="leave">
         <div v-if="open === 'menu'" ref="layer" class="fade-in fixed inset-0 z-[70] max-sm:bg-[#141919]/50" @click.self="close" @wheel.passive="close">
-            <div role="menu" :aria-label="label" :style="place" class="sheet rise-in absolute max-sm:inset-x-3 max-sm:bottom-3 sm:w-52 rounded-card border border-border bg-surface shadow-lg overflow-hidden divide-y divide-border-subtle">
+            <div role="menu" :aria-label="label" :style="place" class="sheet rise-in absolute max-sm:inset-x-3 max-sm:bottom-3 sm:w-52 rounded-card border border-border bg-surface overflow-hidden divide-y divide-border-subtle">
                 <button type="button" role="menuitem" :class="[row, 'text-ink']" @click="show('photo')"><Eye class="w-4 h-4 text-ink-secondary" :stroke-width="1.75" aria-hidden="true" />{{ t('عرض الصورة', 'View photo') }}</button>
                 <button type="button" role="menuitem" :class="[row, 'text-ink']" @click="change"><ImageUp class="w-4 h-4 text-accent" :stroke-width="1.75" aria-hidden="true" />{{ t('تغيير الصورة', 'Change photo') }}</button>
                 <button type="button" role="menuitem" :class="[row, 'text-danger']" @click="remove"><Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ t('حذف الصورة', 'Delete photo') }}</button>
