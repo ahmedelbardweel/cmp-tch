@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Check, Layers, Search } from 'lucide-vue-next';
 import HeroBackdrop from './HeroBackdrop.vue';
+import HeroVideo from './HeroVideo.vue';
 import { sectionIcon } from './serviceIcons';
 
 const props = defineProps({
@@ -10,8 +11,8 @@ const props = defineProps({
     text: { type: String, default: '' },
     primary: { type: String, default: '' },
     secondary: { type: String, default: '' },
-    // Whether the announcement line is above the header
-    strip: { type: Boolean, default: false },
+    // A film behind everything. The section is dark then, in both themes.
+    video: { type: String, default: '' },
     hasPlans: { type: Boolean, default: false },
     services: { type: Object, default: () => ({ count: 0, shown: [] }) },
     reviews: { type: Object, default: () => ({ count: 0, average: 0 }) },
@@ -41,9 +42,10 @@ onUnmounted(() => clearInterval(turning));
 </script>
 
 <template>
-    <!-- Fills the first screen, together with what is above it -->
-    <section :class="['hero relative overflow-hidden flex items-center', strip ? 'min-h-[calc(100svh-4rem-44px)]' : 'min-h-[calc(100svh-4rem)]']">
-        <HeroBackdrop />
+    <!-- Fills the first screen, together with the header -->
+    <section :class="['relative overflow-hidden flex items-center min-h-[calc(100svh-4rem)]', video ? 'dark' : '']">
+        <HeroVideo v-if="video" :src="video" />
+        <HeroBackdrop v-else />
         <div class="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:py-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
             <div class="max-lg:text-center space-y-5 min-w-0">
                 <h1 class="hero-in text-[30px] sm:text-[44px] lg:text-[50px] font-bold text-primary-dark leading-[1.35]">

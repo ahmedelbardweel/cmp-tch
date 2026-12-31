@@ -40,6 +40,9 @@
         <title inertia>{{ config('app.name', 'مُعَلِّمُ الحَاسِب') }}</title>
         <link rel="icon" type="image/png" href="/images/logo.png">
         <link rel="apple-touch-icon" href="/images/logo.png">
+        @if ($page['component'] === 'Welcome' && ! empty($page['props']['landing']['hero_video_url']))
+            <link rel="preload" as="image" type="image/webp" href="/images/hero-poster-768.webp" imagesrcset="/images/hero-poster-768.webp 768w, /images/hero-poster.webp 1600w" imagesizes="100vw" fetchpriority="high">
+        @endif
         <script>
             (function () {
                 try {

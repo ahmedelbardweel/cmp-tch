@@ -3,7 +3,7 @@ import AppNumber from '../Components/UI/AppNumber.vue';
 import Unfold from '../Components/UI/Unfold.vue';
 import { computed, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowLeft, MessageCircle } from 'lucide-vue-next';
+import { MessageCircle } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
 import SiteHeader from '../Components/UI/SiteHeader.vue';
 import AppButton from '../Components/UI/AppButton.vue';
@@ -91,8 +91,6 @@ const field = (base) => {
 
 const hasPlans = computed(() => Boolean(props.landing?.show_pricing && props.plans?.length));
 const hasFeatures = computed(() => Boolean(props.landing?.show_features && props.landing?.features?.length));
-// Said above the page only while a plan of the subjects really brings the licence course with it
-const licenseWithPlan = computed(() => Boolean(props.license && props.plans?.some((plan) => plan.covers_content !== false && plan.includes_courses)));
 
 const visibleSections = computed(() => {
     const order = ['start'];
@@ -147,11 +145,6 @@ const socialLinks = computed(() => {
     <Head :title="t('brand.name')" />
 
     <div class="min-h-screen bg-canvas flex flex-col">
-        <a v-if="licenseWithPlan" href="#license" class="logo-panel night min-h-[44px] px-4 py-2 flex items-center justify-center gap-2.5 text-white text-[13px] sm:text-[15px]">
-            <span class="rounded-full bg-logo text-on-accent text-xs font-bold px-3 py-1 shrink-0">جديد</span>
-            <span class="min-w-0"><b>الرخصة المهنية</b> مشمولة مع اشتراك المواد</span>
-            <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
-        </a>
         <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1">
@@ -161,7 +154,7 @@ const socialLinks = computed(() => {
                 :primary="field('hero_cta_primary')"
                 :secondary="field('hero_cta_secondary')"
                 :has-plans="hasPlans"
-                :strip="licenseWithPlan"
+                :video="landing.hero_video_url || ''"
                 :services="services"
                 :reviews="reviewsSummary"
             />
