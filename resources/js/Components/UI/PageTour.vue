@@ -244,7 +244,7 @@ onUnmounted(() => {
             <div
                 v-if="lit"
                 aria-hidden="true"
-                class="fixed rounded-[8px] ring-2 ring-accent shadow-[0_0_0_9999px_rgb(0_0_0/0.6)] motion-safe:transition-all motion-safe:duration-200"
+                class="fixed rounded-ctl ring-2 ring-accent shadow-[0_0_0_9999px_rgb(0_0_0/0.6)] motion-safe:transition-all motion-safe:duration-200"
                 :style="lit"
             />
 
@@ -257,13 +257,13 @@ onUnmounted(() => {
                 :aria-busy="tour.opening"
                 :style="place"
                 :class="[
-                    'fixed rounded-[5px] border border-border bg-surface shadow-xl overflow-hidden',
+                    'sheet fixed rounded-card border border-border bg-surface shadow-xl overflow-hidden',
                     cover ? 'inset-x-3 top-1/2 -translate-y-1/2 mx-auto max-w-sm text-center' : 'inset-x-3 bottom-3 sm:inset-x-auto sm:w-[360px]',
                 ]"
             >
                 <div v-if="cover" class="p-5 space-y-5">
                     <div class="flex flex-col items-center gap-3">
-                        <span class="w-12 h-12 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center"><AppIcon name="star" size="w-5 h-5" /></span>
+                        <span class="w-12 h-12 rounded-mini bg-primary-soft text-primary-dark inline-flex items-center justify-center"><AppIcon name="star" size="w-5 h-5" /></span>
                         <div class="space-y-1">
                             <h2 id="tour-title" class="text-base font-bold text-ink">
                                 {{ cover === 'end' ? t('انتهت الجولة', 'That is the whole tour') : t('أهلًا بك في معلم الحاسب', 'Welcome to cmp-tch') }}
@@ -295,7 +295,7 @@ onUnmounted(() => {
                             </button>
                         </div>
                         <div class="flex items-start gap-3" aria-live="polite">
-                            <span class="shrink-0 w-10 h-10 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center"><AppIcon :name="current.icon" size="w-5 h-5" /></span>
+                            <span class="shrink-0 w-10 h-10 rounded-mini bg-primary-soft text-primary-dark inline-flex items-center justify-center"><AppIcon :name="current.icon" size="w-5 h-5" /></span>
                             <div class="min-w-0 space-y-1">
                                 <h2 id="tour-title" class="text-base font-bold text-ink">{{ t(step[1], step[2]) }}</h2>
                                 <p id="tour-text" class="text-sm text-ink-secondary leading-relaxed">{{ t(step[3], step[4]) }}</p>

@@ -31,7 +31,7 @@ const sizeSummary = computed(() => {
 <template>
     <div
         v-if="processing && progress"
-        class="p-4 rounded-[5px] border border-accent/35 bg-canvas space-y-2"
+        class="p-4 rounded-card border border-accent/35 bg-canvas space-y-2"
         role="progressbar"
         :aria-valuenow="percentage"
         aria-valuemin="0"
@@ -51,7 +51,7 @@ const sizeSummary = computed(() => {
             </div>
         </div>
 
-        <div class="w-full h-2.5 rounded-[4px] bg-surface-subtle border border-border-subtle overflow-hidden">
+        <div class="w-full h-2.5 rounded-ctl bg-surface-subtle border border-border-subtle overflow-hidden">
             <div
                 class="h-full bg-[#A65E18] transition-all duration-150 ease-out"
                 :style="{ width: `${percentage}%` }"

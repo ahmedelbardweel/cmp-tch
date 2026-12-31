@@ -73,7 +73,7 @@ const statusLabel = (status) => {
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="sub-history-status" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="sub-history-status" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select id="sub-history-status" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="active">{{ locale === 'ar' ? 'نشط' : 'Active' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الدفع' : 'Pending' }}</option>
@@ -104,7 +104,7 @@ const statusLabel = (status) => {
                         <AppBadge :variant="statusVariant(sub.status)" class="shrink-0">{{ statusLabel(sub.status) }}</AppBadge>
                     </div>
 
-                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-card p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'المبلغ المدفوع' : 'Amount' }}</dt>
                             <dd class="mt-0.5 font-bold text-ink tabular-nums">

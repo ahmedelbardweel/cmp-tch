@@ -237,7 +237,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
 
     <AppLayout :title="heading" :back="{ href: backUrl, label: t('رجوع', 'Back') }">
 
-        <div v-if="item?.review_note" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink whitespace-pre-line">
+        <div v-if="item?.review_note" class="rounded-ctl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-ink whitespace-pre-line">
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ item.review_note }}
         </div>
 
@@ -300,7 +300,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <AppInput v-model="form.section" maxlength="120" :label="t('القسم داخل الخدمة (اختياري)', 'Section inside the service (optional)')" :placeholder="t('مثال: النموذج الأول', 'e.g. Model 1')" :error="form.errors.section" />
                     <div v-if="newSections.length" class="flex flex-wrap items-center gap-2">
                         <span class="text-xs text-ink-secondary">{{ t('أقسام موجودة:', 'Existing:') }}</span>
-                        <button v-for="name in newSections" :key="name" type="button" class="min-h-[40px] px-3 rounded-[5px] border border-border bg-surface text-sm text-ink hover:border-primary cursor-pointer" @click="form.section = name">{{ name }}</button>
+                        <button v-for="name in newSections" :key="name" type="button" class="min-h-[40px] px-3 rounded-ctl border border-border bg-surface text-sm text-ink hover:border-primary cursor-pointer" @click="form.section = name">{{ name }}</button>
                     </div>
                 </div>
                 <FormField class="wide" data-tour="who" :label="t('من يفتحه؟', 'Who can open it?')">
@@ -334,7 +334,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                 </template>
                 <template v-else>
                     <ul v-if="item?.attachments?.length" class="wide space-y-2">
-                        <li v-for="att in item.attachments" :key="att.id" class="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-border bg-surface-subtle px-3 py-2">
+                        <li v-for="att in item.attachments" :key="att.id" class="flex flex-wrap items-center justify-between gap-2 rounded-ctl border border-border bg-surface-subtle px-3 py-2">
                             <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="flex-1 min-w-32 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
                             <AppSelect v-if="form.two_versions" v-model="form.audiences[att.id]" :aria-label="t('نسخة من؟', 'Whose version?')">
                                 <option value="male">{{ t('نسخة المعلم', 'For men') }}</option>

@@ -42,7 +42,7 @@ const close = () => {
             <p class="min-w-0 text-sm text-ink leading-relaxed"><slot /></p>
             <div class="shrink-0 flex items-center gap-1 sm:gap-2">
                 <slot name="action" />
-                <button type="button" :class="['h-10 w-10 inline-flex items-center justify-center rounded-[5px] text-ink-secondary hover:text-ink cursor-pointer focus-visible:outline-2', looks[variant][1]]" :aria-label="t('إغلاق الشريط', 'Close')" @click="close">
+                <button type="button" :class="['h-10 w-10 inline-flex items-center justify-center rounded-full text-ink-secondary hover:text-ink cursor-pointer focus-visible:outline-2', looks[variant][1]]" :aria-label="t('إغلاق الشريط', 'Close')" @click="close">
                     <X class="h-4 w-4" :stroke-width="1.75" aria-hidden="true" />
                 </button>
             </div>

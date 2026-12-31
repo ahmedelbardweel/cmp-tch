@@ -13,7 +13,7 @@ const { t } = useLocale();
         <button
             type="button"
             @click="toggleTheme"
-            class="h-10 w-10 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition cursor-pointer shrink-0"
+            class="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition cursor-pointer shrink-0"
             :aria-label="isDark ? t('theme.switchToLight') : t('theme.switchToDark')"
             :title="isDark ? t('theme.switchToLight') : t('theme.switchToDark')"
         >

@@ -50,7 +50,7 @@ onMounted(() => input.value?.focus());
                 maxlength="200"
                 :aria-label="label"
                 :placeholder="placeholder || label"
-                class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                 @keydown.esc="emit('close')"
             />
             <p v-if="added && !form.errors.title_ar" class="text-xs text-success mt-1" role="status">{{ t(`أُضيف «${added}». اكتب التالي أو اضغط «إغلاق».`, `"${added}" was added. Type the next one or press Close.`) }}</p>

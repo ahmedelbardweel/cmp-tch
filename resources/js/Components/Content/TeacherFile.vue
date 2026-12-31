@@ -19,14 +19,14 @@ const version = computed(() => versionOf(props.file, gender.value));
 const place = computed(() => [nameOf(props.file.grade), nameOf(props.file.subject)].filter(Boolean).join(' · '));
 const access = computed(() => (props.file.is_free ? t('مجاني', 'Free') : t('للمشتركين', 'Subscribers')));
 const several = computed(() => version.value.attachments.length > 1);
-const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[42px] px-3 text-sm font-medium whitespace-nowrap rounded-[5px] border transition duration-150 active:scale-[0.98]';
+const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[42px] px-3 text-sm font-medium whitespace-nowrap rounded-full border transition duration-150 active:scale-[0.98]';
 // The colour of getting something, as in utils/actions.js
 const accent = 'bg-logo border-accent text-on-accent hover:bg-logo-hover';
 const icon = { class: 'w-4 h-4 shrink-0', 'stroke-width': 1.75, 'aria-hidden': true };
 </script>
 
 <template>
-    <article class="card-link relative h-full min-w-0 rounded-[5px] border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
+    <article class="card-link relative h-full min-w-0 rounded-card border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
         <!-- On a phone the icon stands beside the words, so a card is short and a long title has room -->
         <div class="flex-1 flex sm:flex-col gap-3">
             <div class="shrink-0 flex items-start justify-between gap-2">
@@ -36,7 +36,7 @@ const icon = { class: 'w-4 h-4 shrink-0', 'stroke-width': 1.75, 'aria-hidden': t
             <div class="flex-1 min-w-0 space-y-1">
                 <div class="flex items-start justify-between gap-2">
                     <!-- The whole card opens the file's page -->
-                    <Link :href="`/library/content/${file.id}`" class="block min-w-0 font-bold text-base sm:text-sm text-ink leading-relaxed break-words after:absolute after:inset-0 after:rounded-[5px] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">{{ file.title }}</Link>
+                    <Link :href="`/library/content/${file.id}`" class="block min-w-0 font-bold text-base sm:text-sm text-ink leading-relaxed break-words after:absolute after:inset-0 after:rounded-ctl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">{{ file.title }}</Link>
                     <AppBadge v-if="!hasPlan" class="sm:hidden shrink-0 mt-0.5 whitespace-nowrap" :variant="file.is_free ? 'success' : 'neutral'">{{ access }}</AppBadge>
                 </div>
                 <!-- Inside a service its name is already the page's title -->

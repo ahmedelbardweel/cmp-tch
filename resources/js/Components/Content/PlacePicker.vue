@@ -16,7 +16,7 @@ const props = defineProps({
 
 const { t, nameOf, subjectName, filesCount } = useNames();
 const selectClass =
-    'w-full min-h-[44px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
+    'w-full min-h-[44px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
 
 const activeStages = computed(() => props.stages.filter((s) => s.grades?.length));
 
@@ -71,7 +71,7 @@ const pickSemester = (id) =>
                     type="button"
                     :aria-pressed="curriculum?.id === row.id"
                     :class="[
-                        'min-h-[44px] px-4 py-2 rounded-[5px] border text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2',
+                        'min-h-[44px] px-4 py-2 rounded-ctl border text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2',
                         curriculum?.id === row.id
                             ? 'bg-primary border-primary text-white'
                             : 'bg-surface border-border text-ink hover:border-primary',

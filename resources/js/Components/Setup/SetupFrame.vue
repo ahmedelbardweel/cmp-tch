@@ -55,7 +55,7 @@ const { t } = useNames();
 
         <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8"><slot /></main>
 
-        <footer v-if="$slots.footer && steps[at]" class="sticky bottom-0 z-10 bg-surface border-t border-border">
+        <footer v-if="$slots.footer && steps[at]" class="sheet sticky bottom-0 z-10 bg-surface border-t border-border">
             <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2"><slot name="footer" /></div>
         </footer>
     </div>

@@ -56,16 +56,16 @@ const said = (row) => `${name(row.month, true)}: ${number(row.now)} ${props.unit
                         @click="open = i"
                         @blur="open = null"
                     >
-                        <span :class="['h-48 sm:h-56 flex items-end justify-center gap-0.5 rounded-t-[5px] transition-colors', open === i ? 'bg-accent-soft' : '']">
-                            <span class="chart-grow w-[38%] max-w-3.5 rounded-t-[4px] bg-logo" :style="{ height: height(row.now), animationDelay: `${i * 35}ms` }" />
-                            <span class="chart-grow w-[38%] max-w-3.5 rounded-t-[4px] bg-primary/35 dark:bg-primary/80" :style="{ height: height(row.before), animationDelay: `${i * 35}ms` }" />
+                        <span :class="['h-48 sm:h-56 flex items-end justify-center gap-0.5 rounded-t-mini transition-colors', open === i ? 'bg-accent-soft' : '']">
+                            <span class="chart-grow w-[38%] max-w-3.5 rounded-t-mini bg-logo" :style="{ height: height(row.now), animationDelay: `${i * 35}ms` }" />
+                            <span class="chart-grow w-[38%] max-w-3.5 rounded-t-mini bg-primary/35 dark:bg-primary/80" :style="{ height: height(row.before), animationDelay: `${i * 35}ms` }" />
                         </span>
                         <span :class="['block pt-2 text-xs whitespace-nowrap', open === i ? 'text-ink font-semibold' : 'text-ink-muted', i % 2 ? 'max-sm:invisible' : '']"><span class="absolute start-1/2 ltr:-translate-x-1/2 rtl:translate-x-1/2">{{ name(row.month) }}</span>&nbsp;</span>
                     </button>
                 </div>
                 <div
                     v-if="open !== null"
-                    class="fade-in pointer-events-none absolute z-10 -top-2 w-max max-w-[220px] rounded-[5px] border border-border bg-surface px-3 py-2 text-xs shadow-sm"
+                    class="sheet fade-in pointer-events-none absolute z-10 -top-2 w-max max-w-[220px] rounded-ctl border border-border bg-surface px-3 py-2 text-xs shadow-sm"
                     :style="open < rows.length / 2 ? { insetInlineStart: `calc(${((open + 1) / rows.length) * 100}% + 4px)` } : { insetInlineEnd: `calc(${((rows.length - open) / rows.length) * 100}% + 4px)` }"
                     aria-hidden="true"
                 >

@@ -90,7 +90,7 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
         <div v-if="groups.length" class="space-y-4 sm:space-y-5">
 
             <!-- Shortens the list to the stage and subject the teacher looks for -->
-            <div data-tour="filter" :class="simple ? '' : 'rounded-[5px] border border-border bg-surface-subtle p-3 sm:p-4 space-y-3'">
+            <div data-tour="filter" :class="simple ? '' : 'rounded-card border border-border bg-surface-subtle p-3 sm:p-4 space-y-3'">
                 <div :class="['grid grid-cols-1 gap-3 lg:items-end', simple ? '' : 'lg:grid-cols-[1fr_260px]']">
                     <div role="group" :aria-label="t('المرحلة', 'Stage')" class="space-y-1.5">
                         <p class="text-sm font-medium text-ink">{{ t('المرحلة', 'Stage') }}</p>
@@ -100,7 +100,7 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
                                 :key="option.id"
                                 type="button"
                                 :aria-pressed="stageId === option.id"
-                                :class="['min-h-[42px] px-3 rounded-[5px] border text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer', stageId === option.id ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink hover:border-primary']"
+                                :class="['min-h-[42px] px-3 rounded-full border text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer', stageId === option.id ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink hover:border-primary']"
                                 @click="chooseStage(option.id)"
                             >{{ option.name }}<span v-if="option.count" class="text-xs tabular-nums" :aria-label="t('المختار', 'Chosen')">({{ option.count }})</span></button>
                         </div>
@@ -111,7 +111,7 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
 
             <!-- Stays in view while scrolling a long list -->
             <p v-if="simple && form.hasErrors" role="alert" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
-            <div v-if="!simple" class="sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface border-y border-border">
+            <div v-if="!simple" class="sheet sticky top-16 z-10 -mx-4 sm:-mx-5 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface border-y border-border">
                 <div>
                     <p class="text-sm font-medium text-ink" aria-live="polite">{{ pickedText }}</p>
                     <p v-if="form.hasErrors" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
@@ -126,7 +126,7 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
             <fieldset v-for="group in shown" :key="group.stage.id" class="min-w-0">
                 <legend class="w-full mb-3 flex items-center gap-2">
                     <span class="text-base font-bold text-ink">{{ nameOf(group.stage) }}</span>
-                    <span v-if="pickedIn(group)" class="px-2 py-0.5 rounded-[5px] bg-primary-soft text-primary-dark text-xs font-medium">{{ t(`المختار: ${pickedIn(group)}`, `${pickedIn(group)} chosen`) }}</span>
+                    <span v-if="pickedIn(group)" class="px-2 py-0.5 rounded-full bg-primary-soft text-primary-dark text-xs font-medium">{{ t(`المختار: ${pickedIn(group)}`, `${pickedIn(group)} chosen`) }}</span>
                     <span class="flex-1 border-t border-border-subtle" aria-hidden="true" />
                 </legend>
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -136,14 +136,14 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
                         type="button"
                         :aria-pressed="picked.has(tile.key)"
                         :class="[
-                            'relative min-h-[92px] p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-start rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                            'relative min-h-[92px] p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-start rounded-ctl border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                             picked.has(tile.key) ? 'bg-primary-soft border-primary cursor-pointer' : 'card-link bg-surface border-border',
                         ]"
                         @click="toggle(tile.row)"
                     >
                         <span
                             :class="[
-                                'w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-[5px] inline-flex items-center justify-center transition-colors',
+                                'w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-mini inline-flex items-center justify-center transition-colors',
                                 picked.has(tile.key) ? 'bg-primary text-white' : 'bg-accent-soft text-accent',
                             ]"
                             aria-hidden="true"

@@ -31,7 +31,7 @@ const lessons = computed(() => {
 </script>
 
 <template>
-    <article :class="['h-full rounded-[5px] border border-border bg-surface overflow-hidden flex flex-col', course.open ? 'sm:flex-row' : '']">
+    <article :class="['h-full rounded-card border border-border bg-surface overflow-hidden flex flex-col', course.open ? 'sm:flex-row' : '']">
         <div :class="['relative shrink-0 border-border-subtle bg-primary-soft', course.open ? 'max-sm:border-b sm:border-e sm:w-64 lg:w-72 sm:flex sm:items-center' : 'border-b']">
             <component :is="href ? Link : 'div'" :href="href" class="block w-full" tabindex="-1" aria-hidden="true">
                 <CourseCover :src="course.cover_url" />
@@ -58,7 +58,7 @@ const lessons = computed(() => {
                     <span class="text-ink-secondary">{{ t(`أنجزت ${course.completed_lessons} من ${course.total_lessons}`, `${course.completed_lessons} of ${course.total_lessons} done`) }}</span>
                     <span class="font-bold text-ink tabular-nums">{{ course.progress_percent }}%</span>
                 </div>
-                <div class="h-2 rounded-[5px] bg-surface-subtle border border-border-subtle overflow-hidden" aria-hidden="true">
+                <div class="h-2 rounded-full bg-surface-subtle border border-border-subtle overflow-hidden" aria-hidden="true">
                     <div :class="['chart-reach h-full', done ? 'bg-success' : 'bg-logo']" :style="{ width: `${course.progress_percent}%` }" />
                 </div>
             </div>

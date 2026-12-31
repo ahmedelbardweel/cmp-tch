@@ -19,7 +19,7 @@ const tabs = computed(() => [
 </script>
 
 <template>
-    <nav v-if="tabs.length > 1" data-tour="account-tabs" :aria-label="t('المستخدمون والأجهزة', 'Users and devices')" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full shrink-0">
+    <nav v-if="tabs.length > 1" data-tour="account-tabs" :aria-label="t('المستخدمون والأجهزة', 'Users and devices')" class="flex rounded-card border border-border overflow-hidden max-sm:w-full shrink-0">
         <Link
             v-for="tab in tabs"
             :key="tab.key"

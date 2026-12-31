@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
 
         <div v-if="hasError" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#141919]/90 px-6 text-center text-sm text-white" role="alert" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
             <p>{{ locale === 'ar' ? 'تعذر تشغيل الفيديو. قد يكون الملف غير متاح أو الاتصال ضعيفًا.' : 'The video could not be played. The file may be unavailable or your connection is weak.' }}</p>
-            <button type="button" class="min-h-[40px] px-4 rounded-[5px] bg-[#C87828] hover:bg-[#A6611E] font-medium cursor-pointer" @click="retry">
+            <button type="button" class="min-h-[40px] px-4 rounded-ctl bg-[#C87828] hover:bg-[#A6611E] font-medium cursor-pointer" @click="retry">
                 {{ locale === 'ar' ? 'إعادة المحاولة' : 'Try again' }}
             </button>
         </div>
@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
             aria-label="Play video"
             class="max-sm:hidden absolute inset-0 pb-10 flex items-center justify-center bg-[#141919]/30 transition cursor-pointer"
         >
-            <span class="w-14 h-14 rounded-[5px] bg-[#C87828] hover:bg-[#A6611E] text-white shadow-lg border border-white/20 flex items-center justify-center transition transform hover:scale-105">
+            <span class="w-14 h-14 rounded-full bg-[#C87828] hover:bg-[#A6611E] text-white shadow-lg border border-white/20 flex items-center justify-center transition transform hover:scale-105">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7 block">
                     <path d="M7.5 5.25v13.5L18.75 12 7.5 5.25Z" />
                 </svg>
@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
                 <RotateCcw class="w-8 h-8 drop-shadow" :stroke-width="1.5" aria-hidden="true" />
                 <span class="absolute inset-0 pt-0.5 flex items-center justify-center text-[10px] font-bold" aria-hidden="true">10</span>
             </button>
-            <button type="button" class="w-12 h-12 rounded-[5px] bg-[#C87828] active:bg-[#A6611E] shadow-lg inline-flex items-center justify-center cursor-pointer" :aria-label="isPlaying ? (locale === 'ar' ? 'إيقاف مؤقت' : 'Pause') : (locale === 'ar' ? 'تشغيل' : 'Play')" @click="togglePlay">
+            <button type="button" class="w-12 h-12 rounded-full bg-[#C87828] active:bg-[#A6611E] shadow-lg inline-flex items-center justify-center cursor-pointer" :aria-label="isPlaying ? (locale === 'ar' ? 'إيقاف مؤقت' : 'Pause') : (locale === 'ar' ? 'تشغيل' : 'Play')" @click="togglePlay">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 block" aria-hidden="true"><path :d="isPlaying ? 'M6.5 5h3.5v14H6.5V5Zm7.5 0h3.5v14H14V5Z' : 'M7.5 5.25v13.5L18.75 12 7.5 5.25Z'" /></svg>
             </button>
             <button type="button" class="relative w-11 h-11 rounded-full inline-flex items-center justify-center active:bg-white/15 cursor-pointer" :aria-label="locale === 'ar' ? 'تقديم 10 ثوانٍ' : 'Forward 10 seconds'" @click="skip(10)">
@@ -406,7 +406,7 @@ onBeforeUnmount(() => {
             ]"
         >
             <!-- Sound panel on a phone -->
-            <div v-if="volumeOpen" class="sm:hidden flex items-center gap-3 h-11 px-2 rounded-[5px] bg-[#141919] border border-white/15 text-white">
+            <div v-if="volumeOpen" class="sm:hidden flex items-center gap-3 h-11 px-2 rounded-ctl bg-[#141919] border border-white/15 text-white">
                 <button type="button" class="h-10 px-2 shrink-0 text-xs font-medium underline underline-offset-4 cursor-pointer" @click="toggleMute(); scheduleHide()">
                     {{ isMuted ? (locale === 'ar' ? 'تشغيل الصوت' : 'Unmute') : (locale === 'ar' ? 'كتم' : 'Mute') }}
                 </button>
@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
             <div class="flex-1 min-w-0 flex items-center gap-3">
             <span class="sm:hidden text-xs tabular-nums text-white/85">{{ formatTime(currentTime) }}</span>
             <div class="relative flex-1 flex items-center h-6 sm:h-3 group/seek">
-                <div class="w-full h-1.5 rounded-[5px] bg-white/20 overflow-hidden relative">
+                <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden relative">
                     <div
                         class="absolute inset-y-0 left-0 bg-[#485858]"
                         :style="{ width: `${bufferedPercent}%` }"
@@ -452,7 +452,7 @@ onBeforeUnmount(() => {
                     class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
                 <div
-                    class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-[5px] bg-[#E39A4E] border-2 border-white shadow transition-transform group-hover/seek:scale-110"
+                    class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-ctl bg-[#E39A4E] border-2 border-white shadow transition-transform group-hover/seek:scale-110"
                     :style="{ left: `${progressPercent}%` }"
                 />
             </div>
@@ -466,7 +466,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="togglePlay"
-                        class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] bg-[#485858]/80 hover:bg-[#C87828] text-white inline-flex items-center justify-center transition cursor-pointer"
+                        class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[#485858]/80 hover:bg-[#C87828] text-white inline-flex items-center justify-center transition cursor-pointer"
                         :aria-label="isPlaying ? 'Pause' : 'Play'"
                     >
                         <svg v-if="isPlaying" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 block">
@@ -480,7 +480,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="skip(-10)"
-                        class="h-10 min-w-10 sm:h-8 px-2 rounded-[5px] bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2 rounded-ctl bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
                         title="-10s"
                     >
                         -10s
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="skip(10)"
-                        class="h-10 min-w-10 sm:h-8 px-2 rounded-[5px] bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
+                        class="h-10 min-w-10 sm:h-8 px-2 rounded-ctl bg-white/10 hover:bg-[#485858] text-xs font-medium transition cursor-pointer"
                         title="+10s"
                     >
                         +10s
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="cycleSpeed"
-                        class="h-10 min-w-9 sm:min-w-10 sm:h-8 px-1 sm:px-2.5 rounded-[5px] sm:bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
+                        class="h-10 min-w-9 sm:min-w-10 sm:h-8 px-1 sm:px-2.5 rounded-ctl sm:bg-white/10 hover:bg-[#C87828] text-xs font-semibold tabular-nums transition cursor-pointer"
                         title="Playback speed"
                     >
                         {{ playbackRate }}x
@@ -513,7 +513,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="toggleVolume"
-                        class="sm:hidden w-9 h-10 shrink-0 rounded-[5px] inline-flex items-center justify-center cursor-pointer"
+                        class="sm:hidden w-9 h-10 shrink-0 rounded-mini inline-flex items-center justify-center cursor-pointer"
                         :aria-expanded="volumeOpen"
                         :aria-label="locale === 'ar' ? 'الصوت' : 'Sound'"
                     >
@@ -532,7 +532,7 @@ onBeforeUnmount(() => {
                         <button
                             type="button"
                             @click="toggleMute"
-                            class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
+                            class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-full bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
                             :aria-label="isMuted ? 'Unmute' : 'Mute'"
                         >
                             <svg v-if="isMuted || volume === 0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-[#E39A4E]">
@@ -561,7 +561,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="toggleFullscreen"
-                        class="w-9 h-10 sm:w-8 sm:h-8 shrink-0 rounded-[5px] sm:bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
+                        class="w-9 h-10 sm:w-8 sm:h-8 shrink-0 rounded-full sm:bg-white/10 hover:bg-[#485858] inline-flex items-center justify-center transition cursor-pointer"
                         aria-label="Fullscreen"
                     >
                         <svg v-if="!isFullscreen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">

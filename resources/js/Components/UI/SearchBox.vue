@@ -21,10 +21,10 @@ const clear = () => { words.value = ''; emit('search'); };
                 enterkeyhint="search"
                 :aria-label="label"
                 :placeholder="placeholder"
-                class="w-full min-h-[44px] rounded-[5px] border border-border bg-surface ps-9 pe-11 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                class="w-full min-h-[44px] rounded-ctl border border-border bg-surface ps-9 pe-11 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
             />
             <button v-if="words" type="button" :aria-label="t('مسح البحث', 'Clear search')" class="absolute end-0.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer" @click="clear"><X class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></button>
         </div>
-        <button type="submit" class="shrink-0 min-h-[44px] px-4 sm:px-5 rounded-[5px] bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-colors cursor-pointer">{{ t('بحث', 'Search') }}</button>
+        <button type="submit" class="shrink-0 min-h-[44px] px-4 sm:px-5 rounded-full bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-colors cursor-pointer">{{ t('بحث', 'Search') }}</button>
     </form>
 </template>

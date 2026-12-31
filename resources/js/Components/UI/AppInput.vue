@@ -87,7 +87,7 @@ const revealed = ref(false);
             :aria-invalid="error ? 'true' : undefined"
             :class="[
                 isPassword ? 'pe-11' : '',
-                'w-full min-h-[44px] rounded-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-surface-subtle disabled:text-ink-muted',
+                'w-full min-h-[44px] rounded-ctl border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-surface-subtle disabled:text-ink-muted',
                 error
                     ? 'border-danger focus:border-danger focus:ring-danger/15'
                     : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',
@@ -98,7 +98,7 @@ const revealed = ref(false);
             type="button"
             :aria-pressed="revealed"
             :aria-label="revealed ? (locale === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (locale === 'ar' ? 'إظهار كلمة المرور' : 'Show password')"
-            class="absolute inset-y-0 end-0 w-11 inline-flex items-center justify-center rounded-[5px] text-ink-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 cursor-pointer"
+            class="absolute inset-y-0 end-0 w-11 inline-flex items-center justify-center rounded-ctl text-ink-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 cursor-pointer"
             @click="revealed = !revealed"
         >
             <EyeOff v-if="revealed" class="w-4 h-4" :stroke-width="1.75" />

@@ -17,7 +17,7 @@ const save = (value) => {
 </script>
 
 <template>
-    <div v-if="asking" class="rounded-[5px] border border-accent/30 bg-accent-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div v-if="asking" class="rounded-card border border-accent/30 bg-accent-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-ink">{{ t('معلم أم معلمة؟', 'Are you a man or a woman teacher?') }}</p>
         </div>

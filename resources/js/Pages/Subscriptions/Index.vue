@@ -376,10 +376,10 @@ const contentTypeLabelsFor = (ids) => {
                                 </template>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-secondary">
-                                <span class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle">
+                                <span class="px-2.5 py-1 rounded-ctl bg-surface-subtle border border-border-subtle">
                                     {{ locale === 'ar' ? `المدة: ${plan.duration_days} يوماً` : `Duration: ${plan.duration_days} days` }}
                                 </span>
-                                <span class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle">
+                                <span class="px-2.5 py-1 rounded-ctl bg-surface-subtle border border-border-subtle">
                                     {{ locale === 'ar' ? `حتى ${plan.max_devices} أجهزة` : `Up to ${plan.max_devices} devices` }}
                                 </span>
                             </div>
@@ -438,7 +438,7 @@ const contentTypeLabelsFor = (ids) => {
                                     v-model="planCoupons[plan.id]"
                                     type="text"
                                     :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
-                                    class="flex-1 min-w-0 rounded-[5px] border border-border bg-canvas px-2.5 py-1.5 text-[16px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                                    class="flex-1 min-w-0 rounded-ctl border border-border bg-canvas px-2.5 py-1.5 text-[16px] text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                                 />
                                 <AppButton action="save"
                                     type="submit"

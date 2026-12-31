@@ -54,7 +54,7 @@ const destroy = async (id) => {
                     </label>
                     <select
                         v-model="form.educational_stage_id"
-                        class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
+                        class="w-full rounded-card border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary"
                     >
                         <AddOption kind="stage" @added="form.educational_stage_id = $event" />
                         <option value="">{{ locale === 'ar' ? 'عام (بدون تحديد)' : 'General' }}</option>

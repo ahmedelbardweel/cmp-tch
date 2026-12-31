@@ -107,7 +107,7 @@ const tabs = [
                         type="button"
                         @click="applyFilters(tab.key)"
                         :class="[
-                            'min-h-[40px] px-3.5 rounded-[5px] text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
+                            'min-h-[40px] px-3.5 rounded-ctl text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
                             currentStatus === tab.key
                                 ? 'bg-primary text-white border-primary'
                                 : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -116,7 +116,7 @@ const tabs = [
                         <span>{{ locale === 'ar' ? tab.ar : tab.en }}</span>
                         <span
                             :class="[
-                                'px-1.5 py-0.5 rounded-[4px] text-xs tabular-nums',
+                                'px-1.5 py-0.5 rounded-full text-xs tabular-nums',
                                 currentStatus === tab.key ? 'bg-white/20 text-white' : 'bg-surface border border-border-subtle text-ink-muted',
                             ]"
                         >
@@ -135,7 +135,7 @@ const tabs = [
                     v-for="msg in messages.data"
                     :key="msg.id"
                     :class="[
-                        'bg-surface border rounded-[5px] p-4 sm:p-5 space-y-4',
+                        'bg-surface border rounded-card p-4 sm:p-5 space-y-4',
                         msg.status === 'new' ? 'border-accent/50' : 'border-border',
                     ]"
                 >
@@ -157,7 +157,7 @@ const tabs = [
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <a
                                 :href="`mailto:${msg.email}`"
-                                class="min-h-[36px] px-2.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
+                                class="min-h-[36px] px-2.5 rounded-ctl border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
                                 dir="ltr"
                             >
                                 <Mail class="w-3.5 h-3.5 text-accent shrink-0" :stroke-width="1.75" />
@@ -166,7 +166,7 @@ const tabs = [
                             <a
                                 v-if="msg.phone"
                                 :href="`tel:${msg.phone}`"
-                                class="min-h-[36px] px-2.5 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
+                                class="min-h-[36px] px-2.5 rounded-ctl border border-border bg-canvas hover:bg-surface-subtle text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 transition"
                                 dir="ltr"
                             >
                                 <Phone class="w-3.5 h-3.5 text-accent shrink-0" :stroke-width="1.75" />
@@ -177,7 +177,7 @@ const tabs = [
                                 :href="whatsappLink(msg.phone)"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="min-h-[36px] px-2.5 rounded-[5px] bg-[#16A34A] hover:bg-[#15803D] text-white inline-flex items-center gap-1.5 font-medium transition"
+                                class="min-h-[36px] px-2.5 rounded-ctl bg-[#16A34A] hover:bg-[#15803D] text-white inline-flex items-center gap-1.5 font-medium transition"
                             >
                                 <span>{{ locale === 'ar' ? 'واتساب' : 'WhatsApp' }}</span>
                             </a>
@@ -231,7 +231,7 @@ const tabs = [
                         v-if="link.url"
                         :href="link.url"
                         :class="[
-                            'min-h-[38px] px-3 rounded-[5px] border text-xs inline-flex items-center justify-center transition',
+                            'min-h-[38px] px-3 rounded-full border text-xs inline-flex items-center justify-center transition',
                             link.active
                                 ? 'bg-primary text-white border-primary font-semibold'
                                 : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle',
@@ -240,7 +240,7 @@ const tabs = [
                     />
                     <span
                         v-else
-                        class="min-h-[38px] px-3 rounded-[5px] border border-border-subtle text-xs text-ink-muted inline-flex items-center justify-center"
+                        class="min-h-[38px] px-3 rounded-full border border-border-subtle text-xs text-ink-muted inline-flex items-center justify-center"
                         v-html="link.label"
                     />
                 </template>

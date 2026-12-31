@@ -29,17 +29,17 @@ const steps = [
 
                 <ol class="steps grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-1 text-start">
                     <li v-for="[icon, name, note] in steps" :key="name" class="step bg-white/8 py-3 px-3 sm:ps-6 sm:pe-5 flex items-center gap-2.5 min-w-0">
-                        <span class="w-9 h-9 shrink-0 rounded-[5px] bg-white/10 text-[#E39A4E] inline-flex items-center justify-center"><component :is="icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" /></span>
+                        <span class="w-9 h-9 shrink-0 rounded-mini bg-white/10 text-[#E39A4E] inline-flex items-center justify-center"><component :is="icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" /></span>
                         <span class="min-w-0"><b class="block text-[15px] text-white leading-tight">{{ name }}</b><span class="block text-xs text-ink-secondary mt-1 whitespace-nowrap">{{ note }}</span></span>
                     </li>
                 </ol>
 
                 <div class="flex flex-wrap max-lg:justify-center gap-3">
-                    <Link :href="signedIn ? '/courses' : '/register'" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center gap-2 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-base font-semibold transition">
+                    <Link :href="signedIn ? '/courses' : '/register'" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center gap-2 rounded-full bg-logo hover:bg-logo-hover text-on-accent text-base font-semibold transition">
                         {{ signedIn ? 'افتح الرخصة المهنية' : license.free ? 'جرّب الجزء المجاني' : 'ابدأ الاستعداد' }}
                         <ArrowLeft class="w-4 h-4 shrink-0" :stroke-width="2" aria-hidden="true" />
                     </Link>
-                    <a v-if="hasPlans && !signedIn" href="#pricing" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center rounded-[5px] border border-white/25 bg-white/6 hover:bg-white/12 text-white text-base font-semibold transition">الباقات</a>
+                    <a v-if="hasPlans && !signedIn" href="#pricing" class="max-sm:w-full min-h-[48px] px-7 inline-flex items-center justify-center rounded-full border border-white/25 bg-white/6 hover:bg-white/12 text-white text-base font-semibold transition">الباقات</a>
                 </div>
             </div>
 
@@ -55,7 +55,7 @@ const steps = [
 }
 
 .step {
-    border-radius: 5px;
+    border-radius: 16px;
 }
 
 @media (min-width: 640px) {

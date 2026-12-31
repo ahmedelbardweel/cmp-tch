@@ -92,7 +92,7 @@ const deleteGrade = async (id) => {
                             :label="locale === 'ar' ? 'الترتيب' : 'Sort Order'"
                         />
                         <label class="flex items-center gap-2 text-sm text-ink pb-2 cursor-pointer">
-                            <input type="checkbox" v-model="stageForm.has_tracks" class="rounded-[5px] border-border" />
+                            <input type="checkbox" v-model="stageForm.has_tracks" class="rounded-ctl border-border" />
                             <span>{{ locale === 'ar' ? 'تحتوي على مسارات (مثل الثانوية)' : 'Has academic tracks' }}</span>
                         </label>
                     </div>
@@ -112,7 +112,7 @@ const deleteGrade = async (id) => {
                         <select
                             v-model="gradeForm.educational_stage_id"
                             required
-                            class="w-full rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                            class="w-full rounded-card border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                         >
                             <AddOption kind="stage" @added="gradeForm.educational_stage_id = $event" />
                             <option value="">{{ locale === 'ar' ? 'اختر المرحلة...' : 'Select stage...' }}</option>
@@ -178,7 +178,7 @@ const deleteGrade = async (id) => {
                     <div
                         v-for="grade in stage.grades"
                         :key="grade.id"
-                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] border border-border bg-surface-subtle text-sm text-ink"
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-ctl border border-border bg-surface-subtle text-sm text-ink"
                     >
                         <span>{{ locale === 'ar' ? grade.name_ar : (grade.name_en || grade.name_ar) }}</span>
                         <button

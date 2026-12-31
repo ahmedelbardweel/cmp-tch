@@ -116,7 +116,7 @@ const view = computed(() => {
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <!-- Everything that can be done on the page -->
         <template v-if="curriculum && !search && !choosing && !openType && (tabs.length > 1 || (layout && usedTypes.length > 1))" #toolbar>
-            <div v-if="tabs.length > 1" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
+            <div v-if="tabs.length > 1" class="flex rounded-card border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
                     :data-tab="key"
@@ -137,7 +137,7 @@ const view = computed(() => {
                 v-if="semesters.length > 1"
                 :value="place.semester_id"
                 :aria-label="t('الفصل الدراسي', 'Semester')"
-                class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                class="min-h-[42px] rounded-ctl border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                 @change="router.get('/library', { year_id: place.year_id, semester_id: $event.target.value })"
             >
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>

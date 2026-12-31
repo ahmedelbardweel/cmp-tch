@@ -17,8 +17,8 @@ const max = computed(() => Math.max(...props.rows.map((row) => row.total), 1));
                 <span class="min-w-0 text-ink">{{ row.name }} <span v-if="row.note" class="text-xs text-ink-secondary">{{ row.note }}</span></span>
                 <strong class="shrink-0 text-ink tabular-nums"><AppNumber :value="row.total" count /></strong>
             </p>
-            <div class="h-2 rounded-[4px] bg-accent-soft overflow-hidden" aria-hidden="true">
-                <div class="chart-reach transition-[width] duration-500 h-full rounded-e-[4px] bg-logo" :style="{ width: `${(row.total / max) * 100}%`, animationDelay: `${i * 60}ms` }" />
+            <div class="h-2 rounded-ctl bg-accent-soft overflow-hidden" aria-hidden="true">
+                <div class="chart-reach transition-[width] duration-500 h-full rounded-e-full bg-logo" :style="{ width: `${(row.total / max) * 100}%`, animationDelay: `${i * 60}ms` }" />
             </div>
         </li>
     </ol>

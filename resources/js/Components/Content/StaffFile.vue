@@ -63,7 +63,7 @@ const remove = async () => {
 </script>
 
 <template>
-    <article class="h-full min-w-0 rounded-[5px] border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
+    <article class="h-full min-w-0 rounded-card border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
         <div class="flex items-start justify-between gap-2">
             <FileTypeIcon :slug="file.content_type?.slug" />
             <span class="flex flex-wrap justify-end gap-1.5">
@@ -80,7 +80,7 @@ const remove = async () => {
             <p v-else-if="!file.attachments?.length" class="text-xs text-danger">{{ t('بلا ملف ولا نص بعد.', 'No file or text yet.') }}</p>
         </div>
 
-        <p v-if="file.review_note" class="text-sm text-ink bg-accent-soft border border-accent/25 rounded-[5px] px-3 py-2 whitespace-pre-line">
+        <p v-if="file.review_note" class="text-sm text-ink bg-accent-soft border border-accent/25 rounded-ctl px-3 py-2 whitespace-pre-line">
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ file.review_note }}
         </p>
 

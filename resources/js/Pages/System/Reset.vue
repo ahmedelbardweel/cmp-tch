@@ -50,7 +50,7 @@ const rows = computed(() => [
         </AppCard>
 
         <form v-else class="space-y-4" @submit.prevent="run">
-            <p class="rounded-[5px] border border-danger p-3 text-sm text-danger">{{ t('إذا دفع لك معلم، فسيفقد حسابه واشتراكه وفاتورته. لا يمكن التراجع بعد الحذف.', 'A teacher who paid you will lose their account, subscription and invoice. This cannot be undone.') }}</p>
+            <p class="rounded-ctl border border-danger p-3 text-sm text-danger">{{ t('إذا دفع لك معلم، فسيفقد حسابه واشتراكه وفاتورته. لا يمكن التراجع بعد الحذف.', 'A teacher who paid you will lose their account, subscription and invoice. This cannot be undone.') }}</p>
 
             <AppCard :title="t('ما سيُحذف نهائيًا', 'What will be deleted for good')">
                 <ul class="divide-y divide-border-subtle text-sm">
@@ -75,7 +75,7 @@ const rows = computed(() => [
 
             <AppCard :title="t('بعد الحذف', 'After deleting')">
                 <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" :aria-label="t('بعد الحذف', 'After deleting')">
-                    <label v-for="choice in choices" :key="choice.label" :class="['flex cursor-pointer items-start gap-3 rounded-[5px] border p-3', form.fill === choice.fill ? 'border-primary bg-surface-subtle' : 'border-border']">
+                    <label v-for="choice in choices" :key="choice.label" :class="['flex cursor-pointer items-start gap-3 rounded-ctl border p-3', form.fill === choice.fill ? 'border-primary bg-surface-subtle' : 'border-border']">
                         <input v-model="form.fill" type="radio" name="fill" :value="choice.fill" class="mt-1 h-4 w-4 shrink-0 accent-primary" />
                         <span>
                             <span class="block text-sm font-medium text-ink">{{ choice.label }}</span>
@@ -89,7 +89,7 @@ const rows = computed(() => [
                 <div class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <p class="text-sm text-ink-secondary flex-1 min-w-[220px]">{{ t('نزّل نسخة من البيانات واحفظها في مكان آمن؛ ففيها بيانات عملائك. لا تشمل النسخة كلمات المرور ولا الملفات المرفوعة نفسها.', 'Download a copy and keep it somewhere safe: it has your customers’ data. It does not include passwords or the uploaded files themselves.') }}</p>
-                        <a href="/system/reset/backup" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('تنزيل نسخة', 'Download a copy') }}</a>
+                        <a href="/system/reset/backup" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-full border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors">{{ t('تنزيل نسخة', 'Download a copy') }}</a>
                     </div>
                     <AppInput id="reset-word" v-model="form.word" :placeholder="t(`اكتب: ${word}`, `Type: ${word}`)" :label="t(`للتأكيد اكتب: ${word}`, `To confirm, type: ${word}`)" :error="form.errors.word" autocomplete="off" />
                     <AppButton action="delete" :loading="form.processing" type="submit" :disabled="form.processing || form.word.trim() !== word">

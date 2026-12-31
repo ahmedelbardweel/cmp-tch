@@ -103,7 +103,7 @@ onUnmounted(() => {
 <template>
     <Teleport to="body">
         <div class="fade-in fixed inset-0 z-[70] bg-[#141919]/50 p-4 flex items-end sm:items-center justify-center" @click.self="emit('close')">
-            <div ref="box" role="dialog" aria-modal="true" aria-labelledby="photo-editor-title" class="window-in w-full max-w-sm rounded-[5px] border border-border bg-surface p-5 space-y-5">
+            <div ref="box" role="dialog" aria-modal="true" aria-labelledby="photo-editor-title" class="sheet window-in w-full max-w-sm rounded-card border border-border bg-surface p-5 space-y-5">
                 <h2 id="photo-editor-title" class="text-base font-bold text-ink text-center">{{ t('اضبط صورتك', 'Adjust your photo') }}</h2>
                 <div
                     tabindex="0"

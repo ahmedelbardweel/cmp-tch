@@ -25,10 +25,10 @@ onUnmounted(stop);
 <template>
     <div class="fixed inset-x-0 bottom-0 z-[70] p-4 flex justify-center pointer-events-none" role="status" aria-live="polite">
         <Transition name="toast">
-            <div v-if="text" class="pointer-events-auto max-w-md flex items-center gap-3 rounded-[5px] border border-success/40 bg-surface ps-3 pe-1.5 py-1.5" @mouseenter="stop" @mouseleave="start">
+            <div v-if="text" class="sheet pointer-events-auto max-w-md flex items-center gap-3 rounded-card border border-success/40 bg-surface ps-3 pe-1.5 py-1.5" @mouseenter="stop" @mouseleave="start">
                 <CircleCheck class="toast-mark shrink-0 w-5 h-5 text-success" :stroke-width="1.75" aria-hidden="true" />
                 <p class="min-w-0 text-sm font-medium text-ink leading-relaxed break-words">{{ text }}</p>
-                <button type="button" class="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-[5px] text-ink-muted hover:text-ink hover:bg-surface-subtle cursor-pointer" :aria-label="locale === 'ar' ? 'إغلاق' : 'Close'" @click="text = ''">
+                <button type="button" class="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-surface-subtle cursor-pointer" :aria-label="locale === 'ar' ? 'إغلاق' : 'Close'" @click="text = ''">
                     <X class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
                 </button>
             </div>

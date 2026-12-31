@@ -17,12 +17,12 @@ const facts = computed(() => [
 
 <template>
     <div class="relative w-52 sm:w-72 mx-auto">
-        <div :class="['book relative aspect-[3/4] overflow-hidden -rotate-3 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.7)]', glass ? 'rounded-[28px]' : 'rounded-[5px]']">
+        <div :class="['book relative aspect-[3/4] overflow-hidden -rotate-3 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.7)]', glass ? 'rounded-[28px]' : 'rounded-ctl']">
             <img v-if="license.cover_url" :src="license.cover_url" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" />
             <div v-else class="absolute inset-0 p-6 flex flex-col items-center justify-between text-center">
-                <span class="w-14 h-14 rounded-[5px] bg-white inline-flex items-center justify-center"><img src="/images/logo.png" alt="" width="40" height="40" loading="lazy" class="w-10 h-10 object-contain" /></span>
+                <span class="w-14 h-14 rounded-mini bg-white inline-flex items-center justify-center"><img src="/images/logo.png" alt="" width="40" height="40" loading="lazy" class="w-10 h-10 object-contain" /></span>
                 <span class="text-3xl sm:text-[42px] font-bold text-white leading-tight">الرخصة<br />المهنية</span>
-                <span class="rounded-[5px] bg-logo text-on-accent text-sm sm:text-base font-bold px-4 py-1.5">تخصص الحاسب</span>
+                <span class="rounded-ctl bg-logo text-on-accent text-sm sm:text-base font-bold px-4 py-1.5">تخصص الحاسب</span>
             </div>
         </div>
         <span v-for="(fact, n) in facts" :key="fact" :class="['absolute inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-white text-sm font-semibold', glass ? 'glass' : 'border border-white/20 bg-[#2C3737] shadow-lg', n ? 'bottom-8 -end-6 sm:-end-14' : 'top-4 -start-6 sm:-start-12']">

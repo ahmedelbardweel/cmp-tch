@@ -33,7 +33,7 @@ const { locale } = useLocale();
                     preserve-scroll
                     preserve-state
                     :class="[
-                        'inline-flex items-center justify-center px-2.5 py-1 max-sm:min-w-10 max-sm:min-h-10 rounded-[5px] border text-xs transition',
+                        'inline-flex items-center justify-center px-2.5 py-1 max-sm:min-w-10 max-sm:min-h-10 rounded-full border text-xs transition',
                         link.active
                             ? 'bg-primary text-white border-primary font-medium'
                             : 'bg-surface text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -42,7 +42,7 @@ const { locale } = useLocale();
                 />
                 <span
                     v-else
-                    class="inline-flex items-center justify-center px-2.5 py-1 max-sm:min-w-10 max-sm:min-h-10 rounded-[5px] border border-border-subtle text-ink-muted opacity-50 cursor-default"
+                    class="inline-flex items-center justify-center px-2.5 py-1 max-sm:min-w-10 max-sm:min-h-10 rounded-full border border-border-subtle text-ink-muted opacity-50 cursor-default"
                     v-html="link.label"
                 />
             </template>

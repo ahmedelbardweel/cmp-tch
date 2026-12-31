@@ -66,9 +66,9 @@ const period = computed({
             <Link href="/content/create" data-tour="new-file"><AppButton action="add" class="w-full">{{ t('إضافة محتوى', 'Add content') }}</AppButton></Link>
         </template>
 
-        <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div v-if="needsUpdate" class="rounded-ctl border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p class="text-sm text-ink">{{ t('نسخة جديدة تنتظر التحديث.', 'A new version was published. The database needs an update for every page to work.') }}</p>
-            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-logo text-on-accent hover:bg-logo-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
+            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-full bg-logo text-on-accent hover:bg-logo-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
         </div>
 
         <section v-if="waiting.length" data-tour="waiting" class="space-y-3">
@@ -77,7 +77,7 @@ const period = computed({
                 <IconCard v-for="row in waiting" :key="row.href" v-bind="row" />
             </div>
         </section>
-        <p v-else data-tour="waiting" class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
+        <p v-else data-tour="waiting" class="rounded-card border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
 
         <section v-if="cards.length" data-tour="numbers" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">

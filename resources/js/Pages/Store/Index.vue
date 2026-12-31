@@ -34,7 +34,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
 <template>
     <Head :title="locale === 'ar' ? 'المتجر — معلم الحاسب' : 'Store — cmp-tch'" />
 
-    <div class="min-h-screen bg-canvas flex flex-col">
+    <div class="min-h-screen flex flex-col">
         <!-- Public Header -->
         <SiteHeader class="sticky top-0 z-30" />
 
@@ -64,7 +64,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                     v-model="search"
                                     type="search"
                                     :placeholder="locale === 'ar' ? 'ابحث في المتجر، مثال: بايثون' : 'Search the store, e.g. Python'"
-                                    class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                    class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas ps-9 pe-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                 />
                             </div>
                             <AppButton action="search" type="submit" class="min-h-[44px] sm:w-auto w-full">
@@ -77,7 +77,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 type="button"
                                 @click="applyFilters('')"
                                 :class="[
-                                    'min-h-[38px] px-3.5 rounded-[5px] text-xs sm:text-sm font-medium border transition cursor-pointer',
+                                    'min-h-[38px] px-3.5 rounded-ctl text-xs sm:text-sm font-medium border transition cursor-pointer',
                                     activeCategory === ''
                                         ? 'bg-primary text-white border-primary'
                                         : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -91,7 +91,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 type="button"
                                 @click="applyFilters(cat.slug)"
                                 :class="[
-                                    'min-h-[38px] px-3.5 rounded-[5px] text-xs sm:text-sm font-medium border transition inline-flex items-center gap-1.5 cursor-pointer',
+                                    'min-h-[38px] px-3.5 rounded-ctl text-xs sm:text-sm font-medium border transition inline-flex items-center gap-1.5 cursor-pointer',
                                     activeCategory === cat.slug
                                         ? 'bg-primary text-white border-primary'
                                         : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -112,7 +112,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                         <article
                             v-for="product in products.data"
                             :key="product.id"
-                            class="bg-surface border border-border rounded-[5px] overflow-hidden flex flex-col justify-between hover:border-border-strong transition"
+                            class="bg-surface border border-border rounded-card overflow-hidden flex flex-col justify-between hover:border-border-strong transition"
                         >
                             <div>
                                 <!-- Cover -->
@@ -126,13 +126,13 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                     />
                                     <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2 text-ink-muted p-4">
                                         <FileText class="w-10 h-10 text-accent/80" :stroke-width="1.5" />
-                                        <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-[4px] bg-surface border border-border">
+                                        <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface border border-border">
                                             {{ product.formats.join(' + ') || 'PPTX' }}
                                         </span>
                                     </div>
                                     <span
                                         v-if="product.is_featured"
-                                        class="absolute top-2.5 end-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#A65E18] text-white text-[11px] font-semibold"
+                                        class="absolute top-2.5 end-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#A65E18] text-white text-[11px] font-semibold"
                                     >
                                         <Sparkles class="w-3 h-3" :stroke-width="2" />
                                         <span>{{ locale === 'ar' ? 'مميز' : 'Featured' }}</span>
@@ -141,10 +141,10 @@ const applyFilters = (categorySlug = activeCategory.value) => {
 
                                 <div class="p-4 sm:p-5 space-y-3">
                                     <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                                        <span v-if="product.category" class="px-2 py-0.5 rounded-[4px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
+                                        <span v-if="product.category" class="px-2 py-0.5 rounded-ctl bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                             {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
                                         </span>
-                                        <span v-if="product.formats.length" class="px-2 py-0.5 rounded-[4px] bg-accent-soft text-accent font-mono font-semibold uppercase">
+                                        <span v-if="product.formats.length" class="px-2 py-0.5 rounded-ctl bg-accent-soft text-accent font-mono font-semibold uppercase">
                                             {{ product.formats.join(' + ') }}
                                         </span>
                                     </div>
@@ -172,7 +172,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
 
                                 <Link
                                     :href="`/store/${product.slug}`"
-                                    class="min-h-[40px] px-4 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-xs sm:text-sm font-medium transition shrink-0"
+                                    class="min-h-[40px] px-4 inline-flex items-center justify-center rounded-full bg-[#A65E18] hover:bg-[#8F5013] text-white text-xs sm:text-sm font-medium transition shrink-0"
                                 >
                                     {{ locale === 'ar' ? 'شراء وتحميل' : 'Buy Now' }}
                                 </Link>
@@ -190,7 +190,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                 v-if="link.url"
                                 :href="link.url"
                                 :class="[
-                                    'min-h-[38px] px-3 rounded-[5px] border text-xs inline-flex items-center justify-center transition',
+                                    'min-h-[38px] px-3 rounded-full border text-xs inline-flex items-center justify-center transition',
                                     link.active
                                         ? 'bg-primary text-white border-primary font-semibold'
                                         : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle',
@@ -199,7 +199,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                             />
                             <span
                                 v-else
-                                class="min-h-[38px] px-3 rounded-[5px] border border-border-subtle text-xs text-ink-muted inline-flex items-center justify-center"
+                                class="min-h-[38px] px-3 rounded-full border border-border-subtle text-xs text-ink-muted inline-flex items-center justify-center"
                                 v-html="link.label"
                             />
                         </template>

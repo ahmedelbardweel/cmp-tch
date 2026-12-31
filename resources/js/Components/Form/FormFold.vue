@@ -16,11 +16,11 @@ const { t } = useNames();
 </script>
 
 <template>
-    <section class="bg-surface border border-border rounded-[5px]">
+    <section class="bg-surface border border-border rounded-card">
         <button
             type="button"
             :aria-expanded="open"
-            class="w-full min-h-[56px] px-4 sm:px-6 py-3 flex items-center justify-between gap-3 text-start rounded-[5px] hover:bg-surface-subtle transition-colors cursor-pointer"
+            class="w-full min-h-[56px] px-4 sm:px-6 py-3 flex items-center justify-between gap-3 text-start rounded-ctl hover:bg-surface-subtle transition-colors cursor-pointer"
             @click="open = !open"
         >
             <span class="min-w-0">

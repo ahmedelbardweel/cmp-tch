@@ -23,8 +23,8 @@
     --color-primary-soft: #F1F4F4;
     --color-primary-muted: #DCE3E3;
 
-    --color-accent: #A65E18;
-    --color-accent-hover: #8F5013;
+    --color-accent: #985413;
+    --color-accent-hover: #834810;
     --color-accent-soft: #FBF4EC;
     --color-accent-muted: #F0D9BE;
     --color-on-accent: #1F1408;
@@ -33,17 +33,19 @@
     --color-logo-hover: #B96B1E;
 
     /* Calm Neutrals & Light Gray Borders */
-    --color-canvas: #F9FAFA;
-    --color-surface: #FFFFFF;
-    --color-surface-subtle: #F4F6F6;
-    --color-border: #E5E7EB;
-    --color-border-subtle: #ECEEEF;
-    --color-border-strong: #D1D5DB;
+    /* The page is solid. All that lies on it is clear glass, so these let it show through (.sheet is for what floats). */
+    --color-page: #EDF1F0;
+    --color-canvas: rgb(255 255 255 / 0.5);
+    --color-surface: rgb(255 255 255 / 0.66);
+    --color-surface-subtle: rgb(72 88 88 / 0.07);
+    --color-border: rgb(72 88 88 / 0.16);
+    --color-border-subtle: rgb(72 88 88 / 0.1);
+    --color-border-strong: rgb(72 88 88 / 0.3);
 
     /* Text Hierarchy */
     --color-ink: #242E2E;
     --color-ink-secondary: #4E5B5B;
-    --color-ink-muted: #5A6666;
+    --color-ink-muted: #4B5757;
 
     /* Semantic Status (Calm & Muted) */
     --color-success: #2F7D5B;
@@ -55,8 +57,10 @@
     --color-info: #485858;
     --color-info-soft: #F1F4F4;
 
-    /* Unified 5px Corner Radius */
-    --radius-ui: 5px;
+    /* Corners by role: a card, a field or a line in a list, and the tile of an icon. Buttons are rounded-full. */
+    --radius-card: 20px;
+    --radius-ctl: 12px;
+    --radius-mini: 10px;
 }
 
 .dark {
@@ -75,12 +79,13 @@
     --color-logo: #D98A3A;
     --color-logo-hover: #E39A4E;
 
-    --color-canvas: #141919;
-    --color-surface: #1B2222;
-    --color-surface-subtle: #232C2C;
-    --color-border: #2D3838;
-    --color-border-subtle: #252F2F;
-    --color-border-strong: #3D4B4B;
+    --color-page: #121717;
+    --color-canvas: rgb(0 0 0 / 0.18);
+    --color-surface: rgb(255 255 255 / 0.06);
+    --color-surface-subtle: rgb(255 255 255 / 0.07);
+    --color-border: rgb(255 255 255 / 0.12);
+    --color-border-subtle: rgb(255 255 255 / 0.08);
+    --color-border-strong: rgb(255 255 255 / 0.24);
 
     --color-ink: #EEF2F2;
     --color-ink-secondary: #C2CECE;
@@ -119,12 +124,12 @@
 
 /* A panel in the dark colour of the logo, the same by day and by night. What is inside it needs no other classes. */
 .logo-panel {
-    --color-surface: #2C3737;
-    --color-surface-subtle: #394747;
-    --color-canvas: #232C2C;
-    --color-border: #3D4B4B;
-    --color-border-subtle: #445353;
-    --color-border-strong: #5D7272;
+    --color-surface: rgb(255 255 255 / 0.08);
+    --color-surface-subtle: rgb(255 255 255 / 0.1);
+    --color-canvas: rgb(0 0 0 / 0.18);
+    --color-border: rgb(255 255 255 / 0.14);
+    --color-border-subtle: rgb(255 255 255 / 0.1);
+    --color-border-strong: rgb(255 255 255 / 0.28);
     --color-ink: #FFFFFF;
     --color-ink-secondary: #D3DCDC;
     --color-ink-muted: #AEBCBC;
@@ -139,6 +144,53 @@
     --color-on-accent: #1F1408;
     --color-logo: #DC8D3C;
     color: var(--color-ink);
+}
+
+/* The panel itself: slate glass, nearly solid so its white words stay clear on any page */
+.logo-panel.bg-surface {
+    background: linear-gradient(165deg, rgb(74 92 92 / 0.94), rgb(40 50 50 / 0.95) 45%, rgb(32 40 40 / 0.96));
+}
+
+/* The menu of a phone lies over the page: what is behind it is softened, never read through it */
+.drawer-panel.bg-surface {
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+}
+
+/* What floats over the page: windows, menus, bars that stay while the page moves */
+.sheet {
+    --color-surface: rgb(252 253 253 / 0.88);
+    --color-canvas: rgb(72 88 88 / 0.05);
+}
+
+.dark .sheet {
+    --color-surface: rgb(32 40 40 / 0.88);
+    --color-canvas: rgb(0 0 0 / 0.2);
+}
+
+.sheet.bg-surface {
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+}
+
+/* Cards and fields inside a floating window lie on it; they are not windows again */
+.sheet.bg-surface > * {
+    --color-surface: rgb(255 255 255 / 0.6);
+}
+
+.dark .sheet.bg-surface > * {
+    --color-surface: rgb(255 255 255 / 0.06);
+}
+
+/* The bar at the top. The blur is on a layer of its own, so the menus that open from the bar can blur the page too. */
+.glass-head::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--color-page) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
 }
 
 /* The dark sheets of the landing page: the slate of the logo with its orange glowing from a corner */
@@ -158,6 +210,36 @@
         scrollbar-width: none;
         -ms-overflow-style: none;
         overflow-x: clip;
+        background-color: var(--color-page);
+    }
+
+    /* Soft light in the two colours of the logo. It stays while the page moves, and it is what the glass shows. */
+    body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(42rem 34rem at 88% -6%, rgb(222 150 78 / 0.28), transparent 70%),
+            radial-gradient(46rem 38rem at 4% 22%, rgb(112 150 150 / 0.27), transparent 70%),
+            radial-gradient(40rem 32rem at 78% 88%, rgb(112 150 150 / 0.24), transparent 70%),
+            radial-gradient(36rem 28rem at 10% 104%, rgb(222 150 78 / 0.26), transparent 70%);
+    }
+
+    html.dark body::before {
+        background:
+            radial-gradient(42rem 34rem at 88% -6%, rgb(200 120 40 / 0.24), transparent 70%),
+            radial-gradient(46rem 38rem at 4% 22%, rgb(93 130 130 / 0.3), transparent 70%),
+            radial-gradient(40rem 32rem at 78% 88%, rgb(93 130 130 / 0.24), transparent 70%),
+            radial-gradient(36rem 28rem at 10% 104%, rgb(200 120 40 / 0.18), transparent 70%);
+    }
+
+    /* The list of a select is drawn by the browser: it cannot be glass */
+    option,
+    optgroup {
+        background-color: var(--color-page);
+        color: var(--color-ink);
     }
 
     html::-webkit-scrollbar,
@@ -170,7 +252,6 @@
     }
 
     body {
-        background-color: var(--color-canvas);
         color: var(--color-ink);
         line-height: 1.65;
         transition: background-color 150ms ease, color 150ms ease;
@@ -588,7 +669,7 @@ button > svg:first-child {
     padding: 4px;
     max-width: 100%;
     border: 1px solid var(--color-border-strong);
-    border-radius: 5px;
+    border-radius: 22px;
     background: var(--color-surface-subtle);
 }
 
@@ -750,6 +831,35 @@ select:not([multiple]):dir(rtl) {
         mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     }
 
+    /* A card anywhere: light along its upper edge, and a soft shadow under it */
+    .rounded-card:where(.bg-surface, .bg-canvas) {
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.95),
+            inset 0 -14px 24px -20px rgb(255 255 255 / 0.9),
+            0 14px 34px -22px rgb(30 44 44 / 0.35);
+    }
+
+    .dark .rounded-card:where(.bg-surface, .bg-canvas),
+    .logo-panel .rounded-card:where(.bg-surface, .bg-canvas),
+    .logo-panel.rounded-card {
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.2),
+            inset 0 -14px 24px -20px rgb(255 255 255 / 0.16),
+            0 14px 34px -20px rgb(0 0 0 / 0.5);
+    }
+
+    /* Buttons: a drop of glass, lit from above */
+    :is(a, button).rounded-full:is(.bg-logo, .bg-primary, .bg-surface) {
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.4),
+            inset 0 -6px 10px -8px rgb(255 255 255 / 0.4),
+            0 6px 16px -10px rgb(30 44 44 / 0.5);
+    }
+
+    .dark :is(a, button).rounded-full.bg-surface {
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+    }
+
     a.glass {
         transition: scale 200ms, background-color 200ms;
     }
@@ -784,13 +894,13 @@ select:not([multiple]):dir(rtl) {
 
     @media (prefers-reduced-transparency: reduce) {
         .glass:not(.glass-orange) {
-            background: var(--color-surface);
+            background: var(--color-page);
         }
     }
 
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
         .glass:not(.glass-orange) {
-            background: var(--color-surface);
+            background: var(--color-page);
         }
     }
 }

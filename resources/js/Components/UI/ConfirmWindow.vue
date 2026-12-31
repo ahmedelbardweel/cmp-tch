@@ -40,9 +40,9 @@ onUnmounted(() => {
 
 <template>
     <div class="fade-in fixed inset-0 z-[80] bg-[#141919]/50 p-4 flex items-end sm:items-center justify-center" @click.self="answer(false)">
-        <div ref="box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" class="window-in w-full max-w-sm rounded-[5px] border border-border bg-surface p-5 space-y-5">
+        <div ref="box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" class="sheet window-in w-full max-w-sm rounded-card border border-border bg-surface p-5 space-y-5">
             <div class="flex items-start gap-3">
-                <span :class="['shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center', tint]" aria-hidden="true">
+                <span :class="['shrink-0 w-10 h-10 rounded-mini inline-flex items-center justify-center', tint]" aria-hidden="true">
                     <component :is="kind.icon" class="w-5 h-5" :stroke-width="1.75" />
                 </span>
                 <div class="min-w-0 flex-1 space-y-1 self-center">

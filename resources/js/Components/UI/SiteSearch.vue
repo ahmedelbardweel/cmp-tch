@@ -115,7 +115,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
         data-tour="search"
         aria-haspopup="dialog"
         :aria-label="label"
-        class="max-md:ms-auto h-9 w-9 md:h-10 md:w-full md:max-w-md md:px-3 inline-flex items-center max-md:justify-center gap-3 rounded-[5px] border border-border bg-surface md:bg-canvas text-ink-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0 md:shrink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+        class="max-md:ms-auto h-9 w-9 md:h-10 md:w-full md:max-w-md md:px-3 inline-flex items-center max-md:justify-center gap-3 rounded-full border border-border bg-surface md:bg-canvas text-ink-secondary hover:text-ink hover:border-border-strong transition-colors cursor-pointer shrink-0 md:shrink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         @click="show"
     >
         <Search class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" />
@@ -126,7 +126,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
         <div v-if="open" class="fade-in fixed inset-0 z-50 flex justify-center items-start md:pt-3 md:px-4" role="dialog" aria-modal="true" :aria-label="label" @keydown.esc="hide(true)" @keydown.tab="keepInside">
             <div class="fixed inset-0 bg-black/55" aria-hidden="true" @click="hide(true)" />
 
-            <div class="window-in relative w-full md:max-w-2xl max-md:h-[100dvh] md:max-h-[80vh] flex flex-col bg-surface md:border md:border-border md:rounded-[5px] md:shadow-xl overflow-hidden">
+            <div class="sheet window-in relative w-full md:max-w-2xl max-md:h-[100dvh] md:max-h-[80vh] flex flex-col bg-surface md:border md:border-border md:rounded-card md:shadow-xl overflow-hidden">
                 <div class="h-16 md:h-14 px-3 flex items-center gap-2 border-b border-border shrink-0">
                     <Search class="w-5 h-5 ms-1 shrink-0 text-ink-muted" :stroke-width="1.75" aria-hidden="true" />
                     <input
@@ -144,7 +144,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                         @keydown.up.prevent="move(-1)"
                         @keydown.enter.prevent="go"
                     />
-                    <button type="button" class="h-10 w-10 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0" :aria-label="t('إغلاق البحث', 'Close search')" @click="hide(true)">
+                    <button type="button" class="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0" :aria-label="t('إغلاق البحث', 'Close search')" @click="hide(true)">
                         <X class="w-4 h-4" :stroke-width="1.75" />
                     </button>
                 </div>
@@ -154,7 +154,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                     <div v-if="typed.length < 2" class="p-4 space-y-3">
                         <p class="text-sm text-ink-secondary">{{ t('اكتب حرفين أو أكثر، ويظهر لك ما يطابقها من:', 'Type two letters or more to find:') }}</p>
                         <ul class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <li v-for="[icon, name] in kinds" :key="icon" class="min-h-11 px-3 flex items-center gap-2 rounded-[5px] border border-border-subtle bg-canvas text-sm text-ink">
+                            <li v-for="[icon, name] in kinds" :key="icon" class="min-h-11 px-3 flex items-center gap-2 rounded-ctl border border-border-subtle bg-canvas text-sm text-ink">
                                 <AppIcon :name="icon" class="text-accent" />{{ name }}
                             </li>
                         </ul>
@@ -168,11 +168,11 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                                 :key="`${item.href}-${i}`"
                                 :href="item.href"
                                 :data-active="active === firstOf[g] + i"
-                                :class="['mx-2 px-2 py-2 min-h-12 flex items-center gap-3 rounded-[5px] transition-colors', active === firstOf[g] + i ? 'bg-primary-soft' : '']"
+                                :class="['mx-2 px-2 py-2 min-h-12 flex items-center gap-3 rounded-ctl transition-colors', active === firstOf[g] + i ? 'bg-primary-soft' : '']"
                                 @mousemove="active = firstOf[g] + i"
                                 @click="hide()"
                             >
-                                <span class="w-8 h-8 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface-subtle text-ink-secondary shrink-0"><AppIcon :name="group.icon" /></span>
+                                <span class="w-8 h-8 inline-flex items-center justify-center rounded-mini border border-border bg-surface-subtle text-ink-secondary shrink-0"><AppIcon :name="group.icon" /></span>
                                 <span class="min-w-0">
                                     <bdi class="block text-sm font-medium text-ink truncate">{{ item.title }}</bdi>
                                     <bdi v-if="item.note" class="block text-xs text-ink-secondary truncate">{{ item.note }}</bdi>
@@ -182,14 +182,14 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                                 v-if="group.more"
                                 :href="group.more"
                                 :data-active="active === firstOf[g] + group.items.length"
-                                :class="['mx-2 px-2 min-h-10 flex items-center rounded-[5px] text-sm font-medium text-accent', active === firstOf[g] + group.items.length ? 'bg-primary-soft' : '']"
+                                :class="['mx-2 px-2 min-h-10 flex items-center rounded-ctl text-sm font-medium text-accent', active === firstOf[g] + group.items.length ? 'bg-primary-soft' : '']"
                                 @mousemove="active = firstOf[g] + group.items.length"
                                 @click="hide()"
                             >{{ t(`عرض كل النتائج في: ${group.label}`, `All results in ${group.label}`) }}</Link>
                         </section>
 
                         <div v-if="state === 'loading' && !groups.length" class="p-4 space-y-3">
-                            <div v-for="n in 3" :key="n" class="h-10 rounded-[5px] bg-surface-subtle animate-pulse" />
+                            <div v-for="n in 3" :key="n" class="h-10 rounded-ctl bg-surface-subtle animate-pulse" />
                         </div>
                         <p v-else-if="state === 'failed'" class="px-4 py-6 text-center text-sm text-ink-secondary">
                             {{ t('تعذر البحث الآن.', 'The search did not work.') }}

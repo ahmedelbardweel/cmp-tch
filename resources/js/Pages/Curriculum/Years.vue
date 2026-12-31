@@ -165,18 +165,18 @@ const deleteSemester = async (id) => {
                     <div
                         v-for="sem in year.semesters"
                         :key="sem.id"
-                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] border border-border bg-surface-subtle text-sm text-ink max-sm:w-full max-sm:[&>span:first-child]:me-auto"
+                        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-ctl border border-border bg-surface-subtle text-sm text-ink max-sm:w-full max-sm:[&>span:first-child]:me-auto"
                     >
                         <span>{{ locale === 'ar' ? sem.name_ar : (sem.name_en || sem.name_ar) }}</span>
                         <AppBadge v-if="sem.is_current" variant="success">{{ locale === 'ar' ? 'الفصل الحالي' : 'Current' }}</AppBadge>
                         <ActionBar>
-                        <button v-if="!sem.is_current" type="button" class="is-success rounded-[5px] cursor-pointer" @click="setCurrentSemester(sem.id)">
+                        <button v-if="!sem.is_current" type="button" class="is-success rounded-ctl cursor-pointer" @click="setCurrentSemester(sem.id)">
                             <CircleCheck class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'اجعله الحالي' : 'Set current' }}
                         </button>
                         <button
                             type="button"
                             @click="deleteSemester(sem.id)"
-                            class="is-icon is-danger rounded-[5px] cursor-pointer"
+                            class="is-icon is-danger rounded-ctl cursor-pointer"
                             :title="locale === 'ar' ? 'حذف' : 'Delete'"
                             :aria-label="locale === 'ar' ? 'حذف' : 'Delete'"
                         >

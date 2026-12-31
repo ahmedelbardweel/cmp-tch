@@ -63,7 +63,7 @@ const statusBadge = (status) => {
                             :key="star"
                             type="button"
                             @click="form.rating = star"
-                            class="p-1 rounded-[5px] transition cursor-pointer hover:scale-110"
+                            class="p-1 rounded-ctl transition cursor-pointer hover:scale-110"
                             :aria-label="`${star} stars`"
                         >
                             <svg

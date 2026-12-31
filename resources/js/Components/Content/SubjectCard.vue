@@ -24,7 +24,7 @@ const hasFiles = computed(() => Boolean(props.row.files_count));
         :is="href ? Link : 'div'"
         :href="href"
         :class="[
-            'h-full p-4 sm:p-5 flex items-stretch gap-4 rounded-[5px] border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+            'h-full p-4 sm:p-5 flex items-stretch gap-4 rounded-card border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
             hasFiles ? 'border-border bg-surface' : 'border-dashed border-border-strong',
             href ? 'group card-link' : '',
         ]"

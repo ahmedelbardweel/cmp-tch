@@ -33,7 +33,7 @@ const component = computed(() => icons[props.slug] || FileText);
 </script>
 
 <template>
-    <span :class="[box, 'shrink-0 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark']" aria-hidden="true">
+    <span :class="[box, 'shrink-0 rounded-ctl inline-flex items-center justify-center bg-primary-soft text-primary-dark']" aria-hidden="true">
         <component :is="component" :class="icon" :stroke-width="1.75" />
     </span>
 </template>

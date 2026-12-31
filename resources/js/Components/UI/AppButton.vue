@@ -40,7 +40,7 @@ const iconColour = computed(() => (look.value === 'secondary' && kind.value?.var
 
 const classes = computed(() => {
     const base =
-        'inline-flex items-center justify-center gap-2 font-medium rounded-[5px] transition duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
+        'inline-flex items-center justify-center gap-2 font-medium rounded-full transition duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
     const variants = {
         primary: 'bg-primary text-white border border-primary hover:bg-primary-hover',

@@ -96,7 +96,7 @@ const directVideoSrc = computed(() => {
         :title="nameOf(course)"
         :back="{ href: '/courses', label: locale === 'ar' ? 'الرخصة المهنية' : 'Professional Licence' }"
     >
-        <div v-if="!isOpen && !$page.props.freeAccount" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div v-if="!isOpen && !$page.props.freeAccount" class="rounded-ctl border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p class="text-sm text-ink">{{ you('الدروس المجانية مفتوحة، والاشتراك يفتح البقية.', 'الدروس المجانية مفتوحة، والاشتراك يفتح البقية.', 'You are watching the free lessons. Subscribe to open the rest.') }}</p>
             <Link href="/subscriptions" class="shrink-0"><AppButton action="subscribe" size="sm">{{ locale === 'ar' ? 'الاشتراك الآن' : 'Subscribe' }}</AppButton></Link>
         </div>
@@ -107,7 +107,7 @@ const directVideoSrc = computed(() => {
                 <!-- On a phone the video reaches both edges of the screen -->
                 <AppCard :padding="false" class="max-sm:-mx-3 max-sm:rounded-none max-sm:border-x-0">
                     <!-- Video Area -->
-                    <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] sm:rounded-t-[5px] overflow-hidden">
+                    <div v-if="directVideoSrc || embedUrl" class="w-full bg-[#141919] sm:rounded-t-card overflow-hidden">
                         <BrandedVideoPlayer
                             v-if="directVideoSrc"
                             :key="directVideoSrc"
@@ -162,7 +162,7 @@ const directVideoSrc = computed(() => {
                             </span>
                             <span class="font-bold text-accent">{{ progress.percent }}%</span>
                         </div>
-                        <div class="w-full h-2.5 rounded-[5px] bg-surface-subtle overflow-hidden border border-border-subtle">
+                        <div class="w-full h-2.5 rounded-full bg-surface-subtle overflow-hidden border border-border-subtle">
                             <div
                                 class="h-full bg-logo transition-all duration-300"
                                 :style="{ width: `${progress.percent}%` }"

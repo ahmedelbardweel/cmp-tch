@@ -14,7 +14,7 @@ const { t } = useNames();
             <span class="text-accent">*</span>
         </label>
         <div dir="ltr" class="flex items-stretch">
-            <span class="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-s-[5px] border border-e-0 border-border bg-surface-subtle text-sm font-semibold text-ink-secondary select-none shrink-0">
+            <span class="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-s-ctl border border-e-0 border-border bg-surface-subtle text-sm font-semibold text-ink-secondary select-none shrink-0">
                 <span>🇸🇦</span>
                 <span class="font-mono">+966</span>
             </span>
@@ -30,7 +30,7 @@ const { t } = useNames();
                 required
                 :aria-invalid="error ? 'true' : undefined"
                 :class="[
-                    'w-full min-h-[44px] rounded-e-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 font-mono',
+                    'w-full min-h-[44px] rounded-e-ctl border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 font-mono',
                     error
                         ? 'border-danger focus:border-danger focus:ring-danger/15'
                         : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',

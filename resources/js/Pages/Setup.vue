@@ -108,8 +108,8 @@ const summary = computed(() => [
     [t('المواد', 'Subjects'), props.subjects.length],
     [t('الخدمات', 'Services'), props.contentTypes.length],
 ]);
-const box = 'rounded-[5px] border border-border bg-surface p-4 sm:p-5';
-const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounded-[5px] border text-sm transition-colors cursor-pointer disabled:opacity-60', on ? 'border-primary bg-primary-soft text-primary-dark font-semibold' : 'border-border bg-surface text-ink hover:bg-surface-subtle'];
+const box = 'rounded-card border border-border bg-surface p-4 sm:p-5';
+const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounded-ctl border text-sm transition-colors cursor-pointer disabled:opacity-60', on ? 'border-primary bg-primary-soft text-primary-dark font-semibold' : 'border-border bg-surface text-ink hover:bg-surface-subtle'];
 </script>
 
 <template>
@@ -118,7 +118,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
     <SetupFrame :steps="steps" :at="at" :busy="finishing" :skippable="!done" @go="at = $event" @skip="skip">
             <!-- Welcome and end -->
             <div v-if="!step" class="py-8 sm:py-14 flex flex-col items-center text-center gap-4">
-                <span :class="['w-16 h-16 rounded-[5px] inline-flex items-center justify-center', done ? 'bg-success-soft text-success' : 'bg-primary-soft text-primary-dark']">
+                <span :class="['w-16 h-16 rounded-ctl inline-flex items-center justify-center', done ? 'bg-success-soft text-success' : 'bg-primary-soft text-primary-dark']">
                     <Check v-if="done" class="w-8 h-8" :stroke-width="1.75" aria-hidden="true" />
                     <AppIcon v-else name="settings" size="w-8 h-8" />
                 </span>
@@ -129,14 +129,14 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                         : t('ست خطوات قصيرة، مرة واحدة.', 'Six short steps for the basics the site is built on. What you add is saved at once, and these steps appear only one time.') }}
                 </p>
                 <dl v-if="done" class="w-full max-w-md grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div v-for="[name, count] in summary" :key="name" class="rounded-[5px] border border-border bg-surface p-3">
+                    <div v-for="[name, count] in summary" :key="name" class="rounded-card border border-border bg-surface p-3">
                         <dd class="text-xl font-bold text-primary-dark tabular-nums">{{ count }}</dd>
                         <dt class="text-xs text-ink-secondary">{{ name }}</dt>
                     </div>
                 </dl>
                 <ol v-else class="w-full max-w-md grid gap-2 text-start">
-                    <li v-for="row in steps" :key="row.key" class="flex items-center gap-3 rounded-[5px] border border-border bg-surface p-3">
-                        <span class="w-9 h-9 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center shrink-0"><AppIcon :name="row.icon" size="w-4 h-4" /></span>
+                    <li v-for="row in steps" :key="row.key" class="flex items-center gap-3 rounded-card border border-border bg-surface p-3">
+                        <span class="w-9 h-9 rounded-mini bg-primary-soft text-primary-dark inline-flex items-center justify-center shrink-0"><AppIcon :name="row.icon" size="w-4 h-4" /></span>
                         <span class="text-sm font-medium text-ink">{{ row.title }}</span>
                     </li>
                 </ol>
@@ -160,7 +160,7 @@ const choice = (on) => ['min-h-[44px] px-4 inline-flex items-center gap-2 rounde
                     <section v-for="stage in stages" :key="stage.id" :class="[box, 'space-y-3']">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-base font-bold text-ink">{{ nameOf(stage) }}</h2>
-                            <ActionBar v-if="!stage.grades.length && !tracksOf(stage).length"><button type="button" class="is-danger rounded-[5px] cursor-pointer" @click="removeStage(stage)">{{ t('حذف المرحلة', 'Delete stage') }}</button></ActionBar>
+                            <ActionBar v-if="!stage.grades.length && !tracksOf(stage).length"><button type="button" class="is-danger rounded-ctl cursor-pointer" @click="removeStage(stage)">{{ t('حذف المرحلة', 'Delete stage') }}</button></ActionBar>
                         </div>
                         <SetupNames :items="stage.grades" url="/edu/grades" :used="used.grades" />
                         <SetupAdd url="/edu/grades" :data="{ educational_stage_id: stage.id }" :label="t('صف', 'Grade')" :placeholder="t('مثال: الأول المتوسط', 'e.g. Grade 7')" />

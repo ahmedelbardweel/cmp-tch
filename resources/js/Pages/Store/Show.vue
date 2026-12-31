@@ -31,7 +31,7 @@ const submitCheckout = () => {
 <template>
     <Head :title="`${locale === 'ar' ? product.title_ar : (product.title_en || product.title_ar)} — ${t('brand.name')}`" />
 
-    <div class="min-h-screen bg-canvas flex flex-col">
+    <div class="min-h-screen flex flex-col">
         <!-- Header -->
         <SiteHeader class="sticky top-0 z-30" :back="{ href: '/store', label: locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }" />
 
@@ -44,7 +44,7 @@ const submitCheckout = () => {
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     <!-- Product Details -->
                     <div class="lg:col-span-7 space-y-4 sm:space-y-5">
-                        <div class="bg-surface border border-border rounded-[5px] overflow-hidden">
+                        <div class="bg-surface border border-border rounded-card overflow-hidden">
                             <div class="aspect-[16/9] bg-canvas border-b border-border-subtle overflow-hidden">
                                 <img
                                     v-if="product.cover_image_url"
@@ -54,7 +54,7 @@ const submitCheckout = () => {
                                 />
                                 <div v-else class="w-full h-full flex flex-col items-center justify-center gap-3 text-ink-muted p-6">
                                     <FileText class="w-14 h-14 text-accent/80" :stroke-width="1.4" />
-                                    <span class="text-xs font-mono font-semibold uppercase px-2.5 py-1 rounded-[4px] bg-surface border border-border">
+                                    <span class="text-xs font-mono font-semibold uppercase px-2.5 py-1 rounded-full bg-surface border border-border">
                                         {{ product.formats.join(' + ') || 'PPTX' }}
                                     </span>
                                 </div>
@@ -62,13 +62,13 @@ const submitCheckout = () => {
 
                             <div class="p-4 sm:p-5 space-y-4">
                                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                                    <span v-if="product.category" class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
+                                    <span v-if="product.category" class="px-2.5 py-1 rounded-ctl bg-surface-subtle border border-border-subtle text-ink-secondary font-medium">
                                         {{ locale === 'ar' ? product.category.name_ar : (product.category.name_en || product.category.name_ar) }}
                                     </span>
-                                    <span v-if="product.formats.length" class="px-2.5 py-1 rounded-[5px] bg-accent-soft text-accent font-mono font-semibold uppercase">
+                                    <span v-if="product.formats.length" class="px-2.5 py-1 rounded-ctl bg-accent-soft text-accent font-mono font-semibold uppercase">
                                         {{ product.formats.join(' + ') }}
                                     </span>
-                                    <span class="px-2.5 py-1 rounded-[5px] bg-canvas border border-border-subtle text-ink-muted">
+                                    <span class="px-2.5 py-1 rounded-full bg-canvas border border-border-subtle text-ink-muted">
                                         {{ locale === 'ar' ? `حتى ${product.max_downloads} مرات تحميل` : `Up to ${product.max_downloads} downloads` }}
                                     </span>
                                 </div>
@@ -99,7 +99,7 @@ const submitCheckout = () => {
                                         :href="product.preview_url"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="min-h-[42px] px-4 inline-flex items-center gap-2 rounded-[5px] border border-border bg-canvas hover:bg-surface-subtle text-sm font-medium text-ink transition"
+                                        class="min-h-[42px] px-4 inline-flex items-center gap-2 rounded-ctl border border-border bg-canvas hover:bg-surface-subtle text-sm font-medium text-ink transition"
                                     >
                                         <ExternalLink class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" />
                                         <span>{{ locale === 'ar' ? 'معاينة عينة من المنتج' : 'Preview Sample' }}</span>
@@ -111,7 +111,7 @@ const submitCheckout = () => {
 
                     <!-- Instant Checkout Card (Guest or Logged-in) -->
                     <div class="lg:col-span-5">
-                        <div class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 space-y-4 sm:space-y-5 lg:sticky lg:top-24">
+                        <div class="bg-surface border border-border rounded-card p-4 sm:p-5 space-y-4 sm:space-y-5 lg:sticky lg:top-24">
                             <div class="flex items-baseline justify-between gap-3 pb-4 border-b border-border-subtle">
                                 <div>
                                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'السعر شامل التحميل الفوري' : 'Instant Download Price' }}</p>
@@ -123,12 +123,12 @@ const submitCheckout = () => {
                                         </span>
                                     </div>
                                 </div>
-                                <span class="px-2.5 py-1 rounded-[5px] bg-success-soft text-success text-xs font-medium">
+                                <span class="px-2.5 py-1 rounded-full bg-success-soft text-success text-xs font-medium">
                                     {{ locale === 'ar' ? 'تسليم فوري' : 'Instant Delivery' }}
                                 </span>
                             </div>
 
-                            <div class="p-3 rounded-[5px] bg-canvas border border-border-subtle text-xs text-ink-secondary flex items-start gap-2 leading-relaxed">
+                            <div class="p-3 rounded-card bg-canvas border border-border-subtle text-xs text-ink-secondary flex items-start gap-2 leading-relaxed">
                                 <CheckCircle2 class="w-4 h-4 text-success shrink-0 mt-0.5" :stroke-width="2" />
                                 <span>
                                     {{
@@ -151,7 +151,7 @@ const submitCheckout = () => {
                                         required
                                         autocomplete="name"
                                         :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'"
-                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     />
                                     <p v-if="form.errors.buyer_name" class="text-xs text-danger">{{ form.errors.buyer_name }}</p>
                                 </div>
@@ -169,7 +169,7 @@ const submitCheckout = () => {
                                         autocomplete="email"
                                         required
                                         placeholder="you@example.com"
-                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     />
                                     <p v-if="form.errors.buyer_email" class="text-xs text-danger">{{ form.errors.buyer_email }}</p>
                                 </div>
@@ -187,7 +187,7 @@ const submitCheckout = () => {
                                         autocomplete="tel"
                                         required
                                         placeholder="05xxxxxxxx"
-                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     />
                                     <p v-if="form.errors.buyer_phone" class="text-xs text-danger">{{ form.errors.buyer_phone }}</p>
                                 </div>
@@ -202,7 +202,7 @@ const submitCheckout = () => {
                                         type="text"
                                         dir="ltr"
                                         :placeholder="locale === 'ar' ? 'مثال: SAVE25' : 'e.g. SAVE25'"
-                                        class="w-full min-h-[44px] rounded-[5px] border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                        class="w-full min-h-[44px] rounded-ctl border border-border bg-canvas px-3.5 text-[16px] text-ink focus:outline-none focus:border-primary"
                                     />
                                     <p v-if="form.errors.coupon_code" class="text-xs text-danger">{{ form.errors.coupon_code }}</p>
                                 </div>
@@ -210,7 +210,7 @@ const submitCheckout = () => {
                                 <button
                                     type="submit"
                                     :disabled="form.processing"
-                                    class="w-full min-h-[46px] px-5 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] disabled:opacity-60 text-white text-sm sm:text-base font-semibold transition cursor-pointer"
+                                    class="w-full min-h-[46px] px-5 inline-flex items-center justify-center gap-2 rounded-full bg-[#A65E18] hover:bg-[#8F5013] disabled:opacity-60 text-white text-sm sm:text-base font-semibold transition cursor-pointer"
                                 >
                                     <ShoppingBag class="w-4 h-4 shrink-0" :stroke-width="2" />
                                     <span>
@@ -241,7 +241,7 @@ const submitCheckout = () => {
                             v-for="item in related"
                             :key="item.id"
                             :href="`/store/${item.slug}`"
-                            class="group card-link bg-surface border border-border rounded-[5px] p-4 flex flex-col justify-between gap-3"
+                            class="group card-link bg-surface border border-border rounded-card p-4 flex flex-col justify-between gap-3"
                         >
                             <div class="flex items-start justify-between gap-2">
                                 <h3 class="text-sm font-bold text-primary-dark leading-snug line-clamp-2">

@@ -56,9 +56,9 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
 </script>
 
 <template>
-    <section class="scroll-mt-20 rounded-[5px] border border-border bg-surface-subtle">
+    <section class="scroll-mt-20 rounded-card border border-border bg-surface-subtle">
         <h3>
-            <button type="button" class="w-full min-h-[56px] px-3 sm:px-4 py-2.5 flex items-center gap-3 text-start rounded-[5px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 cursor-pointer" :aria-expanded="open" @click="$emit('toggle')">
+            <button type="button" class="w-full min-h-[56px] px-3 sm:px-4 py-2.5 flex items-center gap-3 text-start rounded-ctl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 cursor-pointer" :aria-expanded="open" @click="$emit('toggle')">
                 <span class="min-w-0 flex-1">
                     <span class="block text-sm font-bold text-ink leading-relaxed">{{ titleOf(standard) }}</span>
                     <span class="flex flex-wrap gap-x-3 text-xs font-normal text-ink-secondary tabular-nums"><span v-for="line in summary" :key="line">{{ line }}</span></span>
@@ -85,7 +85,7 @@ const small = 'min-h-[40px] sm:min-h-[34px]';
                 <div v-if="items(kind).length">
                     <p class="text-xs font-semibold text-ink-secondary mb-1.5">{{ kind === 'test' ? t('الاختبارات', 'Tests') : t('الملفات', 'Files') }}</p>
                     <ul class="flex flex-wrap gap-2">
-                        <li v-for="item in items(kind)" :key="item.id" class="max-w-full inline-flex items-center rounded-[5px] border border-border bg-surface">
+                        <li v-for="item in items(kind)" :key="item.id" class="max-w-full inline-flex items-center rounded-full border border-border bg-surface">
                             <a :href="`/courses/items/${item.id}`" target="_blank" rel="noopener" class="min-h-[40px] ps-3 pe-1 inline-flex items-center gap-2 min-w-0 text-sm text-ink hover:text-primary-dark">
                                 <component :is="kind === 'test' ? ClipboardCheck : FileText" class="w-4 h-4 shrink-0 text-accent" aria-hidden="true" />
                                 <span class="break-words min-w-0">{{ item.title }}</span>

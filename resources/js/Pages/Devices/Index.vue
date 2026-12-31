@@ -112,7 +112,7 @@ const formatDate = (value) => {
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="devices-status-filter" class="block text-sm font-medium text-ink">{{ locale === 'ar' ? 'الحالة' : 'Status' }}</label>
-                    <select id="devices-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink">
+                    <select id="devices-status-filter" v-model="filterForm.status" @change="applyFilters" class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink">
                         <option value="">{{ locale === 'ar' ? 'كل الحالات' : 'All statuses' }}</option>
                         <option value="pending">{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</option>
                         <option value="approved">{{ locale === 'ar' ? 'معتمد' : 'Approved' }}</option>
@@ -127,7 +127,7 @@ const formatDate = (value) => {
             <div
                 v-for="u in users.data" data-tour="row"
                 :key="u.id"
-                class="rounded-[5px] border border-border bg-surface overflow-hidden"
+                class="rounded-card border border-border bg-surface overflow-hidden"
             >
                 <!-- User Group Header -->
                 <button
@@ -136,7 +136,7 @@ const formatDate = (value) => {
                     class="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-surface-subtle/50 hover:bg-surface-subtle transition text-start cursor-pointer"
                 >
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-[5px] bg-surface border border-border flex items-center justify-center text-ink-secondary shrink-0">
+                        <div class="w-9 h-9 rounded-mini bg-surface border border-border flex items-center justify-center text-ink-secondary shrink-0">
                             <UserIcon class="w-4 h-4" :stroke-width="1.75" />
                         </div>
                         <div class="min-w-0">
@@ -183,7 +183,7 @@ const formatDate = (value) => {
                         class="px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 hover:bg-canvas/70 transition"
                     >
                         <div class="flex items-start sm:items-center gap-3 min-w-0">
-                            <div class="w-9 h-9 rounded-[5px] bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0 mt-0.5 sm:mt-0">
+                            <div class="w-9 h-9 rounded-mini bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0 mt-0.5 sm:mt-0">
                                 <Smartphone v-if="isMobilePlatform(dev.platform)" class="w-4 h-4" :stroke-width="1.75" />
                                 <Monitor v-else class="w-4 h-4" :stroke-width="1.75" />
                             </div>
@@ -220,7 +220,7 @@ const formatDate = (value) => {
                                     type="button"
                                     @click="toggleActionMenu(dev.id)"
                                     :aria-expanded="openActionMenuId === dev.id"
-                                    class="flex-1 min-h-[42px] px-3 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border bg-surface text-xs font-semibold text-ink hover:bg-surface-subtle transition cursor-pointer"
+                                    class="flex-1 min-h-[42px] px-3 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface text-xs font-semibold text-ink hover:bg-surface-subtle transition cursor-pointer"
                                 >
                                     <MoreVertical class="w-4 h-4 text-ink-muted shrink-0" :stroke-width="1.75" />
                                     <span>{{ openActionMenuId === dev.id ? (locale === 'ar' ? 'إغلاق الإجراءات' : 'Hide Actions') : (locale === 'ar' ? 'إجراءات الجهاز' : 'Device Actions') }}</span>
@@ -229,7 +229,7 @@ const formatDate = (value) => {
 
                             <div
                                 v-if="openActionMenuId === dev.id"
-                                class="rounded-[5px] border border-border bg-canvas divide-y divide-border-subtle overflow-hidden"
+                                class="rounded-card border border-border bg-canvas divide-y divide-border-subtle overflow-hidden"
                             >
                                 <button
                                     v-if="dev.status === 'pending'"
@@ -322,7 +322,7 @@ const formatDate = (value) => {
                 :key="idx"
                 :href="link.url || '#'"
                 :class="[
-                    'inline-flex items-center justify-center px-3 py-1.5 max-sm:min-w-10 max-sm:min-h-10 text-xs rounded-[5px] border transition',
+                    'inline-flex items-center justify-center px-3 py-1.5 max-sm:min-w-10 max-sm:min-h-10 text-xs rounded-full border transition',
                     link.active
                         ? 'bg-primary text-white border-primary'
                         : link.url

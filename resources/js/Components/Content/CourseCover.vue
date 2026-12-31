@@ -16,7 +16,7 @@ watch(() => props.src, () => { broken.value = false; });
     <span class="block aspect-video overflow-hidden bg-primary-soft">
         <img v-if="src && !broken" :src="src" alt="" loading="lazy" class="w-full h-full object-cover" @error="broken = true" />
         <span v-else class="w-full h-full flex items-center justify-center">
-            <span :class="['rounded-[5px] bg-surface border border-border text-accent inline-flex items-center justify-center', small ? 'w-9 h-9' : 'w-14 h-14']">
+            <span :class="['rounded-mini bg-surface border border-border text-accent inline-flex items-center justify-center', small ? 'w-9 h-9' : 'w-14 h-14']">
                 <AppIcon name="course" :size="small ? 'w-4 h-4' : 'w-7 h-7'" />
             </span>
         </span>

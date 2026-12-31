@@ -43,7 +43,7 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
 
 <template>
     <header
-        class="w-full bg-surface/95 backdrop-blur shadow-xs"
+        class="w-full glass-head border-b border-border"
     >
         <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <BackButton v-if="back" :href="back.href" :label="back.label" class="md:hidden" />
@@ -91,14 +91,14 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                 <component
                     :is="!page.props.auth?.user && loginUrl.startsWith('http') ? 'a' : Link"
                     :href="page.props.auth?.user ? '/dashboard' : loginUrl"
-                    class="h-10 px-3 sm:px-4 inline-flex items-center justify-center text-sm font-medium rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap shrink-0"
+                    class="h-10 px-3 sm:px-4 inline-flex items-center justify-center text-sm font-medium rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap shrink-0"
                 >
                     {{ page.props.auth?.user ? t('nav.dashboard') : t('nav.login') }}
                 </component>
-                <component :is="plansHref.plain ? 'a' : Link" v-if="plansHref && !page.props.auth?.user" :href="plansHref.href" class="max-sm:hidden h-10 px-4 inline-flex items-center justify-center text-sm font-semibold rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent transition whitespace-nowrap shrink-0">
+                <component :is="plansHref.plain ? 'a' : Link" v-if="plansHref && !page.props.auth?.user" :href="plansHref.href" class="max-sm:hidden h-10 px-4 inline-flex items-center justify-center text-sm font-semibold rounded-full bg-logo hover:bg-logo-hover text-on-accent transition whitespace-nowrap shrink-0">
                     {{ label(['اشترك', 'Subscribe']) }}
                 </component>
-                <button type="button" class="md:hidden w-10 h-10 inline-flex items-center justify-center rounded-[5px] text-ink hover:bg-surface-subtle cursor-pointer" :aria-expanded="menuOpen" :aria-label="label(['القائمة', 'Menu'])" @click="menuOpen = !menuOpen">
+                <button type="button" class="md:hidden w-10 h-10 inline-flex items-center justify-center rounded-full text-ink hover:bg-surface-subtle cursor-pointer" :aria-expanded="menuOpen" :aria-label="label(['القائمة', 'Menu'])" @click="menuOpen = !menuOpen">
                     <component :is="menuOpen ? X : Menu" class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" />
                 </button>
             </div>
@@ -110,12 +110,12 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                     v-for="link in links"
                     :key="link.href"
                     :href="link.href"
-                    :class="['min-h-[46px] px-3 flex items-center rounded-[5px] text-[15px] font-medium hover:bg-surface-subtle', isCurrent(link.href) ? 'text-accent' : 'text-ink']"
+                    :class="['min-h-[46px] px-3 flex items-center rounded-ctl text-[15px] font-medium hover:bg-surface-subtle', isCurrent(link.href) ? 'text-accent' : 'text-ink']"
                     @click="menuOpen = false"
                 >
                     {{ link.label }}
                 </component>
-                <a v-if="nav.blog_url" :href="nav.blog_url" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-3 flex items-center rounded-[5px] text-[15px] font-medium text-ink hover:bg-surface-subtle">{{ label(['المدونة', 'Blog']) }}</a>
+                <a v-if="nav.blog_url" :href="nav.blog_url" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-3 flex items-center rounded-ctl text-[15px] font-medium text-ink hover:bg-surface-subtle">{{ label(['المدونة', 'Blog']) }}</a>
             </nav>
         </Unfold>
     </header>

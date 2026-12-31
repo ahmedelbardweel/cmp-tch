@@ -258,8 +258,8 @@ const submit = async () => {
                     <AppInput v-model="form.features_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: خدمات مرتبة حسب الصف والمادة" :error="form.errors.features_subtitle_ar" />
                 </FormSection>
                 <FormSection :title="t('البطاقات', 'Cards')">
-                    <div v-for="(row, idx) in form.features" :key="idx" class="wide rounded-[5px] border border-border">
-                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
+                    <div v-for="(row, idx) in form.features" :key="idx" class="wide rounded-ctl border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
                             <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeFeature(idx)">{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
@@ -277,8 +277,8 @@ const submit = async () => {
                     <AppTextarea v-model="form.about_body_ar" class="wide" dir="rtl" :rows="4" :label="t('النص', 'Text')" placeholder="مثال: نوفّر ملفات جاهزة لمواد الحاسب مرتبة حسب الصف والمادة والخدمة لتوفير وقت المعلم" :error="form.errors.about_body_ar" />
                 </FormSection>
                 <FormSection :title="t('البطاقات', 'Cards')">
-                    <div v-for="(row, idx) in form.about_points" :key="idx" class="wide rounded-[5px] border border-border">
-                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
+                    <div v-for="(row, idx) in form.about_points" :key="idx" class="wide rounded-ctl border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
                             <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeAboutPoint(idx)">{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
@@ -301,8 +301,8 @@ const submit = async () => {
                     <AppInput v-model="form.faq_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: الأسئلة الشائعة" :error="form.errors.faq_title_ar" />
                 </FormSection>
                 <FormSection :title="t('الأسئلة', 'Questions')">
-                    <div v-for="(row, idx) in form.faqs" :key="idx" class="wide rounded-[5px] border border-border">
-                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-[5px]">
+                    <div v-for="(row, idx) in form.faqs" :key="idx" class="wide rounded-ctl border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
                             <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeFaq(idx)">{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
@@ -355,7 +355,7 @@ const submit = async () => {
             </FormFold>
 
             <!-- Stays in sight while the page is scrolled -->
-            <div class="sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-[5px] border border-border bg-surface-subtle space-y-3">
+            <div class="sheet sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-ctl border border-border bg-surface space-y-3">
                 <UploadProgressBar :processing="uploading || form.processing" :progress="uploadProgress || form.progress" />
                 <AppButton action="save" :loading="uploading || form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ uploading || form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
             </div>

@@ -66,7 +66,7 @@ const pick = (event) => {
             :id="uid"
             @change="pick"
             :class="[
-                'w-full min-h-[44px] rounded-[5px] border bg-surface px-3.5 py-2 text-[16px] text-ink transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-surface-subtle',
+                'w-full min-h-[44px] rounded-ctl border bg-surface px-3.5 py-2 text-[16px] text-ink transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-surface-subtle',
                 error
                     ? 'border-danger focus:border-danger focus:ring-danger/15'
                     : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',

@@ -214,10 +214,10 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                     <p v-if="part.note" class="text-sm text-ink-secondary">{{ part.note }}</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Link v-for="row in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-center gap-3 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
-                        <span class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="row.icon" size="w-5 h-5" /></span>
+                    <Link v-for="row in part.rows" :key="row.href" :href="row.href" class="group card-link p-4 flex items-center gap-3 rounded-card border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
+                        <span class="shrink-0 w-10 h-10 rounded-mini inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="row.icon" size="w-5 h-5" /></span>
                         <span class="min-w-0 flex-1">
-                            <span class="flex items-center gap-2 text-sm font-bold text-ink leading-relaxed">{{ row.title }} <span class="px-1.5 rounded-[4px] bg-surface-subtle border border-border text-xs text-ink-secondary tabular-nums">{{ row.count }}</span></span>
+                            <span class="flex items-center gap-2 text-sm font-bold text-ink leading-relaxed">{{ row.title }} <span class="px-1.5 rounded-full bg-surface-subtle border border-border text-xs text-ink-secondary tabular-nums">{{ row.count }}</span></span>
                             <span v-if="row.note" class="block text-xs text-ink-secondary leading-relaxed mt-0.5">{{ row.note }}</span>
                         </span>
                         <CardArrow class="self-center" />
@@ -250,9 +250,9 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                 <div v-for="part in parts" :key="part.key" class="space-y-3">
                 <h2 v-if="part.name" class="text-base font-bold text-ink">{{ part.name }} <span class="text-sm font-normal text-ink-secondary tabular-nums">{{ part.types.length }}</span></h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    <div v-for="row in part.types" :key="row.id" :class="['relative p-4 flex items-center gap-3 rounded-[5px] border border-border bg-surface', list.open ? 'group card-link' : '']">
+                    <div v-for="row in part.types" :key="row.id" :class="['relative p-4 flex items-center gap-3 rounded-card border border-border bg-surface', list.open ? 'group card-link' : '']">
                         <FileTypeIcon v-if="kind === 'content_type'" :slug="row.slug" />
-                        <span v-else class="shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="list.icon" size="w-5 h-5" /></span>
+                        <span v-else class="shrink-0 w-10 h-10 rounded-mini inline-flex items-center justify-center bg-primary-soft text-primary-dark"><AppIcon :name="list.icon" size="w-5 h-5" /></span>
                         <div class="flex-1 min-w-0">
                             <component :is="list.open ? Link : 'p'" :href="list.open?.(row)" :class="['block text-sm font-bold text-ink leading-relaxed', list.open ? 'after:absolute after:inset-0' : '']">{{ nameOf(row) }}</component>
                             <p v-if="list.note?.(row)" class="text-xs text-ink-secondary">{{ list.note(row) }}</p>
@@ -261,7 +261,7 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                                 :value="groupOf(row) === 'other' ? '' : row.category"
                                 :disabled="moving === row.id"
                                 :aria-label="t(`قسم ${nameOf(row)}`, `Section of ${nameOf(row)}`)"
-                                class="mt-1.5 w-full min-h-[40px] sm:min-h-9 rounded-[5px] border border-border bg-surface px-2 text-[16px] sm:text-sm text-ink-secondary focus:outline-none focus:border-primary cursor-pointer"
+                                class="mt-1.5 w-full min-h-[40px] sm:min-h-9 rounded-ctl border border-border bg-surface px-2 text-[16px] sm:text-sm text-ink-secondary focus:outline-none focus:border-primary cursor-pointer"
                                 @change="moveTo(row, $event.target.value)"
                             >
                                 <option v-for="option in groupOptions(locale)" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -271,7 +271,7 @@ const confirmDelete = async (url, itemName = '', impactNote = '') => {
                             type="button"
                             :aria-label="t(`حذف ${nameOf(row)}`, `Delete ${nameOf(row)}`)"
                             :title="t('حذف', 'Delete')"
-                            class="relative z-10 shrink-0 w-10 h-10 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-[5px] border border-border text-danger hover:border-danger transition-colors cursor-pointer"
+                            class="relative z-10 shrink-0 w-10 h-10 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full border border-border text-danger hover:border-danger transition-colors cursor-pointer"
                             @click="confirmDelete(`/edu/${list.url}/${row.id}`, nameOf(row), list.warning)"
                         ><Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></button>
                         <CardArrow v-if="list.open" />

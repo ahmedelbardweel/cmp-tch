@@ -97,7 +97,7 @@ const nextLabel = computed(() => {
 
             <SubjectChooser v-if="step.key === 'subjects'" ref="chooser" simple :stages="stages" :available="available" :chosen="subjects" @close="at += 1" />
 
-            <div v-else-if="step.key === 'photo'" class="rounded-[5px] border border-border bg-surface p-4 sm:p-5">
+            <div v-else-if="step.key === 'photo'" class="rounded-card border border-border bg-surface p-4 sm:p-5">
                 <AvatarPicker
                     class="w-fit mx-auto"
                     size="w-32 h-32 text-4xl"
@@ -114,7 +114,7 @@ const nextLabel = computed(() => {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <SubjectCard v-for="row in subjects" :key="row.id" :row="row" />
                 </div>
-                <div v-if="page.props.freeAccount && hasFiles" class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div v-if="page.props.freeAccount && hasFiles" class="rounded-card border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-sm text-ink leading-relaxed">{{ you('«المجاني» مفتوح لك، والاشتراك يفتح الباقي.', '«المجاني» مفتوح لكِ، والاشتراك يفتح الباقي.', 'Files marked "Free" can be downloaded now. A subscription opens the rest.') }}</p>
                     <AppButton action="subscribe" class="min-h-[44px] shrink-0" :disabled="leaving" @click="finish('plans')">{{ you('شاهد الباقات', 'شاهدي الباقات', 'See the plans') }}</AppButton>
                 </div>

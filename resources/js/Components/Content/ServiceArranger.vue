@@ -34,7 +34,7 @@ const over = (index) => {
     move(dragged.value, index);
     dragged.value = index;
 };
-const tool = 'shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface text-ink hover:border-primary disabled:opacity-35 disabled:hover:border-border cursor-pointer disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30';
+const tool = 'shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink hover:border-primary disabled:opacity-35 disabled:hover:border-border cursor-pointer disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30';
 </script>
 
 <template>
@@ -51,7 +51,7 @@ const tool = 'shrink-0 w-10 h-10 inline-flex items-center justify-center rounded
                 v-for="(row, i) in rows"
                 :key="row.id"
                 draggable="true"
-                :class="['p-2 flex items-center gap-2 sm:gap-3 rounded-[5px] border bg-surface', dragged === i ? 'border-primary' : 'border-border']"
+                :class="['p-2 flex items-center gap-2 sm:gap-3 rounded-card border bg-surface', dragged === i ? 'border-primary' : 'border-border']"
                 @dragstart="dragged = i"
                 @dragenter.prevent="over(i)"
                 @dragover.prevent

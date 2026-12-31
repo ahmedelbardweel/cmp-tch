@@ -77,7 +77,7 @@ const formatSize = (bytes) => {
             <form @submit.prevent="applyFilters" class="w-full flex flex-col sm:flex-row gap-3 [&_label]:sr-only sm:[&>*]:min-w-44">
                 <div class="space-y-1.5">
                     <label for="attachments-grade" class="block text-sm font-medium text-ink">{{ t('الصف', 'Grade') }}</label>
-                    <select id="attachments-grade" v-model="filterForm.grade" class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" @change="applyFilters">
+                    <select id="attachments-grade" v-model="filterForm.grade" class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" @change="applyFilters">
                         <option value="">{{ t('كل الصفوف', 'All grades') }}</option>
                         <option v-for="grade in grades" :key="grade.id" :value="String(grade.id)">{{ nameOf(grade) }}</option>
                     </select>
@@ -90,7 +90,7 @@ const formatSize = (bytes) => {
                         id="attachments-ext"
                         v-model="filterForm.ext"
                         @change="applyFilters"
-                        class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                        class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                     >
                         <option value="">{{ locale === 'ar' ? 'كل الصيغ' : 'All Formats' }}</option>
                         <option value="pdf">PDF</option>
@@ -104,7 +104,7 @@ const formatSize = (bytes) => {
         </template>
 
         <div v-if="attachments.data?.length" class="space-y-3">
-            <article v-for="att in attachments.data" :key="att.id" class="p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-[5px] border border-border bg-surface">
+            <article v-for="att in attachments.data" :key="att.id" class="p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-card border border-border bg-surface">
                 <div class="min-w-0 flex items-start sm:items-center gap-3">
                     <FileTypeIcon :slug="att.content_item?.content_type?.slug" />
                     <div class="min-w-0 space-y-1">

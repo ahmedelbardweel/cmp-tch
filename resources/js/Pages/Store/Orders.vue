@@ -92,7 +92,7 @@ const tabs = [
                         type="button"
                         @click="applyFilters(tab.key)"
                         :class="[
-                            'min-h-[40px] px-3.5 rounded-[5px] text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
+                            'min-h-[40px] px-3.5 rounded-ctl text-sm font-medium border transition inline-flex items-center gap-2 cursor-pointer',
                             currentStatus === tab.key
                                 ? 'bg-primary text-white border-primary'
                                 : 'bg-canvas text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink',
@@ -108,19 +108,19 @@ const tabs = [
         <div class="space-y-4 sm:space-y-5">
             <!-- Summary KPIs -->
             <div data-tour="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
+                <div class="bg-surface border border-border rounded-card p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي مبيعات المتجر' : 'Store Revenue' }}</p>
                     <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums"><AppNumber :value="stats?.revenue ?? 0" count /> <span class="text-xs font-medium text-ink-muted">ر.س</span></p>
                 </div>
-                <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
+                <div class="bg-surface border border-border rounded-card p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الطلبات المدفوعة' : 'Paid Orders' }}</p>
                     <p class="text-xl sm:text-2xl font-bold text-success tabular-nums"><AppNumber :value="stats?.paid ?? 0" count /></p>
                 </div>
-                <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
+                <div class="bg-surface border border-border rounded-card p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'بانتظار الدفع' : 'Pending' }}</p>
                     <p class="text-xl sm:text-2xl font-bold text-accent tabular-nums"><AppNumber :value="stats?.pending ?? 0" count /></p>
                 </div>
-                <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
+                <div class="bg-surface border border-border rounded-card p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي الطلبات' : 'Total Orders' }}</p>
                     <p class="text-xl sm:text-2xl font-bold text-ink tabular-nums"><AppNumber :value="stats?.all ?? 0" count /></p>
                 </div>
@@ -132,7 +132,7 @@ const tabs = [
                 <article
                     v-for="order in orders.data"
                     :key="order.id"
-                    class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 space-y-4"
+                    class="bg-surface border border-border rounded-card p-4 sm:p-5 space-y-4"
                 >
                     <div class="flex items-start justify-between gap-2 pb-3 border-b border-border-subtle">
                         <div class="space-y-1 min-w-0">

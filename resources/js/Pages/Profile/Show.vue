@@ -159,7 +159,7 @@ const removeDevice = async (dev) => {
 
     <AppLayout :title="locale === 'ar' ? 'حسابي' : 'My Account'">
         <!-- Who I am, on the colours of the logo, then the parts of the account -->
-        <section class="rounded-[5px] border border-border bg-surface overflow-hidden">
+        <section class="rounded-card border border-border bg-surface overflow-hidden">
             <div class="logo-panel bg-surface relative h-24 sm:h-32" aria-hidden="true">
                 <svg class="absolute inset-y-0 end-0 h-full ltr:-scale-x-100" viewBox="0 0 420 128" fill="currentColor">
                     <path class="text-logo" d="M0 128V70L118 0h150L52 128Z" />
@@ -214,7 +214,7 @@ const removeDevice = async (dev) => {
         </section>
 
         <!-- One line for each fact: its name on one side, its value on the other -->
-        <form v-if="tab === 'details'" id="details" class="rise-in rounded-[5px] border border-border bg-surface divide-y divide-border-subtle" @submit.prevent="updateProfile">
+        <form v-if="tab === 'details'" id="details" class="rise-in rounded-card border border-border bg-surface divide-y divide-border-subtle" @submit.prevent="updateProfile">
             <div :class="line">
                 <label for="profile-name" class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'الاسم الكامل' : 'Full name' }}</label>
                 <AppInput id="profile-name" v-model="profileForm.name" autocomplete="name" :placeholder="locale === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed'" :error="profileForm.errors.name" required />
@@ -258,7 +258,7 @@ const removeDevice = async (dev) => {
                 :title="locale === 'ar' ? 'المصادقة الثنائية (2FA)' : 'Two-Factor Authentication (2FA)'"
             >
                 <div class="space-y-4">
-                    <div class="p-4 rounded-[5px] border border-border bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="p-4 rounded-card border border-border bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'الحالة الحالية:' : 'Current Status:' }}</span>
@@ -303,7 +303,7 @@ const removeDevice = async (dev) => {
                             <p class="text-sm text-ink-secondary leading-relaxed">
                                 {{ locale === 'ar' ? 'امسح رمز QR عبر تطبيق Google Authenticator أو Authy:' : 'Scan this QR code with Google Authenticator or Authy:' }}
                             </p>
-                            <div class="inline-block p-3 bg-white rounded-[5px] border border-border max-w-full overflow-x-auto" v-html="twoFactor.qrCodeSvg" />
+                            <div class="inline-block p-3 bg-white rounded-card border border-border max-w-full overflow-x-auto" v-html="twoFactor.qrCodeSvg" />
 
                             <form v-if="!twoFactor.confirmed" @submit.prevent="confirmTwoFactor" class="flex flex-col min-[380px]:flex-row min-[380px]:items-end gap-2 max-w-sm">
                                 <div class="flex-1 min-w-0">
@@ -327,7 +327,7 @@ const removeDevice = async (dev) => {
                             <p class="text-xs text-ink-secondary leading-relaxed">
                                 {{ locale === 'ar' ? 'احفظها الآن، فلن تظهر مرة أخرى. كل رمز يدخلك مرة واحدة إن فقدت هاتفك.' : 'Save them somewhere safe now; they will not be shown again. Each one signs you in once if you lose your phone.' }}
                             </p>
-                            <div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 p-3 rounded-[5px] bg-canvas border border-border font-mono text-xs text-ink" dir="ltr">
+                            <div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 p-3 rounded-card bg-canvas border border-border font-mono text-xs text-ink" dir="ltr">
                                 <div v-for="code in twoFactor.recoveryCodes" :key="code">{{ code }}</div>
                             </div>
                         </div>
@@ -354,7 +354,7 @@ const removeDevice = async (dev) => {
                         </form>
                         <template v-else>
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-9 h-9 rounded-[5px] bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0">
+                                <div class="w-9 h-9 rounded-mini bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0">
                                     <Smartphone v-if="isMobilePlatform(dev.platform)" class="w-4 h-4" :stroke-width="1.75" />
                                     <Monitor v-else class="w-4 h-4" :stroke-width="1.75" />
                                 </div>
@@ -409,7 +409,7 @@ const removeDevice = async (dev) => {
                 :title="locale === 'ar' ? 'إشعارات البريد الإلكتروني' : 'Email Notifications'"
             >
                 <div class="space-y-4">
-                    <label class="flex items-start gap-3 min-h-[54px] p-4 rounded-[5px] border border-border bg-canvas cursor-pointer">
+                    <label class="flex items-start gap-3 min-h-[54px] p-4 rounded-card border border-border bg-canvas cursor-pointer">
                         <input
                             v-model="notifForm.email_notifications_enabled"
                             type="checkbox"

@@ -81,12 +81,12 @@ const now = computed(() => doors.value.find((door) => door.key === open.value) |
                     :aria-selected="now.key === door.key"
                     aria-controls="door-panel"
                     :class="[
-                        'rounded-[5px] border bg-surface p-3 sm:p-4 lg:p-6 flex max-lg:flex-col items-center gap-2.5 lg:gap-5 text-center lg:text-start cursor-pointer transition',
+                        'rounded-card border bg-surface p-3 sm:p-4 lg:p-6 flex max-lg:flex-col items-center gap-2.5 lg:gap-5 text-center lg:text-start cursor-pointer transition',
                         now.key === door.key ? 'border-logo shadow-[0_10px_30px_-18px_var(--color-logo)]' : 'border-border hover:border-border-strong',
                     ]"
                     @click="open = door.key"
                 >
-                    <span :class="['w-11 h-11 lg:w-14 lg:h-14 shrink-0 rounded-[5px] inline-flex items-center justify-center transition', now.key === door.key ? 'bg-logo text-on-accent' : 'bg-surface-subtle text-ink-muted']">
+                    <span :class="['w-11 h-11 lg:w-14 lg:h-14 shrink-0 rounded-mini inline-flex items-center justify-center transition', now.key === door.key ? 'bg-logo text-on-accent' : 'bg-surface-subtle text-ink-muted']">
                         <component :is="door.icon" class="w-5 h-5 lg:w-6 lg:h-6" :stroke-width="1.75" aria-hidden="true" />
                     </span>
                     <span class="min-w-0 flex-1">
@@ -99,7 +99,7 @@ const now = computed(() => doors.value.find((door) => door.key === open.value) |
                 </button>
             </div>
 
-            <div id="door-panel" role="tabpanel" :aria-labelledby="`door-${now.key}`" class="logo-panel night rounded-[5px] p-5 sm:p-7 text-ink lg:min-h-[440px]">
+            <div id="door-panel" role="tabpanel" :aria-labelledby="`door-${now.key}`" class="logo-panel night rounded-card p-5 sm:p-7 text-ink lg:min-h-[440px]">
                 <Transition name="door" mode="out-in">
                     <div :key="now.key" class="h-full flex flex-col gap-5">
                         <div>
@@ -107,8 +107,8 @@ const now = computed(() => doors.value.find((door) => door.key === open.value) |
                             <p class="lg:hidden text-sm text-ink-secondary mt-1">{{ now.text }}</p>
                         </div>
                         <ul class="space-y-2.5 sm:space-y-3">
-                            <li v-for="[icon, name, note] in now.rows" :key="name" class="min-h-[56px] rounded-[5px] border border-white/12 bg-white/6 px-3.5 sm:px-4 py-2.5 flex items-center gap-3">
-                                <span class="w-9 h-9 shrink-0 rounded-[5px] bg-white/8 text-[#E39A4E] inline-flex items-center justify-center"><component :is="icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" /></span>
+                            <li v-for="[icon, name, note] in now.rows" :key="name" class="min-h-[56px] rounded-ctl border border-white/12 bg-white/6 px-3.5 sm:px-4 py-2.5 flex items-center gap-3">
+                                <span class="w-9 h-9 shrink-0 rounded-mini bg-white/8 text-[#E39A4E] inline-flex items-center justify-center"><component :is="icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" /></span>
                                 <span class="flex-1 min-w-0 text-[15px] sm:text-base font-semibold text-white">{{ name }}</span>
                                 <span v-if="note" class="shrink-0 rounded-full border border-white/12 px-2.5 sm:px-3 py-1 text-xs text-ink-secondary">{{ note }}</span>
                             </li>
@@ -120,7 +120,7 @@ const now = computed(() => doors.value.find((door) => door.key === open.value) |
                                 :key="link.href"
                                 :href="link.href"
                                 :class="[
-                                    'flex-1 min-h-[48px] px-5 inline-flex items-center justify-center gap-2 rounded-[5px] text-base font-semibold transition',
+                                    'flex-1 min-h-[48px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-base font-semibold transition',
                                     n ? 'border border-white/25 bg-white/6 hover:bg-white/12 text-white' : 'bg-logo hover:bg-logo-hover text-on-accent',
                                 ]"
                             >

@@ -12,7 +12,7 @@ const at = computed(() => props.options.findIndex(([key]) => key === value.value
 </script>
 
 <template>
-    <div role="group" :aria-label="label" class="relative flex rounded-[5px] border border-border bg-surface overflow-hidden">
+    <div role="group" :aria-label="label" class="relative flex rounded-card border border-border bg-surface overflow-hidden">
         <span v-if="at >= 0" class="absolute inset-y-0 bg-primary transition-[inset-inline-start] duration-300 ease-spring" :style="{ width: `${100 / options.length}%`, insetInlineStart: `${(100 / options.length) * at}%` }" aria-hidden="true" />
         <button
             v-for="[key, text] in options"

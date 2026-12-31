@@ -24,7 +24,7 @@ const isStarred = (type) => props.starred?.includes(type.id);
         <article
             v-for="type in types"
             :key="type.id"
-            :class="['card-link relative min-w-0 px-3 pt-5 pb-4 flex flex-col items-center gap-3 text-center rounded-[5px] border', count(type) ? 'border-border bg-surface' : 'border-dashed border-border-strong']"
+            :class="['card-link relative min-w-0 px-3 pt-5 pb-4 flex flex-col items-center gap-3 text-center rounded-ctl border', count(type) ? 'border-border bg-surface' : 'border-dashed border-border-strong']"
         >
             <span class="relative">
                 <FileTypeIcon :slug="type.slug" />
@@ -35,7 +35,7 @@ const isStarred = (type) => props.starred?.includes(type.id);
                 >{{ count(type) }}</span>
             </span>
             <!-- The whole card opens the service -->
-            <Link :href="url(type)" class="text-sm font-bold text-ink leading-relaxed break-words max-w-full after:absolute after:inset-0 after:rounded-[5px] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">
+            <Link :href="url(type)" class="text-sm font-bold text-ink leading-relaxed break-words max-w-full after:absolute after:inset-0 after:rounded-ctl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">
                 {{ nameOf(type) }}
                 <span v-if="count(type)" class="sr-only">{{ filesCount(count(type)) }}</span>
                 <span v-else class="block text-xs font-normal text-ink-secondary">{{ t('بلا محتوى بعد', 'Empty') }}</span>
@@ -47,7 +47,7 @@ const isStarred = (type) => props.starred?.includes(type.id);
                 :aria-pressed="isStarred(type)"
                 :aria-label="isStarred(type) ? t(`إزالة ${nameOf(type)} من الأعلى`, `Unpin ${nameOf(type)}`) : t(`رفع ${nameOf(type)} إلى الأعلى`, `Move ${nameOf(type)} to the top`)"
                 :title="isStarred(type) ? t('إزالة من الأعلى', 'Unpin') : t('رفع إلى الأعلى', 'Move to the top')"
-                class="absolute z-10 top-1 start-1 w-10 h-10 inline-flex items-center justify-center rounded-[5px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                class="absolute z-10 top-1 start-1 w-10 h-10 inline-flex items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 @click="emit('star', type)"
             >
                 <Star :class="['w-[18px] h-[18px] transition-colors', isStarred(type) ? 'fill-accent text-accent' : 'text-ink-muted hover:text-accent']" :stroke-width="1.75" aria-hidden="true" />

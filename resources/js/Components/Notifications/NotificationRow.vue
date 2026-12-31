@@ -39,7 +39,7 @@ const opens = computed(() => props.compact || !!props.item.action_url);
         ]"
         @click="!opens && !item.read_at && $emit('read', item)"
     >
-        <span :class="['w-8 h-8 rounded-[5px] inline-flex items-center justify-center shrink-0', look.color]">
+        <span :class="['w-8 h-8 rounded-mini inline-flex items-center justify-center shrink-0', look.color]">
             <component :is="look.icon" class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
         </span>
 

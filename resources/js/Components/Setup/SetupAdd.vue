@@ -29,7 +29,7 @@ const add = () => {
                 :aria-label="label"
                 :placeholder="placeholder"
                 :aria-invalid="form.errors.name_ar ? 'true' : undefined"
-                class="flex-1 min-w-0 min-h-[44px] rounded-[5px] border border-border bg-surface px-3.5 text-[16px] text-ink placeholder:text-ink-muted hover:border-border-strong focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                class="flex-1 min-w-0 min-h-[44px] rounded-ctl border border-border bg-surface px-3.5 text-[16px] text-ink placeholder:text-ink-muted hover:border-border-strong focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
             />
             <AppButton :loading="form.processing" type="submit" variant="secondary" class="min-h-[44px] shrink-0">{{ form.processing ? t('جارٍ الإضافة...', 'Adding...') : `${label}` }}</AppButton>
         </div>

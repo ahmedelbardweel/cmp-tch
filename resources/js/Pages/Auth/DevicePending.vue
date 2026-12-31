@@ -53,9 +53,9 @@ const replaceDevice = () => {
         </template>
 
         <div class="space-y-4 text-sm text-ink-secondary">
-            <div class="flex items-center justify-between gap-3 p-3 rounded-[5px] bg-canvas border border-border">
+            <div class="flex items-center justify-between gap-3 p-3 rounded-card bg-canvas border border-border">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-[5px] bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0">
+                    <div class="w-9 h-9 rounded-mini bg-surface-subtle border border-border flex items-center justify-center text-ink-secondary shrink-0">
                         <Smartphone v-if="isMobilePlatform(device.platform)" class="w-4 h-4" :stroke-width="1.75" />
                         <Monitor v-else class="w-4 h-4" :stroke-width="1.75" />
                     </div>
@@ -109,10 +109,10 @@ const replaceDevice = () => {
                         :is="canReplace ? 'label' : 'div'"
                         v-for="item in connectedDevices"
                         :key="item.id"
-                        :class="['flex items-center justify-between gap-3 p-3 rounded-[5px] bg-surface-subtle/60 border', canReplace ? 'cursor-pointer' : '', selectedId === item.id ? 'border-primary' : 'border-border']"
+                        :class="['flex items-center justify-between gap-3 p-3 rounded-ctl bg-surface-subtle/60 border', canReplace ? 'cursor-pointer' : '', selectedId === item.id ? 'border-primary' : 'border-border']"
                     >
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-8 h-8 rounded-[5px] bg-surface border border-border flex items-center justify-center text-ink-secondary shrink-0">
+                            <div class="w-8 h-8 rounded-mini bg-surface border border-border flex items-center justify-center text-ink-secondary shrink-0">
                                 <Smartphone v-if="isMobilePlatform(item.platform)" class="w-4 h-4" :stroke-width="1.75" />
                                 <Monitor v-else class="w-4 h-4" :stroke-width="1.75" />
                             </div>

@@ -17,11 +17,11 @@ defineProps({
     <Link
         :href="href"
         :class="[
-            'group card-link relative h-full p-4 flex max-sm:flex-col sm:items-center gap-3 rounded-[5px] border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+            'group card-link relative h-full p-4 flex max-sm:flex-col sm:items-center gap-3 rounded-card border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
             count ? 'border-accent/40' : 'border-border',
         ]"
     >
-        <span :class="['shrink-0 w-10 h-10 rounded-[5px] inline-flex items-center justify-center', count ? 'bg-accent-soft text-accent' : 'bg-primary-soft text-primary-dark']">
+        <span :class="['shrink-0 w-10 h-10 rounded-mini inline-flex items-center justify-center', count ? 'bg-accent-soft text-accent' : 'bg-primary-soft text-primary-dark']">
             <AppIcon :name="icon" size="w-5 h-5" />
         </span>
         <span class="min-w-0 flex-1">

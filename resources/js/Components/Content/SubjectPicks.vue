@@ -54,7 +54,7 @@ watch(() => props.plan.id, () => emit('update:modelValue', []));
                         :aria-pressed="picked.has(keyOf(row))"
                         :disabled="full && plan.subjects_limit > 1 && !picked.has(keyOf(row))"
                         :class="[
-                            'min-h-[40px] px-3 rounded-[5px] border text-sm transition-colors enabled:cursor-pointer disabled:opacity-50',
+                            'min-h-[40px] px-3 rounded-ctl border text-sm transition-colors enabled:cursor-pointer disabled:opacity-50',
                             picked.has(keyOf(row)) ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink enabled:hover:border-primary',
                         ]"
                         @click="toggle(row)"

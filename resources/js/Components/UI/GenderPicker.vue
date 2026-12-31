@@ -13,7 +13,7 @@ const { t } = useNames();
         <label
             v-for="[key, label] in [['male', t('معلم', 'Man')], ['female', t('معلمة', 'Woman')]]"
             :key="key"
-            :class="['relative min-h-[44px] px-3 flex items-center justify-center rounded-[5px] border text-sm font-medium transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-primary/30', modelValue === key ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-ink hover:border-border-strong', busy ? 'opacity-60' : '']"
+            :class="['relative min-h-[44px] px-3 flex items-center justify-center rounded-ctl border text-sm font-medium transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-primary/30', modelValue === key ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-ink hover:border-border-strong', busy ? 'opacity-60' : '']"
         >
             <input type="radio" class="absolute inset-0 opacity-0 cursor-pointer" :name="name" :value="key" :checked="modelValue === key" :disabled="busy" required @change="emit('update:modelValue', key)" />
             {{ label }}

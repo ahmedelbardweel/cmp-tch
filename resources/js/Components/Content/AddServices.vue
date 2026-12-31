@@ -12,7 +12,7 @@ const add = () => router.post('/edu/services', {}, { preserveScroll: true, onSta
 </script>
 
 <template>
-    <div class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="rounded-card border border-border bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-base font-bold text-ink">{{ t('قائمة الخدمات الجاهزة', 'Ready list of services') }}</h2>
             <p class="mt-1 text-sm text-ink-secondary leading-relaxed">{{ t(`${count} خدمة جاهزة غير مضافة`, `${count} services of the list are not on the site. Add them all at once and delete what you do not need.`) }}</p>

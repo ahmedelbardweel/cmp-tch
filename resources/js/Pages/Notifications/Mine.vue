@@ -31,7 +31,7 @@ onUnmounted(() => window.removeEventListener('notifications-read', refresh));
 
     <AppLayout :title="t('الإشعارات', 'Notifications')">
         <template #toolbar>
-            <div class="flex max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center rounded-[5px] border border-border overflow-hidden text-sm">
+            <div class="flex max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center rounded-ctl border border-border overflow-hidden text-sm">
                 <Link
                     v-for="tab in [
                         { href: '/my-notifications', label: t('الكل', 'All'), active: !unreadOnly },

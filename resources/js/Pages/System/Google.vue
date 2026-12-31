@@ -58,14 +58,14 @@ const copy = async () => {
             <FormSection :title="t('الخطوات', 'Steps')" :note="t('مرة واحدة فقط.', 'Only once.')">
                 <ol class="wide space-y-2.5">
                     <li v-for="(step, index) in steps" :key="index" class="flex items-start gap-3 text-sm text-ink leading-relaxed">
-                        <span class="shrink-0 w-6 h-6 rounded-[5px] bg-accent-soft text-accent text-xs font-bold inline-flex items-center justify-center">{{ index + 1 }}</span>
+                        <span class="shrink-0 w-6 h-6 rounded-mini bg-accent-soft text-accent text-xs font-bold inline-flex items-center justify-center">{{ index + 1 }}</span>
                         <span class="min-w-0">{{ step }}</span>
                     </li>
                 </ol>
                 <div class="wide space-y-1.5">
                     <p class="text-sm font-medium text-ink">{{ t('رابط العودة', 'Return link') }}</p>
                     <div class="flex flex-wrap items-center gap-2">
-                        <code ref="link" dir="ltr" class="min-w-0 flex-1 basis-60 rounded-[5px] border border-border bg-surface-subtle px-3 py-2.5 text-xs text-ink break-all">{{ callbackUrl }}</code>
+                        <code ref="link" dir="ltr" class="min-w-0 flex-1 basis-60 rounded-ctl border border-border bg-surface-subtle px-3 py-2.5 text-xs text-ink break-all">{{ callbackUrl }}</code>
                         <AppButton action="copy" class="max-sm:w-full" @click="copy">{{ copied ? t('تم النسخ', 'Copied') : t('نسخ', 'Copy') }}</AppButton>
                     </div>
                 </div>

@@ -49,7 +49,7 @@ onBeforeUnmount(() => observer?.disconnect());
 watch(() => props.active, () => nextTick(() => reveal(calm() ? 'auto' : 'smooth')));
 watch(options, () => nextTick(measure));
 
-const arrow = 'max-sm:hidden absolute inset-y-0 z-10 w-10 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface text-ink hover:bg-surface-subtle cursor-pointer';
+const arrow = 'sheet max-sm:hidden absolute inset-y-0 z-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink hover:bg-surface-subtle cursor-pointer';
 </script>
 
 <template>
@@ -69,7 +69,7 @@ const arrow = 'max-sm:hidden absolute inset-y-0 z-10 w-10 inline-flex items-cent
                 type="button"
                 :aria-pressed="active === option.key"
                 :class="[
-                    'shrink-0 min-h-[42px] px-3.5 rounded-[5px] border text-sm inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:border-ink-muted',
+                    'shrink-0 min-h-[42px] px-3.5 rounded-ctl border text-sm inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:border-ink-muted',
                     active === option.key ? 'bg-primary-soft border-border-strong text-ink font-bold' : 'bg-surface border-border text-ink-secondary font-medium hover:border-border-strong hover:text-ink',
                 ]"
                 @click="$emit('choose', option.key)"

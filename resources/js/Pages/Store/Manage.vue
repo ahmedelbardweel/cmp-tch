@@ -227,7 +227,7 @@ const deleteProduct = async (p) => {
             <FormCard data-tour="categories" :title="t('التصنيفات', 'Categories')" :submit="t('إضافة التصنيف', 'Add category')" :busy="categoryForm.processing" @submit="addCategory">
                 <FormSection v-if="categories.length">
                     <div class="wide flex flex-wrap gap-2">
-                        <div v-for="cat in categories" :key="cat.id" class="inline-flex items-center gap-2 min-h-[40px] ps-3 rounded-[5px] bg-surface-subtle border border-border text-sm">
+                        <div v-for="cat in categories" :key="cat.id" class="inline-flex items-center gap-2 min-h-[40px] ps-3 rounded-ctl bg-surface-subtle border border-border text-sm">
                             <span class="font-medium text-ink">{{ locale === 'ar' ? cat.name_ar : (cat.name_en || cat.name_ar) }}</span>
                             <span class="text-xs text-ink-muted tabular-nums">{{ cat.products_count ?? 0 }}</span>
                             <button type="button" class="w-10 h-10 inline-flex items-center justify-center text-danger hover:opacity-80 cursor-pointer" :aria-label="t(`حذف ${cat.name_ar}`, `Delete ${cat.name_en || cat.name_ar}`)" @click="deleteCategory(cat)">
@@ -325,7 +325,7 @@ const deleteProduct = async (p) => {
                 <div
                     v-for="p in products" data-tour="row"
                     :key="p.id"
-                    class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    class="bg-surface border border-border rounded-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                     <div class="flex-1 space-y-1.5 min-w-0">
                         <div class="flex items-start justify-between gap-2">

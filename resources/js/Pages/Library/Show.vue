@@ -46,7 +46,7 @@ const details = computed(() => {
     <Head :title="item.title" />
 
     <AppLayout :title="item.title" :intro="placeLine" :back="{ href: backUrl, label: locale === 'ar' ? 'العودة إلى الخدمة' : 'Back to the service' }">
-        <div v-if="version.both" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('صيغة الملف', 'Wording')">
+        <div v-if="version.both" class="grid grid-cols-2 rounded-card border border-border overflow-hidden sm:max-w-md" role="group" :aria-label="t('صيغة الملف', 'Wording')">
             <button
                 v-for="key in ['male', 'female']"
                 :key="key"
@@ -60,7 +60,7 @@ const details = computed(() => {
         <p v-else-if="version.borrowed" class="text-sm text-ink-secondary">{{ t('هذا المحتوى متوفر الآن', 'For now, this content is available') }} {{ wordingOf(version.borrowed) }}.</p>
 
         <!-- Download -->
-        <section v-if="!itemAccess?.allowed || item.attachments?.length || !item.has_text" class="rounded-[5px] border border-border bg-surface divide-y divide-border-subtle">
+        <section v-if="!itemAccess?.allowed || item.attachments?.length || !item.has_text" class="rounded-card border border-border bg-surface divide-y divide-border-subtle">
             <div v-if="!itemAccess?.allowed" class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <p class="text-sm font-semibold text-ink">{{ locale === 'ar' ? 'هذا المحتوى للمشتركين' : 'This is for subscribers' }}</p>
@@ -83,7 +83,7 @@ const details = computed(() => {
                 <a
                     v-if="itemAccess?.allowed"
                     :href="`/library/attachments/${att.id}/download`"
-                    class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 shrink-0 rounded-[5px] border border-accent bg-logo text-on-accent text-sm font-medium hover:bg-logo-hover transition duration-150 active:scale-[0.98]"
+                    class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 shrink-0 rounded-full border border-accent bg-logo text-on-accent text-sm font-medium hover:bg-logo-hover transition duration-150 active:scale-[0.98]"
                 ><Download class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'تحميل الملف' : 'Download file' }}</a>
             </div>
             <p v-if="itemAccess?.allowed && !item.attachments?.length" class="p-4 sm:p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}</p>

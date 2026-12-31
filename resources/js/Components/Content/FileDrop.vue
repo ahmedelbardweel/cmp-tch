@@ -20,7 +20,7 @@ const sizeOf = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1
         <button
             type="button"
             :class="[
-                'w-full h-full rounded-[5px] border border-dashed px-4 py-6 text-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                'w-full h-full rounded-card border border-dashed px-4 py-6 text-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 dragging ? 'border-primary bg-primary-soft' : 'border-border-strong bg-surface-subtle hover:border-primary',
             ]"
             @click="picker.click()"

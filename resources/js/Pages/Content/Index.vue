@@ -143,7 +143,7 @@ const removeWeek = async (week) => {
                 v-if="years.length > 1"
                 :value="place.year_id"
                 :aria-label="t('العام الدراسي', 'Academic year')"
-                class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                class="min-h-[42px] rounded-ctl border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                 @change="go({ year_id: $event.target.value })"
             >
                 <AddOption kind="year" @added="go({ year_id: $event })" />
@@ -153,7 +153,7 @@ const removeWeek = async (week) => {
                 data-tour="semester"
                 :value="place.semester_id"
                 :aria-label="t('الفصل الدراسي', 'Semester')"
-                class="min-h-[42px] rounded-[5px] border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                class="min-h-[42px] rounded-ctl border border-border bg-surface px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                 @change="go({ year_id: place.year_id, semester_id: $event.target.value })"
             >
                 <AddOption kind="semester" :extra="{ academic_year_id: place.year_id }" @added="go({ year_id: place.year_id, semester_id: $event })" />
@@ -162,7 +162,7 @@ const removeWeek = async (week) => {
             <AppButton action="add" data-tour="add" v-if="canPlan" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">{{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
         <template v-else-if="curriculum && !search && (!openType || (canAdd && typeFiles.length))" #toolbar>
-            <div v-if="!openType" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full" role="tablist">
+            <div v-if="!openType" class="flex rounded-card border border-border overflow-hidden max-sm:w-full" role="tablist">
                 <button
                     v-for="[key, label] in tabs"
                     :data-tab="key"

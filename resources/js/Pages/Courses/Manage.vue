@@ -144,12 +144,12 @@ const deleteCourse = async (courseId) => {
                         :src="coverPreview || null"
                         :accept="IMAGES"
                         :label="coverPreview ? t('تعديل صورة الغلاف', 'Edit cover') : t('إضافة صورة الغلاف', 'Add cover')"
-                        class="relative block w-full max-w-64 rounded-[5px] border border-border overflow-hidden hover:border-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                        class="relative block w-full max-w-64 rounded-card border border-border overflow-hidden hover:border-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                         @choose="chooseNewCover"
                         @remove="dropNewCover"
                     >
                         <CourseCover :src="coverPreview || null" />
-                        <span class="absolute bottom-2 start-2 w-10 h-10 rounded-[5px] bg-logo text-on-accent flex items-center justify-center"><Camera class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></span>
+                        <span class="absolute bottom-2 start-2 w-10 h-10 rounded-mini bg-logo text-on-accent flex items-center justify-center"><Camera class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></span>
                     </PhotoButton>
                 </FormField>
             </FormSection>
@@ -160,12 +160,12 @@ const deleteCourse = async (courseId) => {
         </FormCard>
 
         <!-- Courses List -->
-        <section v-if="opened" class="p-4 rounded-[5px] border border-border bg-surface">
+        <section v-if="opened" class="p-4 rounded-card border border-border bg-surface">
             <CourseContents :key="opened.id" :course="opened" :can-use-standards="canUseStandards" />
         </section>
 
         <div v-else-if="courses.length" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            <article v-for="course in courses" data-tour="course" :key="course.id" class="rounded-[5px] border border-border bg-surface overflow-hidden flex flex-col">
+            <article v-for="course in courses" data-tour="course" :key="course.id" class="rounded-card border border-border bg-surface overflow-hidden flex flex-col">
                 <div class="relative border-b border-border-subtle">
                     <Link :href="`/courses-management?course=${course.id}`" class="block" tabindex="-1" aria-hidden="true"><CourseCover :src="course.cover_url" /></Link>
                     <div class="absolute top-2.5 end-2.5 flex flex-wrap justify-end gap-1.5 pointer-events-none">
@@ -178,7 +178,7 @@ const deleteCourse = async (courseId) => {
                         :accept="IMAGES"
                         :busy="coverBusy === course.id"
                         :label="course.cover_url ? t('تعديل صورة الغلاف', 'Edit cover') : t('إضافة صورة الغلاف', 'Add cover')"
-                        class="absolute bottom-2.5 start-2.5 w-10 h-10 rounded-[5px] bg-logo text-on-accent hover:bg-logo-hover inline-flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                        class="absolute bottom-2.5 start-2.5 w-10 h-10 rounded-full bg-logo text-on-accent hover:bg-logo-hover inline-flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                         @choose="sendCover(course.id, $event)"
                         @remove="removeCover(course.id)"
                     ><LoaderCircle v-if="coverBusy === course.id" class="w-5 h-5 animate-spin" :stroke-width="1.75" aria-hidden="true" /><Camera v-else class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></PhotoButton>

@@ -45,7 +45,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <section ref="root" class="scroll-mt-20 bg-surface border border-border rounded-[5px] min-w-0 flex flex-col">
+    <section ref="root" class="scroll-mt-20 bg-surface border border-border rounded-card min-w-0 flex flex-col">
         <form class="flex-1 flex flex-col" @submit.prevent="$emit('submit')">
             <header v-if="title || $slots.header" class="px-4 sm:px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
@@ -59,7 +59,7 @@ onMounted(() => {
                 <slot />
             </div>
 
-            <footer :class="['px-4 sm:px-6 py-3.5 border-t border-border bg-surface-subtle rounded-b-[5px] space-y-3', sticky || onCancel ? 'sticky bottom-0 z-10' : '']">
+            <footer :class="['px-4 sm:px-6 py-3.5 border-t border-border rounded-b-card space-y-3', sticky || onCancel ? 'sheet bg-surface sticky bottom-0 z-10' : 'bg-surface-subtle']">
                 <slot name="status" />
                 <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
                 <div class="flex flex-wrap items-center gap-3 [&_button]:whitespace-nowrap">

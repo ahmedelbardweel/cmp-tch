@@ -285,7 +285,7 @@ const verifyAndRegister = () => {
                         @input="onOtpInput(idx, $event)"
                         @keydown="onOtpKeydown(idx, $event)"
                         :class="[
-                            'w-full h-12 sm:h-13 rounded-[5px] border bg-surface text-center font-mono text-xl font-semibold text-ink transition-colors duration-150 focus:outline-none focus:ring-2',
+                            'w-full h-12 sm:h-13 rounded-ctl border bg-surface text-center font-mono text-xl font-semibold text-ink transition-colors duration-150 focus:outline-none focus:ring-2',
                             form.errors.otp
                                 ? 'border-danger focus:border-danger focus:ring-danger/15'
                                 : 'border-border hover:border-border-strong focus:border-primary focus:ring-primary/15',

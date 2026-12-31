@@ -453,13 +453,13 @@ const logout = () => logoutForm.post('/logout');
 </script>
 
 <template>
-    <div class="min-h-screen bg-canvas flex flex-col">
+    <div class="min-h-screen flex flex-col">
         <FreeNotice v-if="page.props.freeAccount" :link="!isActive('/subscriptions')" />
         <!-- A page's own strip above the header -->
         <slot name="top" />
 
         <!-- Header -->
-        <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-border">
+        <header class="sticky top-0 z-30 glass-head border-b border-border">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
                 <div class="md:flex-1 flex items-center gap-1.5 sm:gap-3 min-w-0">
                     <BackButton v-if="title && back" :href="back.href" :label="back.label" class="lg:hidden" />
@@ -470,7 +470,7 @@ const logout = () => logoutForm.post('/logout');
                         @click="mobileOpen ? closeMobileDrawer(false) : openMobileDrawer()"
                         :aria-expanded="mobileOpen"
                         aria-controls="mobile-nav-drawer"
-                        class="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
+                        class="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-full border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
                         :aria-label="locale === 'ar' ? 'فتح القائمة الجانبية' : 'Open navigation menu'"
                     >
                         <Menu class="w-5 h-5" :stroke-width="1.75" />
@@ -529,7 +529,7 @@ const logout = () => logoutForm.post('/logout');
                             ref="closeBtnRef"
                             type="button"
                             @click="closeMobileDrawer(true)"
-                            class="h-11 w-11 inline-flex items-center justify-center rounded-[5px] border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
+                            class="h-11 w-11 inline-flex items-center justify-center rounded-full border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
                             :aria-label="locale === 'ar' ? 'إغلاق القائمة' : 'Close menu'"
                         >
                             <X class="w-5 h-5" :stroke-width="1.75" />
@@ -561,7 +561,7 @@ const logout = () => logoutForm.post('/logout');
                                 href="/dashboard"
                                 @click="closeMobileDrawer(false); closeAllGroups()"
                                 :class="[
-                                    'flex-1 flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                    'flex-1 flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-ctl transition-colors duration-150 text-start',
                                     isActive('/dashboard')
                                         ? 'bg-primary-soft text-primary-dark font-semibold'
                                         : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -580,7 +580,7 @@ const logout = () => logoutForm.post('/logout');
                                 @click="closeMobileDrawer(false)"
                                 :aria-current="isActive(link.href) ? 'page' : undefined"
                                 :class="[
-                                    'flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                    'flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm rounded-ctl transition-colors duration-150 text-start',
                                     isActive(link.href)
                                         ? 'bg-primary-soft text-primary-dark font-semibold'
                                         : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -592,7 +592,7 @@ const logout = () => logoutForm.post('/logout');
                         </template>
 
                         <!-- Reorder Controls Bar (Mobile) -->
-                        <div v-if="isEditingSidebar" class="p-2 rounded-[5px] bg-accent-soft/60 border border-accent/25 space-y-2">
+                        <div v-if="isEditingSidebar" class="p-2 rounded-ctl bg-accent-soft/60 border border-accent/25 space-y-2">
                             <p class="text-[11px] font-medium text-ink-secondary">
                                 {{ locale === 'ar' ? 'رتّب الأقسام بالأسهم ثم اضغط حفظ' : 'Reorder sections with arrows, then save' }}
                             </p>
@@ -600,7 +600,7 @@ const logout = () => logoutForm.post('/logout');
                                 <button
                                     type="button"
                                     @click="saveSidebarOrder"
-                                    class="flex-1 min-h-[36px] px-2.5 rounded-[5px] bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
+                                    class="flex-1 min-h-[36px] px-2.5 rounded-ctl bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
                                 >
                                     {{ locale === 'ar' ? 'حفظ' : 'Save' }}
                                 </button>
@@ -608,7 +608,7 @@ const logout = () => logoutForm.post('/logout');
                                     type="button"
                                     @click="resetSidebarOrder"
                                     :title="locale === 'ar' ? 'استعادة الافتراضي' : 'Reset default'"
-                                    class="min-h-[36px] px-2.5 rounded-[5px] border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer inline-flex items-center gap-1"
+                                    class="min-h-[36px] px-2.5 rounded-ctl border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer inline-flex items-center gap-1"
                                 >
                                     <RotateCcw class="w-3 h-3" :stroke-width="1.75" />
                                     <span>{{ locale === 'ar' ? 'افتراضي' : 'Reset' }}</span>
@@ -616,7 +616,7 @@ const logout = () => logoutForm.post('/logout');
                                 <button
                                     type="button"
                                     @click="cancelEditingSidebar"
-                                    class="min-h-[36px] px-2.5 rounded-[5px] border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer"
+                                    class="min-h-[36px] px-2.5 rounded-ctl border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer"
                                 >
                                     {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
                                 </button>
@@ -629,7 +629,7 @@ const logout = () => logoutForm.post('/logout');
                         >
                             <div
                                 v-if="isEditingSidebar"
-                                class="w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-[5px] bg-canvas border border-border"
+                                class="w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-ctl bg-canvas border border-border"
                             >
                                 <span class="flex items-center gap-2 min-w-0 text-xs font-semibold text-ink">
                                     <AppIcon :name="group.icon" size="w-4 h-4" class="text-accent shrink-0" />
@@ -641,7 +641,7 @@ const logout = () => logoutForm.post('/logout');
                                         :disabled="idx === 0"
                                         @click="moveGroup(group.key, -1)"
                                         :aria-label="locale === 'ar' ? 'تحريك لأعلى' : 'Move up'"
-                                        class="h-8 w-8 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
+                                        class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
                                     >
                                         <ArrowUp class="w-3.5 h-3.5" :stroke-width="1.75" />
                                     </button>
@@ -650,7 +650,7 @@ const logout = () => logoutForm.post('/logout');
                                         :disabled="idx === sidebarGroups.length - 1"
                                         @click="moveGroup(group.key, 1)"
                                         :aria-label="locale === 'ar' ? 'تحريك لأسفل' : 'Move down'"
-                                        class="h-8 w-8 inline-flex items-center justify-center rounded-[5px] border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
+                                        class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
                                     >
                                         <ArrowDown class="w-3.5 h-3.5" :stroke-width="1.75" />
                                     </button>
@@ -663,7 +663,7 @@ const logout = () => logoutForm.post('/logout');
                                 @click="closeMobileDrawer(false)"
                                 :aria-current="isActive(group.items[0].href) ? 'page' : undefined"
                                 :class="[
-                                    'w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-[5px] transition-colors duration-150',
+                                    'w-full min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-ctl transition-colors duration-150',
                                     isActive(group.items[0].href) ? 'bg-primary-soft text-primary-dark' : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
                                 ]"
                             >
@@ -677,7 +677,7 @@ const logout = () => logoutForm.post('/logout');
                                     @click="toggleGroup(group.key)"
                                     :aria-expanded="isGroupOpen(group.key)"
                                     :class="[
-                                        'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start',
+                                        'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-ctl transition-colors duration-150 cursor-pointer text-start',
                                         groupHasActive(group) && !isGroupOpen(group.key)
                                             ? 'bg-primary-soft text-primary-dark'
                                             : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
@@ -687,7 +687,7 @@ const logout = () => logoutForm.post('/logout');
                                         <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-85 shrink-0" />
                                         <span class="truncate">{{ group.label }}</span>
                                     </span>
-                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
+                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-full bg-logo text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                     <AppIcon
                                         name="chevronDown"
                                         size="w-4 h-4"
@@ -703,14 +703,14 @@ const logout = () => logoutForm.post('/logout');
                                         :href="item.href"
                                         @click="closeMobileDrawer(false)"
                                         :class="[
-                                            'flex items-center w-full min-h-[44px] px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                            'flex items-center w-full min-h-[44px] px-3 py-2 text-sm rounded-ctl transition-colors duration-150 text-start',
                                             isActive(item.href)
                                                 ? 'bg-primary-soft text-primary-dark font-semibold'
                                                 : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                                         ]"
                                     >
                                         <span class="flex-1">{{ item.label }}</span>
-                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-full bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </Link>
                                 </div>
                                 </Unfold>
@@ -723,7 +723,7 @@ const logout = () => logoutForm.post('/logout');
                                 v-if="sidebarGroups.length > 1"
                                 type="button"
                                 @click="startEditingSidebar"
-                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-ctl text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
                             >
                                 <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
                                 <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
@@ -732,7 +732,7 @@ const logout = () => logoutForm.post('/logout');
                                 v-if="page.props.tours"
                                 type="button"
                                 @click="closeMobileDrawer(false); restartTour()"
-                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-ctl text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
                             >
                                 <Compass class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
                                 <span>{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</span>
@@ -746,7 +746,7 @@ const logout = () => logoutForm.post('/logout');
                             type="button"
                             @click="closeMobileDrawer(false); logout()"
                             :disabled="logoutForm.processing"
-                            class="w-full min-h-[44px] px-3 inline-flex items-center justify-center gap-2 rounded-[5px] border border-border bg-surface text-sm font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
+                            class="w-full min-h-[44px] px-3 inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface text-sm font-medium text-ink hover:bg-surface-subtle transition disabled:opacity-50 cursor-pointer"
                         >
                             <AppIcon name="logout" size="w-4 h-4" class="text-ink-muted" />
                             <span>{{ locale === 'ar' ? 'تسجيل الخروج' : 'Log out' }}</span>
@@ -766,14 +766,14 @@ const logout = () => logoutForm.post('/logout');
             <!-- Desktop Sidebar -->
             <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-22">
                 <!-- Slides in when the site is opened; from page to page it stays where it is -->
-                <nav :class="['logo-panel bg-surface border border-border rounded-[5px] p-1.5 space-y-1', entering ? '' : 'menu-in']">
+                <nav :class="['logo-panel bg-surface border border-border rounded-card p-1.5 space-y-1', entering ? '' : 'menu-in']">
                     <!-- Dashboard -->
                     <div class="flex items-center gap-1">
                         <Link
                             href="/dashboard"
                             @click="closeAllGroups()"
                             :class="[
-                                'flex-1 flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                'flex-1 flex items-center gap-2.5 px-3 py-2 text-sm rounded-ctl transition-colors duration-150 text-start',
                                 isActive('/dashboard')
                                     ? 'bg-primary-soft text-primary-dark font-medium'
                                     : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -791,7 +791,7 @@ const logout = () => logoutForm.post('/logout');
                             :href="link.href"
                             :aria-current="isActive(link.href) ? 'page' : undefined"
                             :class="[
-                                'flex items-center gap-2.5 px-3 py-2 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                'flex items-center gap-2.5 px-3 py-2 text-sm rounded-ctl transition-colors duration-150 text-start',
                                 isActive(link.href)
                                     ? 'bg-primary-soft text-primary-dark font-semibold'
                                     : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -803,7 +803,7 @@ const logout = () => logoutForm.post('/logout');
                     </template>
 
                     <!-- Reorder Controls Bar (Desktop) -->
-                    <div v-if="isEditingSidebar" class="p-2 rounded-[5px] bg-accent-soft/60 border border-accent/25 space-y-2">
+                    <div v-if="isEditingSidebar" class="p-2 rounded-ctl bg-accent-soft/60 border border-accent/25 space-y-2">
                         <p class="text-[11px] font-medium text-ink-secondary">
                             {{ locale === 'ar' ? 'اسحب الأقسام وأفلتها لترتيبها ثم اضغط حفظ' : 'Drag & drop sections to reorder, then save' }}
                         </p>
@@ -811,7 +811,7 @@ const logout = () => logoutForm.post('/logout');
                             <button
                                 type="button"
                                 @click="saveSidebarOrder"
-                                class="flex-1 h-7 px-2 rounded-[5px] bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
+                                class="flex-1 h-7 px-2 rounded-ctl bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition cursor-pointer"
                             >
                                 {{ locale === 'ar' ? 'حفظ' : 'Save' }}
                             </button>
@@ -819,7 +819,7 @@ const logout = () => logoutForm.post('/logout');
                                 type="button"
                                 @click="resetSidebarOrder"
                                 :title="locale === 'ar' ? 'استعادة الافتراضي' : 'Reset default'"
-                                class="h-7 px-2 rounded-[5px] border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer inline-flex items-center gap-1"
+                                class="h-7 px-2 rounded-ctl border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer inline-flex items-center gap-1"
                             >
                                 <RotateCcw class="w-3 h-3" :stroke-width="1.75" />
                                 <span>{{ locale === 'ar' ? 'افتراضي' : 'Reset' }}</span>
@@ -827,7 +827,7 @@ const logout = () => logoutForm.post('/logout');
                             <button
                                 type="button"
                                 @click="cancelEditingSidebar"
-                                class="h-7 px-2 rounded-[5px] border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer"
+                                class="h-7 px-2 rounded-ctl border border-border bg-surface text-xs text-ink-secondary hover:text-ink transition cursor-pointer"
                             >
                                 {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
                             </button>
@@ -844,14 +844,14 @@ const logout = () => logoutForm.post('/logout');
                         @drop.prevent="isEditingSidebar && onDrop(group.key)"
                         @dragend="onDragEnd"
                         :class="[
-                            'rounded-[5px] transition',
+                            'rounded-ctl transition',
                             isEditingSidebar && dragOverKey === group.key ? 'ring-1 ring-accent bg-accent-soft/40' : '',
                             isEditingSidebar && draggedKey === group.key ? 'opacity-50' : '',
                         ]"
                     >
                         <div
                             v-if="isEditingSidebar"
-                            class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[5px] bg-canvas border border-border cursor-grab active:cursor-grabbing select-none"
+                            class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-card bg-canvas border border-border cursor-grab active:cursor-grabbing select-none"
                         >
                             <span class="flex items-center gap-2 min-w-0 text-xs font-semibold text-ink">
                                 <GripVertical class="w-3.5 h-3.5 text-ink-muted shrink-0" :stroke-width="1.75" />
@@ -864,7 +864,7 @@ const logout = () => logoutForm.post('/logout');
                                     :disabled="idx === 0"
                                     @click.stop="moveGroup(group.key, -1)"
                                     :aria-label="locale === 'ar' ? 'تحريك لأعلى' : 'Move up'"
-                                    class="h-6 w-6 inline-flex items-center justify-center rounded-[4px] border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
+                                    class="h-6 w-6 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
                                 >
                                     <ArrowUp class="w-3 h-3" :stroke-width="1.75" />
                                 </button>
@@ -873,7 +873,7 @@ const logout = () => logoutForm.post('/logout');
                                     :disabled="idx === sidebarGroups.length - 1"
                                     @click.stop="moveGroup(group.key, 1)"
                                     :aria-label="locale === 'ar' ? 'تحريك لأسفل' : 'Move down'"
-                                    class="h-6 w-6 inline-flex items-center justify-center rounded-[4px] border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
+                                    class="h-6 w-6 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink disabled:opacity-35 cursor-pointer"
                                 >
                                     <ArrowDown class="w-3 h-3" :stroke-width="1.75" />
                                 </button>
@@ -885,7 +885,7 @@ const logout = () => logoutForm.post('/logout');
                             :href="group.items[0].href"
                             :aria-current="isActive(group.items[0].href) ? 'page' : undefined"
                             :class="[
-                                'w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-[5px] transition-colors duration-150',
+                                'w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-ctl transition-colors duration-150',
                                 isActive(group.items[0].href) ? 'bg-primary-soft text-primary-dark' : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
                             ]"
                         >
@@ -899,7 +899,7 @@ const logout = () => logoutForm.post('/logout');
                                 @click="toggleGroup(group.key)"
                                 :aria-expanded="isGroupOpen(group.key)"
                                 :class="[
-                                    'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+                                    'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-ctl transition-colors duration-150 cursor-pointer text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
                                     groupHasActive(group) && !isGroupOpen(group.key)
                                         ? 'bg-primary-soft text-primary-dark'
                                         : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle',
@@ -909,7 +909,7 @@ const logout = () => logoutForm.post('/logout');
                                     <AppIcon :name="group.icon" size="w-4 h-4" />
                                     <span class="truncate">{{ group.label }}</span>
                                 </span>
-                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
+                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-full bg-logo text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                 <AppIcon
                                     name="chevronDown"
                                     size="w-3.5 h-3.5"
@@ -924,7 +924,7 @@ const logout = () => logoutForm.post('/logout');
                                     :key="item.href"
                                     :href="item.href"
                                     :class="[
-                                        'block w-full px-3 py-1.5 text-sm rounded-[5px] transition-colors duration-150 text-start',
+                                        'block w-full px-3 py-1.5 text-sm rounded-ctl transition-colors duration-150 text-start',
                                         isActive(item.href)
                                             ? 'bg-primary-soft text-primary-dark font-medium'
                                             : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -932,7 +932,7 @@ const logout = () => logoutForm.post('/logout');
                                 >
                                     <span class="flex items-center gap-2">
                                         <span class="flex-1">{{ item.label }}</span>
-                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-full bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </span>
                                 </Link>
                             </div>
@@ -947,7 +947,7 @@ const logout = () => logoutForm.post('/logout');
                             type="button"
                             @click="startEditingSidebar"
                             data-tour="reorder"
-                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-ctl text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
                         >
                             <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
                             <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
@@ -957,7 +957,7 @@ const logout = () => logoutForm.post('/logout');
                             type="button"
                             @click="restartTour()"
                             data-tour="again"
-                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-[5px] text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-ctl text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
                         >
                             <Compass class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
                             <span>{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</span>
@@ -979,7 +979,7 @@ const logout = () => logoutForm.post('/logout');
                     <!-- The help button keeps the same corner on every page, beside the title -->
                     <div class="flex max-sm:flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3">
                         <div data-tour="title" class="flex-1 min-w-0 flex items-center gap-3">
-                            <span class="shrink-0 w-10 h-10 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center" aria-hidden="true">
+                            <span class="shrink-0 w-10 h-10 rounded-mini bg-primary-soft text-primary-dark inline-flex items-center justify-center" aria-hidden="true">
                                 <AppIcon :name="icon || pageIcon(page.component)" size="w-5 h-5" />
                             </span>
                             <div class="min-w-0">
@@ -991,7 +991,7 @@ const logout = () => logoutForm.post('/logout');
                             v-if="canExplain(page.component)"
                             type="button"
                             :title="locale === 'ar' ? 'يشرح لك كل جزء في هذه الصفحة خطوة خطوة' : 'Explains each part of this page, step by step'"
-                            class="sm:order-last shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-0 sm:py-2 px-3 rounded-[5px] border border-border bg-surface text-xs sm:text-sm font-medium text-ink hover:bg-surface-subtle hover:border-border-strong active:bg-primary-muted transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                            class="sm:order-last shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-0 sm:py-2 px-3 rounded-ctl border border-border bg-surface text-xs sm:text-sm font-medium text-ink hover:bg-surface-subtle hover:border-border-strong active:bg-primary-muted transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                             @click="explainPage"
                         >
                             <AppIcon name="question" size="w-4 h-4" class="text-accent" />{{ locale === 'ar' ? 'شرح الصفحة' : 'Explain page' }}
@@ -1002,14 +1002,14 @@ const logout = () => logoutForm.post('/logout');
                             <slot name="actions" />
                         </div>
                     </div>
-                    <div v-if="$slots.toolbar" data-tour="toolbar" class="rounded-[5px] border border-border bg-surface p-3 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+                    <div v-if="$slots.toolbar" data-tour="toolbar" class="rounded-card border border-border bg-surface p-3 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                         <slot name="toolbar" />
                     </div>
                 </div>
 
-                <div v-if="searched" class="rounded-[5px] border border-border bg-surface ps-4 pe-2 py-2 flex items-center justify-between gap-3">
+                <div v-if="searched" class="rounded-card border border-border bg-surface ps-4 pe-2 py-2 flex items-center justify-between gap-3">
                     <p class="min-w-0 text-sm text-ink break-words">{{ locale === 'ar' ? `نتائج البحث عن «${searched}»` : `Results for "${searched}"` }}</p>
-                    <Link :href="withoutSearch" class="shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-[34px] px-3 rounded-[5px] border border-border bg-surface text-xs font-medium text-ink hover:border-primary transition-colors">
+                    <Link :href="withoutSearch" class="shrink-0 inline-flex items-center gap-1.5 min-h-10 sm:min-h-[34px] px-3 rounded-ctl border border-border bg-surface text-xs font-medium text-ink hover:border-primary transition-colors">
                         <X class="w-3.5 h-3.5" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'عرض الكل' : 'Show all' }}
                     </Link>
                 </div>

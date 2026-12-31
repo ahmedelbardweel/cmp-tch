@@ -145,7 +145,7 @@ const socialLinks = computed(() => {
 <template>
     <Head :title="t('brand.name')" />
 
-    <div class="min-h-screen bg-canvas flex flex-col">
+    <div class="min-h-screen flex flex-col">
         <SiteHeader class="sticky top-0 z-30" />
 
         <main class="flex-1">
@@ -180,7 +180,7 @@ const socialLinks = computed(() => {
                         <div
                             v-for="rev in reviews"
                             :key="rev.id"
-                            :class="[cardBgClass('reviews'), 'border border-border rounded-[5px] p-5 md:p-6 flex flex-col justify-between gap-5 max-md:w-[85%] max-md:shrink-0 max-md:snap-start']"
+                            :class="[cardBgClass('reviews'), 'border border-border rounded-card p-5 md:p-6 flex flex-col justify-between gap-5 max-md:w-[85%] max-md:shrink-0 max-md:snap-start']"
                         >
                             <div class="space-y-3">
                                 <div class="flex items-center gap-0.5 text-base">
@@ -223,7 +223,7 @@ const socialLinks = computed(() => {
                         <div
                             v-for="plan in plans"
                             :key="plan.id"
-                            :class="[cardBgClass('pricing'), 'border border-border rounded-[5px] p-5 sm:p-6 flex flex-col justify-between space-y-5']"
+                            :class="[cardBgClass('pricing'), 'border border-border rounded-card p-5 sm:p-6 flex flex-col justify-between space-y-5']"
                         >
                             <div class="space-y-4">
                                 <div>
@@ -242,7 +242,7 @@ const socialLinks = computed(() => {
                                             <span class="text-sm font-medium text-ink-secondary">ر.س</span>
                                             <span class="text-sm text-ink-muted line-through tabular-nums">{{ plan.price }}</span>
                                         </div>
-                                        <span class="inline-block text-xs font-medium text-success bg-success-soft px-2 py-0.5 rounded-[5px]">
+                                        <span class="inline-block text-xs font-medium text-success bg-success-soft px-2 py-0.5 rounded-full">
                                             {{ locale === 'ar'
                                                 ? `وفّرت ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ر.س`
                                                 : `You save ${Number(couponResults[plan.id].discount_amount).toFixed(2)} ر.س` }}
@@ -255,10 +255,10 @@ const socialLinks = computed(() => {
                                         </div>
                                     </template>
                                     <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-secondary">
-                                        <span class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle">
+                                        <span class="px-2.5 py-1 rounded-ctl bg-surface-subtle border border-border-subtle">
                                             {{ locale === 'ar' ? `المدة: ${plan.duration_days} يوماً` : `Duration: ${plan.duration_days} days` }}
                                         </span>
-                                        <span class="px-2.5 py-1 rounded-[5px] bg-surface-subtle border border-border-subtle">
+                                        <span class="px-2.5 py-1 rounded-ctl bg-surface-subtle border border-border-subtle">
                                             {{ locale === 'ar' ? `حتى ${plan.max_devices} أجهزة` : `Up to ${plan.max_devices} devices` }}
                                         </span>
                                     </div>
@@ -283,7 +283,7 @@ const socialLinks = computed(() => {
                                             type="text"
                                             :aria-label="locale === 'ar' ? 'كود الخصم' : 'Coupon code'"
                                             :placeholder="locale === 'ar' ? 'كود خصم مثل SAVE25' : 'Coupon, e.g. SAVE25'"
-                                            class="flex-1 min-w-0 min-h-[42px] sm:h-9 rounded-[5px] border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
+                                            class="flex-1 min-w-0 min-h-[42px] sm:h-9 rounded-ctl border border-border bg-canvas px-3 text-[16px] text-ink focus:outline-none focus:border-primary"
                                             @keyup.enter.prevent="applyPlanCoupon(plan)"
                                         />
                                         <AppButton action="save"
@@ -299,7 +299,7 @@ const socialLinks = computed(() => {
                                             v-if="couponResults[plan.id]"
                                             type="button"
                                             @click="clearPlanCoupon(plan.id)"
-                                            class="h-9 px-2 rounded-[5px] border border-border text-xs text-ink-muted hover:text-ink cursor-pointer shrink-0"
+                                            class="h-9 px-2 rounded-ctl border border-border text-xs text-ink-muted hover:text-ink cursor-pointer shrink-0"
                                         >
                                             ×
                                         </button>
@@ -333,10 +333,10 @@ const socialLinks = computed(() => {
                         <div
                             v-for="(point, idx) in aboutPoints"
                             :key="idx"
-                            :class="[cardBgClass('about'), 'border border-border rounded-[5px] p-5 sm:p-6 space-y-2.5']"
+                            :class="[cardBgClass('about'), 'border border-border rounded-card p-5 sm:p-6 space-y-2.5']"
                         >
                             <div class="flex items-center gap-2.5">
-                                <span class="w-8 h-8 rounded-[5px] bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
+                                <span class="w-8 h-8 rounded-mini bg-accent-soft text-accent border border-accent/20 inline-flex items-center justify-center text-xs font-bold tabular-nums shrink-0">
                                     0{{ idx + 1 }}
                                 </span>
                                 <h3 class="text-base font-bold text-primary-dark leading-snug">
@@ -352,7 +352,7 @@ const socialLinks = computed(() => {
                     <div v-if="landing.show_contact ?? true" class="flex justify-center">
                         <a
                             href="#contact"
-                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-sm font-medium transition"
+                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-full bg-logo hover:bg-logo-hover text-on-accent text-sm font-medium transition"
                         >
                             {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
                         </a>
@@ -369,7 +369,7 @@ const socialLinks = computed(() => {
                         <div
                             v-for="(faq, idx) in landing.faqs"
                             :key="idx"
-                            :class="[cardBgClass('faq'), 'border border-border rounded-[5px] overflow-hidden']"
+                            :class="[cardBgClass('faq'), 'border border-border rounded-card overflow-hidden']"
                         >
                             <button
                                 type="button"
@@ -378,7 +378,7 @@ const socialLinks = computed(() => {
                                 class="w-full min-h-[48px] px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-start text-sm sm:text-base font-semibold text-ink hover:bg-surface-subtle transition cursor-pointer"
                             >
                                 <span class="leading-snug">{{ locale === 'ar' ? faq.q_ar : faq.q_en }}</span>
-                                <span class="w-7 h-7 rounded-[5px] border border-border-subtle bg-surface inline-flex items-center justify-center text-ink-secondary shrink-0 text-base leading-none">{{ openFaq === idx ? '−' : '+' }}</span>
+                                <span class="w-7 h-7 rounded-mini border border-border-subtle bg-surface inline-flex items-center justify-center text-ink-secondary shrink-0 text-base leading-none">{{ openFaq === idx ? '−' : '+' }}</span>
                             </button>
                             <Unfold>
                             <div v-if="openFaq === idx" class="px-4 sm:px-5 pb-4 text-sm text-ink-secondary leading-relaxed border-t border-border-subtle pt-3.5">
@@ -496,7 +496,7 @@ const socialLinks = computed(() => {
                         <a
                             v-if="landing.contact_email"
                             :href="`mailto:${landing.contact_email}`"
-                            class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-[5px] border border-white/20 bg-white/5 text-sm text-white hover:bg-white/10 transition"
+                            class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-ctl border border-white/20 bg-white/5 text-sm text-white hover:bg-white/10 transition"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#E39A4E] shrink-0">
                                 <rect width="20" height="16" x="2" y="4" rx="2" />

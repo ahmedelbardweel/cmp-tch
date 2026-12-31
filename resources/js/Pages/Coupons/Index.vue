@@ -126,7 +126,7 @@ const remove = async (couponOrId) => {
                         </AppBadge>
                     </div>
 
-                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-[5px] p-3">
+                    <dl class="grid grid-cols-2 gap-3 text-xs bg-canvas border border-border-subtle rounded-card p-3">
                         <div>
                             <dt class="text-ink-muted">{{ locale === 'ar' ? 'قيمة الخصم' : 'Discount' }}</dt>
                             <dd class="mt-0.5 font-bold text-ink tabular-nums">{{ c.type === 'percent' ? `${c.value}%` : `${c.value} ر.س` }}</dd>

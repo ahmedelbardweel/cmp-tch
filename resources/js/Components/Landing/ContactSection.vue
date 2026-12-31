@@ -59,9 +59,9 @@ const submit = () => form.post('/contact', {
                     :href="channel.href"
                     :target="channel.blank ? '_blank' : undefined"
                     :rel="channel.blank ? 'noopener noreferrer' : undefined"
-                    :class="['group card-link flex-1 lg:max-h-48 rounded-[5px] border border-border p-4 sm:p-5 flex items-center gap-3.5', cardClass]"
+                    :class="['group card-link flex-1 lg:max-h-48 rounded-card border border-border p-4 sm:p-5 flex items-center gap-3.5', cardClass]"
                 >
-                    <span class="w-11 h-11 rounded-[5px] bg-primary-soft text-primary-dark inline-flex items-center justify-center shrink-0">
+                    <span class="w-11 h-11 rounded-mini bg-primary-soft text-primary-dark inline-flex items-center justify-center shrink-0">
                         <component :is="channel.icon" class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" />
                     </span>
                     <span class="min-w-0 flex-1 space-y-0.5">
@@ -76,9 +76,9 @@ const submit = () => form.post('/contact', {
                 </p>
             </div>
 
-            <div :class="['rounded-[5px] border border-border p-4 sm:p-6', channels.length ? 'lg:col-span-8' : '', cardClass]">
+            <div :class="['rounded-card border border-border p-4 sm:p-6', channels.length ? 'lg:col-span-8' : '', cardClass]">
                 <div v-if="sent" role="status" class="h-full min-h-64 flex flex-col items-center justify-center text-center gap-3">
-                    <span class="w-14 h-14 rounded-[5px] bg-success-soft text-success inline-flex items-center justify-center">
+                    <span class="w-14 h-14 rounded-mini bg-success-soft text-success inline-flex items-center justify-center">
                         <CheckCircle2 class="w-7 h-7" :stroke-width="1.75" aria-hidden="true" />
                     </span>
                     <h3 class="text-lg font-bold text-primary-dark">{{ t('وصلت رسالتك', 'Your message has arrived') }}</h3>

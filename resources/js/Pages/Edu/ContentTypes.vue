@@ -65,10 +65,10 @@ const destroy = async (kind, id) => {
                     <div
                         v-for="item in group.types"
                         :key="item.id"
-                        class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
+                        class="flex items-center justify-between px-3 py-2 rounded-ctl border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <ActionBar><button type="button" @click="destroy('content_type', item.id)" class="is-danger cursor-pointer rounded-[5px]">
+                        <ActionBar><button type="button" @click="destroy('content_type', item.id)" class="is-danger cursor-pointer rounded-ctl">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button></ActionBar>
                     </div>
@@ -96,10 +96,10 @@ const destroy = async (kind, id) => {
                     <div
                         v-for="item in questionTypes"
                         :key="item.id"
-                        class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
+                        class="flex items-center justify-between px-3 py-2 rounded-ctl border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <ActionBar><button type="button" @click="destroy('question_type', item.id)" class="is-danger cursor-pointer rounded-[5px]">
+                        <ActionBar><button type="button" @click="destroy('question_type', item.id)" class="is-danger cursor-pointer rounded-ctl">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button></ActionBar>
                     </div>
@@ -127,10 +127,10 @@ const destroy = async (kind, id) => {
                     <div
                         v-for="item in difficultyLevels"
                         :key="item.id"
-                        class="flex items-center justify-between px-3 py-2 rounded-[5px] border border-border bg-surface-subtle text-sm"
+                        class="flex items-center justify-between px-3 py-2 rounded-ctl border border-border bg-surface-subtle text-sm"
                     >
                         <span class="text-ink">{{ locale === 'ar' ? item.name_ar : (item.name_en || item.name_ar) }}</span>
-                        <ActionBar><button type="button" @click="destroy('difficulty_level', item.id)" class="is-danger cursor-pointer rounded-[5px]">
+                        <ActionBar><button type="button" @click="destroy('difficulty_level', item.id)" class="is-danger cursor-pointer rounded-ctl">
                             {{ locale === 'ar' ? 'حذف' : 'Delete' }}
                         </button></ActionBar>
                     </div>

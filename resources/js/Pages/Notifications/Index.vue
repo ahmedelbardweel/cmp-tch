@@ -105,7 +105,7 @@ const targetLabel = (b) => {
         :title="locale === 'ar' ? 'الإشعارات' : 'Notifications'"
     >
         <template #toolbar>
-            <div role="tablist" class="flex rounded-[5px] border border-border overflow-hidden max-sm:w-full">
+            <div role="tablist" class="flex rounded-card border border-border overflow-hidden max-sm:w-full">
                 <button
                     v-for="[key, label] in [['new', t('إشعار جديد', 'New alert')], ['sent', t(`المرسلة (${broadcasts.total})`, `Sent (${broadcasts.total})`)]]"
                     :key="key"
@@ -169,7 +169,7 @@ const targetLabel = (b) => {
             </FormSection>
 
             <FormSection v-if="form.title || form.body" :title="t('كما سيظهر', 'Preview')">
-                <div :class="['wide rounded-[5px] border border-border border-s-4 bg-canvas p-4 space-y-1', tones[form.type]]">
+                <div :class="['wide rounded-card border border-border border-s-4 bg-canvas p-4 space-y-1', tones[form.type]]">
                     <p class="text-sm font-bold text-ink break-words">{{ form.title }}</p>
                     <p class="text-sm text-ink-secondary leading-relaxed whitespace-pre-line break-words">{{ form.body }}</p>
                 </div>

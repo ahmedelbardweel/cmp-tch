@@ -36,7 +36,7 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
 <template>
     <Head :title="t('قسم الطلاب', 'Students')" />
 
-    <div class="min-h-screen bg-canvas flex flex-col">
+    <div class="min-h-screen flex flex-col">
         <!-- Public Header -->
         <SiteHeader class="sticky top-0 z-30" />
 
@@ -46,13 +46,13 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
                 <p class="text-sm text-ink-secondary">{{ t('اختر صفك ومادتك وحمّل الملفات مباشرة، بلا حساب ولا تسجيل.', 'Choose your grade and subject, then download. No account needed.') }}</p>
             </div>
 
-            <div class="rounded-[5px] border border-border bg-surface p-4 sm:p-5">
+            <div class="rounded-card border border-border bg-surface p-4 sm:p-5">
                 <PlacePicker base="/students" :years="years" :semesters="semesters" :stages="stages" :place="place" :subjects="subjects" :curriculum="curriculum" />
             </div>
 
             <template v-if="curriculum">
                 <h2 class="text-lg font-bold text-ink">{{ subjectName(curriculum) }} <span class="text-sm font-normal text-ink-secondary">{{ filesCount(files.length) }}</span></h2>
-                <div v-if="twoWordings" class="grid grid-cols-2 rounded-[5px] border border-border overflow-hidden sm:max-w-xs" role="group" :aria-label="t('صيغة الملفات', 'Wording')">
+                <div v-if="twoWordings" class="grid grid-cols-2 rounded-card border border-border overflow-hidden sm:max-w-xs" role="group" :aria-label="t('صيغة الملفات', 'Wording')">
                     <button
                         v-for="[key, label] in [['male', t('طالب', 'Boys')], ['female', t('طالبة', 'Girls')]]"
                         :key="key"
@@ -63,7 +63,7 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
                         @click="choose(key)"
                     >{{ label }}</button>
                 </div>
-                <section v-for="group in groups" :key="group.type.id" class="rounded-[5px] border border-border bg-surface">
+                <section v-for="group in groups" :key="group.type.id" class="rounded-card border border-border bg-surface">
                     <h3 class="px-4 py-3 font-bold text-ink border-b border-border-subtle">{{ nameOf(group.type) }}</h3>
                     <article v-for="file in group.files" :key="file.id" class="p-4 space-y-3 border-b border-border-subtle last:border-b-0">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -74,14 +74,14 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
                                     :key="att.id"
                                     :href="`/students/files/${att.id}`"
                                     :title="att.original_name"
-                                    class="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-primary text-white hover:bg-primary-hover transition-colors"
+                                    class="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 text-sm font-medium rounded-full bg-primary text-white hover:bg-primary-hover transition-colors"
                                 >{{ t('تحميل', 'Download') }} <span dir="ltr" class="text-xs font-normal">{{ att.extension?.toUpperCase() }}</span></a>
                             </div>
                         </div>
                         <p v-if="file.version.text" dir="auto" class="text-sm text-ink leading-loose whitespace-pre-line break-words">{{ file.version.text }}</p>
                     </article>
                 </section>
-                <p v-if="!groups.length" class="rounded-[5px] border border-border bg-surface p-8 text-center text-sm text-ink-secondary">{{ t('لا توجد ملفات للطلاب في هذه المادة بعد.', 'No student files in this subject yet.') }}</p>
+                <p v-if="!groups.length" class="rounded-card border border-border bg-surface p-8 text-center text-sm text-ink-secondary">{{ t('لا توجد ملفات للطلاب في هذه المادة بعد.', 'No student files in this subject yet.') }}</p>
             </template>
         </main>
     </div>

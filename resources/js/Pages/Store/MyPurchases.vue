@@ -50,7 +50,7 @@ const statusLabel = (status) => {
             <div
                 v-for="order in orders.data" data-tour="row"
                 :key="order.id"
-                class="bg-surface border border-border rounded-[5px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                class="bg-surface border border-border rounded-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
                 <div class="flex-1 space-y-1 min-w-0">
                     <div class="flex items-start justify-between gap-2">
@@ -78,7 +78,7 @@ const statusLabel = (status) => {
                         v-for="file in order.status === 'paid' && order.download_count < order.max_downloads ? downloadsOf(order) : []"
                         :key="file.href"
                         :href="file.href"
-                        class="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-xs font-medium transition"
+                        class="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 rounded-full bg-logo hover:bg-logo-hover text-on-accent text-xs font-medium transition"
                     >
                         <Download class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
                         <span>{{ file.name ? `تحميل ${file.name}` : 'تحميل' }}</span>

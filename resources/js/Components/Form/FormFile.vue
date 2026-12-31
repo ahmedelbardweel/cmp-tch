@@ -26,7 +26,7 @@ const pick = (event) => {
 
 <template>
     <FormField :label="label" :hint="hint" :error="error" :required="required">
-        <label class="flex items-center gap-3 min-h-[44px] px-3 rounded-[5px] border border-dashed border-border-strong bg-surface hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-colors cursor-pointer">
+        <label class="flex items-center gap-3 min-h-[44px] px-3 rounded-card border border-dashed border-border-strong bg-surface hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-colors cursor-pointer">
             <Upload class="w-4 h-4 shrink-0 text-ink-secondary" :stroke-width="1.75" aria-hidden="true" />
             <span :class="['min-w-0 flex-1 truncate text-sm', name || current ? 'text-ink' : 'text-ink-muted']">{{ name || current || t('اختر ملفًا من جهازك', 'Choose a file') }}</span>
             <span v-if="name || current" class="shrink-0 text-xs text-ink-secondary">{{ t('تغيير', 'Change') }}</span>

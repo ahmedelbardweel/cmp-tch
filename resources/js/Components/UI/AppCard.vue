@@ -16,7 +16,7 @@ defineProps({
 </script>
 
 <template>
-    <section class="bg-surface border border-border rounded-[5px] min-w-0">
+    <section class="bg-surface border border-border rounded-card min-w-0">
         <header
             v-if="title || $slots.header"
             class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-border-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4"

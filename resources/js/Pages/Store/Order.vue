@@ -24,7 +24,7 @@ const simulatePayment = (status) => {
 <template>
     <Head :title="locale === 'ar' ? `الطلب #${order.order_number}` : `Order #${order.order_number}`" />
 
-    <div class="min-h-screen bg-canvas flex flex-col">
+    <div class="min-h-screen flex flex-col">
         <SiteHeader class="sticky top-0 z-30" :back="{ href: '/store', label: locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }" />
 
         <main class="flex-1 py-10">
@@ -37,7 +37,7 @@ const simulatePayment = (status) => {
                 </AppAlert>
 
                 <!-- Paid & Ready to Download -->
-                <div v-if="order.status === 'paid'" class="bg-surface border border-border rounded-[5px] p-6 space-y-4 sm:space-y-5">
+                <div v-if="order.status === 'paid'" class="bg-surface border border-border rounded-card p-6 space-y-4 sm:space-y-5">
                     <div class="flex items-start gap-3">
                         <CheckCircle2 class="w-7 h-7 text-success shrink-0 mt-0.5" :stroke-width="2" />
                         <div class="space-y-1">
@@ -50,7 +50,7 @@ const simulatePayment = (status) => {
                         </div>
                     </div>
 
-                    <div class="bg-canvas border border-border-subtle rounded-[5px] p-4 space-y-2 text-sm">
+                    <div class="bg-canvas border border-border-subtle rounded-card p-4 space-y-2 text-sm">
                         <div class="flex justify-between gap-2">
                             <span class="text-ink-muted">{{ locale === 'ar' ? 'المنتج' : 'Product' }}</span>
                             <span class="font-semibold text-ink text-end">{{ locale === 'ar' ? order.product?.title_ar : (order.product?.title_en || order.product?.title_ar) }}</span>
@@ -79,7 +79,7 @@ const simulatePayment = (status) => {
                                 v-for="file in downloadsOf(order)"
                                 :key="file.href"
                                 :href="file.href"
-                                class="w-full min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-base font-semibold transition"
+                                class="w-full min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#A65E18] hover:bg-[#8F5013] text-white text-base font-semibold transition"
                             >
                                 <Download class="w-5 h-5 shrink-0" :stroke-width="2" />
                                 <span>{{ file.name ? `تحميل نسخة ${file.name}` : 'تحميل الملف الآن' }}</span>
@@ -97,7 +97,7 @@ const simulatePayment = (status) => {
                 </div>
 
                 <!-- Pending (Sandbox Simulator when Paylink keys not configured) -->
-                <div v-else-if="order.status === 'pending'" class="bg-surface border border-border rounded-[5px] p-6 space-y-4 sm:space-y-5">
+                <div v-else-if="order.status === 'pending'" class="bg-surface border border-border rounded-card p-6 space-y-4 sm:space-y-5">
                     <div class="space-y-1">
                         <h1 class="text-xl font-bold text-primary-dark">
                             {{ locale === 'ar' ? 'إتمام الدفع للطلب' : 'Complete Order Payment' }}
@@ -131,7 +131,7 @@ const simulatePayment = (status) => {
                 </div>
 
                 <!-- Failed -->
-                <div v-else class="bg-surface border border-border rounded-[5px] p-6 space-y-4">
+                <div v-else class="bg-surface border border-border rounded-card p-6 space-y-4">
                     <div class="flex items-start gap-3">
                         <XCircle class="w-7 h-7 text-danger shrink-0" :stroke-width="2" />
                         <div class="space-y-1">

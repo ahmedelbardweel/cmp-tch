@@ -97,12 +97,12 @@ const statusBadge = (status) => {
                 :aria-selected="!filters?.status"
                 @click="filterBy('')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     !filters?.status ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
                 <span>{{ locale === 'ar' ? 'الكل' : 'All' }}</span>
-                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', !filters?.status ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.all }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums', !filters?.status ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.all }}</span>
             </button>
             <button
                 type="button"
@@ -110,12 +110,12 @@ const statusBadge = (status) => {
                 :aria-selected="filters?.status === 'pending'"
                 @click="filterBy('pending')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     filters?.status === 'pending' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
                 <span>{{ locale === 'ar' ? 'بانتظار الاعتماد' : 'Pending' }}</span>
-                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'pending' ? 'bg-white/20 text-white' : 'bg-accent-soft text-accent']">{{ counts.pending }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums', filters?.status === 'pending' ? 'bg-white/20 text-white' : 'bg-accent-soft text-accent']">{{ counts.pending }}</span>
             </button>
             <button
                 type="button"
@@ -123,12 +123,12 @@ const statusBadge = (status) => {
                 :aria-selected="filters?.status === 'approved'"
                 @click="filterBy('approved')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     filters?.status === 'approved' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
                 <span>{{ locale === 'ar' ? 'المعتمدة' : 'Approved' }}</span>
-                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'approved' ? 'bg-white/20 text-white' : 'bg-success-soft text-success']">{{ counts.approved }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums', filters?.status === 'approved' ? 'bg-white/20 text-white' : 'bg-success-soft text-success']">{{ counts.approved }}</span>
             </button>
             <button
                 type="button"
@@ -136,12 +136,12 @@ const statusBadge = (status) => {
                 :aria-selected="filters?.status === 'rejected'"
                 @click="filterBy('rejected')"
                 :class="[
-                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
+                    'min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer flex items-center justify-between sm:justify-center gap-2',
                     filters?.status === 'rejected' ? 'bg-primary text-white border-primary font-semibold' : 'bg-surface border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 ]"
             >
                 <span>{{ locale === 'ar' ? 'المخفية' : 'Hidden' }}</span>
-                <span :class="['px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums', filters?.status === 'rejected' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.rejected }}</span>
+                <span :class="['px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums', filters?.status === 'rejected' ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink']">{{ counts.rejected }}</span>
             </button>
         </div>
         </template>
@@ -174,7 +174,7 @@ const statusBadge = (status) => {
             <div
                 v-for="rev in reviews.data" data-tour="row"
                 :key="rev.id"
-                class="rounded-[5px] border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-4"
+                class="rounded-card border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between gap-4"
             >
                 <div class="space-y-3">
                     <div class="flex items-start justify-between gap-2">

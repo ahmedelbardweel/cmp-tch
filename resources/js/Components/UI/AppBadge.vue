@@ -18,7 +18,7 @@ const styles = {
 <template>
     <span
         :class="[
-            'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-[5px] border',
+            'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-full border',
             styles[variant] || styles.neutral,
         ]"
     >

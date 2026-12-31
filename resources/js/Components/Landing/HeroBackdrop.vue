@@ -46,7 +46,7 @@ const HALVES = [
 <style scoped>
 .backdrop {
     --line: color-mix(in srgb, var(--color-ink) 15%, transparent);
-    background: var(--color-canvas);
+    background: var(--color-page);
     /* Melts into the section under it */
     mask-image: linear-gradient(to bottom, #000 92%, transparent);
 }
@@ -86,13 +86,13 @@ const HALVES = [
 }
 
 .node {
-    fill: var(--color-canvas);
+    fill: var(--color-page);
     stroke: var(--line);
     stroke-width: 1.5;
 }
 
 .node-lit {
-    fill: var(--color-canvas);
+    fill: var(--color-page);
     stroke: color-mix(in srgb, var(--color-logo) 65%, transparent);
     stroke-width: 1.5;
 }

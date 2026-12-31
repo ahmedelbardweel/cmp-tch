@@ -19,7 +19,7 @@ const styles = {
 </script>
 
 <template>
-    <div :class="['rounded-[5px] border px-4 py-3 text-sm', styles[variant] || styles.info]">
+    <div :class="['rounded-ctl border px-4 py-3 text-sm', styles[variant] || styles.info]">
         <p v-if="title" class="font-semibold mb-0.5">{{ title }}</p>
         <div class="text-ink-secondary">
             <slot />

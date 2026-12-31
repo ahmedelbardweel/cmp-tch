@@ -9,7 +9,7 @@ const { t } = useNames();
     <div class="space-y-4">
         <a
             href="/auth/google"
-            class="w-full min-h-12 sm:min-h-[44px] px-4 inline-flex items-center justify-center gap-3 rounded-[5px] border border-border bg-surface text-[16px] sm:text-sm font-medium text-ink transition duration-150 hover:bg-surface-subtle hover:border-border-strong active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            class="w-full min-h-12 sm:min-h-[44px] px-4 inline-flex items-center justify-center gap-3 rounded-full border border-border bg-surface text-[16px] sm:text-sm font-medium text-ink transition duration-150 hover:bg-surface-subtle hover:border-border-strong active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
             <svg class="w-5 h-5 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />

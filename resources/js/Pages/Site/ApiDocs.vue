@@ -239,7 +239,7 @@ const buildBulkText = (items) => {
                             :aria-selected="selectedRole === r.key"
                             @click="selectedRole = r.key"
                             :class="[
-                                'min-h-[42px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-[5px] border text-xs sm:text-sm transition cursor-pointer inline-flex items-center justify-between sm:justify-center gap-2',
+                                'min-h-[42px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-ctl border text-xs sm:text-sm transition cursor-pointer inline-flex items-center justify-between sm:justify-center gap-2',
                                 selectedRole === r.key
                                     ? 'bg-primary text-white border-primary font-semibold'
                                     : 'bg-canvas border-border text-ink-secondary hover:bg-surface-subtle hover:text-ink',
@@ -248,7 +248,7 @@ const buildBulkText = (items) => {
                             <span>{{ r.label }}</span>
                             <span
                                 :class="[
-                                    'px-1.5 py-0.5 rounded-[4px] text-xs font-semibold tabular-nums',
+                                    'px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums',
                                     selectedRole === r.key ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink',
                                 ]"
                             >
@@ -267,7 +267,7 @@ const buildBulkText = (items) => {
                         <select
                             id="api-module-select"
                             v-model="selectedModule"
-                            class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink"
+                            class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink"
                         >
                             <option value="all">{{ locale === 'ar' ? 'كل الواجهات والأقسام' : 'All Modules' }}</option>
                             <option v-for="(label, key) in moduleLabels" :key="key" :value="key">{{ label }}</option>
@@ -281,7 +281,7 @@ const buildBulkText = (items) => {
                         <select
                             id="api-kind-select"
                             v-model="selectedKind"
-                            class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3 py-2 text-[16px] text-ink"
+                            class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3 py-2 text-[16px] text-ink"
                         >
                             <option value="all">{{ locale === 'ar' ? 'الكل (REST API + الويب)' : 'All (REST API + Web)' }}</option>
                             <option value="api">{{ locale === 'ar' ? 'REST API v1 (JSON / Bearer)' : 'REST API v1 (JSON / Bearer)' }}</option>
@@ -299,7 +299,7 @@ const buildBulkText = (items) => {
                                 v-model="searchQuery"
                                 type="search"
                                 :placeholder="locale === 'ar' ? 'ابحث، مثال: subscriptions' : 'Search, e.g. subscriptions'"
-                                class="w-full min-h-[42px] rounded-[5px] border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
+                                class="w-full min-h-[42px] rounded-ctl border border-border bg-surface px-3.5 py-2 text-[16px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
                             />
                         </div>
                     </div>
@@ -341,7 +341,7 @@ const buildBulkText = (items) => {
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
                                         :class="[
-                                            'inline-flex items-center justify-center px-2 py-0.5 rounded-[5px] border font-mono text-xs font-bold shrink-0',
+                                            'inline-flex items-center justify-center px-2 py-0.5 rounded-full border font-mono text-xs font-bold shrink-0',
                                             methodClasses(ep.method),
                                         ]"
                                     >
@@ -367,7 +367,7 @@ const buildBulkText = (items) => {
                                     </AppBadge>
                                     <span
                                         v-if="ep.permission"
-                                        class="px-2 py-0.5 rounded-[5px] border border-border bg-surface-subtle font-mono text-[11px] text-ink-secondary"
+                                        class="px-2 py-0.5 rounded-full border border-border bg-surface-subtle font-mono text-[11px] text-ink-secondary"
                                         dir="ltr"
                                     >
                                         {{ ep.permission }}
@@ -402,7 +402,7 @@ const buildBulkText = (items) => {
                         </div>
 
                         <!-- Sample JSON Payload -->
-                        <div v-if="ep.body" class="rounded-[5px] border border-border-subtle bg-canvas p-3 space-y-1.5">
+                        <div v-if="ep.body" class="rounded-card border border-border-subtle bg-canvas p-3 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted">
                                     <Code2 class="w-3.5 h-3.5" :stroke-width="1.75" />

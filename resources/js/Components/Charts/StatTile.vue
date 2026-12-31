@@ -32,12 +32,12 @@ const line = computed(() => spots.value.map(([x, y], i) => `${i ? 'L' : 'M'}${x.
 <template>
     <Link
         :href="href"
-        :class="['group card-link relative flex flex-col min-w-0 p-4 pb-14 rounded-[5px] border border-border bg-surface overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent', strong ? 'logo-panel' : '']"
+        :class="['group card-link relative flex flex-col min-w-0 p-4 pb-14 rounded-card border border-border bg-surface overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent', strong ? 'logo-panel' : '']"
     >
         <span class="text-xs sm:text-sm text-ink-secondary">{{ label }}</span>
         <span class="mt-1.5 text-xl sm:text-2xl font-bold text-ink leading-tight"><AppNumber :value="Math.round(value)" count /> <span v-if="unit" class="text-sm font-medium text-ink-secondary">{{ unit }}</span></span>
         <span class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
-            <span v-if="change !== null" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] bg-accent-soft text-ink font-semibold">
+            <span v-if="change !== null" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-ctl bg-accent-soft text-ink font-semibold">
                 <component :is="change < 0 ? ArrowDown : ArrowUp" class="w-3 h-3 text-accent" :stroke-width="2.25" aria-hidden="true" />
                 <span class="sr-only">{{ change < 0 ? t('انخفض', 'Down') : t('ارتفع', 'Up') }}</span>
                 <bdi><AppNumber :value="Math.abs(change)" />%</bdi>
