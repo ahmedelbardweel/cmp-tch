@@ -33,9 +33,5 @@ const { t } = useNames();
             />
         </div>
         <p v-if="error" class="text-xs text-danger">{{ error }}</p>
-        <p v-else class="text-xs sm:text-sm text-ink-secondary leading-relaxed">
-            {{ t('أدخل 9 أرقام تبدأ بـ 5 — مثال:', 'Enter 9 digits starting with 5 — e.g.') }}
-            <span class="font-mono font-medium text-ink" dir="ltr">501234567</span>
-        </p>
     </div>
 </template>
