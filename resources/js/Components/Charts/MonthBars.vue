@@ -44,7 +44,7 @@ const said = (row) => `${name(row.month, true)}: ${number(row.now)} ${props.unit
                 <div class="absolute inset-x-0 top-0 h-48 sm:h-56 flex flex-col justify-between" aria-hidden="true">
                     <span v-for="line in lines" :key="line" class="h-px bg-border-subtle" />
                 </div>
-                <div class="relative flex">
+                <div class="relative flex" data-still>
                     <button
                         v-for="(row, i) in rows"
                         :key="row.month"

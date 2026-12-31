@@ -57,14 +57,14 @@ onUnmounted(() => { stop(); quickAdd.value = null; });
 </script>
 
 <template>
-    <Teleport to="body">
+    <Teleport to="body"><Transition name="leave">
         <div v-if="quickAdd" class="fade-in fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" @mousedown.self="close" @keydown.esc="close">
             <FormCard
                 ref="root"
                 role="dialog"
                 aria-modal="true"
                 :aria-label="texts[0]"
-                class="w-full max-w-md max-h-full overflow-y-auto"
+                class="window-in w-full max-w-md max-h-full overflow-y-auto"
                 :title="texts[0]"
                 :submit="t('حفظ واختيار', 'Save and choose')"
                 :busy="form.processing"
@@ -95,5 +95,5 @@ onUnmounted(() => { stop(); quickAdd.value = null; });
                 </FormSection>
             </FormCard>
         </div>
-    </Teleport>
+    </Transition></Teleport>
 </template>

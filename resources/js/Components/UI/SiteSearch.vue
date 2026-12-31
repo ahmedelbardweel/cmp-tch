@@ -122,11 +122,11 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
         <span class="max-md:hidden text-sm truncate">{{ label }}</span>
     </button>
 
-    <Teleport to="body">
+    <Teleport to="body"><Transition name="leave">
         <div v-if="open" class="fade-in fixed inset-0 z-50 flex justify-center items-start md:pt-3 md:px-4" role="dialog" aria-modal="true" :aria-label="label" @keydown.esc="hide(true)" @keydown.tab="keepInside">
             <div class="fixed inset-0 bg-black/55" aria-hidden="true" @click="hide(true)" />
 
-            <div class="relative w-full md:max-w-2xl max-md:h-[100dvh] md:max-h-[80vh] flex flex-col bg-surface md:border md:border-border md:rounded-[5px] md:shadow-xl overflow-hidden">
+            <div class="window-in relative w-full md:max-w-2xl max-md:h-[100dvh] md:max-h-[80vh] flex flex-col bg-surface md:border md:border-border md:rounded-[5px] md:shadow-xl overflow-hidden">
                 <div class="h-16 md:h-14 px-3 flex items-center gap-2 border-b border-border shrink-0">
                     <Search class="w-5 h-5 ms-1 shrink-0 text-ink-muted" :stroke-width="1.75" aria-hidden="true" />
                     <input
@@ -203,5 +203,5 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                 </div>
             </div>
         </div>
-    </Teleport>
+    </Transition></Teleport>
 </template>

@@ -3,6 +3,7 @@ const visited = { any: false };
 </script>
 
 <script setup>
+import Unfold from '../Components/UI/Unfold.vue';
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowDown, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
@@ -139,7 +140,6 @@ const isGroupOpen = (key) => openGroupKey.value === key;
 const groupBadge = (group) => group.items.reduce((n, item) => n + (item.badge || 0), 0);
 
 // The menu moves only when the person opens it, not each time a page loads
-const toggled = ref(false);
 const toggleGroup = (key) => {
     openGroupKey.value = openGroupKey.value === key ? '' : key;
     try {
@@ -502,13 +502,14 @@ const logout = () => logoutForm.post('/logout');
 
         <!-- Fixed Mobile Navigation Drawer (Accessible, Scroll-Locked, RTL/LTR Aware) -->
         <Teleport to="body">
+            <Transition name="drawer">
             <div
                 v-if="mobileOpen"
                 id="mobile-nav-drawer"
                 role="dialog"
                 aria-modal="true"
                 :aria-label="locale === 'ar' ? 'القائمة الرئيسية' : 'Main Navigation'"
-                class="fade-in fixed inset-0 z-50 lg:hidden flex"
+                class="fixed inset-0 z-50 lg:hidden flex"
             >
                 <!-- Backdrop -->
                 <div
@@ -518,7 +519,7 @@ const logout = () => logoutForm.post('/logout');
                 />
 
                 <!-- Slide-over Panel -->
-                <div class="relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] logo-panel bg-surface border-e border-border shadow-xl">
+                <div class="drawer-panel relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] logo-panel bg-surface border-e border-border shadow-xl">
                     <!-- Drawer Header -->
                     <div class="px-4 h-16 border-b border-border flex items-center justify-between gap-2 shrink-0">
                         <Link href="/dashboard" @click="closeMobileDrawer(false)">
@@ -673,7 +674,7 @@ const logout = () => logoutForm.post('/logout');
                             <template v-else>
                                 <button
                                     type="button"
-                                    @click="toggled = true; toggleGroup(group.key)"
+                                    @click="toggleGroup(group.key)"
                                     :aria-expanded="isGroupOpen(group.key)"
                                     :class="[
                                         'w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start',
@@ -694,7 +695,8 @@ const logout = () => logoutForm.post('/logout');
                                     />
                                 </button>
 
-                                <div v-show="isGroupOpen(group.key)" :class="toggled ? 'fade-in' : ''" class="mt-1 space-y-1 ps-2.5 border-s border-border-subtle ms-3">
+                                <Unfold>
+                                <div v-show="isGroupOpen(group.key)" class="mt-1 space-y-1 ps-2.5 border-s border-border-subtle ms-3">
                                     <Link
                                         v-for="item in group.items"
                                         :key="item.href"
@@ -711,6 +713,7 @@ const logout = () => logoutForm.post('/logout');
                                         <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </Link>
                                 </div>
+                                </Unfold>
                             </template>
                         </div>
 
@@ -751,6 +754,7 @@ const logout = () => logoutForm.post('/logout');
                     </div>
                 </div>
             </div>
+            </Transition>
         </Teleport>
 
         <QuickAdd v-if="!isTeacher" />
@@ -891,7 +895,7 @@ const logout = () => logoutForm.post('/logout');
                         <template v-else>
                             <button
                                 type="button"
-                                @click="toggled = true; toggleGroup(group.key)"
+                                @click="toggleGroup(group.key)"
                                 :aria-expanded="isGroupOpen(group.key)"
                                 :class="[
                                     'w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-[5px] transition-colors duration-150 cursor-pointer text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
@@ -912,7 +916,8 @@ const logout = () => logoutForm.post('/logout');
                                 />
                             </button>
 
-                            <div v-show="isGroupOpen(group.key)" :class="toggled ? 'fade-in' : ''" class="mt-0.5 space-y-0.5 ps-2 border-s border-border-subtle ms-2.5">
+                            <Unfold>
+                            <div v-show="isGroupOpen(group.key)" class="mt-0.5 space-y-0.5 ps-2 border-s border-border-subtle ms-2.5">
                                 <Link
                                     v-for="item in group.items"
                                     :key="item.href"
@@ -930,6 +935,7 @@ const logout = () => logoutForm.post('/logout');
                                     </span>
                                 </Link>
                             </div>
+                            </Unfold>
                         </template>
                     </div>
 

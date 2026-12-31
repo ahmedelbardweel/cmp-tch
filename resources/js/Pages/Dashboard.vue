@@ -42,7 +42,7 @@ const cards = computed(() => {
         subscriptions && { ...subscriptions, href: '/subscriptions/history', label: t('اشتراكات جديدة', 'New subscriptions'), note: t(`النشط الآن: ${amount(props.stats.active_subscriptions)}`, `Active now: ${amount(props.stats.active_subscriptions)}`) },
         teachers && { ...teachers, href: '/users', label: t('معلمون جدد', 'New teachers'), note: t(`الكل: ${amount(props.stats.total_users)}`, `All: ${amount(props.stats.total_users)}`) },
         downloads && { ...downloads, href: '/content', label: t('التحميلات', 'Downloads'), note: t(`الملفات: ${amount(props.stats.published_content)}`, `Files: ${amount(props.stats.published_content)}`) },
-    ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: amount(total) }));
+    ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: total }));
 });
 
 const ranks = computed(() => [
@@ -96,7 +96,7 @@ const period = computed({
 
         <div v-if="ranks.length" data-tour="ranks" class="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
             <AppCard v-for="rank in ranks" :key="rank.key" :title="rank.title">
-                <RankBars v-if="numbers[rank.key].length" :key="numbers.period" :rows="numbers[rank.key]" />
+                <RankBars v-if="numbers[rank.key].length" :rows="numbers[rank.key]" />
                 <p v-else class="text-sm text-ink-secondary">{{ rank.none }}</p>
             </AppCard>
         </div>

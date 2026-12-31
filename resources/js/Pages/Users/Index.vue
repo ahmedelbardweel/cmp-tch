@@ -309,6 +309,7 @@ const deleteUser = async (user) => {
             <AppPagination :paginator="users" />
         </AppCard>
         <!-- Quick Activate Subscription Modal -->
+        <Transition name="leave">
         <div
             v-if="subscribeTarget"
             role="dialog"
@@ -318,7 +319,7 @@ const deleteUser = async (user) => {
             @click.self="closeSubscribeModal"
         >
             <FormCard
-                class="w-full max-w-md max-h-full overflow-y-auto"
+                class="window-in w-full max-w-md max-h-full overflow-y-auto"
                 :title="t('تفعيل اشتراك', 'Activate a plan')"
                 :note="`${subscribeTarget.name} (${subscribeTarget.email})`"
                 :submit="t('تفعيل الاشتراك', 'Activate')"
@@ -344,5 +345,6 @@ const deleteUser = async (user) => {
                 </FormSection>
             </FormCard>
         </div>
+        </Transition>
     </AppLayout>
 </template>

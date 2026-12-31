@@ -93,7 +93,7 @@ const row = 'w-full min-h-[48px] sm:min-h-[44px] px-4 flex items-center gap-3 te
     <button ref="trigger" type="button" v-bind="$attrs" :aria-label="label" :title="label" :aria-haspopup="src ? 'menu' : undefined" :aria-expanded="src ? open === 'menu' : undefined" :aria-busy="busy || undefined" @click="press"><slot /></button>
     <input ref="picker" type="file" :accept="accept" class="hidden" tabindex="-1" @change="onChange" />
 
-    <Teleport v-if="open" to="body">
+    <Teleport to="body"><Transition name="leave">
         <div v-if="open === 'menu'" ref="layer" class="fade-in fixed inset-0 z-[70] max-sm:bg-[#141919]/50" @click.self="close" @wheel.passive="close">
             <div role="menu" :aria-label="label" :style="place" class="rise-in absolute max-sm:inset-x-3 max-sm:bottom-3 sm:w-52 rounded-[5px] border border-border bg-surface shadow-lg overflow-hidden divide-y divide-border-subtle">
                 <button type="button" role="menuitem" :class="[row, 'text-ink']" @click="show('photo')"><Eye class="w-4 h-4 text-ink-secondary" :stroke-width="1.75" aria-hidden="true" />{{ t('عرض الصورة', 'View photo') }}</button>
@@ -101,9 +101,9 @@ const row = 'w-full min-h-[48px] sm:min-h-[44px] px-4 flex items-center gap-3 te
                 <button type="button" role="menuitem" :class="[row, 'text-danger']" @click="remove"><Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ t('حذف الصورة', 'Delete photo') }}</button>
             </div>
         </div>
-        <div v-else ref="layer" role="dialog" aria-modal="true" :aria-label="t('الصورة', 'Photo')" class="fade-in fixed inset-0 z-[70] bg-[#141919]/85 p-4 flex items-center justify-center" @click.self="close">
+        <div v-else-if="open" ref="layer" role="dialog" aria-modal="true" :aria-label="t('الصورة', 'Photo')" class="fade-in fixed inset-0 z-[70] bg-[#141919]/85 p-4 flex items-center justify-center" @click.self="close">
             <button type="button" :aria-label="t('إغلاق', 'Close')" class="absolute top-4 end-4 w-11 h-11 rounded-[5px] border border-white/25 bg-black/30 text-white inline-flex items-center justify-center hover:bg-black/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50" @click="close"><X class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></button>
-            <img :src="src" alt="" :class="['rise-in object-cover', round ? 'w-[min(80vw,400px)] aspect-square rounded-full' : 'max-w-full max-h-[80vh] rounded-[5px]']" />
+            <img :src="src" alt="" :class="['window-in object-cover', round ? 'w-[min(80vw,400px)] aspect-square rounded-full' : 'max-w-full max-h-[80vh] rounded-[5px]']" />
         </div>
-    </Teleport>
+    </Transition></Teleport>
 </template>

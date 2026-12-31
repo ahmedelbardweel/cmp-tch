@@ -59,7 +59,7 @@ const lessons = computed(() => {
                     <span class="font-bold text-ink tabular-nums">{{ course.progress_percent }}%</span>
                 </div>
                 <div class="h-2 rounded-[5px] bg-surface-subtle border border-border-subtle overflow-hidden" aria-hidden="true">
-                    <div :class="['h-full', done ? 'bg-success' : 'bg-logo']" :style="{ width: `${course.progress_percent}%` }" />
+                    <div :class="['chart-reach h-full', done ? 'bg-success' : 'bg-logo']" :style="{ width: `${course.progress_percent}%` }" />
                 </div>
             </div>
 

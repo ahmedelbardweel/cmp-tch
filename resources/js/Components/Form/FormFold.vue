@@ -2,6 +2,7 @@
 import { ChevronDown } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppBadge from '../UI/AppBadge.vue';
+import Unfold from '../UI/Unfold.vue';
 
 // A part of a long form that opens and closes
 const open = defineModel('open', { type: Boolean, default: false });
@@ -32,6 +33,6 @@ const { t } = useNames();
             </span>
             <ChevronDown :class="['w-4 h-4 text-ink-muted shrink-0 transition-transform', open ? 'rotate-180' : '']" :stroke-width="1.75" aria-hidden="true" />
         </button>
-        <div v-show="open" class="fade-in @container px-4 sm:px-6 border-t border-border-subtle divide-y divide-border-subtle"><slot /></div>
+        <Unfold><div v-show="open" class="@container px-4 sm:px-6 border-t border-border-subtle divide-y divide-border-subtle"><slot /></div></Unfold>
     </section>
 </template>

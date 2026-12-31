@@ -1,4 +1,6 @@
 <script setup>
+import AppNumber from '../Components/UI/AppNumber.vue';
+import Unfold from '../Components/UI/Unfold.vue';
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import {
@@ -206,17 +208,17 @@ onUnmounted(() => {
 
                 <!-- Centered Title & Subtitle -->
                 <div class="relative z-10 flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-14 sm:pb-10 text-center space-y-4 sm:space-y-5">
-                    <h1 class="text-[22px] sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-snug md:whitespace-nowrap">
+                    <h1 class="hero-in text-[22px] sm:text-3xl md:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-snug md:whitespace-nowrap">
                         {{ fullHeroTitle }}
                     </h1>
 
-                    <p class="text-[15px] sm:text-lg text-white/92 max-w-2xl mx-auto leading-relaxed">
+                    <p class="hero-in text-[15px] sm:text-lg text-white/92 max-w-2xl mx-auto leading-relaxed">
                         {{ field('hero_subtitle') }}
                     </p>
 
                     <div
                         v-if="(landing.show_pricing && plans?.length) || !$page.props.auth?.user"
-                        class="pt-1 sm:pt-2 w-full sm:w-auto flex flex-wrap items-center justify-center gap-3"
+                        class="hero-in pt-1 sm:pt-2 w-full sm:w-auto flex flex-wrap items-center justify-center gap-3"
                     >
                         <a
                             v-if="landing.show_pricing && plans?.length"
@@ -256,28 +258,28 @@ onUnmounted(() => {
                 <div v-if="stats" class="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-10">
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                         <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ stats.users || 0 }}+</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums"><AppNumber :value="stats.users || 0" count />+</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'المعلمون والمستخدمون' : 'Teachers & Users' }}
                             </p>
                         </div>
 
                         <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ stats.plans || 0 }}</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums"><AppNumber :value="stats.plans || 0" count /></p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'باقات الاشتراك المتاحة' : 'Subscription Plans' }}
                             </p>
                         </div>
 
                         <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums">{{ stats.subscriptions || 0 }}+</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-white tabular-nums"><AppNumber :value="stats.subscriptions || 0" count />+</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الاشتراكات النشطة' : 'Active Subscriptions' }}
                             </p>
                         </div>
 
                         <div class="bg-[#1B2222]/80 backdrop-blur-sm border border-white/15 rounded-[5px] px-3 py-3.5 sm:px-5 sm:py-4 text-center space-y-1">
-                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums">{{ stats.devices || 0 }}+</p>
+                            <p class="text-2xl sm:text-3xl font-bold text-[#E39A4E] tabular-nums"><AppNumber :value="stats.devices || 0" count />+</p>
                             <p class="text-xs sm:text-sm font-medium text-white/95 leading-snug">
                                 {{ locale === 'ar' ? 'الأجهزة المعتمدة' : 'Approved Devices' }}
                             </p>
@@ -313,7 +315,7 @@ onUnmounted(() => {
                                 <div class="py-3.5 border-y border-border-subtle space-y-2.5">
                                     <template v-if="couponResults[plan.id]?.valid">
                                         <div class="flex items-baseline gap-2 flex-wrap">
-                                            <span class="text-3xl font-bold text-accent tabular-nums">{{ Number(couponResults[plan.id].final_price).toFixed(2) }}</span>
+                                            <span class="text-3xl font-bold text-accent tabular-nums"><AppNumber :value="Number(couponResults[plan.id].final_price).toFixed(2)" :from="plan.price" /></span>
                                             <span class="text-sm font-medium text-ink-secondary">ر.س</span>
                                             <span class="text-sm text-ink-muted line-through tabular-nums">{{ plan.price }}</span>
                                         </div>
@@ -517,9 +519,11 @@ onUnmounted(() => {
                                 <span class="leading-snug">{{ locale === 'ar' ? faq.q_ar : faq.q_en }}</span>
                                 <span class="w-7 h-7 rounded-[5px] border border-border-subtle bg-surface inline-flex items-center justify-center text-ink-secondary shrink-0 text-base leading-none">{{ openFaq === idx ? '−' : '+' }}</span>
                             </button>
+                            <Unfold>
                             <div v-if="openFaq === idx" class="px-4 sm:px-5 pb-4 text-sm text-ink-secondary leading-relaxed border-t border-border-subtle pt-3.5">
                                 {{ locale === 'ar' ? faq.a_ar : faq.a_en }}
                             </div>
+                            </Unfold>
                         </div>
                     </div>
                 </div>

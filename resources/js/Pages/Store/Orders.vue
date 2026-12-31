@@ -1,4 +1,5 @@
 <script setup>
+import AppNumber from '../../Components/UI/AppNumber.vue';
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useLocale } from '../../composables/useLocale';
@@ -109,19 +110,19 @@ const tabs = [
             <div data-tour="totals" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي مبيعات المتجر' : 'Store Revenue' }}</p>
-                    <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums">{{ stats?.revenue ?? 0 }} <span class="text-xs font-medium text-ink-muted">ر.س</span></p>
+                    <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums"><AppNumber :value="stats?.revenue ?? 0" count /> <span class="text-xs font-medium text-ink-muted">ر.س</span></p>
                 </div>
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'الطلبات المدفوعة' : 'Paid Orders' }}</p>
-                    <p class="text-xl sm:text-2xl font-bold text-success tabular-nums">{{ stats?.paid ?? 0 }}</p>
+                    <p class="text-xl sm:text-2xl font-bold text-success tabular-nums"><AppNumber :value="stats?.paid ?? 0" count /></p>
                 </div>
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'بانتظار الدفع' : 'Pending' }}</p>
-                    <p class="text-xl sm:text-2xl font-bold text-accent tabular-nums">{{ stats?.pending ?? 0 }}</p>
+                    <p class="text-xl sm:text-2xl font-bold text-accent tabular-nums"><AppNumber :value="stats?.pending ?? 0" count /></p>
                 </div>
                 <div class="bg-surface border border-border rounded-[5px] p-4 space-y-1">
                     <p class="text-xs text-ink-muted">{{ locale === 'ar' ? 'إجمالي الطلبات' : 'Total Orders' }}</p>
-                    <p class="text-xl sm:text-2xl font-bold text-ink tabular-nums">{{ stats?.all ?? 0 }}</p>
+                    <p class="text-xl sm:text-2xl font-bold text-ink tabular-nums"><AppNumber :value="stats?.all ?? 0" count /></p>
                 </div>
             </div>
 

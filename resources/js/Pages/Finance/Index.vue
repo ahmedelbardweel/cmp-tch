@@ -1,4 +1,5 @@
 <script setup>
+import AppNumber from '../../Components/UI/AppNumber.vue';
 import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
@@ -193,7 +194,7 @@ const typeLabel = (type) => {
             <div class="bg-surface border border-border rounded-[5px] p-4 sm:p-4 flex flex-col justify-between gap-1.5">
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'صافي الإيرادات' : 'Net Revenue' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
-                    {{ summary.net_revenue }}
+                    <AppNumber :value="summary.net_revenue" count />
                     <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs font-medium text-success">
@@ -204,7 +205,7 @@ const typeLabel = (type) => {
             <div class="bg-surface border border-border rounded-[5px] p-4 sm:p-4 flex flex-col justify-between gap-1.5">
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'إيرادات الشهر' : 'Monthly Revenue' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-primary-dark tabular-nums leading-tight">
-                    {{ summary.monthly_revenue }}
+                    <AppNumber :value="summary.monthly_revenue" count />
                     <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs text-ink-secondary">
@@ -215,7 +216,7 @@ const typeLabel = (type) => {
             <div class="bg-surface border border-border rounded-[5px] p-4 sm:p-4 flex flex-col justify-between gap-1.5">
                 <p class="text-xs sm:text-sm font-medium text-ink-secondary">{{ locale === 'ar' ? 'الاستردادات' : 'Total Refunds' }}</p>
                 <p class="text-xl sm:text-2xl font-bold text-danger tabular-nums leading-tight">
-                    {{ summary.total_refunds }}
+                    <AppNumber :value="summary.total_refunds" count />
                     <span class="text-xs sm:text-sm font-semibold text-ink-secondary">ر.س</span>
                 </p>
                 <p class="text-xs text-ink-secondary">

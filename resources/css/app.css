@@ -10,6 +10,9 @@
 @source '../**/*.vue';
 
 @theme {
+    /* Settles like a real object: a little past the end, then back */
+    --ease-spring: linear(0, 0.065, 0.215, 0.396, 0.574, 0.729, 0.852, 0.941, 1.001, 1.035, 1.051, 1.054, 1.05, 1.041, 1.031, 1.022, 1.013, 1.007, 1.003, 1, 0.998, 0.997, 0.997, 0.997, 1);
+
     /* Typography */
     --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
@@ -96,16 +99,20 @@
 /* A card that opens something: a quiet change under the pointer, a clear one when pressed */
 @utility card-link {
     cursor: pointer;
-    transition: background-color 150ms, border-color 150ms;
+    transition: background-color 150ms, border-color 150ms, box-shadow 200ms, translate 350ms var(--ease-spring), scale 250ms var(--ease-spring);
 
     @media (hover: hover) {
         &:hover {
+            translate: 0 -3px;
+            box-shadow: 0 6px 16px -8px rgb(20 25 25 / 0.25);
             background-color: var(--color-surface-subtle);
             border-color: var(--color-border-strong);
         }
     }
 
     &:active {
+        translate: none;
+        scale: 0.985;
         background-color: var(--color-primary-muted);
     }
 }
@@ -295,6 +302,165 @@
 .page-in > :nth-child(n + 4),
 .page-in .card-link:nth-child(n + 4) {
     animation-delay: 120ms;
+}
+
+/* Windows and menus: they open from where they belong and close a little faster */
+@keyframes window-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+    }
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.96);
+    }
+}
+
+@keyframes badge-pop {
+    from {
+        scale: 0.4;
+    }
+}
+
+@keyframes hero-in {
+    from {
+        transform: translateY(16px);
+    }
+}
+
+@keyframes nudge {
+    25% {
+        translate: -4px;
+    }
+    75% {
+        translate: 4px;
+    }
+}
+
+.window-in {
+    animation: window-in 380ms var(--ease-spring) backwards;
+}
+
+.pop-in {
+    transform-origin: top;
+    animation: pop-in 300ms var(--ease-spring) backwards;
+}
+
+.badge-pop {
+    animation: badge-pop 400ms var(--ease-spring);
+}
+
+/* The words of the home page are there from the first moment; they only settle */
+.hero-in {
+    animation: hero-in 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.hero-in + .hero-in {
+    animation-duration: 750ms;
+}
+
+.hero-in + .hero-in + .hero-in {
+    animation-duration: 900ms;
+}
+
+.leave-leave-active {
+    pointer-events: none;
+    transition: opacity 140ms ease-in;
+}
+
+.leave-leave-to {
+    opacity: 0;
+}
+
+.drawer-enter-active,
+.drawer-leave-active {
+    transition: opacity 220ms ease-out;
+}
+
+.drawer-leave-active {
+    pointer-events: none;
+}
+
+.drawer-enter-active .drawer-panel,
+.drawer-leave-active .drawer-panel {
+    transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.drawer-enter-from,
+.drawer-leave-to {
+    opacity: 0;
+}
+
+.drawer-enter-from .drawer-panel,
+.drawer-leave-to .drawer-panel {
+    transform: translateX(-100%);
+}
+
+[dir='rtl'] .drawer-enter-from .drawer-panel,
+[dir='rtl'] .drawer-leave-to .drawer-panel {
+    transform: translateX(100%);
+}
+
+/* A field that needs correcting, and a box just ticked, say so once */
+[aria-invalid='true'] {
+    animation: nudge 160ms ease-in-out 2;
+}
+
+input:is([type='checkbox'], [type='radio']):checked:focus {
+    animation: badge-pop 300ms var(--ease-spring);
+}
+
+/* The icon of a button answers the pointer */
+button > svg:first-child {
+    transition: scale 300ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+    button:hover > svg:first-child:not(.animate-spin) {
+        scale: 1.14;
+    }
+}
+
+/* Under the fold, until it is reached (utils/motion.js) */
+@media screen and (prefers-reduced-motion: no-preference) {
+    [data-wait] {
+        opacity: 0;
+    }
+}
+
+/* From page to page: the menu stays, and its orange mark slides to the page that opened */
+@media (min-width: 1024px) {
+    aside .logo-panel a.bg-primary-soft {
+        view-transition-name: menu-mark;
+    }
+}
+
+::view-transition {
+    pointer-events: none;
+}
+
+::view-transition-old(root) {
+    animation-duration: 120ms;
+}
+
+::view-transition-new(root) {
+    animation-duration: 180ms;
+}
+
+::view-transition-group(menu-mark) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
 }
 
 .toast-mark {

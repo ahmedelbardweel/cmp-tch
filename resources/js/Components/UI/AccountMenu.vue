@@ -59,11 +59,12 @@ const row = 'w-full min-h-[44px] px-3.5 flex items-center gap-3 text-sm text-ink
             <UserAvatar :src="user.avatar_url" :name="name" size="w-8 h-8 text-sm" />
         </button>
 
+        <Transition name="leave">
         <div
             v-if="open"
             role="dialog"
             :aria-label="t('حسابي', 'My account')"
-            class="rise-in fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-72 bg-surface border border-border rounded-[5px] shadow-lg z-50 overflow-hidden"
+            class="pop-in fixed sm:absolute inset-x-3 sm:inset-x-auto sm:end-0 top-[4.25rem] sm:top-auto sm:mt-2 sm:w-72 bg-surface border border-border rounded-[5px] shadow-lg z-50 overflow-hidden"
         >
             <div class="p-4 flex items-center gap-3 border-b border-border-subtle">
                 <UserAvatar :src="user.avatar_url" :name="name" size="w-14 h-14 text-xl" />
@@ -101,5 +102,6 @@ const row = 'w-full min-h-[44px] px-3.5 flex items-center gap-3 text-sm text-ink
                 <span>{{ t('تسجيل الخروج', 'Log out') }}</span>
             </button>
         </div>
+        </Transition>
     </div>
 </template>

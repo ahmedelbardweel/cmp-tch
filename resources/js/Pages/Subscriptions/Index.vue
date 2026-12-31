@@ -1,4 +1,5 @@
 <script setup>
+import AppNumber from '../../Components/UI/AppNumber.vue';
 import { Check } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -366,7 +367,7 @@ const contentTypeLabelsFor = (ids) => {
                             <div class="flex items-baseline gap-1.5 flex-wrap">
                                 <template v-if="couponPreview[plan.id]">
                                     <span class="text-sm line-through text-ink-muted tabular-nums">{{ plan.price }}</span>
-                                    <span class="text-2xl sm:text-3xl font-bold text-accent tabular-nums">{{ couponPreview[plan.id].final_price }}</span>
+                                    <span class="text-2xl sm:text-3xl font-bold text-accent tabular-nums"><AppNumber :value="Number(couponPreview[plan.id].final_price).toFixed(2)" :from="plan.price" /></span>
                                     <span class="text-sm font-semibold text-ink-secondary">ر.س</span>
                                 </template>
                                 <template v-else>
