@@ -47,13 +47,20 @@ onMounted(() => {
 });
 onUnmounted(() => clearInterval(turning));
 
+// A phone goes without the slide of the lesson files
+const small = window.matchMedia('(max-width: 767px)');
+const onPhone = ref(small.matches);
+const sized = () => { onPhone.value = small.matches; };
+onMounted(() => small.addEventListener('change', sized));
+onUnmounted(() => small.removeEventListener('change', sized));
+
 const riyals = (price) => `${Number(price)} ر.س`;
 const cheapest = computed(() => Math.min(...props.plans.map((plan) => Number(plan.price))));
 
 // The platform first, then one slide for each part of it. A part that is empty has no slide.
 const slides = computed(() => [
     { key: 'all', label: 'المنصة' },
-    {
+    !onPhone.value && {
         key: 'teacher',
         label: 'ملفات المعلم',
         title: 'كل ملفات درسك في مكان واحد',
@@ -113,8 +120,8 @@ const slides = computed(() => [
 </script>
 
 <template>
-    <!-- Fills the first screen, together with the header -->
-    <section :class="['relative overflow-hidden flex min-h-[calc(100svh-4rem)]', video ? 'dark' : '']">
+    <!-- Fills the first screen. The film goes on under the header; without a film the header lies above. -->
+    <section :class="['relative overflow-hidden flex', video ? 'dark -mt-16 pt-16 min-h-[100svh]' : 'min-h-[calc(100svh-4rem)]']">
         <HeroVideo v-if="video" :src="video" />
         <HeroBackdrop v-else />
         <HeroSlider v-slot="{ slide }" :slides="slides">

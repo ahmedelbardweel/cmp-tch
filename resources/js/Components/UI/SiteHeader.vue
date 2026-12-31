@@ -11,6 +11,8 @@ import Unfold from './Unfold.vue';
 defineProps({
     // Where the phone's back button leads: { href, label }
     back: { type: Object, default: null },
+    // The bar lies over the film of the home page: clear, with light words
+    over: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -43,7 +45,7 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
 
 <template>
     <header
-        class="w-full glass-head border-b border-border"
+        :class="['w-full site-head border-b border-border text-ink', over && !menuOpen ? 'dark site-head-over' : '']"
     >
         <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <BackButton v-if="back" :href="back.href" :label="back.label" class="md:hidden" />
@@ -98,7 +100,7 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                 <component :is="plansHref.plain ? 'a' : Link" v-if="plansHref && !page.props.auth?.user" :href="plansHref.href" class="max-sm:hidden h-10 px-4 inline-flex items-center justify-center text-sm font-semibold rounded-full bg-logo hover:bg-logo-hover text-on-accent transition whitespace-nowrap shrink-0">
                     {{ label(['اشترك', 'Subscribe']) }}
                 </component>
-                <button type="button" class="md:hidden w-10 h-10 inline-flex items-center justify-center rounded-full text-ink hover:bg-surface-subtle cursor-pointer" :aria-expanded="menuOpen" :aria-label="label(['القائمة', 'Menu'])" @click="menuOpen = !menuOpen">
+                <button type="button" class="md:hidden w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition cursor-pointer" :aria-expanded="menuOpen" :aria-label="label(['القائمة', 'Menu'])" @click="menuOpen = !menuOpen">
                     <component :is="menuOpen ? X : Menu" class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" />
                 </button>
             </div>

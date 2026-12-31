@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 
 // Slides that follow one another sideways by themselves, without end and without buttons. A slide stays four
 // seconds. It waits while a link in it is pointed at or focused, so it never slides away from under a click.
@@ -19,6 +19,9 @@ const go = (n) => {
     now.value = next;
     stayed = 0;
 };
+
+// A turned phone can have fewer or more slides: start again from the first
+watch(() => props.slides.length, () => { now.value = 0; before.value = -1; stayed = 0; });
 
 const STAY = 4000;
 const box = ref(null);

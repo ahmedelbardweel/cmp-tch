@@ -144,7 +144,7 @@ onUnmounted(() => { stop(); if (open.value) document.body.style.overflow = ''; }
                         @keydown.up.prevent="move(-1)"
                         @keydown.enter.prevent="go"
                     />
-                    <button type="button" class="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0" :aria-label="t('إغلاق البحث', 'Close search')" @click="hide(true)">
+                    <button type="button" class="h-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0" :aria-label="t('إغلاق البحث', 'Close search')" @click="hide(true)">
                         <X class="w-4 h-4" :stroke-width="1.75" />
                     </button>
                 </div>

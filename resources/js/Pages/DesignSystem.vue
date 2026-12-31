@@ -100,7 +100,7 @@ const scrollTo = (key) => {
 
     <div class="min-h-screen">
         <!-- Top Header -->
-        <header class="sticky top-0 z-20 glass-head border-b border-border">
+        <header class="sticky top-0 z-20 site-head border-b border-border">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
                 <Link href="/" class="hover:opacity-90 transition">
                     <BrandLogo :subtitle="t('brand.designSystemSubtitle')" />

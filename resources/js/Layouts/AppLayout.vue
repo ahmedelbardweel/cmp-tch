@@ -459,7 +459,7 @@ const logout = () => logoutForm.post('/logout');
         <slot name="top" />
 
         <!-- Header -->
-        <header class="sticky top-0 z-30 glass-head border-b border-border">
+        <header class="sticky top-0 z-30 site-head border-b border-border">
             <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
                 <div class="md:flex-1 flex items-center gap-1.5 sm:gap-3 min-w-0">
                     <BackButton v-if="title && back" :href="back.href" :label="back.label" class="lg:hidden" />
@@ -470,7 +470,7 @@ const logout = () => logoutForm.post('/logout');
                         @click="mobileOpen ? closeMobileDrawer(false) : openMobileDrawer()"
                         :aria-expanded="mobileOpen"
                         aria-controls="mobile-nav-drawer"
-                        class="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-full border border-border text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
+                        class="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle cursor-pointer shrink-0"
                         :aria-label="locale === 'ar' ? 'فتح القائمة الجانبية' : 'Open navigation menu'"
                     >
                         <Menu class="w-5 h-5" :stroke-width="1.75" />
@@ -513,7 +513,7 @@ const logout = () => logoutForm.post('/logout');
             >
                 <!-- Backdrop -->
                 <div
-                    class="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+                    class="fixed inset-0 bg-black/55"
                     aria-hidden="true"
                     @click="closeMobileDrawer(true)"
                 />

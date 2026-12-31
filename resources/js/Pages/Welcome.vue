@@ -1,7 +1,7 @@
 <script setup>
 import AppNumber from '../Components/UI/AppNumber.vue';
 import Unfold from '../Components/UI/Unfold.vue';
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { MessageCircle } from 'lucide-vue-next';
 import { useLocale } from '../composables/useLocale';
@@ -142,16 +142,27 @@ const socialLinks = computed(() => {
     return items.filter((item) => Boolean(item.url && item.url.trim()));
 });
 
+// The bar at the top is clear while it lies over the film, and white over the sections under it
+const hero = ref(null);
+const overHero = ref(Boolean(props.landing?.hero_video_url));
+let watcher = null;
+onMounted(() => {
+    if (!overHero.value) return;
+    watcher = new IntersectionObserver(([entry]) => { overHero.value = entry.isIntersecting; }, { rootMargin: '-64px 0px 0px 0px' });
+    watcher.observe(hero.value.$el);
+});
+onUnmounted(() => watcher?.disconnect());
 </script>
 
 <template>
     <Head :title="t('brand.name')" />
 
     <div class="min-h-screen flex flex-col">
-        <SiteHeader class="sticky top-0 z-30" />
+        <SiteHeader class="sticky top-0 z-30" :over="overHero" />
 
         <main class="flex-1">
             <HomeHero
+                ref="hero"
                 :title="field('hero_title')"
                 :text="field('hero_subtitle')"
                 :primary="field('hero_cta_primary')"

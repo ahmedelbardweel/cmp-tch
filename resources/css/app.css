@@ -152,18 +152,13 @@
 
 /* What floats over the page: windows, menus, bars that stay while the page moves */
 .sheet {
-    --color-surface: rgb(252 253 253 / 0.88);
+    --color-surface: #FFFFFF;
     --color-canvas: rgb(72 88 88 / 0.05);
 }
 
 .dark .sheet {
-    --color-surface: rgb(32 40 40 / 0.88);
+    --color-surface: #202828;
     --color-canvas: rgb(0 0 0 / 0.2);
-}
-
-.sheet.bg-surface {
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
 }
 
 /* Cards and fields inside a floating window lie on it; they are not windows again */
@@ -175,15 +170,22 @@
     --color-surface: rgb(255 255 255 / 0.06);
 }
 
-/* The bar at the top. The blur is on a layer of its own, so the menus that open from the bar can blur the page too. */
-.glass-head::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: color-mix(in srgb, var(--color-page) 72%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+/* The bar at the top: plain white. Over the film of the home page it is clear, with black fading down from its top. */
+.site-head {
+    background-color: var(--color-surface);
+}
+
+.site-head-over {
+    --color-surface: rgb(255 255 255 / 0.1);
+    --color-surface-subtle: rgb(255 255 255 / 0.2);
+    --color-border: rgb(255 255 255 / 0.25);
+    --color-ink-secondary: #FFFFFF;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 55%, transparent) border-box;
+    border-color: transparent;
+}
+
+.site-head-over button svg {
+    color: #FFFFFF;
 }
 
 /* A dark sheet on the landing page */
@@ -744,11 +746,11 @@ select:not([multiple]):dir(rtl) {
 }
 
 /* Clear glass, as on a phone: what is behind shows through softened, and light catches the rim.
-   .glass blurs the page behind it. .glass-tile only lies on glass, so it costs nothing while a film plays. */
+   Nothing is blurred: .glass is only a little see-through, so words on it stay clear over the film. */
 @layer components {
     .glass,
     .glass-tile {
-        --glass-tint: rgb(255 255 255 / 0.5);
+        --glass-tint: rgb(255 255 255 / 0.9);
         --glass-shine: rgb(255 255 255 / 0.95);
         --glass-edge: rgb(93 114 114 / 0.35);
         position: relative;
@@ -756,17 +758,10 @@ select:not([multiple]):dir(rtl) {
         background: var(--glass-tint);
     }
 
-    .glass {
-        -webkit-backdrop-filter: blur(16px) saturate(170%);
-        backdrop-filter: blur(16px) saturate(170%);
-    }
-
     .dark .glass {
-        --glass-tint: rgb(24 31 31 / 0.42);
+        --glass-tint: rgb(24 31 31 / 0.8);
         --glass-edge: rgb(255 255 255 / 0.14);
         --glass-shine: rgb(255 255 255 / 0.75);
-        -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(0.8);
-        backdrop-filter: blur(16px) saturate(180%) brightness(0.8);
     }
 
     .dark .glass-tile {
@@ -823,12 +818,6 @@ select:not([multiple]):dir(rtl) {
     }
 
     @media (prefers-reduced-transparency: reduce) {
-        .glass:not(.glass-orange) {
-            background: var(--color-page);
-        }
-    }
-
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
         .glass:not(.glass-orange) {
             background: var(--color-page);
         }
