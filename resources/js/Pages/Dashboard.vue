@@ -1,16 +1,21 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useNames } from '../composables/useNames';
 import { useActivityFormatter } from '../composables/useActivityFormatter';
 import AppLayout from '../Layouts/AppLayout.vue';
 import AppCard from '../Components/UI/AppCard.vue';
 import AppButton from '../Components/UI/AppButton.vue';
 import IconCard from '../Components/UI/IconCard.vue';
-import CardArrow from '../Components/UI/CardArrow.vue';
+import EmptyState from '../Components/UI/EmptyState.vue';
+import FormChoice from '../Components/Form/FormChoice.vue';
+import StatTile from '../Components/Charts/StatTile.vue';
+import MonthBars from '../Components/Charts/MonthBars.vue';
+import RankBars from '../Components/Charts/RankBars.vue';
 
 const props = defineProps({
     stats: Object,
+    numbers: Object,
     recentLogs: Array,
     needsUpdate: Boolean,
 });
@@ -29,29 +34,27 @@ const waiting = computed(() => [
     { href: '/finance?status=pending', icon: 'billing', count: props.stats.pending_invoices, title: t('فواتير لم تُدفع', 'unpaid invoices'), note: t('', 'Started but not completed') },
 ].filter((row) => row.count));
 
-const money = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const numbers = computed(() => [
-    { href: '/users', show: props.stats.total_users !== null, label: t('المستخدمون', 'Users'), value: props.stats.total_users, note: t(`النشطون: ${props.stats.active_users}`, `Active: ${props.stats.active_users}`) },
-    { href: '/subscriptions/history', show: props.stats.active_subscriptions !== null, label: t('الاشتراكات النشطة', 'Active subscriptions'), value: props.stats.active_subscriptions, note: t(`بانتظار الدفع: ${props.stats.pending_subscriptions}`, `Pending: ${props.stats.pending_subscriptions}`) },
-    { href: '/finance', show: props.stats.monthly_revenue !== null, label: t('إيرادات هذا الشهر', 'Revenue this month'), value: `${money(props.stats.monthly_revenue)} ${t('ر.س', 'SAR')}`, note: t(`منذ البداية: ${money(props.stats.net_revenue)} ر.س`, `All time: ${money(props.stats.net_revenue)} SAR`) },
-    { href: '/content', show: props.stats.total_content !== null, label: t('الملفات المنشورة', 'Published files'), value: props.stats.published_content, note: t(`المسودات: ${props.stats.draft_content}`, `Drafts: ${props.stats.draft_content}`) },
-].filter((row) => row.show));
+const amount = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const cards = computed(() => {
+    const { revenue, subscriptions, teachers, downloads } = props.numbers.cards;
+    return [
+        revenue && { ...revenue, href: '/finance', strong: true, label: t('الإيرادات', 'Revenue'), unit: t('ر.س', 'SAR') },
+        subscriptions && { ...subscriptions, href: '/subscriptions/history', label: t('اشتراكات جديدة', 'New subscriptions'), note: t(`النشط الآن: ${amount(props.stats.active_subscriptions)}`, `Active now: ${amount(props.stats.active_subscriptions)}`) },
+        teachers && { ...teachers, href: '/users', label: t('معلمون جدد', 'New teachers'), note: t(`الكل: ${amount(props.stats.total_users)}`, `All: ${amount(props.stats.total_users)}`) },
+        downloads && { ...downloads, href: '/content', label: t('التحميلات', 'Downloads'), note: t(`الملفات: ${amount(props.stats.published_content)}`, `Files: ${amount(props.stats.published_content)}`) },
+    ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: amount(total) }));
+});
 
-const sections = computed(() => {
-    const rows = [
-        { href: '/content', icon: 'content', show: can('content.view'), title: t('المواد والمحتوى', 'Subjects & content'), note: t('', 'Add content by service') },
-        { href: '/courses-management', icon: 'course', show: can('content.view'), title: t('الرخصة المهنية', 'Professional licence'), note: t('', 'Its courses and lessons') },
-        { href: '/subscriptions', icon: 'billing', show: can('subscriptions.view'), title: t('الباقات', 'Plans'), note: t('', 'Prices and what each plan opens') },
-        { href: '/users', icon: 'users', show: can('users.view'), title: t('المستخدمون', 'Users'), note: t('', 'Accounts and roles') },
-        { href: '/coupons', icon: 'percent', show: can('coupons.view'), title: t('كوبونات الخصم', 'Coupons'), note: t('', 'Codes and limits') },
-        { href: '/notifications-management', icon: 'bell', show: can('notifications.manage'), title: t('الإشعارات', 'Notifications'), note: t('', 'Send an alert to teachers') },
-        { href: '/landing-management', icon: 'site', show: can('landing.manage'), title: t('الصفحة الرئيسية', 'Home page'), note: t('', 'Site texts and sections') },
-    ].filter((row) => row.show);
+const ranks = computed(() => [
+    { key: 'plans', title: t('الباقات الأكثر مبيعًا', 'Best-selling plans'), none: t('لا اشتراكات في هذه الفترة', 'No subscriptions in these days') },
+    { key: 'subjects', title: t('المواد الأكثر تحميلًا', 'Most downloaded subjects'), none: t('لا تحميلات في هذه الفترة', 'No downloads in these days') },
+    { key: 'services', title: t('الخدمات الأكثر تحميلًا', 'Most downloaded services'), none: t('لا تحميلات في هذه الفترة', 'No downloads in these days') },
+].filter((rank) => props.numbers[rank.key]));
+const hasRevenue = computed(() => props.numbers.months?.some((row) => row.now || row.before));
 
-    return rows.length ? rows : [
-        { href: '/library', icon: 'library', title: t('موادي', 'My subjects'), note: t('', 'Subjects and files') },
-        { href: '/profile', icon: 'account', title: t('حسابي', 'My account'), note: t('', 'Your details and devices') },
-    ];
+const period = computed({
+    get: () => props.numbers.period,
+    set: (value) => router.get('/dashboard', { period: value }, { only: ['numbers'], preserveState: true, preserveScroll: true, replace: true }),
 });
 </script>
 
@@ -65,7 +68,7 @@ const sections = computed(() => {
 
         <div v-if="needsUpdate" class="rounded-[5px] border border-accent/30 bg-accent-soft px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p class="text-sm text-ink">{{ t('نسخة جديدة تنتظر التحديث.', 'A new version was published. The database needs an update for every page to work.') }}</p>
-            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-accent text-on-accent hover:bg-accent-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
+            <Link href="/system/update" class="inline-flex items-center justify-center min-h-[42px] px-4 text-sm font-medium rounded-[5px] bg-logo text-on-accent hover:bg-logo-hover transition-colors shrink-0">{{ t('تحديث الموقع', 'Update site') }}</Link>
         </div>
 
         <section v-if="waiting.length" data-tour="waiting" class="space-y-3">
@@ -76,28 +79,27 @@ const sections = computed(() => {
         </section>
         <p v-else data-tour="waiting" class="rounded-[5px] border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
 
-        <section data-tour="numbers" v-if="numbers.length" class="space-y-3">
-            <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Link
-                    v-for="row in numbers"
-                    :key="row.href"
-                    :href="row.href"
-                    class="group card-link p-4 rounded-[5px] border border-border bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                >
-                    <span class="flex items-start justify-between gap-2 text-xs text-ink-secondary">{{ row.label }} <CardArrow /></span>
-                    <span class="block text-xl sm:text-2xl font-bold text-ink tabular-nums mt-1">{{ row.value }}</span>
-                    <span class="block text-xs text-ink-secondary mt-1">{{ row.note }}</span>
-                </Link>
+        <section v-if="cards.length" data-tour="numbers" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
+                <FormChoice v-model="period" data-tour="period" class="max-sm:w-full sm:w-72" :label="t('الفترة', 'Period')" :options="[['month', t('30 يومًا', '30 days')], ['quarter', t('90 يومًا', '90 days')], ['year', t('سنة', 'Year')]]" />
+            </div>
+            <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                <StatTile v-for="card in cards" :key="card.href" v-bind="card" />
             </div>
         </section>
 
-        <section data-tour="sections" class="space-y-3">
-            <h2 class="text-base font-bold text-ink">{{ t('أقسام الإدارة', 'Sections') }}</h2>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <IconCard v-for="row in sections" :key="row.href" v-bind="row" />
-            </div>
-        </section>
+        <AppCard v-if="numbers.months" data-tour="months" :title="t('الإيرادات الشهرية', 'Revenue by month')">
+            <MonthBars v-if="hasRevenue" :rows="numbers.months" :unit="t('ر.س', 'SAR')" />
+            <EmptyState v-else icon="billing" :text="t('لا إيرادات بعد', 'No revenue yet')" />
+        </AppCard>
+
+        <div v-if="ranks.length" data-tour="ranks" class="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            <AppCard v-for="rank in ranks" :key="rank.key" :title="rank.title">
+                <RankBars v-if="numbers[rank.key].length" :key="numbers.period" :rows="numbers[rank.key]" />
+                <p v-else class="text-sm text-ink-secondary">{{ rank.none }}</p>
+            </AppCard>
+        </div>
 
         <AppCard data-tour="logs" v-if="recentLogs?.length" :title="t('آخر العمليات', 'Recent activity')" :padding="false">
             <template v-if="can('activity_logs.view')" #header>

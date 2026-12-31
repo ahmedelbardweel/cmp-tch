@@ -28,7 +28,7 @@ const tabs = computed(() => [
             :class="['min-h-[44px] px-5 max-sm:flex-1 inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors', active === tab.key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
         >
             {{ tab.label }}
-            <span v-if="tab.count" class="min-w-5 h-5 px-1.5 rounded-full bg-accent text-on-accent text-xs font-bold inline-flex items-center justify-center tabular-nums" :title="t('بانتظار الاعتماد', 'Waiting for approval')">{{ tab.count }}</span>
+            <span v-if="tab.count" class="min-w-5 h-5 px-1.5 rounded-full bg-logo text-on-accent text-xs font-bold inline-flex items-center justify-center tabular-nums" :title="t('بانتظار الاعتماد', 'Waiting for approval')">{{ tab.count }}</span>
         </Link>
     </nav>
 </template>

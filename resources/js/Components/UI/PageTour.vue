@@ -283,7 +283,7 @@ onUnmounted(() => {
 
                 <template v-else>
                     <div v-if="!single" class="h-1 bg-surface-subtle" aria-hidden="true">
-                        <div class="h-full bg-accent" :style="{ width: `${((tour.at + (index + 1) / steps.length) / stops.length) * 100}%` }" />
+                        <div class="h-full bg-logo" :style="{ width: `${((tour.at + (index + 1) / steps.length) / stops.length) * 100}%` }" />
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-between gap-2 -mt-1 mb-2">

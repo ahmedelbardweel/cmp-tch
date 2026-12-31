@@ -46,7 +46,7 @@ const opens = computed(() => props.compact || !!props.item.action_url);
         <span class="min-w-0 flex-1 block">
             <span class="flex items-start justify-between gap-2">
                 <span :class="['text-sm text-ink break-words', item.read_at ? 'font-medium' : 'font-semibold']">{{ item.title }}</span>
-                <span v-if="!item.read_at" class="w-2 h-2 rounded-full bg-accent mt-1.5 shrink-0">
+                <span v-if="!item.read_at" class="w-2 h-2 rounded-full bg-logo mt-1.5 shrink-0">
                     <span class="sr-only">{{ t('غير مقروء', 'Unread') }}</span>
                 </span>
             </span>

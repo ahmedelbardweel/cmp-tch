@@ -164,7 +164,7 @@ const directVideoSrc = computed(() => {
                         </div>
                         <div class="w-full h-2.5 rounded-[5px] bg-surface-subtle overflow-hidden border border-border-subtle">
                             <div
-                                class="h-full bg-accent transition-all duration-300"
+                                class="h-full bg-logo transition-all duration-300"
                                 :style="{ width: `${progress.percent}%` }"
                             />
                         </div>

@@ -60,7 +60,7 @@ const fail = () => {
             >
                 <UserAvatar :src="shown" :name="name" :size="`${size} border border-border transition-opacity group-hover:opacity-85`" />
                 <span v-if="busy" class="absolute inset-0 rounded-full bg-[#141919]/50 text-white flex items-center justify-center"><LoaderCircle class="w-6 h-6 animate-spin" :stroke-width="1.75" aria-hidden="true" /></span>
-                <span v-else class="absolute -bottom-1 -end-1 sm:bottom-0 sm:end-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-surface bg-accent text-on-accent flex items-center justify-center transition-colors group-hover:bg-accent-hover"><Camera class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></span>
+                <span v-else class="absolute -bottom-1 -end-1 sm:bottom-0 sm:end-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-surface bg-logo text-on-accent flex items-center justify-center transition-colors group-hover:bg-logo-hover"><Camera class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></span>
             </PhotoButton>
             <div v-if="$slots.default || hint" class="min-w-0 space-y-1.5">
                 <slot />

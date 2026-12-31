@@ -21,7 +21,7 @@ const access = computed(() => (props.file.is_free ? t('مجاني', 'Free') : t(
 const several = computed(() => version.value.attachments.length > 1);
 const button = 'relative z-10 flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[42px] px-3 text-sm font-medium whitespace-nowrap rounded-[5px] border transition duration-150 active:scale-[0.98]';
 // The colour of getting something, as in utils/actions.js
-const accent = 'bg-accent border-accent text-on-accent hover:bg-accent-hover';
+const accent = 'bg-logo border-accent text-on-accent hover:bg-logo-hover';
 const icon = { class: 'w-4 h-4 shrink-0', 'stroke-width': 1.75, 'aria-hidden': true };
 </script>
 

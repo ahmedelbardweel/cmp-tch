@@ -518,7 +518,7 @@ const logout = () => logoutForm.post('/logout');
                 />
 
                 <!-- Slide-over Panel -->
-                <div class="relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] bg-surface border-e border-border shadow-xl">
+                <div class="relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] logo-panel bg-surface border-e border-border shadow-xl">
                     <!-- Drawer Header -->
                     <div class="px-4 h-16 border-b border-border flex items-center justify-between gap-2 shrink-0">
                         <Link href="/dashboard" @click="closeMobileDrawer(false)">
@@ -686,7 +686,7 @@ const logout = () => logoutForm.post('/logout');
                                         <AppIcon :name="group.icon" size="w-4 h-4" class="opacity-85 shrink-0" />
                                         <span class="truncate">{{ group.label }}</span>
                                     </span>
-                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
+                                    <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                     <AppIcon
                                         name="chevronDown"
                                         size="w-4 h-4"
@@ -708,7 +708,7 @@ const logout = () => logoutForm.post('/logout');
                                         ]"
                                     >
                                         <span class="flex-1">{{ item.label }}</span>
-                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </Link>
                                 </div>
                             </template>
@@ -761,7 +761,7 @@ const logout = () => logoutForm.post('/logout');
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
             <!-- Desktop Sidebar -->
             <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-22">
-                <nav class="bg-surface border border-border rounded-[5px] p-1.5 space-y-1">
+                <nav class="logo-panel bg-surface border border-border rounded-[5px] p-1.5 space-y-1">
                     <!-- Dashboard -->
                     <div class="flex items-center gap-1">
                         <Link
@@ -904,7 +904,7 @@ const logout = () => logoutForm.post('/logout');
                                     <AppIcon :name="group.icon" size="w-4 h-4" />
                                     <span class="truncate">{{ group.label }}</span>
                                 </span>
-                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
+                                <span v-if="!isGroupOpen(group.key) && groupBadge(group)" class="ms-auto min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ groupBadge(group) }}</span>
                                 <AppIcon
                                     name="chevronDown"
                                     size="w-3.5 h-3.5"
@@ -926,7 +926,7 @@ const logout = () => logoutForm.post('/logout');
                                 >
                                     <span class="flex items-center gap-2">
                                         <span class="flex-1">{{ item.label }}</span>
-                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-accent text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
+                                        <span v-if="item.badge" class="min-w-5 px-1.5 rounded-[5px] bg-logo text-on-accent text-xs text-center tabular-nums">{{ item.badge }}</span>
                                     </span>
                                 </Link>
                             </div>

@@ -3,16 +3,16 @@ export function useActivityFormatter() {
         const isAr = locale === 'ar';
         const map = {
             auth: { ar: 'الدخول والأمان', en: 'Auth & Security', variant: 'primary', dot: 'bg-primary' },
-            subscriptions: { ar: 'الاشتراكات', en: 'Subscriptions', variant: 'accent', dot: 'bg-accent' },
+            subscriptions: { ar: 'الاشتراكات', en: 'Subscriptions', variant: 'accent', dot: 'bg-logo' },
             finance: { ar: 'المالية', en: 'Finance', variant: 'success', dot: 'bg-success' },
             content: { ar: 'الملفات', en: 'Files', variant: 'primary', dot: 'bg-primary' },
-            reviews: { ar: 'آراء المعلمين', en: 'Teacher Reviews', variant: 'accent', dot: 'bg-accent' },
+            reviews: { ar: 'آراء المعلمين', en: 'Teacher Reviews', variant: 'accent', dot: 'bg-logo' },
             users: { ar: 'المستخدمون', en: 'Users', variant: 'neutral', dot: 'bg-ink-muted' },
             devices: { ar: 'الأجهزة', en: 'Devices', variant: 'warning', dot: 'bg-warning' },
             roles: { ar: 'الصلاحيات', en: 'Permissions', variant: 'neutral', dot: 'bg-ink-muted' },
             settings: { ar: 'الإعدادات', en: 'Settings', variant: 'neutral', dot: 'bg-ink-muted' },
             news: { ar: 'أخبار الموقع', en: 'Site News', variant: 'primary', dot: 'bg-primary' },
-            notifications: { ar: 'الإشعارات', en: 'Notifications', variant: 'accent', dot: 'bg-accent' },
+            notifications: { ar: 'الإشعارات', en: 'Notifications', variant: 'accent', dot: 'bg-logo' },
         };
 
         const item = map[category] || { ar: category || 'عام', en: category || 'General', variant: 'neutral', dot: 'bg-ink-muted' };

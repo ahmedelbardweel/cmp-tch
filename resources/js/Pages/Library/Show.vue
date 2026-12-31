@@ -83,7 +83,7 @@ const details = computed(() => {
                 <a
                     v-if="itemAccess?.allowed"
                     :href="`/library/attachments/${att.id}/download`"
-                    class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 shrink-0 rounded-[5px] border border-accent bg-accent text-on-accent text-sm font-medium hover:bg-accent-hover transition duration-150 active:scale-[0.98]"
+                    class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 shrink-0 rounded-[5px] border border-accent bg-logo text-on-accent text-sm font-medium hover:bg-logo-hover transition duration-150 active:scale-[0.98]"
                 ><Download class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ locale === 'ar' ? 'تحميل الملف' : 'Download file' }}</a>
             </div>
             <p v-if="itemAccess?.allowed && !item.attachments?.length" class="p-4 sm:p-5 text-sm text-ink-secondary">{{ locale === 'ar' ? 'لم يُرفع ملف هنا بعد.' : 'No file uploaded here yet.' }}</p>

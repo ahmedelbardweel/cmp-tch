@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\ContactMessage;
 use App\Models\ContentItem;
+use App\Models\Invoice;
 use App\Models\Role;
 use App\Models\Subscription;
 use App\Models\TeacherReview;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\DatabaseUpdater;
-use App\Services\FinanceService;
+use App\Services\DashboardNumbers;
 use App\Services\SubjectBrowser;
 use App\Services\TeacherSubjectList;
 use App\Support\SchemaReady;
@@ -23,7 +24,7 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     public function __construct(
-        private readonly FinanceService $finance,
+        private readonly DashboardNumbers $numbers,
         private readonly SubjectBrowser $browser,
         private readonly TeacherSubjectList $subjects,
     ) {}
@@ -41,44 +42,25 @@ class DashboardController extends Controller
             return to_route('setup');
         }
 
-        $canViewFinance = $user->hasPermission('finance.view');
-        $financeSummary = $canViewFinance ? $this->finance->summary() : null;
-
-        $canViewUsers = $user->hasPermission('users.view');
-        $canViewSubscriptions = $user->hasPermission('subscriptions.view');
-        $canViewContent = $user->hasPermission('content.view');
-        $contentByStatus = ContentItem::query()->toBase()
-            ->selectRaw('status, count(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
         $canManageSite = $user->hasPermission('landing.manage');
 
         // null means the person may not see it
         $stats = [
             // Waiting for a decision
-            'in_review_content' => $user->hasPermission('content.review') ? (int) $contentByStatus->get(ContentItem::STATUS_IN_REVIEW, 0) : null,
+            'in_review_content' => $user->hasPermission('content.review') ? ContentItem::where('status', ContentItem::STATUS_IN_REVIEW)->count() : null,
             'pending_devices' => $user->hasPermission('devices.view')
                 ? UserDevice::where('status', UserDevice::STATUS_PENDING)->count()
                 : null,
             'new_messages' => $canManageSite ? ContactMessage::where('status', ContactMessage::STATUS_NEW)->count() : null,
             'pending_reviews' => $canManageSite ? TeacherReview::where('status', TeacherReview::STATUS_PENDING)->count() : null,
-            'pending_invoices' => $financeSummary ? $financeSummary['pending_invoices'] : null,
+            'pending_invoices' => $user->hasPermission('finance.view') ? Invoice::where('status', Invoice::STATUS_PENDING)->count() : null,
 
-            // Site numbers
-            'total_users' => $canViewUsers ? User::count() : null,
-            'active_users' => $canViewUsers ? User::where('is_active', true)->count() : null,
-            'active_subscriptions' => $canViewSubscriptions
+            // Beside the numbers of the period
+            'total_users' => $user->hasPermission('users.view') ? User::count() : null,
+            'active_subscriptions' => $user->hasPermission('subscriptions.view')
                 ? Subscription::where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->count()
                 : null,
-            'pending_subscriptions' => $canViewSubscriptions
-                ? Subscription::where('status', Subscription::STATUS_PENDING)->count()
-                : null,
-            'net_revenue' => $financeSummary ? $financeSummary['net_revenue'] : null,
-            'monthly_revenue' => $financeSummary ? $financeSummary['monthly_revenue'] : null,
-            'total_content' => $canViewContent ? (int) $contentByStatus->sum() : null,
-            'published_content' => (int) $contentByStatus->get(ContentItem::STATUS_PUBLISHED, 0),
-            'draft_content' => $canViewContent ? (int) $contentByStatus->get(ContentItem::STATUS_DRAFT, 0) : null,
+            'published_content' => ContentItem::where('status', ContentItem::STATUS_PUBLISHED)->count(),
         ];
 
         $recentLogs = $user->hasPermission('activity_logs.view')
@@ -87,6 +69,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'stats' => $stats,
+            'numbers' => $this->numbers->for($user, in_array($request->query('period'), array_keys(DashboardNumbers::PERIODS), true) ? $request->query('period') : 'year'),
             'recentLogs' => $recentLogs,
             'needsUpdate' => $needsUpdate,
         ]);

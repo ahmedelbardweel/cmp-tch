@@ -97,7 +97,7 @@ onUnmounted(() => {
             <AppIcon name="bell" size="w-4 h-4" />
             <span
                 v-if="unread > 0"
-                class="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-[5px] bg-accent text-on-accent text-[10px] font-bold flex items-center justify-center"
+                class="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-[5px] bg-logo text-on-accent text-[10px] font-bold flex items-center justify-center"
             >{{ unread > 99 ? '99+' : unread }}</span>
         </button>
 

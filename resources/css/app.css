@@ -24,7 +24,10 @@
     --color-accent-hover: #8F5013;
     --color-accent-soft: #FBF4EC;
     --color-accent-muted: #F0D9BE;
-    --color-on-accent: #FFFFFF;
+    --color-on-accent: #1F1408;
+    /* The orange of the logo itself: buttons and charts. As small text it is too light, so text takes the accent above. */
+    --color-logo: #C87828;
+    --color-logo-hover: #B96B1E;
 
     /* Calm Neutrals & Light Gray Borders */
     --color-canvas: #F9FAFA;
@@ -66,6 +69,8 @@
     --color-accent-soft: #2E2318;
     --color-accent-muted: #523921;
     --color-on-accent: #1F1408;
+    --color-logo: #D98A3A;
+    --color-logo-hover: #E39A4E;
 
     --color-canvas: #141919;
     --color-surface: #1B2222;
@@ -103,6 +108,30 @@
     &:active {
         background-color: var(--color-primary-muted);
     }
+}
+
+/* A panel in the dark colour of the logo, the same by day and by night. What is inside it needs no other classes. */
+.logo-panel {
+    --color-surface: #2C3737;
+    --color-surface-subtle: #394747;
+    --color-canvas: #232C2C;
+    --color-border: #3D4B4B;
+    --color-border-subtle: #445353;
+    --color-border-strong: #5D7272;
+    --color-ink: #FFFFFF;
+    --color-ink-secondary: #D3DCDC;
+    --color-ink-muted: #AEBCBC;
+    --color-primary: #5D7272;
+    --color-primary-hover: #6D8484;
+    --color-primary-muted: #445353;
+    /* The page that is open wears the orange of the logo */
+    --color-primary-soft: #DC8D3C;
+    --color-primary-dark: #1F1408;
+    --color-accent: #E39A4E;
+    --color-accent-soft: #4A3B2B;
+    --color-on-accent: #1F1408;
+    --color-logo: #DC8D3C;
+    color: var(--color-ink);
 }
 
 @layer base {
@@ -205,6 +234,42 @@
     60% {
         transform: scale(1.15);
     }
+}
+
+/* Charts are drawn once: bars grow from their base, lines from the first day */
+@keyframes chart-grow {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes chart-reach {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes chart-wipe {
+    from {
+        clip-path: inset(0 0 0 100%);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+
+.chart-grow {
+    transform-origin: bottom;
+    animation: chart-grow 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.chart-reach {
+    transform-origin: right;
+    animation: chart-reach 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.chart-wipe {
+    animation: chart-wipe 600ms ease-out;
 }
 
 .fade-in {
@@ -360,21 +425,21 @@
     white-space: nowrap;
 }
 
-.action-bar :is(button, a:not(:has(> button))):not(.bg-primary, .bg-accent) {
+.action-bar :is(button, a:not(:has(> button))):not(.bg-primary, .bg-logo) {
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     color: var(--color-ink);
 }
 
-.action-bar :is(button, a:not(:has(> button))):not(.bg-primary, .bg-accent):hover {
+.action-bar :is(button, a:not(:has(> button))):not(.bg-primary, .bg-logo):hover {
     border-color: var(--color-primary);
 }
 
-.action-bar .is-danger:not(.bg-primary, .bg-accent) {
+.action-bar .is-danger:not(.bg-primary, .bg-logo) {
     color: var(--color-danger);
 }
 
-.action-bar .is-danger:not(.bg-primary, .bg-accent):hover {
+.action-bar .is-danger:not(.bg-primary, .bg-logo):hover {
     border-color: var(--color-danger);
 }
 

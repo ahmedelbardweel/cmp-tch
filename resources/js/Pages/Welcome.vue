@@ -222,7 +222,7 @@ onUnmounted(() => {
                             v-if="landing.show_pricing && plans?.length"
                             href="#pricing"
                             @click.prevent="scrollToPricing"
-                            class="max-sm:flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
+                            class="max-sm:flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-7 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-sm sm:text-base font-medium border border-[#E39A4E]/40 shadow-sm transition-colors"
                         >
                             <span>{{ locale === 'ar' ? 'الاشتراكات' : 'Subscriptions' }}</span>
                             <ArrowDown class="w-4 h-4 shrink-0" :stroke-width="2" />
@@ -440,7 +440,7 @@ onUnmounted(() => {
                     <div v-if="landing.show_contact ?? true" class="flex justify-center">
                         <a
                             href="#contact"
-                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-[5px] bg-[#A65E18] hover:bg-[#8F5013] text-white text-sm font-medium transition"
+                            class="min-h-[42px] px-6 inline-flex items-center justify-center rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-sm font-medium transition"
                         >
                             {{ locale === 'ar' ? 'تواصل معنا' : 'Contact Us' }}
                         </a>

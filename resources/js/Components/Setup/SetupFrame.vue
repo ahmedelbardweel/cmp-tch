@@ -31,7 +31,7 @@ const { t } = useNames();
             <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3">
                 <div class="sm:hidden space-y-2">
                     <p class="text-sm text-ink-secondary">{{ t(`الخطوة ${at + 1} من ${steps.length}`, `Step ${at + 1} of ${steps.length}`) }}</p>
-                    <div class="h-1.5 rounded-full bg-primary-soft overflow-hidden"><div class="h-full bg-accent motion-safe:transition-all" :style="{ width: `${((at + 1) / steps.length) * 100}%` }" /></div>
+                    <div class="h-1.5 rounded-full bg-primary-soft overflow-hidden"><div class="h-full bg-logo motion-safe:transition-all" :style="{ width: `${((at + 1) / steps.length) * 100}%` }" /></div>
                 </div>
                 <ol class="hidden sm:flex gap-2">
                     <li v-for="(row, n) in steps" :key="row.key" class="flex-1">
@@ -42,7 +42,7 @@ const { t } = useNames();
                             :class="['w-full flex items-center gap-2 text-xs text-start enabled:cursor-pointer enabled:hover:text-ink', n === at ? 'text-ink font-semibold' : 'text-ink-secondary']"
                             @click="emit('go', n)"
                         >
-                            <span :class="['w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 border', n < at ? 'bg-success-soft border-success/30 text-success' : n === at ? 'bg-accent border-accent text-on-accent' : 'border-border text-ink-muted']">
+                            <span :class="['w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 border', n < at ? 'bg-success-soft border-success/30 text-success' : n === at ? 'bg-logo border-accent text-on-accent' : 'border-border text-ink-muted']">
                                 <Check v-if="n < at" class="w-3.5 h-3.5" :stroke-width="2.5" aria-hidden="true" />
                                 <template v-else>{{ n + 1 }}</template>
                             </span>

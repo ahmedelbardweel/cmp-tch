@@ -41,7 +41,7 @@ const shownGroup = computed(() => groups.value.find((g) => g.kind === shown.valu
                 </span>
                 <template v-if="lessons.length">
                     <span class="flex items-center gap-3">
-                        <span class="flex-1 h-1.5 rounded-[5px] bg-surface-subtle border border-border-subtle overflow-hidden"><span class="block h-full bg-accent transition-all duration-300" :style="{ width: `${percent}%` }" /></span>
+                        <span class="flex-1 h-1.5 rounded-[5px] bg-surface-subtle border border-border-subtle overflow-hidden"><span class="block h-full bg-logo transition-all duration-300" :style="{ width: `${percent}%` }" /></span>
                         <span class="text-xs font-semibold text-ink-secondary tabular-nums" dir="ltr">{{ done.length }}/{{ lessons.length }}</span>
                     </span>
                     <span class="flex flex-wrap gap-x-4 gap-y-1 text-xs font-normal text-ink-secondary">

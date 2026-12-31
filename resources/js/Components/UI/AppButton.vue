@@ -44,7 +44,7 @@ const classes = computed(() => {
 
     const variants = {
         primary: 'bg-primary text-white border border-primary hover:bg-primary-hover',
-        accent: 'bg-accent text-on-accent border border-accent hover:bg-accent-hover',
+        accent: 'bg-logo text-on-accent border border-logo hover:bg-logo-hover',
         success: 'is-success bg-success-soft text-success border border-success/30 hover:border-success',
         secondary: 'bg-surface text-ink border border-border hover:bg-surface-subtle hover:border-border-strong',
         soft: 'bg-primary-soft text-primary-dark border border-transparent hover:bg-primary-muted',

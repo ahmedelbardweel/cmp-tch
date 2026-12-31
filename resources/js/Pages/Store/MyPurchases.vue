@@ -78,7 +78,7 @@ const statusLabel = (status) => {
                         v-for="file in order.status === 'paid' && order.download_count < order.max_downloads ? downloadsOf(order) : []"
                         :key="file.href"
                         :href="file.href"
-                        class="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 rounded-[5px] bg-accent hover:bg-accent-hover text-on-accent text-xs font-medium transition"
+                        class="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 rounded-[5px] bg-logo hover:bg-logo-hover text-on-accent text-xs font-medium transition"
                     >
                         <Download class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
                         <span>{{ file.name ? `تحميل ${file.name}` : 'تحميل' }}</span>
