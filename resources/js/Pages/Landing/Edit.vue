@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { ArrowLeftRight } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
@@ -23,11 +24,16 @@ const props = defineProps({
 
 const { locale, t } = useNames();
 
-// A video on this page: what was typed for each of the two ways is kept, and only the chosen one is saved
+// A video on this page: a link, or a file already sent to the site
 let lastKey = 0;
 const videoRow = (video = {}) => {
     const stored = uploadedVideo(video.url);
-    return { key: ++lastKey, title: video.title || '', device: video.device || 'all', way: stored ? 'file' : 'link', link: stored ? '' : video.url || '', stored };
+    return { key: ++lastKey, title: video.title || '', device: video.device || 'all', link: stored ? '' : video.url || '', stored };
+};
+// The first two places are always there: the video of computers, then the one of phones. The rest are for every device.
+const videoRows = (videos = []) => {
+    const own = ['computer', 'phone'].map((device) => videos.find((video) => video.device === device) || { device });
+    return [...own, ...videos.filter((video) => !own.includes(video))].map(videoRow);
 };
 
 const form = useForm({
@@ -94,7 +100,7 @@ const form = useForm({
 
     home_extra: {
         show_video: props.landing.home_extra?.show_video ?? true,
-        videos: (props.landing.home_extra?.videos || []).map(videoRow),
+        videos: videoRows(props.landing.home_extra?.videos || []),
         show_app: props.landing.home_extra?.show_app ?? true,
         app_title: props.landing.home_extra?.app_title || '',
         app_text: props.landing.home_extra?.app_text || '',
@@ -172,8 +178,17 @@ const removeAboutPoint = async (idx) => {
 
 const addVideo = () => form.home_extra.videos.push(videoRow());
 const removeVideo = async (idx) => {
-    if (await askConfirm(t(`حذف الفيديو رقم ${idx + 1}؟ لن يُحذف نهائياً إلا بعد حفظ التغييرات.`, `Remove video #${idx + 1}? Changes are applied when you save.`))) form.home_extra.videos.splice(idx, 1);
+    if (await askConfirm(t('حذف هذا الفيديو؟ لن يُحذف نهائياً إلا بعد حفظ التغييرات.', 'Remove this video? Changes are applied when you save.'))) form.home_extra.videos.splice(idx, 1);
 };
+// The two videos change places, each with the file chosen for it
+const swapVideos = () => {
+    const [computer, phone, ...rest] = form.home_extra.videos;
+    form.home_extra.videos = [{ ...phone, device: 'computer' }, { ...computer, device: 'phone' }, ...rest];
+};
+const videoCount = computed(() => form.home_extra.videos.filter((row) => row.link || row.stored).length);
+// An empty place is not sent, so an error is looked up by the order the videos were sent in
+let sentKeys = [];
+const videoError = (row, field) => form.errors[`home_extra.videos.${sentKeys.indexOf(row.key)}.${field}`];
 
 const addFaq = () => {
     openSections.faq = true;
@@ -194,7 +209,7 @@ const removeFaq = async (idx) => {
 // Files chosen for the videos, by the key of their row. They are sent one after the other when the page is saved.
 const videoFiles = new Map();
 const summaries = reactive({});
-const upload = ref(null); // { title, compressing, progress }
+const upload = ref(null); // { name, compressing, progress }
 const uploadError = ref('');
 let sending = null;
 const stopUpload = () => sending?.abort();
@@ -211,11 +226,13 @@ const sendVideos = async () => {
     sending = run;
     uploadError.value = '';
     try {
-        for (const row of [...form.home_extra.videos]) {
-            const file = row.way === 'file' && videoFiles.get(row.key);
+        for (const { key } of [...form.home_extra.videos]) {
+            const row = form.home_extra.videos.find((video) => video.key === key);
+            const file = videoFiles.get(row.key);
             if (!file) continue;
-            upload.value = { title: row.title, compressing: true, progress: { percentage: 0 } };
-            const sent = await sendHomeVideo(file, { signal: run.signal, locale: locale.value, onStep: (step) => { upload.value = { title: row.title, ...step }; } });
+            const name = { computer: t('فيديو الكمبيوتر', 'the computer video'), phone: t('فيديو الجوال', 'the phone video') }[row.device] || t('الفيديو', 'the video');
+            upload.value = { name, compressing: true, progress: { percentage: 0 } };
+            const sent = await sendHomeVideo(file, { signal: run.signal, locale: locale.value, onStep: (step) => { upload.value = { name, ...step }; } });
             row.stored = sent.url;
             if (sent.summary) summaries[row.key] = sent.summary;
             videoFiles.delete(row.key);
@@ -233,9 +250,11 @@ const sendVideos = async () => {
 const submit = async () => {
     if (form.processing || sending) return;
     if (!(await sendVideos())) return;
+    const filled = form.home_extra.videos.filter((row) => row.link || row.stored || row.device === 'all');
+    sentKeys = filled.map((row) => row.key);
     form.transform((data) => ({
         ...data,
-        home_extra: { ...data.home_extra, videos: data.home_extra.videos.map((row) => ({ title: row.title, device: row.device, url: row.way === 'file' ? row.stored : row.link })) },
+        home_extra: { ...data.home_extra, videos: filled.map((row) => ({ title: row.title, device: row.device, url: row.link || row.stored })) },
     })).put('/landing-management', { preserveScroll: true });
 };
 </script>
@@ -273,16 +292,12 @@ const submit = async () => {
                 </FormSection>
             </FormFold>
             <AppAlert v-if="!extraReady" variant="warning">{{ t('لإضافة الفيديوهات وروابط التطبيق، اضغط الزر في صفحة «تحديث الموقع» مرة واحدة.', 'To add videos and the app links, press the button on the site update page once.') }}</AppAlert>
-            <FormFold v-if="extraReady" v-model:open="openSections.video" :title="t('الفيديوهات', 'Videos')" :error="sectionHasError('video')" :count="form.home_extra.videos.length" :note="t('من يوتيوب أو من جهازك. يظهر القسم في الصفحة الرئيسية بعد إضافة أول فيديو.', 'From YouTube or your computer. The section shows once there is a video.')">
+            <FormFold v-if="extraReady" v-model:open="openSections.video" :title="t('الفيديوهات', 'Videos')" :error="sectionHasError('video')" :count="videoCount" :note="t('فيديو للكمبيوتر وفيديو للجوال. ارفع الملف أو ضع رابطه، ثم احفظ التغييرات.', 'One for computers and one for phones. Upload a file or give its link, then save.')">
                 <FormSection>
-                    <div v-for="(row, idx) in form.home_extra.videos" :key="row.key" class="wide rounded-ctl border border-border">
-                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
-                            <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
-                            <AppButton action="delete" size="sm" class="min-h-[40px]" :disabled="Boolean(upload)" @click="removeVideo(idx)">{{ t('حذف', 'Delete') }}</AppButton>
-                        </div>
-                        <VideoFields v-model="form.home_extra.videos[idx]" :title-error="form.errors[`home_extra.videos.${idx}.title`]" :url-error="form.errors[`home_extra.videos.${idx}.url`]" :summary="summaries[row.key]" @choose="chooseVideo(row, $event)" />
-                    </div>
-                    <div v-if="form.home_extra.videos.length < 8" class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addVideo">{{ t('إضافة فيديو', 'Add a video') }}</AppButton></div>
+                    <VideoFields v-for="(row, idx) in form.home_extra.videos" :key="row.key" v-model="form.home_extra.videos[idx]" :title-error="videoError(row, 'title')" :url-error="videoError(row, 'url')" :summary="summaries[row.key]" :disabled="Boolean(upload)" @choose="chooseVideo(row, $event)" @remove="removeVideo(idx)" />
+                    <div class="wide flex flex-wrap gap-2">
+                        <AppButton v-if="videoCount > 1" variant="secondary" class="min-h-[44px] max-sm:w-full" :disabled="Boolean(upload)" @click="swapVideos"><ArrowLeftRight class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ t('بدّل فيديو الكمبيوتر وفيديو الجوال', 'Swap the computer and phone videos') }}</AppButton>
+                        <AppButton v-if="form.home_extra.videos.length < 8" action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addVideo">{{ t('إضافة فيديو لكل الأجهزة', 'Add a video for every device') }}</AppButton></div>
                 </FormSection>
             </FormFold>
             <FormFold v-if="extraReady" v-model:open="openSections.app" :title="t('تطبيق الجوال', 'Phone app')" :error="sectionHasError('app')" :note="t('المتجر الذي لا رابط له يظهر بكلمة «قريبًا».', 'A store without an address says «coming».')">
@@ -373,7 +388,7 @@ const submit = async () => {
             <!-- Stays in sight while the page is scrolled -->
             <div class="sheet sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-ctl border border-border bg-surface space-y-3">
                 <AppAlert v-if="uploadError" variant="danger">{{ uploadError }}</AppAlert>
-                <UploadProgressBar :processing="Boolean(upload)" :label="upload?.compressing ? t(`جارٍ ضغط الفيديو: ${upload.title}`, `Compressing: ${upload.title}`) : ''" :progress="upload?.progress" />
+                <UploadProgressBar :processing="Boolean(upload)" :label="upload?.compressing ? t(`جارٍ ضغط ${upload.name}`, `Compressing: ${upload.name}`) : ''" :progress="upload?.progress" />
                 <p v-if="upload" class="text-sm text-ink-secondary">{{ t('أبقِ الصفحة مفتوحة حتى ينتهي الرفع.', 'Keep this page open until the upload ends.') }}</p>
                 <div class="flex flex-wrap gap-2">
                     <AppButton action="save" :loading="form.processing || Boolean(upload)" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ upload?.compressing ? t('جارٍ الضغط...', 'Compressing...') : upload ? t('جارٍ الرفع...', 'Uploading...') : form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>

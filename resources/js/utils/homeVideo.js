@@ -15,7 +15,7 @@ export const isPhone = () =>
 /** The videos this visitor sees: those for every device and those for theirs. When none is for theirs, all of them. */
 export const videosForDevice = (videos) => {
     const all = (videos || [])
-        .map((video) => ({ ...video, id: youtubeId(video.url), file: uploadedVideo(video.url), tall: /\/shorts\//.test(video.url) }))
+        .map((video) => ({ ...video, id: youtubeId(video.url), file: uploadedVideo(video.url) }))
         .filter((video) => video.id || video.file);
     const hidden = isPhone() ? 'computer' : 'phone';
     const mine = all.filter((video) => video.device !== hidden);

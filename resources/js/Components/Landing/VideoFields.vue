@@ -1,59 +1,96 @@
 <script setup>
-import { computed } from 'vue';
-import { Link2, Monitor, MonitorSmartphone, Smartphone, Upload } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { Monitor, MonitorSmartphone, Smartphone, Trash2, Video } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import { youtubeId } from '../../utils/homeVideo';
 import AppInput from '../UI/AppInput.vue';
 import FormFile from '../Form/FormFile.vue';
 
-// One video of the home page: its title, the device it is for, and either a YouTube address or a file from the computer
+// The place of one video of the home page: who sees it, its picture, and a file or a YouTube address, the way a lesson takes them
 const row = defineModel({ type: Object, required: true });
-defineProps({
+const props = defineProps({
     titleError: { type: String, default: '' },
     urlError: { type: String, default: '' },
-    // What compressing saved, e.g. "40 MB → 12 MB"
+    // What compressing saved
     summary: { type: String, default: '' },
+    disabled: { type: Boolean, default: false },
 });
-const emit = defineEmits(['choose']);
+const emit = defineEmits(['choose', 'remove']);
 const { t } = useNames();
-const ways = computed(() => [
-    { key: 'link', icon: Link2, label: t('رابط يوتيوب', 'YouTube link') },
-    { key: 'file', icon: Upload, label: t('رفع فيديو', 'Upload a video') },
-]);
-const devices = computed(() => [
-    { key: 'all', icon: MonitorSmartphone, label: t('كل الأجهزة', 'Every device') },
-    { key: 'phone', icon: Smartphone, label: t('الجوال فقط', 'Phones only') },
-    { key: 'computer', icon: Monitor, label: t('الكمبيوتر فقط', 'Computers only') },
-]);
-const chip = (on) => ['min-h-[44px] max-sm:flex-1 px-4 rounded-full border text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors whitespace-nowrap', on ? 'bg-primary text-white border-primary font-medium' : 'bg-surface border-border text-ink-secondary hover:border-primary hover:text-ink'];
+
+const place = computed(() => ({
+    computer: { icon: Monitor, name: t('فيديو الكمبيوتر', 'Computer video'), note: t('يظهر لمن يفتح الموقع من الكمبيوتر.', 'Shown on computers.') },
+    phone: { icon: Smartphone, name: t('فيديو الجوال', 'Phone video'), note: t('يظهر لمن يفتح الموقع من الجوال.', 'Shown on phones.') },
+    all: { icon: MonitorSmartphone, name: t('فيديو إضافي', 'Another video'), note: t('يظهر على كل الأجهزة.', 'Shown on every device.') },
+})[row.value.device]);
+
+const local = ref(''); // The chosen file, shown before it is sent
+const tall = ref(false);
+const fileField = ref(0); // A new number empties the file field
+const setLocal = (address) => {
+    if (local.value) URL.revokeObjectURL(local.value);
+    local.value = address;
+    tall.value = false;
+};
+onBeforeUnmount(() => setLocal(''));
+
+const youtube = computed(() => youtubeId(row.value.link));
+const film = computed(() => (row.value.link ? '' : local.value || row.value.stored));
+const filled = computed(() => Boolean(row.value.link || film.value));
+
+const choose = (file) => {
+    setLocal(file ? URL.createObjectURL(file) : '');
+    if (file) row.value.link = '';
+    emit('choose', file);
+};
+// A file and a link never stand together: the last one given is the video
+const typeLink = (link) => {
+    row.value.link = link;
+    if (!link || !film.value && !local.value) return;
+    clearFile();
+};
+const clearFile = () => {
+    setLocal('');
+    fileField.value++;
+    row.value.stored = '';
+    emit('choose', null);
+};
+const clear = () => {
+    if (row.value.device === 'all') return emit('remove');
+    row.value.link = '';
+    row.value.title = '';
+    clearFile();
+};
 </script>
 
 <template>
-    <div class="p-4 grid gap-4">
-        <AppInput v-model="row.title" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: أول مرة؟ ابدأ من هنا" :error="titleError" required />
-        <div role="group" :aria-label="t('يظهر على', 'Shown on')" class="grid gap-2">
-            <p class="text-sm font-medium text-ink">{{ t('يظهر على', 'Shown on') }}</p>
-            <div class="flex flex-wrap gap-2">
-                <button v-for="device in devices" :key="device.key" type="button" :aria-pressed="row.device === device.key" :class="chip(row.device === device.key)" @click="row.device = device.key">
-                    <component :is="device.icon" class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ device.label }}
-                </button>
+    <div role="group" :aria-label="place.name" class="rounded-ctl border border-border">
+        <div class="flex items-center gap-3 px-4 py-3 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-primary text-white inline-flex items-center justify-center"><component :is="place.icon" class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" /></span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-sm sm:text-base font-bold text-ink">{{ place.name }}</span>
+                <span class="block text-xs text-ink-secondary leading-relaxed">{{ place.note }}</span>
+            </span>
+            <button v-if="filled || row.device === 'all'" type="button" :disabled="disabled" class="w-11 h-11 shrink-0 rounded-full inline-flex items-center justify-center text-danger hover:bg-danger/10 transition-colors cursor-pointer disabled:opacity-50" :aria-label="t(`إزالة ${place.name}`, `Remove: ${place.name}`)" @click="clear"><Trash2 class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></button>
+        </div>
+        <div class="p-4 grid gap-4">
+            <div class="aspect-video rounded-ctl overflow-hidden bg-panel text-white/70 flex items-center justify-center">
+                <video v-if="film" :key="film" :src="`${film}#t=0.5`" preload="metadata" controls muted playsinline class="w-full h-full object-contain" @loadedmetadata="tall = $event.target.videoHeight > $event.target.videoWidth" />
+                <img v-else-if="youtube" :src="`https://i.ytimg.com/vi/${youtube}/hqdefault.jpg`" alt="" class="w-full h-full object-contain" />
+                <span v-else class="flex flex-col items-center gap-2 text-sm"><Video class="w-7 h-7" :stroke-width="1.5" aria-hidden="true" />{{ t('لا يوجد فيديو بعد', 'No video yet') }}</span>
             </div>
+            <p v-if="film && tall" role="alert" class="rounded-ctl border border-logo bg-band p-3 text-sm text-ink leading-relaxed">{{ t('هذا الفيديو مصوّر بالطول، فيظهر داخل الإطار العريض بهوامش على الجانبين. الأفضل فيديو مصوّر بالعرض.', 'This video is tall, so it plays in the wide frame with margins at its sides. A wide video suits it better.') }}</p>
+            <FormFile
+                :key="fileField"
+                :label="row.stored ? t('استبدال الفيديو', 'Replace the video') : t('رفع فيديو', 'Upload a video')"
+                accept=".mp4,.webm,.mov"
+                :current="row.stored ? t('فيديو مرفوع', 'An uploaded video') : ''"
+                :hint="summary ? t(`بعد الضغط: ${summary}`, `Compressed: ${summary}`) : ''"
+                :error="row.link ? '' : urlError"
+                @choose="choose"
+            />
+            <AppInput :model-value="row.link" type="url" dir="ltr" :label="t('أو رابط يوتيوب', 'Or a YouTube link')" placeholder="https://youtu.be/..." :error="row.link ? urlError : ''" @update:model-value="typeLink" />
+            <AppInput v-model="row.title" dir="rtl" :label="t('عنوان الفيديو (اختياري)', 'Title (optional)')" placeholder="مثال: أول مرة؟ ابدأ من هنا" :error="titleError" />
         </div>
-        <div role="group" :aria-label="t('مصدر الفيديو', 'Where the video is')" class="flex flex-wrap gap-2">
-            <button v-for="way in ways" :key="way.key" type="button" :aria-pressed="row.way === way.key" :class="chip(row.way === way.key)" @click="row.way = way.key">
-                <component :is="way.icon" class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />{{ way.label }}
-            </button>
-        </div>
-        <AppInput v-if="row.way === 'link'" v-model="row.link" type="url" dir="ltr" :label="t('رابط الفيديو', 'Video address')" placeholder="https://www.youtube.com/watch?v=..." :error="urlError" required />
-        <!-- Kept while the other way is shown, so the chosen file is not lost -->
-        <FormFile
-            v-show="row.way === 'file'"
-            :label="row.stored ? t('استبدال الفيديو', 'Replace the video') : t('ملف الفيديو', 'Video file')"
-            accept=".mp4,.webm,.mov"
-            :current="row.stored ? t('فيديو مرفوع', 'An uploaded video') : ''"
-            :hint="summary ? t(`بعد الضغط: ${summary}`, `Compressed: ${summary}`) : t('يُضغط الفيديو ثم يُرفع عند حفظ التغييرات.', 'It is compressed, then uploaded when you save.')"
-            :error="row.way === 'file' ? urlError : ''"
-            required
-            @choose="emit('choose', $event)"
-        />
     </div>
 </template>

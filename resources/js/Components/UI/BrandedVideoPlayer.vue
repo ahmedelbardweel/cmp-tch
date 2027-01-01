@@ -29,7 +29,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['ended', 'size']);
+const emit = defineEmits(['ended']);
 const { locale } = useLocale();
 
 const containerRef = ref(null);
@@ -263,7 +263,6 @@ const onLoadedMetadata = () => {
     const v = videoRef.value;
     if (!v) return;
     syncDuration(v);
-    emit('size', { width: v.videoWidth, height: v.videoHeight });
     v.playbackRate = playbackRate.value;
     if (resumeAt > 0) {
         v.currentTime = resumeAt;
