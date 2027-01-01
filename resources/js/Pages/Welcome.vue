@@ -8,9 +8,10 @@ import ContactSection from '../Components/Landing/ContactSection.vue';
 import HomeApp from '../Components/Landing/HomeApp.vue';
 import HomeFeatures from '../Components/Landing/HomeFeatures.vue';
 import HomeFinder from '../Components/Landing/HomeFinder.vue';
-import HomeLicenceReviews from '../Components/Landing/HomeLicenceReviews.vue';
+import HomeLicencePanel from '../Components/Landing/HomeLicencePanel.vue';
 import HomePaths from '../Components/Landing/HomePaths.vue';
 import HomePlans from '../Components/Landing/HomePlans.vue';
+import HomeReviews from '../Components/Landing/HomeReviews.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
 import HomeVideo from '../Components/Landing/HomeVideo.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
@@ -53,8 +54,9 @@ const openFaq = ref(0);
         <HomeFeatures :services="services" />
         <HomeFinder v-if="subjects.length" :subjects="subjects" />
         <HomeApp v-if="extra.show_app ?? true" :app="extra" />
-        <HomeLicenceReviews :license="license" :reviews="reviews" :show-reviews="Boolean(landing.show_reviews ?? true)" />
+        <HomeLicencePanel v-if="license" :license="license" />
         <HomePlans v-if="plans.length" :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
+        <HomeReviews v-if="landing.show_reviews ?? true" :reviews="reviews" />
 
         <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px]">
             <SectionHead :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />

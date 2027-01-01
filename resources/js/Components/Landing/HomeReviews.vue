@@ -13,14 +13,11 @@ import SlideRow from './SlideRow.vue';
 // Only what the owner approved, and a button for anyone to add an opinion, which waits for the owner first.
 const props = defineProps({
     reviews: { type: Array, default: () => [] },
-    // Beside the licence on a computer: two cards on a slide
-    side: { type: Boolean, default: false },
 });
 const { t } = useNames();
 const page = usePage();
 const signedIn = computed(() => Boolean(page.props.auth?.user));
-const size = computed(() => (props.side ? 2 : 3));
-const pages = computed(() => Array.from({ length: Math.ceil(props.reviews.length / size.value) }, (_, n) => props.reviews.slice(n * size.value, (n + 1) * size.value)));
+const pages = computed(() => Array.from({ length: Math.ceil(props.reviews.length / 3) }, (_, n) => props.reviews.slice(n * 3, n * 3 + 3)));
 
 const writing = ref(false);
 const sent = ref(false);
@@ -37,13 +34,13 @@ const submit = () => form.post('/reviews', {
 </script>
 
 <template>
-    <section id="reviews" class="scroll-mt-20 flex flex-col min-w-0">
+    <section id="reviews" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px]">
         <SectionHead :title="t('آراء المعلمين', 'What teachers say')" :text="t('كلمات من زملائك في الميدان.', 'Words from your colleagues.')" />
-        <div class="mt-5 sm:mt-7 flex-1 flex flex-col">
-            <SlideRow v-if="pages.length" class="flex-1" :pages="pages" :label="t('آراء المعلمين', 'Teacher reviews')">
+        <div class="mt-5 sm:mt-7 flex flex-col">
+            <SlideRow v-if="pages.length" :pages="pages" :label="t('آراء المعلمين', 'Teacher reviews')">
                 <template #default="{ page: group }">
-                    <div :class="['h-full grid gap-3 sm:gap-4', side ? '' : 'md:grid-cols-3']">
-                        <figure v-for="rev in group" :key="rev.id" class="rounded-card border border-border bg-surface p-5 flex flex-col min-w-0">
+                    <div class="h-full flex flex-col md:flex-row md:justify-center gap-3 sm:gap-4">
+                        <figure v-for="rev in group" :key="rev.id" class="md:w-[calc((100%-2rem)/3)] rounded-card border border-border bg-surface p-5 flex flex-col min-w-0">
                             <div class="flex gap-0.5" role="img" :aria-label="t(`${rev.rating} من 5`, `${rev.rating} of 5`)">
                                 <Star v-for="n in 5" :key="n" :class="['w-[18px] h-[18px]', n <= rev.rating ? 'text-logo fill-current' : 'text-border-strong']" :stroke-width="1.5" aria-hidden="true" />
                             </div>
@@ -56,7 +53,7 @@ const submit = () => form.post('/reviews', {
                     </div>
                 </template>
             </SlideRow>
-            <p v-else class="flex-1 min-h-40 grid place-items-center rounded-card border border-dashed border-border-strong p-6 text-center text-base text-ink-secondary">{{ t('كن أول من يكتب رأيه في الموقع.', 'Be the first to write an opinion.') }}</p>
+            <p v-else class="min-h-40 grid place-items-center rounded-card border border-dashed border-border-strong p-6 text-center text-base text-ink-secondary">{{ t('كن أول من يكتب رأيه في الموقع.', 'Be the first to write an opinion.') }}</p>
 
             <p v-if="sent" role="status" class="mt-4 min-h-[48px] flex items-center justify-center gap-2 text-center text-[15px] font-semibold text-success"><CircleCheck class="w-5 h-5 shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ t('شكرًا لك. سيظهر رأيك بعد مراجعته.', 'Thank you. Your opinion shows after we review it.') }}</p>
             <button v-else type="button" class="mt-4 home-btn self-center max-sm:w-full bg-logo hover:bg-logo-hover text-on-accent cursor-pointer" @click="writing = true"><Plus class="w-[18px] h-[18px]" :stroke-width="2" aria-hidden="true" />{{ t('أضف رأيك', 'Add your opinion') }}</button>
