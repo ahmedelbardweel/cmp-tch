@@ -1,16 +1,17 @@
 <script setup>
 import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Award, Download, ShoppingBag } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import SectionHead from './SectionHead.vue';
 
 const props = defineProps({ license: { type: Boolean, default: false } });
 const { t } = useNames();
+const page = usePage();
 
 const paths = computed(() => [
     props.license && { href: '/licence', icon: Award, name: t('الرخصة المهنية', 'Professional licence'), text: t('مسار يساعدك على تنظيم استعدادك لاختبار الرخصة المهنية.', 'A path that arranges your preparation for the licence exam.'), go: t('استكشف المسار', 'Explore the path') },
-    { href: '/store', icon: ShoppingBag, name: t('متجر المعلم', 'Teacher store'), text: t('حقائب وملفات تُشترى مرة واحدة، من دون اشتراك.', 'Packs and files you buy once, without a plan.'), go: t('تصفّح المتجر', 'Browse the store') },
+    page.props.storeOpen && { href: '/store', icon: ShoppingBag, name: t('متجر المعلم', 'Teacher store'), text: t('حقائب وملفات تُشترى مرة واحدة، من دون اشتراك.', 'Packs and files you buy once, without a plan.'), go: t('تصفّح المتجر', 'Browse the store') },
     { href: '/students', icon: Download, name: t('ملفات الطلاب', 'Student files'), text: t('صفحة مباشرة للتحميل، من دون تسجيل.', 'A page to download from, without signing in.'), go: t('انتقل لملفات الطلاب', 'Go to student files') },
 ].filter(Boolean));
 </script>

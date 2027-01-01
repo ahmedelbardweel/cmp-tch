@@ -30,6 +30,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StoreAdminController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\StoreSwitchController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TeacherLibraryController;
@@ -63,12 +64,12 @@ Route::prefix('students')->group(function () {
 
 // Public Digital Store (Guest & Authenticated Checkout)
 Route::prefix('store')->group(function () {
-    Route::get('/', [StoreController::class, 'index'])->name('store.index');
+    Route::get('/', [StoreController::class, 'index'])->middleware('store.open')->name('store.index');
     Route::get('/orders/{token}', [StoreController::class, 'showOrder'])->name('store.orders.show');
     Route::match(['get', 'post'], '/orders/{token}/callback', [StoreController::class, 'callback'])->middleware('throttle:30,1,store-callback')->name('store.orders.callback');
     Route::get('/orders/{token}/download', [StoreController::class, 'download'])->middleware('throttle:30,1,store-download')->name('store.orders.download');
-    Route::post('/{product}/checkout', [StoreController::class, 'checkout'])->middleware('throttle:15,1,store-checkout')->name('store.checkout');
-    Route::get('/{slug}', [StoreController::class, 'show'])->name('store.show');
+    Route::post('/{product}/checkout', [StoreController::class, 'checkout'])->middleware(['store.open', 'throttle:15,1,store-checkout'])->name('store.checkout');
+    Route::get('/{slug}', [StoreController::class, 'show'])->middleware('store.open')->name('store.show');
 });
 
 // Pre-registration Email OTP verification (guest only)
@@ -150,6 +151,8 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::post('/system/update', [DatabaseUpdateController::class, 'store'])->middleware('throttle:6,1,update')->name('system.update.run');
     Route::get('/system/google', [GoogleSettingsController::class, 'show'])->name('system.google');
     Route::put('/system/google', [GoogleSettingsController::class, 'update'])->middleware('throttle:20,1,google-settings')->name('system.google.update');
+    Route::get('/system/store', [StoreSwitchController::class, 'show'])->name('system.store');
+    Route::put('/system/store', [StoreSwitchController::class, 'update'])->middleware('throttle:20,1,store-switch')->name('system.store.update');
     Route::get('/system/reset', [ContentResetController::class, 'index'])->name('system.reset');
     Route::get('/system/reset/backup', [ContentResetController::class, 'backup'])->middleware('throttle:6,1,backup')->name('system.reset.backup');
     Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1,reset')->name('system.reset.run');

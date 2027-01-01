@@ -17,7 +17,7 @@ const links = computed(() => [
     has('license') && ['/licence', t('الرخصة المهنية', 'Licence')],
     has('about') && ['/#about', t('من نحن', 'About Us')],
     ['/students', t('قسم الطلاب', 'Students')],
-    ['/store', t('المتجر', 'Store')],
+    page.props.storeOpen && ['/store', t('المتجر', 'Store')],
     has('faq') && ['/#faq', t('الأسئلة الشائعة', 'FAQ')],
     has('contact') && ['/#contact', t('تواصل معنا', 'Contact Us')],
     ...(signedIn.value

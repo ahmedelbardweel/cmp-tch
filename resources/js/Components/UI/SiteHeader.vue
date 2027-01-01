@@ -35,7 +35,7 @@ const links = computed(() => [
     // On the landing page itself a section link only scrolls
     ...nav.value.sections.map((id) => ({ href: path.value === '/' ? `#${id}` : `/#${id}`, label: label(sectionLabels[id]), plain: path.value === '/', section: true })),
     { href: '/students', label: label(['الطلاب', 'Students']) },
-    { href: '/store', label: label(['المتجر', 'Store']) },
+    ...(page.props.storeOpen ? [{ href: '/store', label: label(['المتجر', 'Store']) }] : []),
 ]);
 // The plans, the licence and about us also have a page of their own
 const OWN = { '/#pricing': '/plans', '/#license': '/licence', '/#about': '/about' };

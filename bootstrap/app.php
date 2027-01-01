@@ -4,6 +4,7 @@ use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\EnsureApiEmailIsVerified;
 use App\Http\Middleware\EnsureApprovedDevice;
+use App\Http\Middleware\EnsureStoreIsOpen;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ProtectAdmins;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'protect.admins' => ProtectAdmins::class,
             'approved.device' => EnsureApprovedDevice::class,
             'api.verified' => EnsureApiEmailIsVerified::class,
+            'store.open' => EnsureStoreIsOpen::class,
             'api.auth' => AuthenticateApiToken::class,
         ]);
     })

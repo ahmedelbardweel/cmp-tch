@@ -14,6 +14,7 @@ use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Support\SiteNav;
+use App\Support\StoreSwitch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -112,7 +113,7 @@ class LandingController extends Controller
         return [
             'services' => ContentType::ordered(activeOnly: true)
                 ->map(fn (ContentType $type) => $type->only(['id', 'name_ar', 'name_en', 'category']))->all(),
-            'products' => StoreProduct::where('is_active', true)
+            'products' => ! StoreSwitch::isOpen() ? [] : StoreProduct::where('is_active', true)
                 ->orderByDesc('is_featured')->orderBy('sort_order')->latest('id')->limit(3)->get()
                 ->map(fn (StoreProduct $product) => $product->only(['id', 'slug', 'title_ar', 'title_en', 'summary_ar', 'summary_en', 'price', 'compare_at_price', 'cover_image_url']))->all(),
         ];
@@ -138,8 +139,14 @@ class LandingController extends Controller
                     ->toArray()
                 : [];
 
+            $landing = $settings->toArray();
+            if (! StoreSwitch::isOpen()) {
+                // A question about a store that is not there
+                $landing['faqs'] = array_values(array_filter($landing['faqs'] ?? [], fn ($row) => ! str_contains($row['q_ar'] ?? '', 'المتجر')));
+            }
+
             return [
-                'landing' => $settings->toArray(),
+                'landing' => $landing,
                 'plans' => $plans,
                 'reviews' => $reviews,
                 'license' => $this->licenceCourse(),

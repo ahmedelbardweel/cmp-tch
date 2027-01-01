@@ -25,7 +25,7 @@ const simulatePayment = (status) => {
     <Head :title="locale === 'ar' ? `الطلب #${order.order_number}` : `Order #${order.order_number}`" />
 
     <div class="min-h-screen flex flex-col">
-        <SiteHeader class="sticky top-0 z-30" :back="{ href: '/store', label: locale === 'ar' ? 'العودة للمتجر' : 'Back to store' }" />
+        <SiteHeader class="sticky top-0 z-30" :back="$page.props.storeOpen ? { href: '/store', label: locale === 'ar' ? 'العودة للمتجر' : 'Back to store' } : { href: '/', label: locale === 'ar' ? 'الرئيسية' : 'Home' }" />
 
         <main class="flex-1 py-10">
             <div class="max-w-2xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
@@ -143,7 +143,7 @@ const simulatePayment = (status) => {
                             </p>
                         </div>
                     </div>
-                    <Link v-if="order.product?.slug" :href="`/store/${order.product.slug}`" class="inline-flex">
+                    <Link v-if="order.product?.slug && $page.props.storeOpen" :href="`/store/${order.product.slug}`" class="inline-flex">
                         <AppButton action="reset">
                             <span>{{ locale === 'ar' ? 'إعادة محاولة الشراء' : 'Try Again' }}</span>
                         </AppButton>

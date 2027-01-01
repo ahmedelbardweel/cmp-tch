@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { Search, X } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppIcon from './AppIcon.vue';
@@ -26,8 +26,9 @@ const listRef = ref(null);
 const typed = computed(() => words.value.trim());
 const label = computed(() => (props.teacher ? t('ابحث عن ملف أو مادة', 'Search files and subjects') : t('ابحث في كل الموقع', 'Search the whole site')));
 const placeholder = computed(() => (props.teacher ? t('اسم ملف أو مادة، مثال: بايثون', 'A file or subject, e.g. Python') : t('ملف أو معلم أو فاتورة، مثال: أحمد', 'A file, teacher or invoice, e.g. Ahmed')));
+const page = usePage();
 const kinds = computed(() => (props.teacher
-    ? [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ['store', t('المتجر', 'Store')]]
+    ? [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ...(page.props.storeOpen ? [['store', t('المتجر', 'Store')]] : [])]
     : [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['users', t('المستخدمون', 'Users')], ['wallet', t('الفواتير', 'Invoices')], ['store', t('طلبات المتجر', 'Store orders')], ['message', t('الرسائل', 'Messages')]]));
 
 // The same spelling forgiveness as the server

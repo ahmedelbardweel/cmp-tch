@@ -10,6 +10,7 @@ use App\Services\MailOutbox;
 use App\Services\TeacherSubjectList;
 use App\Support\SchemaReady;
 use App\Support\SiteNav;
+use App\Support\StoreSwitch;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -49,12 +50,14 @@ class HandleInertiaRequests extends Middleware
             // The teacher's own part of the menu. The browser keeps it from page to page, so it costs nothing after the first one.
             'teacherMenu' => $user?->hasRole(Role::TEACHER) && ! $user->hasPermission('content.view')
                 ? Inertia::once(fn () => $this->teacherMenu($user))
-                    ->as("teacher-menu-{$user->id}")
+                    ->as("teacher-menu-{$user->id}-".(int) StoreSwitch::isOpen())
                     ->until(now()->addMinutes(10))
                     ->fresh($request->session()->has('subjects_saved'))
                 : null,
             // Tours this person has not finished yet; null means they cannot be shown at all
             'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
+            // Every link to the store follows this
+            'storeOpen' => fn () => StoreSwitch::isOpen(),
             'siteNav' => fn () => $request->routeIs('home', 'home.*', 'students.*', 'store.index', 'store.show', 'store.orders.show') ? SiteNav::get() : null,
             'auth' => [
                 'user' => $user ? [
@@ -89,8 +92,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             'subjects' => $user->relationLoaded('teacherSubjects') || SchemaReady::table('teacher_subjects') ? app(TeacherSubjectList::class)->links($user) : [],
-            // What was bought stays within reach, though the store itself is not in the menu
-            'has_purchases' => StoreOrder::where('user_id', $user->id)->orWhere('buyer_email', $user->email)->exists(),
+            // What was bought stays within reach when the store is hidden
+            'has_purchases' => ! StoreSwitch::isOpen() && StoreOrder::where('user_id', $user->id)->orWhere('buyer_email', $user->email)->exists(),
         ];
     }
 }

@@ -19,6 +19,7 @@ use App\Models\TeacherReview;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\UserDevice;
+use App\Support\StoreSwitch;
 use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -63,8 +64,8 @@ class SiteSearch
             $this->group('files', $this->t('الملفات', 'Files'), 'file', $this->browser->search($this->words, publishedOnly: true, limit: self::LIMIT),
                 fn (ContentItem $f) => [$f->title, $this->filePlace($f), "/library/content/{$f->id}"], '/library'),
             ...$this->courses(staff: false),
-            $this->group('products', $this->t('المتجر', 'Store'), 'store', $this->products()->where('is_active', true),
-                fn (StoreProduct $p) => [$this->title($p), "{$p->price} ر.س", "/store/{$p->slug}"], '/store'),
+            ...(StoreSwitch::isOpen() ? [$this->group('products', $this->t('المتجر', 'Store'), 'store', $this->products()->where('is_active', true),
+                fn (StoreProduct $p) => [$this->title($p), "{$p->price} ر.س", "/store/{$p->slug}"], '/store')] : []),
         ];
     }
 

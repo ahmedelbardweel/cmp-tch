@@ -186,6 +186,7 @@ const teacherLinks = computed(() => {
     return [
         { href: '/courses', icon: 'course', label: isAr ? 'الرخصة المهنية' : 'Professional Licence' },
         { href: '/library', icon: 'library', label: isAr ? 'مقرراتي' : 'My Subjects', subjects: menuSubjects.value, divided: true },
+        ...(page.props.storeOpen ? [{ href: '/store', icon: 'store', label: isAr ? 'المتجر' : 'Store', divided: true }] : []),
     ];
 });
 const accountLinks = computed(() => {
@@ -194,7 +195,7 @@ const accountLinks = computed(() => {
     return [
         { href: '/profile', icon: 'account', label: isAr ? 'حسابي' : 'My Account' },
         { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription' },
-        ...(page.props.teacherMenu?.has_purchases ? [{ href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' }] : []),
+        ...(page.props.storeOpen || page.props.teacherMenu?.has_purchases ? [{ href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' }] : []),
         { href: '/my-review', icon: 'news', label: isAr ? 'شاركنا رأيك' : 'Share Your Review' },
     ];
 });
@@ -217,7 +218,7 @@ const sidebarGroups = computed(() => {
                 { href: '/library', label: isAr ? 'مقرراتي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
                 { href: '/courses', label: isAr ? 'الرخصة المهنية' : 'Professional Licence', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
-                { href: '/store', label: isAr ? 'المتجر' : 'Store', show: !isContentStaff },
+                { href: '/store', label: isAr ? 'المتجر' : 'Store', show: !isContentStaff && page.props.storeOpen },
                 { href: '/my-purchases', label: isAr ? 'مشترياتي' : 'My Purchases', show: !isContentStaff },
             ],
         },
@@ -290,6 +291,7 @@ const sidebarGroups = computed(() => {
             label: isAr ? 'إعدادات الموقع' : 'Site Settings',
             items: [
                 { href: '/landing-management', label: isAr ? 'الصفحة الرئيسية' : 'Home Page', show: can('landing.manage') },
+                { href: '/system/store', label: isAr ? 'تفعيل المتجر' : 'Store Status', show: page.props.auth?.user?.role?.slug === 'admin' },
                 { href: '/system/google', label: isAr ? 'الدخول بجوجل' : 'Google Sign-in', show: page.props.auth?.user?.role?.slug === 'admin' },
                 { href: '/system/update', label: isAr ? 'تحديث الموقع' : 'Site Update', show: page.props.auth?.user?.role?.slug === 'admin' },
                 { href: '/api-docs', label: isAr ? 'دليل المبرمجين (API)' : 'API Reference', show: can('landing.manage') },

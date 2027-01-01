@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
@@ -52,12 +52,13 @@ const role = computed(() => props.roles.find((r) => r.id === Number(form.target_
 const reach = computed(() => ({ all: props.everyone, role: role.value?.people ?? 0, user: person.value ? 1 : 0 })[form.target_type]);
 
 // ---- The page it opens: chosen by name, or any address
+const site = usePage();
 const pages = computed(() => [
     ['', t('لا تفتح صفحة', 'No page')],
     ['/library', t('مقرراتي', 'My subjects')],
     ['/courses', t('الرخصة المهنية', 'Professional licence')],
     ['/subscriptions', t('الباقات والاشتراك', 'Plans')],
-    ['/store', t('المتجر', 'Store')],
+    ...(site.props.storeOpen ? [['/store', t('المتجر', 'Store')]] : []),
     ['other', t('رابط آخر', 'Another address')],
 ]);
 const chosenPage = ref('');

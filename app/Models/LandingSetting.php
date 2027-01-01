@@ -77,6 +77,7 @@ class LandingSetting extends Model
             'about_points' => 'array',
             'show_features' => 'boolean',
             'show_pricing' => 'boolean',
+            'show_store' => 'boolean',
             'show_faq' => 'boolean',
             'show_cta' => 'boolean',
             'show_contact' => 'boolean',

@@ -390,6 +390,13 @@ const staff = [
         ],
     },
     {
+        page: 'System/Store', href: '/system/store', nav: '/system/store', icon: 'store',
+        title: ['تفعيل المتجر', 'Store status'], text: ['زر واحد يُظهر المتجر في الموقع كله أو يخفيه عن الجميع.', 'One button shows the store on the whole site or hides it from everyone.'],
+        steps: [
+            ['main [data-tour="store-switch"]', 'الإظهار والإخفاء', 'Show or hide', 'عند الإخفاء تبقى المنتجات محفوظة، ومن اشترى من قبل يصل إلى ملفاته.', 'When hidden, the products are kept and earlier buyers can still get their files.'],
+        ],
+    },
+    {
         page: 'System/Google', href: '/system/google', nav: '/system/google', icon: 'account',
         title: ['الدخول بجوجل', 'Google sign-in'], text: ['ليدخل المعلمون ويسجّلوا بحساب جوجل، بلا كلمة مرور.', 'Lets teachers sign in and register with their Google account, without a password.'],
         steps: [

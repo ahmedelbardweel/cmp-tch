@@ -209,7 +209,7 @@ const deleteProduct = async (p) => {
     >
         <template #actions>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <a href="/store" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
+                <a v-if="$page.props.storeOpen" href="/store" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial">
                     <AppButton action="preview" class="w-full sm:w-auto">
                         <span>{{ locale === 'ar' ? 'المتجر' : 'View Store' }}</span>
                     </AppButton>
@@ -224,6 +224,7 @@ const deleteProduct = async (p) => {
         </template>
 
         <div class="space-y-4 sm:space-y-5">
+            <AppAlert v-if="!$page.props.storeOpen" variant="warning">{{ t('المتجر مخفي الآن ولا يراه أحد. فعّله من إعدادات الموقع، «تفعيل المتجر».', 'The store is hidden now. Open it from Site settings, Store status.') }}</AppAlert>
             <FormCard data-tour="categories" :title="t('التصنيفات', 'Categories')" :submit="t('إضافة التصنيف', 'Add category')" :busy="categoryForm.processing" @submit="addCategory">
                 <FormSection v-if="categories.length">
                     <div class="wide flex flex-wrap gap-2">
@@ -346,7 +347,7 @@ const deleteProduct = async (p) => {
                     </div>
 
                     <ActionBar class="shrink-0">
-                        <a :href="`/store/${p.slug}`" target="_blank" rel="noopener noreferrer">
+                        <a v-if="$page.props.storeOpen" :href="`/store/${p.slug}`" target="_blank" rel="noopener noreferrer">
                             <AppButton action="preview" size="sm" class="min-h-[40px]">
                                 <span>{{ locale === 'ar' ? 'معاينة' : 'View' }}</span>
                             </AppButton>

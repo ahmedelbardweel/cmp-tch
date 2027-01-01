@@ -38,7 +38,7 @@ const statusLabel = (status) => {
     <AppLayout
         :title="locale === 'ar' ? 'مشترياتي من المتجر' : 'My Store Purchases'"
     >
-        <template #actions>
+        <template v-if="$page.props.storeOpen" #actions>
             <Link href="/store">
                 <AppButton action="shop" variant="primary" size="sm" class="min-h-[42px] sm:min-h-0">
                     <span>{{ locale === 'ar' ? 'تصفح المتجر' : 'Browse Store' }}</span>
@@ -89,7 +89,7 @@ const statusLabel = (status) => {
 
         <AppCard v-else>
             <EmptyState icon="store" :text="locale === 'ar' ? 'لا توجد مشتريات بعد' : 'No purchases yet'">
-            <Link href="/store" class="inline-flex">
+            <Link v-if="$page.props.storeOpen" href="/store" class="inline-flex">
                 <AppButton action="shop" variant="primary">{{ locale === 'ar' ? 'تصفح المتجر' : 'Explore Store' }}</AppButton>
             </Link>
             </EmptyState>
