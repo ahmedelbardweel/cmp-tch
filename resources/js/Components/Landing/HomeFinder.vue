@@ -34,8 +34,8 @@ const ofGrade = computed(() => props.subjects.filter((row) => row.grade.id === g
 const pickGrade = () => {
     found.value = null;
     missing.value = '';
-    // A grade with one subject needs no second choice
-    subject.value = ofGrade.value.length === 1 ? ofGrade.value[0].id : '';
+    // The grade brings its subject: the first one that has files. Where a grade has several, it can still be changed
+    subject.value = (ofGrade.value.find((row) => row.files_count) || ofGrade.value[0])?.id ?? '';
 };
 const pickSubject = () => {
     found.value = null;
@@ -62,7 +62,7 @@ const show = () => {
     <section id="finder" class="home-wrap scroll-mt-24 pt-6 sm:pt-[60px]">
         <form class="rounded-card border border-border bg-surface p-5 sm:p-7" novalidate @submit.prevent="show">
             <h2 class="text-[25px] sm:text-[32px] font-bold text-primary-dark leading-snug">{{ t('هل ملفات مادّتك هنا؟', 'Are your subject’s files here?') }}</h2>
-            <p class="mt-1 text-[15px] sm:text-[16px] text-ink-secondary leading-relaxed">{{ t('اختر صفّك ومادّتك للوصول إلى ملفات دروسك.', 'Choose your grade and subject to reach your lesson files.') }}</p>
+            <p class="mt-1 text-[15px] sm:text-[16px] text-ink-secondary leading-relaxed">{{ t('اختر صفّك وتتحدد مادّتك تلقائيًا للوصول إلى ملفات دروسك.', 'Choose your grade; your subject is set for you, and your lesson files are next.') }}</p>
             <div class="mt-4 grid md:grid-cols-[1fr_1fr_auto] gap-2.5 sm:gap-3.5">
                 <select ref="gradeField" v-model="grade" class="home-select field w-full" :aria-label="t('الصف', 'Grade')" :aria-invalid="missing === 'grade' ? 'true' : undefined" aria-describedby="finder-note" @change="pickGrade">
                     <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>

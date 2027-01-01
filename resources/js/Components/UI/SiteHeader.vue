@@ -33,12 +33,13 @@ const label = (names) => names[locale.value === 'ar' ? 0 : 1];
 
 const links = computed(() => [
     // On the landing page itself a section link only scrolls
-    ...nav.value.sections.map((id) => ({ href: path.value === '/' ? `#${id}` : `/#${id}`, label: label(sectionLabels[id]), plain: path.value === '/', section: true })),
+    // «About us» is only on a page of its own
+    ...nav.value.sections.map((id) => (id === 'about' ? { href: '/about', label: label(sectionLabels[id]), section: true } : { href: path.value === '/' ? `#${id}` : `/#${id}`, label: label(sectionLabels[id]), plain: path.value === '/', section: true })),
     { href: '/students', label: label(['الطلاب', 'Students']) },
     ...(page.props.storeOpen ? [{ href: '/store', label: label(['المتجر', 'Store']) }] : []),
 ]);
-// The plans, the licence and about us also have a page of their own
-const OWN = { '/#pricing': '/plans', '/#license': '/licence', '/#about': '/about' };
+// The plans and the licence also have a page of their own
+const OWN = { '/#pricing': '/plans', '/#license': '/licence' };
 const isCurrent = (href) => path.value === (OWN[href] || href) || path.value.startsWith(`${href}/`);
 
 const plansHref = computed(() => links.value.find((link) => link.href.endsWith('#pricing')));

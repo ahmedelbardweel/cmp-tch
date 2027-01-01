@@ -15,7 +15,7 @@ const home = computed(() => page.url.split(/[?#]/)[0] === '/');
 const links = computed(() => [
     has('pricing') && ['/#pricing', t('الباقات والاشتراكات', 'Plans & Subscriptions')],
     has('license') && ['/licence', t('الرخصة المهنية', 'Licence')],
-    has('about') && ['/#about', t('من نحن', 'About Us')],
+    has('about') && ['/about', t('من نحن', 'About Us')],
     ['/students', t('قسم الطلاب', 'Students')],
     page.props.storeOpen && ['/store', t('المتجر', 'Store')],
     has('faq') && ['/#faq', t('الأسئلة الشائعة', 'FAQ')],

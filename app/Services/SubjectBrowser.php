@@ -43,6 +43,11 @@ class SubjectBrowser
             ->with(['grades:id,educational_stage_id,name_ar,name_en', 'tracks:id,educational_stage_id,name_ar,name_en'])
             ->orderBy('sort_order')
             ->get(['id', 'name_ar', 'name_en']);
+        if ($forStudents) {
+            // A grade without any subject would lead nowhere
+            $taught = Curriculum::where('academic_year_id', $year?->id)->distinct()->pluck('grade_id');
+            $stages->each(fn ($s) => $s->setRelation('grades', $s->grades->whereIn('id', $taught)->values()));
+        }
         $gradeId = $curriculum?->grade_id ?? ($request->integer('grade_id') ?: null);
         $stage = $gradeId ? $stages->first(fn ($s) => $s->grades->contains('id', $gradeId)) : null;
 
@@ -57,6 +62,12 @@ class SubjectBrowser
                 ->sortBy(fn ($c) => $c->subject?->name_ar)
                 ->values();
             $this->countFiles($subjects, $publishedOnly, $forStudents);
+
+            // A student only says the grade: its subject opens by itself, the first one that has files
+            if ($forStudents && ! $curriculum) {
+                $curriculum = ($subjects->firstWhere('files_count', '>', 0) ?? $subjects->first())
+                    ?->loadMissing(['grade:id,name_ar,name_en', 'semester:id,name_ar,name_en']);
+            }
         }
 
         return [

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 
-// Year, semester, grade and subject on one line. Shared by the staff and teacher pages.
+// Year, semester, grade and subject on one line. Shared by the teacher and student pages.
 const props = defineProps({
     base: { type: String, required: true },
     years: { type: Array, default: () => [] },

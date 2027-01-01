@@ -143,6 +143,12 @@ class ContentExperienceTest extends TestCase
         $this->get("/library/content/{$item->id}")->assertInertia(fn (Page $page) => $page->where('itemAccess.allowed', false)->where('item.has_text', true)->missing('item.body'));
         $this->get($subject)->assertInertia(fn (Page $page) => $page->where('files.0.has_text', true)->missing('files.0.body'));
         $this->get("/students?curriculum_id={$this->curriculum->id}")->assertInertia(fn (Page $page) => $page->has('files', 0));
+        // The grade alone opens its subject
+        $place = http_build_query(['year_id' => $this->curriculum->academic_year_id, 'semester_id' => $this->curriculum->semester_id, 'grade_id' => $this->curriculum->grade_id]);
+        $this->get("/students?{$place}")->assertInertia(fn (Page $page) => $page->where('curriculum.grade_id', $this->curriculum->grade_id)->where('curriculum.semester_id', $this->curriculum->semester_id));
+        $this->get('/students')->assertInertia(fn (Page $page) => $page->where('curriculum', null)
+            ->where('stages', fn ($stages) => collect($stages)->flatMap(fn ($s) => collect($s['grades'])->pluck('id'))->sort()->values()->all()
+                === Curriculum::where('academic_year_id', $this->curriculum->academic_year_id)->distinct()->pluck('grade_id')->sort()->values()->all()));
 
         $item->update(['free_access' => true, 'for_students' => true]);
         $this->get("/library/content/{$item->id}")->assertInertia(fn (Page $page) => $page->where('item.body', 'ما وظيفة المعالج؟'));

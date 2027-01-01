@@ -1,13 +1,11 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft } from 'lucide-vue-next';
+import { ArrowLeft, Minus, Plus } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import PublicLayout from '../Layouts/PublicLayout.vue';
 import ContactSection from '../Components/Landing/ContactSection.vue';
-import HomeAbout from '../Components/Landing/HomeAbout.vue';
 import HomeFinder from '../Components/Landing/HomeFinder.vue';
-import HomeLibrary from '../Components/Landing/HomeLibrary.vue';
 import HomeLicense from '../Components/Landing/HomeLicense.vue';
 import HomePaths from '../Components/Landing/HomePaths.vue';
 import HomePlans from '../Components/Landing/HomePlans.vue';
@@ -16,6 +14,7 @@ import HomeServices from '../Components/Landing/HomeServices.vue';
 import HomeStore from '../Components/Landing/HomeStore.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
+import Unfold from '../Components/UI/Unfold.vue';
 
 const props = defineProps({
     landing: { type: Object, required: true },
@@ -41,6 +40,8 @@ onMounted(() => {
     watcher.observe(top.value.$el);
 });
 onUnmounted(() => watcher?.disconnect());
+// The first answer is open, as an example of what a press does
+const openFaq = ref(0);
 </script>
 
 <template>
@@ -50,23 +51,38 @@ onUnmounted(() => watcher?.disconnect());
         <HomeTop ref="top" :license="Boolean(license)" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('الاشتراكات', 'Subscriptions')" />
         <HomeFinder v-if="subjects.length" :subjects="subjects" />
         <div v-else id="finder" />
-        <HomeLibrary v-if="landing.show_features && landing.features?.length" :title="field('features_title')" :text="field('features_subtitle')" :cards="landing.features" />
         <HomePaths :license="Boolean(license)" />
         <HomeServices v-if="services.length" :services="services" />
         <HomeLicense v-if="license" :license="license" />
         <HomeStore v-if="products.length" :products="products" />
         <HomePlans v-if="plans.length" :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
         <HomeReviews v-if="reviews.length" :reviews="reviews" />
-        <HomeAbout v-if="landing.show_about ?? true" :landing="landing" />
 
-        <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px] grid lg:grid-cols-[1fr_63%] gap-5 items-start">
-            <SectionHead :label="t('قبل أن تبدأ', 'Before you start')" :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />
-            <dl class="rounded-card border border-border bg-surface divide-y divide-border">
-                <div v-for="faq in landing.faqs" :key="faq.q_ar" class="px-4 sm:px-6 py-4">
-                    <dt class="text-base sm:text-[18px] font-bold text-primary-dark leading-relaxed">{{ t(faq.q_ar, faq.q_en || faq.q_ar) }}</dt>
-                    <dd class="mt-0.5 text-[15px] sm:text-[16px] text-ink-secondary leading-[1.85]">{{ t(faq.a_ar, faq.a_en || faq.a_ar) }}</dd>
+        <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px]">
+            <SectionHead class="text-center" :label="t('قبل أن تبدأ', 'Before you start')" :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />
+            <!-- One answer open at a time -->
+            <div class="mt-6 sm:mt-9 max-w-3xl mx-auto space-y-3">
+                <div v-for="(faq, i) in landing.faqs" :key="faq.q_ar" class="rounded-card border border-border bg-surface overflow-hidden">
+                    <h3>
+                        <button
+                            :id="`faq-q-${i}`"
+                            type="button"
+                            class="w-full min-h-[56px] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 text-start text-base sm:text-[18px] font-bold text-primary-dark leading-relaxed transition-colors hover:bg-surface-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 cursor-pointer"
+                            :aria-expanded="openFaq === i"
+                            :aria-controls="`faq-a-${i}`"
+                            @click="openFaq = openFaq === i ? -1 : i"
+                        >
+                            {{ t(faq.q_ar, faq.q_en || faq.q_ar) }}
+                            <span class="w-9 h-9 shrink-0 rounded-full border border-border bg-surface inline-flex items-center justify-center text-ink-secondary" aria-hidden="true">
+                                <component :is="openFaq === i ? Minus : Plus" class="w-[18px] h-[18px]" :stroke-width="2" />
+                            </span>
+                        </button>
+                    </h3>
+                    <Unfold>
+                        <div v-show="openFaq === i" :id="`faq-a-${i}`" role="region" :aria-labelledby="`faq-q-${i}`" class="px-4 sm:px-6 py-4 border-t border-border-subtle text-[15px] sm:text-[16px] text-ink-secondary leading-[1.85]">{{ t(faq.a_ar, faq.a_en || faq.a_ar) }}</div>
+                    </Unfold>
                 </div>
-            </dl>
+            </div>
         </section>
 
         <ContactSection v-if="landing.show_contact ?? true" :landing="landing" />

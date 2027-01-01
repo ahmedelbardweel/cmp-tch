@@ -1,0 +1,1 @@
+const c=(s,e)=>{const t=[];return s.covers_content!==!1&&t.push(s.subjects_limit?e?`ملفات مقررات تختارها (حتى ${s.subjects_limit})`:`Files of up to ${s.subjects_limit} subjects you pick`:e?"ملفات المواد":"Subject files"),s.includes_courses!==!1&&t.push(e?"الرخصة المهنية":"Professional licence"),(e?"تشمل: ":"Includes: ")+t.join(e?"، ":", ")};export{c as p};

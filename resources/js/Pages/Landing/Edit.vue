@@ -84,7 +84,6 @@ const form = useForm({
 const openSections = reactive({
     visibility: true,
     hero: true,
-    features: false,
     about: false,
     pricing: false,
     faq: false,
@@ -96,9 +95,8 @@ const openSections = reactive({
 });
 
 const sectionErrorKeys = {
-    visibility: ['show_features', 'show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
+    visibility: ['show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
     hero: ['hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
-    features: ['features_title_ar', 'features_subtitle_ar', 'features'],
     cta: ['cta_title_ar', 'cta_subtitle_ar'],
     about: ['about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
     pricing: ['pricing_title_ar', 'pricing_title_en', 'pricing_subtitle_ar', 'pricing_subtitle_en'],
@@ -148,15 +146,6 @@ const removeAboutPoint = async (idx) => {
     }
 };
 
-const addFeature = () => {
-    openSections.features = true;
-    form.features.push({ title_ar: '', title_en: '', desc_ar: '', desc_en: '' });
-};
-
-const removeFeature = async (idx) => {
-    if (await askConfirm(`حذف البطاقة رقم ${idx + 1} (${form.features[idx]?.title_ar || idx + 1})؟ لن تُحذف نهائياً إلا بعد حفظ التغييرات.`)) form.features.splice(idx, 1);
-};
-
 const addFaq = () => {
     openSections.faq = true;
     form.faqs.push({ q_ar: '', q_en: '', a_ar: '', a_en: '' });
@@ -194,7 +183,6 @@ const submit = () => {
         <form class="space-y-3" novalidate @submit.prevent="submit">
             <FormFold v-model:open="openSections.visibility" :title="t('إظهار الأقسام', 'Shown sections')" :error="sectionHasError('visibility')">
                 <FormSection>
-                    <FormCheck v-model="form.show_features" :label="t('مكتبة الدروس', 'Lesson library')" />
                     <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
                     <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
                     <FormCheck v-model="form.show_faq" :label="t('الأسئلة الشائعة', 'Questions')" />
@@ -208,25 +196,6 @@ const submit = () => {
                     <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
                     <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: أنشئ حسابًا مجانيًا" :error="form.errors.hero_cta_primary_ar" />
                     <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_secondary_ar" />
-                </FormSection>
-            </FormFold>
-            <FormFold v-model:open="openSections.features" :title="t('مكتبة الدروس', 'Lesson library')" :error="sectionHasError('features')" :count="form.features.length" :note="t('الأيقونة تتبع كلمات العنوان.', 'The icon follows the words of the title.')">
-                <FormSection :title="t('النصوص', 'Texts')">
-                    <AppInput v-model="form.features_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما تحتاجه لبدء الفصل الدراسي" :error="form.errors.features_title_ar" />
-                    <AppInput v-model="form.features_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: خدمات مرتبة حسب الصف والمادة" :error="form.errors.features_subtitle_ar" />
-                </FormSection>
-                <FormSection :title="t('البطاقات', 'Cards')">
-                    <div v-for="(row, idx) in form.features" :key="idx" class="wide rounded-ctl border border-border">
-                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
-                            <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
-                            <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeFeature(idx)">{{ t('حذف', 'Delete') }}</AppButton>
-                        </div>
-                        <div class="p-4 grid gap-4">
-                            <AppInput v-model="row.title_ar" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: العرض التقديمي" :error="form.errors[`features.${idx}.title_ar`]" required />
-                            <AppTextarea v-model="row.desc_ar" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: شرح الحصة وأنشطة تفاعلية لدرس البرمجة" :error="form.errors[`features.${idx}.desc_ar`]" :rows="2" required />
-                        </div>
-                    </div>
-                    <div class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFeature">{{ t('إضافة بطاقة', 'Add a card') }}</AppButton></div>
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.about" :title="t('من نحن', 'About us')" :error="sectionHasError('about')" :count="form.about_points.length">

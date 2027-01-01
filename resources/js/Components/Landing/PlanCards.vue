@@ -2,10 +2,11 @@
 import { reactive } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import { planSells } from '../../utils/plans';
 import AppButton from '../UI/AppButton.vue';
 import AppNumber from '../UI/AppNumber.vue';
 
-// The plans in full, each with its own coupon: on the home page and on the page of the plans
+// The plans in full, each with its own coupon, on the page of the plans
 defineProps({ plans: { type: Array, default: () => [] } });
 
 const page = usePage();
@@ -48,19 +49,6 @@ const applyPlanCoupon = async (plan) => {
 const clearPlanCoupon = (planId) => {
     couponCodes[planId] = '';
     delete couponResults[planId];
-};
-
-// One line saying what the plan sells
-const planSells = (plan) => {
-    const ar = locale.value === 'ar';
-    const parts = [];
-    if (plan.covers_content !== false) {
-        parts.push(plan.subjects_limit
-            ? (ar ? `ملفات مقررات تختارها (حتى ${plan.subjects_limit})` : `Files of up to ${plan.subjects_limit} subjects you pick`)
-            : (ar ? 'ملفات المواد' : 'Subject files'));
-    }
-    if (plan.includes_courses !== false) parts.push(ar ? 'الرخصة المهنية' : 'Professional licence');
-    return (ar ? 'تشمل: ' : 'Includes: ') + parts.join(ar ? '، ' : ', ');
 };
 
 const subscribeHref = (planId, isLoggedIn) => {
@@ -116,7 +104,7 @@ const subscribeHref = (planId, isLoggedIn) => {
                     </div>
                 </div>
 
-                <p class="text-sm font-medium text-ink">{{ planSells(plan) }}</p>
+                <p class="text-sm font-medium text-ink">{{ planSells(plan, locale === 'ar') }}</p>
 
                 <ul v-if="(locale === 'ar' ? plan.features_ar : plan.features_en)?.length" class="space-y-2.5 text-sm text-ink-secondary leading-relaxed">
                     <li v-for="item in (locale === 'ar' ? plan.features_ar : plan.features_en)" :key="item" class="flex items-start gap-2">

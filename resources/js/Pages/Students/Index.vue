@@ -44,7 +44,7 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
         <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-4 sm:space-y-5">
             <div class="space-y-1.5">
                 <h1 class="text-2xl font-bold text-primary-dark">{{ t('قسم الطلاب', 'Students') }}</h1>
-                <p class="text-sm text-ink-secondary">{{ t('اختر صفك ومادتك وحمّل الملفات مباشرة، بلا حساب ولا تسجيل.', 'Choose your grade and subject, then download. No account needed.') }}</p>
+                <p class="text-sm text-ink-secondary">{{ t('اختر صفك وتظهر ملفات مادتك مباشرة، بلا حساب ولا تسجيل.', 'Choose your grade and the files of your subject appear. No account needed.') }}</p>
             </div>
 
             <div class="rounded-card border border-border bg-surface p-4 sm:p-5">
