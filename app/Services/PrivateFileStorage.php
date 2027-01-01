@@ -104,6 +104,14 @@ class PrivateFileStorage
         return '/media/'.Str::after($storedPath, ':public-media/');
     }
 
+    /** Removes a file by its public address */
+    public function deletePublic(string $url): void
+    {
+        $key = 'public-media/'.Str::after($url, '/media/');
+        $local = self::LOCAL.$key;
+        $this->delete($this->localPath($local) !== null || ! $this->r2->isConfigured() ? $local : self::R2.$key);
+    }
+
     public function publicMedia(string $path): Response
     {
         $extensions = implode('|', self::FOLDERS['public-media']);

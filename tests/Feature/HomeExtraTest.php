@@ -8,8 +8,11 @@ use App\Models\TeacherReview;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -37,6 +40,30 @@ class HomeExtraTest extends TestCase
         $this->actingAs($teacher)->post('/reviews', $opinion);
         $this->actingAs($teacher)->post('/reviews', $opinion);
         $this->assertSame([$teacher->name], TeacherReview::where('user_id', $teacher->id)->pluck('author_name')->all());
+    }
+
+    public function test_an_uploaded_video_is_shown_and_removed_with_its_row(): void
+    {
+        Storage::fake('local');
+        $this->seed([RolesAndPermissionsSeeder::class]);
+        $role = fn (string $slug) => User::factory()->create(['role_id' => Role::where('slug', $slug)->value('id'), 'is_active' => true, 'email_verified_at' => now()]);
+        $video = fn () => ['video' => UploadedFile::fake()->create('intro.mp4', 20, 'video/mp4')];
+        $this->actingAs($role(Role::TEACHER))->postJson('/landing-management/video', $video())->assertForbidden();
+
+        $this->actingAs($role(Role::ADMIN))->postJson('/landing-management/video', ['video' => UploadedFile::fake()->create('a.pdf', 5, 'application/pdf')])->assertUnprocessable();
+        $url = $this->postJson('/landing-management/video', $video())->assertOk()->json('url');
+        $file = 'public-media/'.Str::after($url, '/media/');
+        Storage::disk('local')->assertExists($file);
+
+        $form = Arr::except(array_filter(LandingSetting::current()->toArray(), fn ($value) => $value !== null), ['id', 'created_at', 'updated_at']);
+        $save = fn (array $videos) => $this->put('/landing-management', [...$form, 'home_extra' => ['show_video' => true, 'videos' => $videos]]);
+        $save([['title' => 'x', 'url' => '/media/../../.env']])->assertSessionHasErrors('home_extra.videos.0.url');
+        $save([['title' => 'تعريف', 'url' => $url]])->assertSessionHasNoErrors();
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('landing.home_extra.videos.0.url', $url));
+        $this->get($url)->assertOk();
+
+        $save([])->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($file);
     }
 
     public function test_the_admin_chooses_the_videos_and_the_app_links(): void

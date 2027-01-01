@@ -14,8 +14,10 @@ import HomePlans from '../Components/Landing/HomePlans.vue';
 import HomeReviews from '../Components/Landing/HomeReviews.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
 import HomeVideo from '../Components/Landing/HomeVideo.vue';
+import NextSection from '../Components/Landing/NextSection.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
 import Unfold from '../Components/UI/Unfold.vue';
+import { uploadedVideo, youtubeId } from '../utils/homeVideo';
 
 const props = defineProps({
     landing: { type: Object, required: true },
@@ -29,6 +31,7 @@ const props = defineProps({
 const { t } = useNames();
 // The videos and the phone app, chosen in the settings of the page
 const extra = computed(() => props.landing.home_extra || {});
+const hasVideos = computed(() => (extra.value.show_video ?? true) && (extra.value.videos || []).some((video) => youtubeId(video.url) || uploadedVideo(video.url)));
 const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en`] || props.landing[`${base}_ar`]) || '';
 
 // The bar is clear while it and its fade lie over the picture, and white over the sections under it
@@ -49,14 +52,35 @@ const openFaq = ref(0);
 
     <PublicLayout :landing="landing" :over="overTop">
         <HomeTop ref="top" :license="Boolean(license)" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('تسجيل الدخول', 'Sign in')" :secondary="field('hero_cta_secondary') || t('الاشتراكات', 'Subscriptions')" />
+        <!-- The arrow under each section leads to the one after it -->
         <HomePaths :license="Boolean(license)" />
-        <HomeVideo v-if="extra.show_video ?? true" :videos="extra.videos || []" />
+        <NextSection on="band" />
+        <template v-if="hasVideos">
+            <HomeVideo :videos="extra.videos" />
+            <NextSection />
+        </template>
         <HomeFeatures :services="services" />
-        <HomeFinder v-if="subjects.length" :subjects="subjects" />
-        <HomeApp v-if="extra.show_app ?? true" :app="extra" />
-        <HomeLicencePanel v-if="license" :license="license" />
-        <HomePlans v-if="plans.length" :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
-        <HomeReviews v-if="landing.show_reviews ?? true" :reviews="reviews" />
+        <NextSection on="band" />
+        <template v-if="subjects.length">
+            <HomeFinder :subjects="subjects" />
+            <NextSection />
+        </template>
+        <template v-if="extra.show_app ?? true">
+            <HomeApp :app="extra" />
+            <NextSection />
+        </template>
+        <template v-if="license">
+            <HomeLicencePanel :license="license" />
+            <NextSection />
+        </template>
+        <template v-if="plans.length">
+            <HomePlans :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
+            <NextSection on="band" />
+        </template>
+        <template v-if="landing.show_reviews ?? true">
+            <HomeReviews :reviews="reviews" />
+            <NextSection />
+        </template>
 
         <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px]">
             <SectionHead :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />
@@ -85,6 +109,7 @@ const openFaq = ref(0);
             </div>
         </section>
 
+        <NextSection v-if="landing.show_faq && landing.faqs?.length && (landing.show_contact ?? true)" />
         <ContactSection v-if="landing.show_contact ?? true" :landing="landing" />
 
         <div v-else class="pb-10 sm:pb-[74px]" />

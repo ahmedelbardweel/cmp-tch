@@ -1,14 +1,15 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ExternalLink, Play } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
-import { youtubeId } from '../../utils/youtube';
+import { uploadedVideo, youtubeId } from '../../utils/homeVideo';
 import HomeSection from './HomeSection.vue';
 
-// The explanations the owner chose on YouTube: the list, and the one that plays. YouTube itself is loaded on a press only.
+// The explanations the owner chose, from YouTube or uploaded: the list, and the one that plays. Players are loaded on a press only.
+const BrandedVideoPlayer = defineAsyncComponent(() => import('../UI/BrandedVideoPlayer.vue'));
 const props = defineProps({ videos: { type: Array, default: () => [] } });
 const { t } = useNames();
-const list = computed(() => props.videos.map((video) => ({ ...video, id: youtubeId(video.url) })).filter((video) => video.id));
+const list = computed(() => props.videos.map((video) => ({ ...video, id: youtubeId(video.url), file: uploadedVideo(video.url) })).filter((video) => video.id || video.file));
 const at = ref(0);
 const playing = ref(false);
 const now = computed(() => list.value[at.value] || list.value[0]);
@@ -16,6 +17,21 @@ const open = (n) => {
     at.value = n;
     playing.value = true;
 };
+
+// The first picture of an uploaded video comes from the video itself, so it waits until the section is close
+const box = ref(null);
+const near = ref(false);
+let watcher = null;
+onMounted(() => {
+    if (!box.value) return;
+    watcher = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.value = true;
+        watcher.disconnect();
+    }, { rootMargin: '300px' });
+    watcher.observe(box.value);
+});
+onBeforeUnmount(() => watcher?.disconnect());
 </script>
 
 <template>
@@ -30,17 +46,19 @@ const open = (n) => {
                 </li>
             </ul>
             <div class="min-w-0">
-                <div class="relative aspect-video rounded-[20px] overflow-hidden bg-panel">
-                    <iframe v-if="playing" :key="now.id" :src="`https://www.youtube-nocookie.com/embed/${now.id}?autoplay=1&rel=0`" :title="now.title" class="absolute inset-0 w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen />
+                <div ref="box" class="relative aspect-video rounded-[20px] overflow-hidden bg-panel">
+                    <div v-if="playing && now.file" class="absolute inset-0 flex items-center bg-[#141919]"><BrandedVideoPlayer :key="now.file" :src="now.file" :title="now.title" autoplay /></div>
+                    <iframe v-else-if="playing" :key="now.id" :src="`https://www.youtube-nocookie.com/embed/${now.id}?autoplay=1&rel=0`" :title="now.title" class="absolute inset-0 w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen />
                     <button v-else type="button" class="group absolute inset-0 w-full h-full cursor-pointer" :aria-label="t(`تشغيل: ${now.title}`, `Play: ${now.title}`)" @click="playing = true">
-                        <img :src="`https://i.ytimg.com/vi/${now.id}/hqdefault.jpg`" alt="" loading="lazy" class="w-full h-full object-cover" />
+                        <video v-if="now.file" :key="now.file" :src="near ? `${now.file}#t=0.5` : undefined" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true" class="w-full h-full object-cover pointer-events-none" />
+                        <img v-else :src="`https://i.ytimg.com/vi/${now.id}/hqdefault.jpg`" alt="" loading="lazy" class="w-full h-full object-cover" />
                         <span class="absolute inset-0 bg-[#141919]/25 group-hover:bg-[#141919]/10 transition-colors" />
                         <span class="absolute inset-0 m-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-logo text-on-accent inline-flex items-center justify-center transition-transform group-hover:scale-105"><Play class="w-7 h-7 sm:w-9 sm:h-9 fill-current" aria-hidden="true" /></span>
                     </button>
                 </div>
                 <div class="mt-3 flex items-center justify-between gap-3">
                     <p class="min-w-0 text-base sm:text-[18px] font-bold text-primary-dark leading-relaxed">{{ now.title }}</p>
-                    <a :href="`https://www.youtube.com/watch?v=${now.id}`" target="_blank" rel="noopener noreferrer" class="shrink-0 min-h-[44px] inline-flex items-center gap-2 text-[15px] font-semibold text-accent hover:underline">{{ t('على يوتيوب', 'On YouTube') }}<ExternalLink class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></a>
+                    <a v-if="now.id" :href="`https://www.youtube.com/watch?v=${now.id}`" target="_blank" rel="noopener noreferrer" class="shrink-0 min-h-[44px] inline-flex items-center gap-2 text-[15px] font-semibold text-accent hover:underline">{{ t('على يوتيوب', 'On YouTube') }}<ExternalLink class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" /></a>
                 </div>
             </div>
         </div>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
@@ -10,7 +10,11 @@ import FormFold from '../../Components/Form/FormFold.vue';
 import FormSection from '../../Components/Form/FormSection.vue';
 import FormCheck from '../../Components/Form/FormCheck.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
+import UploadProgressBar from '../../Components/UI/UploadProgressBar.vue';
+import VideoFields from '../../Components/Landing/VideoFields.vue';
 import { askConfirm } from '../../utils/confirm';
+import { uploadedVideo } from '../../utils/homeVideo';
+import { sendHomeVideo } from '../../utils/sendHomeVideo';
 
 const props = defineProps({
     landing: Object,
@@ -18,6 +22,13 @@ const props = defineProps({
 });
 
 const { locale, t } = useNames();
+
+// A video on this page: what was typed for each of the two ways is kept, and only the chosen one is saved
+let lastKey = 0;
+const videoRow = (video = {}) => {
+    const stored = uploadedVideo(video.url);
+    return { key: ++lastKey, title: video.title || '', way: stored ? 'file' : 'link', link: stored ? '' : video.url || '', stored };
+};
 
 const form = useForm({
     hero_badge_ar: props.landing.hero_badge_ar || '',
@@ -83,7 +94,7 @@ const form = useForm({
 
     home_extra: {
         show_video: props.landing.home_extra?.show_video ?? true,
-        videos: (props.landing.home_extra?.videos || []).map((v) => ({ ...v })),
+        videos: (props.landing.home_extra?.videos || []).map(videoRow),
         show_app: props.landing.home_extra?.show_app ?? true,
         app_title: props.landing.home_extra?.app_title || '',
         app_text: props.landing.home_extra?.app_text || '',
@@ -159,7 +170,7 @@ const removeAboutPoint = async (idx) => {
     }
 };
 
-const addVideo = () => form.home_extra.videos.push({ title: '', url: '' });
+const addVideo = () => form.home_extra.videos.push(videoRow());
 const removeVideo = async (idx) => {
     if (await askConfirm(t(`حذف الفيديو رقم ${idx + 1}؟ لن يُحذف نهائياً إلا بعد حفظ التغييرات.`, `Remove video #${idx + 1}? Changes are applied when you save.`))) form.home_extra.videos.splice(idx, 1);
 };
@@ -180,8 +191,52 @@ const removeFaq = async (idx) => {
     }
 };
 
-const submit = () => {
-    if (!form.processing) form.put('/landing-management', { preserveScroll: true });
+// Files chosen for the videos, by the key of their row. They are sent one after the other when the page is saved.
+const videoFiles = new Map();
+const summaries = reactive({});
+const upload = ref(null); // { title, compressing, progress }
+const uploadError = ref('');
+let sending = null;
+const stopUpload = () => sending?.abort();
+onBeforeUnmount(stopUpload);
+
+const chooseVideo = (row, file) => {
+    delete summaries[row.key];
+    if (file) videoFiles.set(row.key, file);
+    else videoFiles.delete(row.key);
+};
+
+const sendVideos = async () => {
+    const run = new AbortController();
+    sending = run;
+    uploadError.value = '';
+    try {
+        for (const row of [...form.home_extra.videos]) {
+            const file = row.way === 'file' && videoFiles.get(row.key);
+            if (!file) continue;
+            upload.value = { title: row.title, compressing: true, progress: { percentage: 0 } };
+            const sent = await sendHomeVideo(file, { signal: run.signal, locale: locale.value, onStep: (step) => { upload.value = { title: row.title, ...step }; } });
+            row.stored = sent.url;
+            if (sent.summary) summaries[row.key] = sent.summary;
+            videoFiles.delete(row.key);
+        }
+        return !run.signal.aborted;
+    } catch (error) {
+        if (!run.signal.aborted) uploadError.value = error.message;
+        return false;
+    } finally {
+        sending = null;
+        upload.value = null;
+    }
+};
+
+const submit = async () => {
+    if (form.processing || sending) return;
+    if (!(await sendVideos())) return;
+    form.transform((data) => ({
+        ...data,
+        home_extra: { ...data.home_extra, videos: data.home_extra.videos.map((row) => ({ title: row.title, url: row.way === 'file' ? row.stored : row.link })) },
+    })).put('/landing-management', { preserveScroll: true });
 };
 </script>
 
@@ -201,7 +256,7 @@ const submit = () => {
         <form class="space-y-3" novalidate @submit.prevent="submit">
             <FormFold v-model:open="openSections.visibility" :title="t('إظهار الأقسام', 'Shown sections')" :error="sectionHasError('visibility')">
                 <FormSection>
-                    <FormCheck v-if="extraReady" v-model="form.home_extra.show_video" :label="t('فيديو يوتيوب', 'YouTube videos')" />
+                    <FormCheck v-if="extraReady" v-model="form.home_extra.show_video" :label="t('الفيديوهات', 'Videos')" />
                     <FormCheck v-if="extraReady" v-model="form.home_extra.show_app" :label="t('تطبيق الجوال', 'Phone app')" />
                     <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
                     <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
@@ -217,18 +272,15 @@ const submit = () => {
                     <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_secondary_ar" />
                 </FormSection>
             </FormFold>
-            <AppAlert v-if="!extraReady" variant="warning">{{ t('لإضافة فيديوهات يوتيوب وروابط التطبيق، اضغط الزر في صفحة «تحديث الموقع» مرة واحدة.', 'To add videos and the app links, press the button on the site update page once.') }}</AppAlert>
-            <FormFold v-if="extraReady" v-model:open="openSections.video" :title="t('فيديو يوتيوب', 'YouTube videos')" :error="sectionHasError('video')" :count="form.home_extra.videos.length" :note="t('يظهر القسم في الصفحة الرئيسية بعد إضافة أول فيديو.', 'The section shows once there is a video.')">
+            <AppAlert v-if="!extraReady" variant="warning">{{ t('لإضافة الفيديوهات وروابط التطبيق، اضغط الزر في صفحة «تحديث الموقع» مرة واحدة.', 'To add videos and the app links, press the button on the site update page once.') }}</AppAlert>
+            <FormFold v-if="extraReady" v-model:open="openSections.video" :title="t('الفيديوهات', 'Videos')" :error="sectionHasError('video')" :count="form.home_extra.videos.length" :note="t('من يوتيوب أو من جهازك. يظهر القسم في الصفحة الرئيسية بعد إضافة أول فيديو.', 'From YouTube or your computer. The section shows once there is a video.')">
                 <FormSection>
-                    <div v-for="(row, idx) in form.home_extra.videos" :key="idx" class="wide rounded-ctl border border-border">
+                    <div v-for="(row, idx) in form.home_extra.videos" :key="row.key" class="wide rounded-ctl border border-border">
                         <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
                             <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
-                            <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeVideo(idx)">{{ t('حذف', 'Delete') }}</AppButton>
+                            <AppButton action="delete" size="sm" class="min-h-[40px]" :disabled="Boolean(upload)" @click="removeVideo(idx)">{{ t('حذف', 'Delete') }}</AppButton>
                         </div>
-                        <div class="p-4 grid gap-4">
-                            <AppInput v-model="row.title" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: أول مرة؟ ابدأ من هنا" :error="form.errors[`home_extra.videos.${idx}.title`]" required />
-                            <AppInput v-model="row.url" type="url" dir="ltr" :label="t('رابط الفيديو', 'Video address')" placeholder="https://www.youtube.com/watch?v=..." :error="form.errors[`home_extra.videos.${idx}.url`]" required />
-                        </div>
+                        <VideoFields v-model="form.home_extra.videos[idx]" :title-error="form.errors[`home_extra.videos.${idx}.title`]" :url-error="form.errors[`home_extra.videos.${idx}.url`]" :summary="summaries[row.key]" @choose="chooseVideo(row, $event)" />
                     </div>
                     <div v-if="form.home_extra.videos.length < 8" class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addVideo">{{ t('إضافة فيديو', 'Add a video') }}</AppButton></div>
                 </FormSection>
@@ -320,7 +372,13 @@ const submit = () => {
 
             <!-- Stays in sight while the page is scrolled -->
             <div class="sheet sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 rounded-ctl border border-border bg-surface space-y-3">
-                <AppButton action="save" :loading="form.processing" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
+                <AppAlert v-if="uploadError" variant="danger">{{ uploadError }}</AppAlert>
+                <UploadProgressBar :processing="Boolean(upload)" :label="upload?.compressing ? t(`جارٍ ضغط الفيديو: ${upload.title}`, `Compressing: ${upload.title}`) : ''" :progress="upload?.progress" />
+                <p v-if="upload" class="text-sm text-ink-secondary">{{ t('أبقِ الصفحة مفتوحة حتى ينتهي الرفع.', 'Keep this page open until the upload ends.') }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <AppButton action="save" :loading="form.processing || Boolean(upload)" type="submit" class="min-h-[44px] px-6 max-sm:w-full">{{ upload?.compressing ? t('جارٍ الضغط...', 'Compressing...') : upload ? t('جارٍ الرفع...', 'Uploading...') : form.processing ? t('جارٍ الحفظ...', 'Saving...') : t('حفظ التغييرات', 'Save changes') }}</AppButton>
+                    <AppButton v-if="upload" action="cancel" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="stopUpload">{{ t('إلغاء الرفع', 'Cancel the upload') }}</AppButton>
+                </div>
             </div>
         </form>
     </AppLayout>

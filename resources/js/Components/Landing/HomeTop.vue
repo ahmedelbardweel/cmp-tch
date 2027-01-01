@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, ChevronDown } from 'lucide-vue-next';
+import { ArrowLeft } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import HomeDesk from './HomeDesk.vue';
+import NextSection from './NextSection.vue';
 import TypedTitle from './TypedTitle.vue';
 
 const props = defineProps({
@@ -46,8 +47,6 @@ const lines = computed(() => [
                 <Link href="/plans" class="home-btn bg-logo hover:bg-logo-hover text-on-accent">{{ secondary }}</Link>
             </div>
         </div>
-        <a href="#paths" class="absolute bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 w-11 h-11 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink hover:bg-surface-subtle transition-colors" :aria-label="t('انزل إلى بقية الصفحة', 'Go down the page')">
-            <ChevronDown class="w-5 h-5" :stroke-width="1.75" aria-hidden="true" />
-        </a>
+        <NextSection on="top" />
     </section>
 </template>

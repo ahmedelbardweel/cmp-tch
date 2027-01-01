@@ -35,7 +35,7 @@ const groups = computed(() => [
 
 <template>
     <footer class="bg-[#1F2929] dark:bg-[#0F1313] text-white border-t border-white/10">
-        <div class="home-wrap pt-12 pb-10 sm:pb-8 space-y-10">
+        <div class="home-wrap pt-12 pb-24 sm:pb-8 space-y-10">
             <div class="grid grid-cols-2 md:grid-cols-12 gap-8">
                 <div class="col-span-2 md:col-span-4 space-y-4">
                     <!-- The footer is dark in both modes -->

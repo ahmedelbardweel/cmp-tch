@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { CheckCircle2, Mail, MapPin, MessageCircle, Phone } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import { whatsappLink } from '../../utils/whatsapp';
 import AppButton from '../UI/AppButton.vue';
 import AppInput from '../UI/AppInput.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
@@ -18,17 +19,7 @@ const phone = computed(() => props.landing.contact_phone || '');
 const email = computed(() => props.landing.contact_email || '');
 const location = computed(() => field('contact_location'));
 
-const whatsappDigits = computed(() => {
-    const raw = props.landing.contact_whatsapp || props.landing.contact_phone || '';
-    // wa.me wants 9665…, however the number was written in the settings
-    return String(raw).replace(/\D+/g, '').replace(/^00/, '').replace(/^0?5(?=\d{8}$)/, '9665');
-});
-
-const whatsappHref = computed(() => {
-    if (props.landing.social_whatsapp) return props.landing.social_whatsapp;
-    if (whatsappDigits.value) return `https://wa.me/${whatsappDigits.value}`;
-    return '';
-});
+const whatsappHref = computed(() => whatsappLink(props.landing));
 
 // 00966504883472 is easier to read as +966 50 488 3472
 const readablePhone = computed(() => phone.value.replace(/[\s-]/g, '').replace(/^00/, '+').replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3'));

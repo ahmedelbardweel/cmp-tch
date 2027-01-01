@@ -15,6 +15,7 @@ use App\Services\SubjectBrowser;
 use App\Support\SchemaReady;
 use App\Support\SiteNav;
 use App\Support\StoreSwitch;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +24,9 @@ use Inertia\Response;
 
 class LandingController extends Controller
 {
+    /** The address of a video uploaded for the home page, as a pattern */
+    private const UPLOADED_VIDEO = '/media/\d{4}/\d{2}/[0-9a-f-]{36}\.(mp4|webm)';
+
     public function __construct(
         private readonly PrivateFileStorage $files,
         private readonly SubjectBrowser $browser,
@@ -177,6 +181,22 @@ class LandingController extends Controller
         ]);
     }
 
+    /** Takes a home page video through the server, where the browser cannot send it straight to the storage */
+    public function video(Request $request): JsonResponse
+    {
+        $request->validate(['video' => ['required', 'file', 'mimes:mp4,webm', 'max:512000']]);
+
+        return response()->json(['url' => $this->files->publicUrl($this->files->store($request->file('video'), 'public-media', 'video'))]);
+    }
+
+    /** @return list<string> */
+    private function uploadedVideos(LandingSetting $settings): array
+    {
+        $urls = array_column($settings->home_extra['videos'] ?? [], 'url');
+
+        return array_values(array_filter($urls, fn ($url) => preg_match('~^'.self::UPLOADED_VIDEO.'\z~', (string) $url) === 1));
+    }
+
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -268,18 +288,19 @@ class LandingController extends Controller
             'home_extra.show_video' => ['boolean'],
             'home_extra.videos' => ['array', 'max:8'],
             'home_extra.videos.*.title' => ['required', 'string', 'max:120'],
-            'home_extra.videos.*.url' => ['required', 'string', 'max:300', 'regex:~^https?://((www\.|m\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)|youtu\.be/)[\w-]{11}~'],
+            'home_extra.videos.*.url' => ['required', 'string', 'max:300', 'regex:~^https?://((www\.|m\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)|youtu\.be/)[\w-]{11}|^'.self::UPLOADED_VIDEO.'\z~'],
             'home_extra.show_app' => ['boolean'],
             'home_extra.app_title' => ['nullable', 'string', 'max:120'],
             'home_extra.app_text' => ['nullable', 'string', 'max:300'],
             'home_extra.app_google' => ['nullable', 'url:https', 'max:300'],
             'home_extra.app_apple' => ['nullable', 'url:https', 'max:300'],
-        ], ['home_extra.videos.*.url.regex' => app()->getLocale() === 'ar' ? 'ضع رابط فيديو من يوتيوب.' : 'Use the address of a YouTube video.']);
+        ], ['home_extra.videos.*.url.regex' => app()->getLocale() === 'ar' ? 'ضع رابط فيديو من يوتيوب أو ارفع ملف فيديو.' : 'Use the address of a YouTube video, or upload one.']);
         if (! SchemaReady::column('landing_settings', 'home_extra')) {
             unset($data['home_extra']);
         }
 
         $settings = LandingSetting::current();
+        $videosBefore = $this->uploadedVideos($settings);
 
         if (! empty($data['r2_hero_video_key'])) {
             $data['hero_video_url'] = $this->files->publicUrl(
@@ -294,6 +315,9 @@ class LandingController extends Controller
         $data['hero_title_en'] = ($data['hero_title_en'] ?? null) ?: $data['hero_title_ar'];
         unset($data['hero_video_file'], $data['r2_hero_video_key']);
         $settings->update($data);
+        foreach (array_diff($videosBefore, $this->uploadedVideos($settings)) as $gone) {
+            $this->files->deletePublic($gone);
+        }
         Cache::forget('landing_page_data');
         Cache::forget(SiteNav::CACHE_KEY);
 

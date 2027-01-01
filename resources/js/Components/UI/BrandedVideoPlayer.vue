@@ -17,6 +17,11 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    // Starts by itself, when a press is what brought the player
+    autoplay: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const emit = defineEmits(['ended']);
@@ -303,6 +308,7 @@ watch(
 );
 
 onMounted(() => {
+    if (props.autoplay) togglePlay();
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
     document.addEventListener('keydown', onKeydown);

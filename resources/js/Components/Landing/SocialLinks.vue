@@ -1,17 +1,12 @@
 <script setup>
 import { computed } from 'vue';
+import { whatsappLink } from '../../utils/whatsapp';
 
 const props = defineProps({ landing: { type: Object, default: () => ({}) } });
 
-const whatsappDigits = computed(() => {
-    const raw = props.landing?.contact_whatsapp || props.landing?.contact_phone || '';
-    // wa.me wants 9665…, however the number was written in the settings
-    return String(raw).replace(/\D+/g, '').replace(/^00/, '').replace(/^0?5(?=\d{8}$)/, '9665');
-});
-
 const socialLinks = computed(() => {
     const items = [
-        { key: 'whatsapp', label: 'WhatsApp', url: props.landing?.social_whatsapp || (whatsappDigits.value ? `https://wa.me/${whatsappDigits.value}` : '') },
+        { key: 'whatsapp', label: 'WhatsApp', url: whatsappLink(props.landing) },
         { key: 'twitter', label: 'X / Twitter', url: props.landing?.social_twitter || '' },
         { key: 'instagram', label: 'Instagram', url: props.landing?.social_instagram || '' },
         { key: 'youtube', label: 'YouTube', url: props.landing?.social_youtube || '' },

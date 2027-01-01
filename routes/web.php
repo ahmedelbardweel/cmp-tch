@@ -210,6 +210,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
 
     // Landing Page Management, Contact Messages, Digital Store Admin & Site API Docs
     Route::get('/landing-management', [LandingController::class, 'edit'])->middleware('permission:landing.manage')->name('landing.edit');
+    Route::post('/landing-management/video', [LandingController::class, 'video'])->middleware(['permission:landing.manage', 'throttle:30,1,home-video'])->name('landing.video');
     Route::put('/landing-management', [LandingController::class, 'update'])->middleware('permission:landing.manage')->name('landing.update');
     Route::post('/problem-reports', [ProblemReportController::class, 'store'])->middleware('throttle:10,10,problem-reports')->name('problem-reports.store');
     Route::get('/problem-reports', [ProblemReportController::class, 'index'])->middleware('permission:landing.manage')->name('problem-reports.index');
