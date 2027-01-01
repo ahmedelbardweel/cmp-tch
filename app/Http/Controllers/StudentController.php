@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ContentAttachment;
 use App\Models\ContentItem;
 use App\Models\ContentType;
+use App\Services\FileFacts;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Support\AccessColumns;
@@ -35,10 +36,11 @@ class StudentController extends Controller
         return Inertia::render('Students/Index', [...$browse, 'contentTypes' => ContentType::ordered()]);
     }
 
-    public function download(ContentAttachment $attachment): SymfonyResponse
+    public function download(Request $request, ContentAttachment $attachment): SymfonyResponse
     {
         abort_unless(AccessColumns::ready() && ContentItem::whereKey($attachment->content_item_id)->forStudents()->exists(), 404);
         abort_unless($this->files->exists($attachment->file_path), 404);
+        app(FileFacts::class)->count($attachment, $request);
 
         return $this->files->response($attachment->file_path, $attachment->original_name);
     }

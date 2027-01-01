@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { ChevronDown, CirclePlay, ClipboardCheck, Clock, FileText, Lock } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import FileFacts from '../Content/FileFacts.vue';
 import { clock, sumSeconds } from '../../utils/duration';
 
 // The lessons of one standard as teachers see them, with its tests and files at the end.
@@ -88,7 +89,7 @@ const shownGroup = computed(() => groups.value.find((g) => g.kind === shown.valu
                         <!-- A locked one goes to the plans, so it opens here and not in a new tab -->
                         <a :href="`/courses/items/${item.id}`" :target="itemsLocked ? undefined : '_blank'" rel="noopener" class="min-h-[44px] px-3 py-2 flex items-center gap-3 text-sm text-ink hover:bg-surface-subtle">
                             <component :is="itemsLocked ? Lock : shownGroup.icon" class="w-4 h-4 shrink-0" :class="itemsLocked ? 'text-ink-muted' : 'text-accent'" aria-hidden="true" />
-                            <span class="min-w-0 break-words">{{ item.title }}</span>
+                            <span class="min-w-0 space-y-1"><span class="block break-words">{{ item.title }}</span><FileFacts :size="item.size" :downloads="item.downloads" /></span>
                         </a>
                     </li>
                 </ul>

@@ -261,6 +261,62 @@ class AccessLevelsTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_every_download_shows_the_size_and_how_often_it_was_downloaded(): void
+    {
+        $free = $this->file('worksheet', $this->first, 0, 0, ['free_access' => true]);
+        $downloads = fn () => (int) $free->fresh()->downloads;
+
+        // Pressing twice is one download, and another day it is a second one
+        $this->actingAs($this->teacher)->get("/library/attachments/{$free->id}/download")->assertOk();
+        $this->get("/library/attachments/{$free->id}/download")->assertOk();
+        $this->assertSame(1, $downloads());
+        $this->travel(1)->days();
+        $this->get("/library/attachments/{$free->id}/download")->assertOk();
+        $this->assertSame(2, $downloads());
+        $this->get("/library/content/{$free->content_item_id}")->assertInertia(fn (Page $page) => $page
+            ->where('item.attachments.0.file_size', 8)->where('item.attachments.0.downloads', 2));
+
+        // Staff who check the file are not counted, and a refused download is not either
+        $locked = $this->file('worksheet', $this->first, 1);
+        $this->get("/library/attachments/{$locked->id}/download")->assertRedirect('/subscriptions');
+        $this->actingAs($this->admin)->get("/content/attachments/{$free->id}/file?download=1")->assertOk();
+        $this->get("/library/attachments/{$free->id}/download");
+        $this->assertSame([2, 0], [$downloads(), (int) $locked->fresh()->downloads]);
+
+        // Course files: the size is read from the file itself
+        $course = ProfessionalCourse::create(['title_ar' => 'دورة', 'is_published' => true, 'is_free' => true]);
+        Storage::disk('local')->put('course-attachments/a.pdf', str_repeat('x', 2048));
+        $standard = $course->standards()->create(['title_ar' => 'معيار', 'sort_order' => 1]);
+        $file = $standard->items()->create(['kind' => 'file', 'title' => 'ملف', 'file_path' => 'local:course-attachments/a.pdf', 'file_name' => 'a.pdf']);
+        $link = $standard->items()->create(['kind' => 'test', 'title' => 'اختبار', 'url' => 'https://example.test/quiz']);
+        $lesson = $course->lessons()->create(['title_ar' => 'درس', 'is_published' => true, 'is_free' => true, 'attachment_path' => 'local:course-attachments/a.pdf', 'attachment_name' => 'a.pdf']);
+
+        $this->actingAs($this->teacher);
+        $standard->forceFill(['is_free' => true])->save();
+        $this->get("/courses/items/{$file->id}")->assertOk();
+        $this->get("/courses/items/{$link->id}")->assertRedirect('https://example.test/quiz');
+        $this->get("/courses/lessons/{$lesson->id}/attachment")->assertOk();
+        $this->get("/courses/{$course->id}")->assertInertia(fn (Page $page) => $page
+            ->where('currentLesson.attachment_size', 2048)->where('currentLesson.downloads', 1)
+            ->where('standards.0.items', fn ($items) => collect($items)->map(fn ($i) => [$i['size'], $i['downloads']])->all() === [[2048, 1], [null, null]]));
+    }
+
+    public function test_downloads_work_before_the_database_is_updated(): void
+    {
+        $free = $this->file('worksheet', $this->first, 0, 0, ['free_access' => true]);
+        $migration = require database_path('migrations/2027_01_02_010001_count_downloads_of_every_file.php');
+        $migration->down();
+
+        $this->actingAs($this->teacher)->get("/library/attachments/{$free->id}/download")->assertOk();
+        $this->get("/library?curriculum_id={$this->first->id}")->assertOk();
+        $this->get("/library/content/{$free->content_item_id}")->assertInertia(fn (Page $page) => $page->where('item.attachments.0.file_size', 8)->missing('item.attachments.0.downloads'));
+
+        // The known downloads are the start of the count
+        \App\Models\ContentDownload::create(['user_id' => $this->teacher->id, 'content_attachment_id' => $free->id, 'content_item_id' => $free->content_item_id, 'downloaded_at' => now()]);
+        $migration->up();
+        $this->assertSame(1, (int) $free->fresh()->downloads);
+    }
+
     public function test_admin_sets_the_plans(): void
     {
         // Free or for subscribers is chosen on each file, so the old page leads to the content

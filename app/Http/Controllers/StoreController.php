@@ -7,6 +7,7 @@ use App\Models\PaymentGateway;
 use App\Models\StoreCategory;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
+use App\Services\FileFacts;
 use App\Services\PaylinkClient;
 use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
@@ -219,6 +220,7 @@ class StoreController extends Controller
         return Inertia::render('Store/Order', [
             // The page is opened by its link alone, so only what the buyer needs is sent
             'order' => $order->makeHidden(['ip_address', 'user_id', 'gateway_reference', 'gateway_code', 'coupon_code']),
+            'fileSizes' => app(FileFacts::class)->orderSizes($order),
             'canDownload' => $order->canDownload(),
             'remainingDownloads' => $order->remainingDownloads(),
             'isSandboxSimulator' => $isSandboxSimulator,
@@ -356,9 +358,10 @@ class StoreController extends Controller
     public function myOrders(Request $request): Response
     {
         $user = $request->user();
+        $facts = app(FileFacts::class);
 
         $orders = StoreOrder::query()
-            ->with('product:id,slug,title_ar,title_en,file_format,cover_image_url'.(StoreProduct::secondCopyReady() ? ',second_file' : ''))
+            ->with('product:id,slug,title_ar,title_en,file_format,cover_image_url,file_source,file_disk,file_path'.(StoreProduct::secondCopyReady() ? ',second_file' : ''))
             ->where(function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                     ->orWhere('buyer_email', $user->email);
@@ -367,7 +370,7 @@ class StoreController extends Controller
             ->paginate(15);
 
         return Inertia::render('Store/MyPurchases', [
-            'orders' => $orders,
+            'orders' => $orders->through(fn (StoreOrder $order) => $order->setAttribute('file_sizes', $facts->orderSizes($order))),
         ]);
     }
 

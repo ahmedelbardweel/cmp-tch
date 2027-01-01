@@ -6,6 +6,7 @@ import { versionOf } from '../../utils/versions';
 import { useNames } from '../../composables/useNames';
 import AppBadge from '../UI/AppBadge.vue';
 import CardMenu from './CardMenu.vue';
+import FileFacts from './FileFacts.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
 // One published file as a card, with its download button at the bottom.
@@ -49,8 +50,9 @@ const icon = { class: 'w-4 h-4 shrink-0', 'stroke-width': 1.75, 'aria-hidden': t
             </div>
         </div>
 
-        <div class="pt-3 border-t border-border-subtle flex items-start gap-2">
-            <div class="flex-1 min-w-0 flex flex-wrap gap-2">
+        <div class="pt-3 border-t border-border-subtle space-y-2.5">
+            <FileFacts v-for="att in version.attachments" :key="att.id" :size="att.file_size" :downloads="att.downloads" :format="several ? att.extension?.toUpperCase() : ''" />
+            <div class="flex flex-wrap gap-2 empty:hidden">
                 <template v-if="file.attachments?.length || file.has_text">
                     <template v-if="file.can_download">
                         <Link v-if="file.has_text" :href="`/library/content/${file.id}`" :class="[button, 'bg-primary border-primary text-white hover:bg-primary-hover']"><component :is="ACTIONS.view.icon" v-bind="icon" />{{ t('قراءة', 'Read') }}</Link>

@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { versionOf } from '../../utils/versions';
+import FileFacts from '../../Components/Content/FileFacts.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
@@ -22,12 +23,6 @@ const who = ref(gender.value === 'female' ? 'female' : 'male');
 const version = computed(() => versionOf(props.item, who.value));
 const nameOf = (obj, arKey = 'name_ar', enKey = 'name_en') =>
     obj ? (locale.value === 'ar' ? obj[arKey] : (obj[enKey] || obj[arKey])) : '';
-
-const formatSize = (bytes) => {
-    if (!bytes) return '0 KB';
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
 
 const placeLine = computed(() => [nameOf(props.item.content_type), nameOf(props.item.subject), nameOf(props.item.grade)].filter(Boolean).join(' · '));
 const details = computed(() => {
@@ -77,7 +72,7 @@ const details = computed(() => {
                     <AppBadge variant="neutral" class="shrink-0">{{ att.extension?.toUpperCase() }}</AppBadge>
                     <div class="min-w-0">
                         <p class="text-sm font-medium text-ink break-words">{{ att.original_name }}</p>
-                        <p class="text-xs text-ink-muted" dir="ltr">{{ formatSize(att.file_size) }}</p>
+                        <FileFacts class="mt-1" :size="att.file_size" :downloads="att.downloads" />
                     </div>
                 </div>
                 <a

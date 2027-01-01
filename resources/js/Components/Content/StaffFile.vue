@@ -8,6 +8,7 @@ import AppButton from '../UI/AppButton.vue';
 import AppBadge from '../UI/AppBadge.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
 import CardMenu from './CardMenu.vue';
+import FileFacts from './FileFacts.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 import { askConfirm } from '../../utils/confirm';
 
@@ -86,7 +87,7 @@ const remove = async () => {
             <strong>{{ t('المطلوب تعديله:', 'Requested change:') }}</strong> {{ file.review_note }}
         </p>
 
-        <div v-if="!returning" class="pt-3 border-t border-border-subtle"><ActionBar wide>
+        <div v-if="!returning" class="pt-3 border-t border-border-subtle space-y-2.5"><FileFacts v-for="att in file.attachments" :key="att.id" :size="att.file_size" :downloads="att.downloads" :format="file.attachments.length > 1 ? [att.audience && (att.audience === 'female' ? t('معلمة', 'Women') : t('معلم', 'Men')), att.extension?.toUpperCase()].filter(Boolean).join(' ') : ''" /><ActionBar wide>
             <template v-if="can('content.review')">
                 <AppButton action="publish" :loading="busy" v-if="['draft', 'in_review'].includes(file.status)" size="sm" @click="setStatus('published')">{{ t('اعتماد ونشر', 'Approve & publish') }}</AppButton>
                 <AppButton action="back" :loading="busy" v-if="file.status === 'in_review'" size="sm" @click="returning = true">{{ t('إعادة للتعديل', 'Send back') }}</AppButton>

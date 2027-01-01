@@ -98,6 +98,18 @@ class PaymentSecurityTest extends TestCase
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'SOMEONE-ELSES'));
     }
 
+    public function test_the_buyer_sees_the_size_of_the_file_only_after_paying(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('store-products/a.pdf', str_repeat('x', 4096));
+        $order = $this->order();
+        $order->product->forceFill(['file_source' => 'upload', 'file_disk' => 'local', 'file_path' => 'store-products/a.pdf'])->save();
+
+        $this->get('/store/orders/token-1')->assertInertia(fn ($page) => $page->where('fileSizes', []));
+        $order->update(['status' => StoreOrder::STATUS_PAID]);
+        $this->get('/store/orders/token-1')->assertInertia(fn ($page) => $page->where('fileSizes', [4096])->missing('order.product.file_path'));
+    }
+
     public function test_store_callback_rejects_wrong_amount_or_order_number(): void
     {
         $this->configurePaylink();

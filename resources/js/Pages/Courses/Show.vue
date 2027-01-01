@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import FileFacts from '../../Components/Content/FileFacts.vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
@@ -137,8 +138,9 @@ const directVideoSrc = computed(() => {
 
                         <!-- Optional Handout Attachment -->
                         <div v-if="currentLesson.attachment_path" class="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
-                            <span class="text-xs text-ink-secondary truncate">
-                                <strong class="text-ink">{{ currentLesson.attachment_name }}</strong>
+                            <span class="min-w-0 space-y-1.5">
+                                <strong class="block text-xs text-ink truncate">{{ currentLesson.attachment_name }}</strong>
+                                <FileFacts :size="currentLesson.attachment_size" :downloads="currentLesson.downloads" />
                             </span>
                             <a :href="`/courses/lessons/${currentLesson.id}/attachment`" class="shrink-0">
                                 <AppButton action="download" size="sm">

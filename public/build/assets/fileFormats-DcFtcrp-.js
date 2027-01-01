@@ -1,1 +1,0 @@
-const d={PPTX:"PowerPoint",PPT:"PowerPoint",DOCX:"Word",DOC:"Word",XLSX:"Excel",XLS:"Excel"},n=o=>d[String(o||"").toUpperCase()]||o,c=o=>{const e=o.product?.formats||[],t=`/store/orders/${o.download_token}/download`;if(e.length<2)return[{href:t,name:""}];const a=n(e[0])===n(e[1]);return e.map((r,s)=>({href:s?`${t}?copy=2`:t,name:a?`${n(r)} ${s+1}`:n(r)}))};export{c as d,n as f};

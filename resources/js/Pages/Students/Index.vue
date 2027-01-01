@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { versionOf } from '../../utils/versions';
+import FileFacts from '../../Components/Content/FileFacts.vue';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import PlacePicker from '../../Components/Content/PlacePicker.vue';
 
@@ -67,7 +68,10 @@ const groups = computed(() => props.contentTypes.map((type) => ({ type, files: p
                     <h3 class="px-4 py-3 font-bold text-ink border-b border-border-subtle">{{ nameOf(group.type) }}</h3>
                     <article v-for="file in group.files" :key="file.id" class="p-4 space-y-3 border-b border-border-subtle last:border-b-0">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <p class="min-w-0 text-sm font-semibold text-ink break-words">{{ file.title }}</p>
+                            <div class="min-w-0 space-y-1.5">
+                                <p class="text-sm font-semibold text-ink break-words">{{ file.title }}</p>
+                                <FileFacts v-for="att in file.version.attachments" :key="att.id" :size="att.file_size" :downloads="att.downloads" :format="file.version.attachments.length > 1 ? att.extension?.toUpperCase() : ''" />
+                            </div>
                             <div v-if="file.version.attachments.length" class="flex flex-wrap gap-2 shrink-0">
                                 <a
                                     v-for="att in file.version.attachments"

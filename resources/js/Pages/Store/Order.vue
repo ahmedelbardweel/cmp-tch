@@ -3,12 +3,14 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { CheckCircle2, Download, Mail, XCircle } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
 import { downloadsOf } from '../../utils/fileFormats';
+import FileFacts from '../../Components/Content/FileFacts.vue';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppAlert from '../../Components/UI/AppAlert.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 
 const props = defineProps({
     order: Object,
+    fileSizes: { type: Array, default: () => [] },
     canDownload: Boolean,
     remainingDownloads: Number,
     isSandboxSimulator: Boolean,
@@ -75,17 +77,19 @@ const simulatePayment = (status) => {
 
                     <div class="space-y-3">
                         <div v-if="canDownload" class="grid gap-3 sm:grid-flow-col sm:auto-cols-fr">
-                            <a
-                                v-for="file in downloadsOf(order)"
-                                :key="file.href"
-                                :href="file.href"
-                                class="w-full min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#A65E18] hover:bg-[#8F5013] text-white text-base font-semibold transition"
-                            >
-                                <Download class="w-5 h-5 shrink-0" :stroke-width="2" />
-                                <span>{{ file.name ? `تحميل نسخة ${file.name}` : 'تحميل الملف الآن' }}</span>
-                            </a>
+                            <div v-for="file in downloadsOf(order, fileSizes)" :key="file.href" class="space-y-2">
+                                <a
+                                    :href="file.href"
+                                    class="w-full min-h-[48px] px-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#A65E18] hover:bg-[#8F5013] text-white text-base font-semibold transition"
+                                >
+                                    <Download class="w-5 h-5 shrink-0" :stroke-width="2" />
+                                    <span>{{ file.name ? `تحميل نسخة ${file.name}` : 'تحميل الملف الآن' }}</span>
+                                </a>
+                                <FileFacts class="justify-center" :size="file.size" :downloads="fileSizes.length > 1 ? null : order.download_count" />
+                            </div>
                         </div>
-                        <AppAlert v-else variant="warning">
+                        <FileFacts v-if="canDownload && fileSizes.length > 1" class="justify-center" :downloads="order.download_count" />
+                        <AppAlert v-if="!canDownload" variant="warning">
                             {{ locale === 'ar' ? 'انتهت مرات التحميل. تواصل معنا لتجديدها.' : 'Download limit reached for this order. Contact support if you need help.' }}
                         </AppAlert>
 

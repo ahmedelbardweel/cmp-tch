@@ -7,6 +7,7 @@ use App\Models\ContentItem;
 use App\Models\ContentType;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\FileFacts;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
 use App\Services\SubscriptionAccessService;
@@ -155,6 +156,7 @@ class TeacherLibraryController extends Controller
         abort_unless($this->files->exists($attachment->file_path), 404);
 
         $this->access->recordDownload($user, $attachment, $check);
+        app(FileFacts::class)->count($attachment, $request);
 
         return $this->files->response($attachment->file_path, $attachment->original_name);
     }

@@ -124,6 +124,17 @@ class PrivateFileStorage
         return $this->isR2($path) ? $this->r2->isConfigured() : $this->localPath($path) !== null;
     }
 
+    /** In bytes, or null when the file is missing */
+    public function size(string $path): ?int
+    {
+        if ($this->isR2($path)) {
+            return $this->r2->size(substr($path, strlen(self::R2)));
+        }
+        $full = $this->localPath($path);
+
+        return $full === null ? null : (filesize($full) ?: null);
+    }
+
     public function response(string $path, string $filename, bool $inline = false): Response
     {
         $type = self::VIEWABLE[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;

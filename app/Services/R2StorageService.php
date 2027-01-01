@@ -150,6 +150,18 @@ class R2StorageService
         return $this->endpoint().$uriPath.'?'.$canonicalQuery.'&X-Amz-Signature='.$signature;
     }
 
+    /** Asks for the first byte only; the answer names the whole size */
+    public function size(string $key): ?int
+    {
+        if (! $this->isConfigured()) {
+            return null;
+        }
+
+        $res = Http::timeout(3)->withHeaders(['Range' => 'bytes=0-0'])->get($this->presignedStreamUrl($key, 60));
+
+        return $res->status() === 206 && preg_match('#/(\d+)\z#', $res->header('Content-Range'), $found) ? (int) $found[1] : null;
+    }
+
     public function presignedPutUrl(string $key, int $ttlSeconds = 900): string
     {
         $uriPath = $this->canonicalPath($key);

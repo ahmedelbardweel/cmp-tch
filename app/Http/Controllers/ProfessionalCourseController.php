@@ -8,6 +8,7 @@ use App\Models\CourseStandard;
 use App\Models\CourseStandardItem;
 use App\Models\ProfessionalCourse;
 use App\Services\ActivityLogger;
+use App\Services\FileFacts;
 use App\Services\PrivateFileStorage;
 use App\Services\R2StorageService;
 use App\Services\SubscriptionAccessService;
@@ -136,6 +137,9 @@ class ProfessionalCourseController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $facts = app(FileFacts::class);
+        $currentLesson?->setAttribute('attachment_size', $facts->size($currentLesson->attachment_path));
+
         return Inertia::render('Courses/Show', [
             'course' => $course,
             'isOpen' => $isOpen,
@@ -150,7 +154,12 @@ class ProfessionalCourseController extends Controller
                 ...$s->only(['id', 'title_ar', 'title_en']),
                 'locked' => ! $isOpen && ! $s->is_free,
                 // Only names here too: opening one asks the server first
-                'items' => $s->items->map(fn (CourseStandardItem $i) => $i->only(['id', 'kind', 'title'])),
+                'items' => $s->items->map(fn (CourseStandardItem $i) => [
+                    ...$i->only(['id', 'kind', 'title']),
+                    // A link is opened, not downloaded
+                    'size' => $facts->size($i->file_path),
+                    'downloads' => $i->file_path ? $i->downloads : null,
+                ]),
             ]),
             'currentLesson' => $currentLesson,
             'videoSrc' => $currentLesson ? $this->directVideoUrl($currentLesson) : null,
@@ -187,6 +196,8 @@ class ProfessionalCourseController extends Controller
         if (! $this->access->canOpenLesson($request->user(), $lesson)) {
             return $this->subscribeFirst();
         }
+
+        app(FileFacts::class)->count($lesson, $request);
 
         return $this->files->response($lesson->attachment_path, $lesson->attachment_name ?: basename($lesson->attachment_path));
     }

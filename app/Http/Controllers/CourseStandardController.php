@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CourseStandard;
 use App\Models\CourseStandardItem;
 use App\Models\ProfessionalCourse;
+use App\Services\FileFacts;
 use App\Services\PrivateFileStorage;
 use App\Services\SubscriptionAccessService;
 use App\Support\Reorder;
@@ -150,6 +151,10 @@ class CourseStandardController extends Controller
             return redirect()->route('subscriptions.index')->with('error', app()->getLocale() === 'ar'
                 ? 'هذا المحتوى للمشتركين. اختر باقة تشمل الدورة للمتابعة.'
                 : 'This is for subscribers. Choose a plan that includes the course.');
+        }
+
+        if ($item->file_path) {
+            app(FileFacts::class)->count($item, $request);
         }
 
         return $item->file_path

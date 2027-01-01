@@ -8,6 +8,7 @@ import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AppTextarea from '../../Components/UI/AppTextarea.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
+import FileFacts from '../../Components/Content/FileFacts.vue';
 import FileDrop from '../../Components/Content/FileDrop.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
 import FormCard from '../../Components/Form/FormCard.vue';
@@ -336,6 +337,7 @@ const waiting = computed(() => props.item && ['draft', 'in_review'].includes(pro
                     <ul v-if="item?.attachments?.length" class="wide space-y-2">
                         <li v-for="att in item.attachments" :key="att.id" class="flex flex-wrap items-center justify-between gap-2 rounded-ctl border border-border bg-surface-subtle px-3 py-2">
                             <a :href="`/content/attachments/${att.id}/file`" target="_blank" rel="noopener" class="flex-1 min-w-32 truncate text-sm text-ink hover:text-primary">{{ att.original_name }}</a>
+                            <FileFacts :size="att.file_size" :downloads="att.downloads" />
                             <AppSelect v-if="form.two_versions" v-model="form.audiences[att.id]" :aria-label="t('نسخة من؟', 'Whose version?')">
                                 <option value="male">{{ t('نسخة المعلم', 'For men') }}</option>
                                 <option value="female">{{ t('نسخة المعلمة', 'For women') }}</option>

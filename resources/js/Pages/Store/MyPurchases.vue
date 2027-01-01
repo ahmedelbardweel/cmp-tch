@@ -2,7 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Download } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
-import { downloadsOf } from '../../utils/fileFormats';
+import { downloadsOf, sizeName } from '../../utils/fileFormats';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
@@ -75,13 +75,14 @@ const statusLabel = (status) => {
                         </AppButton>
                     </Link>
                     <a
-                        v-for="file in order.status === 'paid' && order.download_count < order.max_downloads ? downloadsOf(order) : []"
+                        v-for="file in order.status === 'paid' && order.download_count < order.max_downloads ? downloadsOf(order, order.file_sizes) : []"
                         :key="file.href"
                         :href="file.href"
                         class="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 rounded-full bg-logo hover:bg-logo-hover text-on-accent text-xs font-medium transition"
                     >
                         <Download class="w-3.5 h-3.5 shrink-0" :stroke-width="2" />
                         <span>{{ file.name ? `تحميل ${file.name}` : 'تحميل' }}</span>
+                        <span v-if="file.size" dir="ltr" class="tabular-nums font-normal">{{ sizeName(file.size) }}</span>
                     </a>
                 </div>
             </div>

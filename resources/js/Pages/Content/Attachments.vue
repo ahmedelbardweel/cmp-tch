@@ -5,6 +5,7 @@ import { Download, ExternalLink, Trash2 } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
+import FileFacts from '../../Components/Content/FileFacts.vue';
 import FileTypeIcon from '../../Components/Content/FileTypeIcon.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
@@ -58,12 +59,6 @@ const destroy = async (att) => {
 
 // Where the file is, after its grade: subject, semester, service
 const place = (item) => [item?.subject, item?.semester, item?.content_type].map(nameOf).filter(Boolean).join(' · ');
-
-const formatSize = (bytes) => {
-    if (!bytes) return '0 KB';
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
 </script>
 
 <template>
@@ -113,7 +108,8 @@ const formatSize = (bytes) => {
                             <AppBadge v-if="att.content_item.grade" variant="primary">{{ nameOf(att.content_item.grade) }}</AppBadge>
                             {{ place(att.content_item) }}
                         </p>
-                        <p class="text-xs text-ink-muted [overflow-wrap:anywhere]"><bdi>{{ att.original_name }}</bdi> · <span dir="ltr" class="tabular-nums">{{ formatSize(att.file_size) }}</span></p>
+                        <p class="text-xs text-ink-muted [overflow-wrap:anywhere]"><bdi>{{ att.original_name }}</bdi></p>
+                        <FileFacts :size="att.file_size" :downloads="att.downloads" />
                     </div>
                 </div>
                 <ActionBar class="self-start lg:self-auto shrink-0">
