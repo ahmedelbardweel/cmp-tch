@@ -165,7 +165,7 @@ const subscribeHref = (planId, isLoggedIn) => {
                 </div>
 
                 <Link :href="subscribeHref(plan.id, Boolean(page.props.auth?.user))" class="block">
-                    <AppButton action="subscribe" class="w-full">
+                    <AppButton action="subscribe" size="lg" class="w-full min-h-[58px]! text-[19px]! font-bold! gap-2.5! [&_svg]:w-5 [&_svg]:h-5">
                         {{ locale === 'ar' ? 'اشترك الآن' : 'Subscribe Now' }}
                     </AppButton>
                 </Link>

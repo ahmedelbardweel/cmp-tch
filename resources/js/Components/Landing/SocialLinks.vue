@@ -32,7 +32,7 @@ const socialLinks = computed(() => {
             rel="noopener noreferrer"
             :aria-label="soc.label"
             :title="soc.label"
-            class="w-10 h-10 rounded-full border border-border text-ink-secondary hover:text-accent hover:bg-surface-subtle inline-flex items-center justify-center transition"
+            class="w-10 h-10 rounded-full border border-white/15 bg-white/5 text-white/80 hover:bg-[#A65E18] hover:border-[#E39A4E]/50 hover:text-white inline-flex items-center justify-center transition"
         >
             <!-- WhatsApp -->
             <svg v-if="soc.key === 'whatsapp'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]">
