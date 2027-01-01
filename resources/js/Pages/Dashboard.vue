@@ -10,6 +10,7 @@ import IconCard from '../Components/UI/IconCard.vue';
 import EmptyState from '../Components/UI/EmptyState.vue';
 import FormChoice from '../Components/Form/FormChoice.vue';
 import StatTile from '../Components/Charts/StatTile.vue';
+import VisitTiles from '../Components/Charts/VisitTiles.vue';
 import MonthBars from '../Components/Charts/MonthBars.vue';
 import RankBars from '../Components/Charts/RankBars.vue';
 
@@ -38,30 +39,13 @@ const amount = (value) => Number(value).toLocaleString('en-US', { maximumFractio
 const cards = computed(() => {
     const { revenue, subscriptions, teachers, downloads } = props.numbers.cards;
     return [
-        revenue && { ...revenue, href: '/finance', strong: true, kind: 'area', label: t('الإيرادات', 'Revenue'), unit: t('ر.س', 'SAR') },
+        revenue && { ...revenue, href: '/finance', kind: 'area', label: t('الإيرادات', 'Revenue'), unit: t('ر.س', 'SAR') },
         subscriptions && { ...subscriptions, href: '/subscriptions/history', kind: 'bars', label: t('اشتراكات جديدة', 'New subscriptions'), note: t(`النشط الآن: ${amount(props.stats.active_subscriptions)}`, `Active now: ${amount(props.stats.active_subscriptions)}`) },
         teachers && { ...teachers, href: '/users', kind: 'steps', label: t('معلمون جدد', 'New teachers'), note: t(`الكل: ${amount(props.stats.total_users)}`, `All: ${amount(props.stats.total_users)}`) },
         downloads && { ...downloads, href: '/content', kind: 'pulse', label: t('التحميلات', 'Downloads'), note: t(`الملفات: ${amount(props.stats.published_content)}`, `Files: ${amount(props.stats.published_content)}`) },
     ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: total, since: props.numbers.since, days: props.numbers.days }));
 });
 
-// A second row of the same cards: how many came, and how many different people they were
-const visits = computed(() => {
-    const { visits: row } = props.numbers;
-    if (!row) return [];
-    const { totals, today, points, since, subscriptions } = row;
-    const part = (n) => (totals.people ? Math.round((n / totals.people) * 100) : 0);
-    return [
-        { key: 'visits', strong: true, kind: 'live', label: t('كل الزيارات', 'All visits'), note: t(`اليوم: ${amount(today.visits)}`, `Today: ${amount(today.visits)}`) },
-        { key: 'people', kind: 'people', label: t('الأشخاص المختلفون', 'Different people'), note: t(`اليوم: ${amount(today.people)}`, `Today: ${amount(today.people)}`) },
-        { key: 'members', kind: 'bars', label: t('زوار بحساب', 'With an account'), share: part(totals.members), note: t(`زياراتهم: ${amount(totals.member_visits)}`, `Their visits: ${amount(totals.member_visits)}`) },
-        { key: 'guests', kind: 'pulse', label: t('زوار بدون حساب', 'Without an account'), share: totals.people ? 100 - part(totals.members) : 0, note: t(`زياراتهم: ${amount(totals.guest_visits)}`, `Their visits: ${amount(totals.guest_visits)}`) },
-        ...(subscriptions ? [
-            { key: 'subscribers', kind: 'people', label: t('زوار باشتراك', 'With a subscription'), share: part(totals.subscribers), note: t(`زياراتهم: ${amount(totals.subscriber_visits)}`, `Their visits: ${amount(totals.subscriber_visits)}`) },
-            { key: 'others', kind: 'area', label: t('زوار بدون اشتراك', 'Without a subscription'), share: totals.people ? 100 - part(totals.subscribers) : 0, note: t(`زياراتهم: ${amount(totals.other_visits)}، منهم بحساب: ${amount(totals.members - totals.subscribers)}`, `Their visits: ${amount(totals.other_visits)}, with an account: ${amount(totals.members - totals.subscribers)}`) },
-        ] : []),
-    ].map(({ key, ...card }) => ({ ...card, id: key, href: '/visits', value: totals[key], points: points[key], since, days: props.numbers.days }));
-});
 
 const ranks = computed(() => [
     { key: 'plans', title: t('الباقات الأكثر مبيعًا', 'Best-selling plans'), none: t('لا اشتراكات في هذه الفترة', 'No subscriptions in these days') },
@@ -97,7 +81,7 @@ const period = computed({
         </section>
         <p v-else data-tour="waiting" class="rounded-card border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
 
-        <section v-if="cards.length || visits.length" data-tour="numbers" class="space-y-3">
+        <section v-if="cards.length || numbers.visits" data-tour="numbers" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
                 <FormChoice v-model="period" data-tour="period" class="max-sm:w-full sm:w-72" :label="t('الفترة', 'Period')" :options="[['month', t('30 يومًا', '30 days')], ['quarter', t('90 يومًا', '90 days')], ['year', t('سنة', 'Year')]]" />
@@ -105,9 +89,7 @@ const period = computed({
             <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
                 <StatTile v-for="card in cards" :key="card.href" v-bind="card" />
             </div>
-            <div v-if="visits.length" data-tour="visits" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
-                <StatTile v-for="{ id, ...card } in visits" :key="id" v-bind="card" :class="['subscribers', 'others'].includes(id) ? 'xl:col-span-2' : ''" />
-            </div>
+            <VisitTiles v-if="numbers.visits" :row="numbers.visits" href="/visits" data-tour="visits" />
         </section>
 
         <AppCard v-if="numbers.months" data-tour="months" :title="t('الإيرادات الشهرية', 'Revenue by month')">

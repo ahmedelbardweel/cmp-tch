@@ -23,14 +23,13 @@ class VisitNumbers
     /** @return array<string, mixed> */
     public function for(string $period): array
     {
-        $since = $this->since(self::PERIODS[$period]);
         $drawn = max(7, self::PERIODS[$period]);
 
         return [
             'period' => $period,
             'began' => $this->day(SiteVisit::min('day')),
-            'totals' => array_intersect_key($this->totals(SiteVisit::where('day', '>=', $since)->selectRaw(self::TOTALS)->toBase()->first()),
-                array_flip(['visits', 'people', 'members', 'guests', 'member_visits', 'guest_visits'])),
+            // Three days to a point, as on the dashboard; a week has one for every day
+            'cards' => $this->cards($drawn, $drawn > 7 ? 10 : 7, self::PERIODS[$period]),
             'daily' => $this->daily($drawn),
         ];
     }
@@ -39,15 +38,16 @@ class VisitNumbers
      * For the cards of the dashboard. Someone who came on two days of the same point is one person in it,
      * so the points of people add up to more than their total.
      *
+     * @param  int|null  $counted  the days of the totals, when the points show more days than those
      * @return array<string, mixed>
      */
-    public function cards(int $days, int $count): array
+    public function cards(int $days, int $count, ?int $counted = null): array
     {
         $since = $this->since($days);
         // An admin adds this column from the site after a new version is live
         $known = SchemaReady::column('site_visits', 'subscribed');
         $totals = self::TOTALS.($known ? self::SUBSCRIBERS : '');
-        $visits = fn () => SiteVisit::where('day', '>=', $since)->toBase();
+        $visits = fn (?string $from = null) => SiteVisit::where('day', '>=', $from ?? $since)->toBase();
         $point = '';
         foreach (range($count - 1, 1) as $i) {
             $first = Carbon::parse($since)->addDays((int) ceil($i * $days / $count))->toDateString();
@@ -58,9 +58,10 @@ class VisitNumbers
 
         return [
             'since' => $since,
+            'days' => $days,
             'subscriptions' => $known,
             'today' => $this->totals(SiteVisit::where('day', $this->since(1))->selectRaw(self::TOTALS)->toBase()->first()),
-            'totals' => $this->totals($visits()->selectRaw($totals)->first()),
+            'totals' => $this->totals($visits($this->since($counted ?? $days))->selectRaw($totals)->first()),
             'points' => collect(['visits', 'people', 'members', 'guests', 'subscribers', 'others'])->mapWithKeys(fn (string $key) => [$key => array_column($points, $key)])->all(),
         ];
     }

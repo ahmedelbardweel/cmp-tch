@@ -73,7 +73,9 @@ class SiteVisitsTest extends TestCase
         $this->here((string) Str::uuid());
 
         $this->numbers('today', fn (Page $page) => $page->component('Visits/Index')
-            ->where('numbers.totals', ['visits' => 5, 'people' => 2, 'members' => 1, 'guests' => 1, 'member_visits' => 4, 'guest_visits' => 1])
+            ->where('numbers.cards.totals', ['visits' => 5, 'people' => 2, 'members' => 1, 'guests' => 1, 'member_visits' => 4, 'guest_visits' => 1,
+                'subscribers' => 0, 'others' => 2, 'subscriber_visits' => 0, 'other_visits' => 5])
+            ->where('numbers.cards.points.visits', [0, 0, 0, 0, 0, 0, 5])
             ->where('numbers.daily.6', ['day' => '2027-01-10', 'visits' => 5, 'people' => 2])
             ->has('accounts.data', 1)->where('accounts.data.0.name', $teacher->name)->where('accounts.data.0.visits', 4)
             ->where('accounts.data.0.last_seen_at', now()->subMinutes(2)->toIso8601String()));
@@ -120,7 +122,7 @@ class SiteVisitsTest extends TestCase
         // Another person who uses the same computer is another person
         $this->travel(1)->minutes();
         $this->here($browser, $this->person(Role::TEACHER));
-        $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 3)->where('numbers.totals.people', 2)->where('numbers.totals.guests', 0));
+        $this->numbers('today', fn (Page $page) => $page->where('numbers.cards.totals.visits', 3)->where('numbers.cards.totals.people', 2)->where('numbers.cards.totals.guests', 0));
     }
 
     public function test_the_cards_put_every_day_in_its_own_point(): void
@@ -214,14 +216,15 @@ class SiteVisitsTest extends TestCase
         $this->travelTo('2027-01-12 09:00:00');
         $this->here($browser, $teacher);
 
-        $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 1));
-        $this->numbers('week', fn (Page $page) => $page->where('numbers.totals.visits', 3)->where('numbers.totals.people', 1)
+        // Today is counted alone, and drawn beside the days before it
+        $this->numbers('today', fn (Page $page) => $page->where('numbers.cards.totals.visits', 1)->where('numbers.cards.points.visits', [0, 0, 0, 0, 1, 1, 1]));
+        $this->numbers('week', fn (Page $page) => $page->where('numbers.cards.totals.visits', 3)->where('numbers.cards.totals.people', 1)
             ->where('numbers.began', '2027-01-10')
             ->where('numbers.daily', fn ($days) => collect($days)->pluck('visits', 'day')->slice(-3)->all() === ['2027-01-10' => 1, '2027-01-11' => 1, '2027-01-12' => 1]));
 
         $this->travelTo('2027-01-18 09:00:00');
-        $this->numbers('week', fn (Page $page) => $page->where('numbers.totals.visits', 1));
-        $this->numbers('month', fn (Page $page) => $page->where('numbers.totals.visits', 3)->has('numbers.daily', 30));
+        $this->numbers('week', fn (Page $page) => $page->where('numbers.cards.totals.visits', 1));
+        $this->numbers('month', fn (Page $page) => $page->where('numbers.cards.totals.visits', 3)->has('numbers.daily', 30));
     }
 
     public function test_staff_robots_and_browsers_without_cookies_are_not_counted(): void
@@ -248,7 +251,7 @@ class SiteVisitsTest extends TestCase
     {
         $this->get('/visits')->assertRedirect('/login');
         $this->actingAs($this->person(Role::TEACHER))->get('/visits')->assertForbidden();
-        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'today')->where('numbers.began', null)->where('numbers.totals.visits', 0));
+        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'today')->where('numbers.began', null)->where('numbers.cards.totals.visits', 0));
     }
 
     public function test_visits_outlive_the_account(): void
@@ -257,6 +260,6 @@ class SiteVisitsTest extends TestCase
         $this->here((string) Str::uuid(), $teacher);
         $teacher->delete();
 
-        $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 1)->where('numbers.totals.people', 1)->has('accounts.data', 0));
+        $this->numbers('today', fn (Page $page) => $page->where('numbers.cards.totals.visits', 1)->where('numbers.cards.totals.people', 1)->has('accounts.data', 0));
     }
 }

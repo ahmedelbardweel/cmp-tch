@@ -8,9 +8,8 @@ import { useNames } from '../../composables/useNames';
 
 // One number of the dashboard: its change against the time before, and a small chart of how it moved.
 // The chart answers to the pointer, a finger or the arrow keys; the rest of the card opens the page.
-// The strong one leads the row and wears the dark colour of the logo.
 const props = defineProps({
-    href: { type: String, required: true },
+    href: { type: String, default: '' },
     label: { type: String, required: true },
     value: { type: Number, required: true },
     unit: { type: String, default: '' },
@@ -22,7 +21,6 @@ const props = defineProps({
     days: { type: Number, required: true },
     // area, live, people, bars, steps or pulse
     kind: { type: String, default: 'area' },
-    strong: { type: Boolean, default: false },
     // A part of a whole, in percent: a ring in the corner draws it
     share: { type: Number, default: null },
 });
@@ -46,7 +44,7 @@ const said = computed(() => names.value.map((name, i) => `${name}: ${amounts.val
 </script>
 
 <template>
-    <div :class="['card-link relative flex flex-col min-w-0 rounded-card border border-border bg-surface overflow-hidden focus-within:border-border-strong', strong ? 'logo-panel' : '']">
+    <div :class="[href ? 'card-link' : '', 'relative flex flex-col min-w-0 rounded-card border border-border bg-surface overflow-hidden focus-within:border-border-strong']">
         <span v-if="share !== null" class="absolute top-3 end-3 w-11 h-11 sm:w-12 sm:h-12 max-[359px]:hidden" role="img" :aria-label="`${share}%`">
             <svg viewBox="0 0 44 44" class="w-full h-full -rotate-90" aria-hidden="true">
                 <circle cx="22" cy="22" r="19" fill="none" stroke-width="4" class="stroke-border-subtle" />
@@ -55,7 +53,8 @@ const said = computed(() => names.value.map((name, i) => `${name}: ${amounts.val
             <span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-ink tabular-nums" aria-hidden="true"><bdi>{{ share }}%</bdi></span>
         </span>
         <div class="p-4 pb-2">
-            <Link :href="href" class="text-xs sm:text-sm text-ink-secondary focus:outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent">{{ label }}</Link>
+            <Link v-if="href" :href="href" class="text-xs sm:text-sm text-ink-secondary focus:outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent">{{ label }}</Link>
+            <p v-else class="text-xs sm:text-sm text-ink-secondary leading-6">{{ label }}</p>
             <p class="mt-1.5 text-xl sm:text-2xl font-bold text-ink leading-tight"><AppNumber :value="Math.round(value)" count /> <span v-if="unit" class="text-sm font-medium text-ink-secondary">{{ unit }}</span></p>
             <!-- What is pointed at takes the place of the note, so nothing moves -->
             <div class="mt-2 min-h-10 sm:min-h-6 text-xs text-ink-secondary">

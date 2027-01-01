@@ -247,12 +247,6 @@ const allGroups = computed(() => {
             ],
         },
         {
-            key: 'visits',
-            icon: 'chart',
-            label: isAr ? 'الزيارات' : 'Visits',
-            items: [{ href: '/visits', label: isAr ? 'الزيارات' : 'Visits', show: can('users.view') }],
-        },
-        {
             key: 'billing',
             icon: 'billing',
             label: can('finance.view')
@@ -273,6 +267,7 @@ const allGroups = computed(() => {
             items: [
                 // One page with two tabs
                 { href: can('users.view') ? '/users' : '/devices', label: isAr ? 'المستخدمون والأجهزة' : 'Users & Devices', show: can('users.view') || can('devices.view') },
+                { href: '/visits', label: isAr ? 'الزيارات' : 'Visits', show: can('users.view') },
                 { href: '/roles', label: isAr ? 'الأدوار والصلاحيات' : 'Roles & Permissions', show: can('roles.view') },
                 { href: '/activity-logs', label: isAr ? 'سجل العمليات' : 'Activity Log', show: can('activity_logs.view') },
             ],
