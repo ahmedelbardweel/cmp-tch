@@ -16,7 +16,18 @@ defineProps({ canAddAvatar: Boolean, canSetGender: Boolean, canUseGoogle: Boolea
 
 const { locale, t } = useLocale();
 
-const step = ref(1); // 1 = details, 2 = OTP verification
+// 1 = who the teacher is, 2 = the phone, password and photo, 3 = the code that was sent. Short parts, so each fits the screen.
+const step = ref(1);
+const PARTS = { name: 1, email: 1, gender: 1, phone: 2, password: 2, password_confirmation: 2 };
+// Back to the part that holds the first wrong field
+const showWrong = async (fields) => {
+    const parts = fields.map((field) => PARTS[field]).filter(Boolean);
+    if (!parts.length) return false;
+    step.value = Math.min(...parts);
+    await nextTick();
+    document.querySelector('.auth-page [aria-invalid="true"]')?.focus();
+    return true;
+};
 const sendingOtp = ref(false);
 const otpMessage = ref('');
 const generalError = ref('');
@@ -46,6 +57,7 @@ onUnmounted(() => setPhoto(null));
 const heading = computed(() => {
     const ar = locale.value === 'ar';
     if (step.value === 1) return { title: t('auth.registerTitle'), subtitle: t('auth.registerSubtitle') };
+    if (step.value === 2) return { title: ar ? 'جوالك وكلمة المرور' : 'Your phone and password', subtitle: ar ? 'بعدها نرسل رمز التحقق إلى بريدك' : 'Then we send a code to your email' };
     return {
         title: ar ? 'أدخل رمز التحقق' : 'Enter your code',
         subtitle: ar ? `أرسلنا رمزًا من 6 أرقام إلى \u2068${form.email}\u2069` : `We sent a 6-digit code to ${form.email}`,
@@ -136,8 +148,8 @@ const requestOtp = async () => {
         });
 
         // The first time, the title of the next step already says where the code went
-        otpMessage.value = step.value === 2 ? data.message : '';
-        step.value = 2;
+        otpMessage.value = step.value === 3 ? data.message : '';
+        step.value = 3;
         startCooldown(60);
         await nextTick();
         window.scrollTo(0, 0);
@@ -148,9 +160,7 @@ const requestOtp = async () => {
             Object.entries(errors).forEach(([field, msgs]) => {
                 form.setError(field, Array.isArray(msgs) ? msgs[0] : msgs);
             });
-            // On a phone the wrong field can be above the visible part of the page
-            await nextTick();
-            document.querySelector('.auth-page [aria-invalid="true"]')?.focus();
+            await showWrong(Object.keys(errors));
         } else {
             generalError.value =
                 err.response?.data?.message ||
@@ -164,10 +174,10 @@ const requestOtp = async () => {
 const verifyAndRegister = () => {
     syncOtp();
     form.post('/register/otp/verify', {
-        onError: () => {
+        onError: async (errors) => {
             otpDigits.value = ['', '', '', '', '', ''];
             form.reset('otp');
-            otpInputs.value[0]?.focus();
+            if (!(await showWrong(Object.keys(errors)))) otpInputs.value[0]?.focus();
         },
     });
 };
@@ -176,56 +186,70 @@ const verifyAndRegister = () => {
 <template>
     <Head :title="`${t('auth.registerTitle')} — ${t('brand.name')}`" />
 
-    <AuthLayout :title="heading.title" :subtitle="heading.subtitle" width="max-w-xl">
+    <AuthLayout :title="heading.title" :subtitle="heading.subtitle" :step="step" :steps="3">
         <template #alert>
             <AppAlert v-if="generalError" variant="danger">{{ generalError }}</AppAlert>
-            <AppAlert v-if="otpMessage && step === 2" variant="success">{{ otpMessage }}</AppAlert>
+            <AppAlert v-if="otpMessage && step === 3" variant="success">{{ otpMessage }}</AppAlert>
         </template>
 
-        <GoogleButton v-if="canUseGoogle && step === 1" class="mb-4" />
+        <GoogleButton v-if="canUseGoogle && step === 1" class="auth-google" />
 
-        <form v-if="step === 1" @submit.prevent="requestOtp" class="space-y-4">
+        <form v-if="step === 1" class="auth-form" @submit.prevent="step = 2">
+            <AppInput
+                id="register-name"
+                v-model="form.name"
+                autocomplete="name"
+                :label="t('auth.name')"
+                :placeholder="t('auth.namePlaceholder')"
+                :error="form.errors.name"
+                required
+            />
+
+            <AppInput
+                id="register-email"
+                v-model="form.email"
+                type="email"
+                dir="ltr"
+                inputmode="email"
+                autocomplete="email"
+                :label="t('auth.email')"
+                placeholder="name@example.com"
+                :error="form.errors.email"
+                required
+            />
+
+            <div v-if="canSetGender" class="space-y-1.5">
+                <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'معلم أم معلمة؟' : 'Are you a man or a woman teacher?' }} <span class="text-accent">*</span></p>
+                <GenderPicker v-model="form.gender" />
+                <p v-if="form.errors.gender" class="text-xs text-danger">{{ form.errors.gender }}</p>
+                <p v-else class="auth-extra text-xs text-ink-secondary">{{ locale === 'ar' ? 'لنعرض لك الملفات بالصيغة المناسبة.' : 'So files appear in the right wording.' }}</p>
+            </div>
+
+            <AppButton action="next" type="submit" variant="primary" class="w-full min-h-[44px]">{{ locale === 'ar' ? 'التالي' : 'Next' }}</AppButton>
+
+            <p class="auth-other text-center text-sm text-ink-secondary">
+                <span>{{ t('auth.haveAccount') }}</span>
+                {{ ' ' }}
+                <Link href="/login" class="min-h-[44px] inline-flex items-center font-semibold text-accent hover:text-accent-hover underline px-1">
+                    {{ t('nav.login') }}
+                </Link>
+            </p>
+        </form>
+
+        <form v-else-if="step === 2" class="auth-form" @submit.prevent="requestOtp">
             <AvatarPicker
                 v-if="canAddAvatar"
                 :src="photo || null"
                 :name="form.name"
+                size="w-18 h-18 text-2xl"
                 :hint="locale === 'ar' ? 'صورتك (اختيارية)' : 'Your photo (optional)'"
                 @choose="setPhoto"
                 @remove="setPhoto(null)"
             />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                <AppInput
-                    id="register-name"
-                    v-model="form.name"
-                    autocomplete="name"
-                    :label="t('auth.name')"
-                    :placeholder="t('auth.namePlaceholder')"
-                    :error="form.errors.name"
-                    required
-                />
 
-                <AppInput
-                    id="register-email"
-                    v-model="form.email"
-                    type="email"
-                    dir="ltr"
-                    inputmode="email"
-                    autocomplete="email"
-                    :label="t('auth.email')"
-                    placeholder="name@example.com"
-                    :error="form.errors.email"
-                    required
-                />
+            <SaudiPhoneInput v-model="form.phone" :error="form.errors.phone" />
 
-                <div v-if="canSetGender" class="space-y-1.5 sm:col-span-2">
-                    <p class="text-sm font-medium text-ink">{{ locale === 'ar' ? 'معلم أم معلمة؟' : 'Are you a man or a woman teacher?' }} <span class="text-accent">*</span></p>
-                    <GenderPicker v-model="form.gender" />
-                    <p v-if="form.errors.gender" class="text-xs text-danger">{{ form.errors.gender }}</p>
-                    <p v-else class="text-xs sm:text-sm text-ink-secondary">{{ locale === 'ar' ? 'لنعرض لك الملفات بالصيغة المناسبة.' : 'So files appear in the right wording.' }}</p>
-                </div>
-
-                <SaudiPhoneInput v-model="form.phone" class="sm:col-span-2" :error="form.errors.phone" />
-
+            <div class="auth-form sm:grid! sm:grid-cols-2 sm:gap-4!">
                 <AppInput
                     id="register-password"
                     v-model="form.password"
@@ -250,24 +274,15 @@ const verifyAndRegister = () => {
                 />
             </div>
 
-            <AppButton action="next" :loading="sendingOtp" type="submit" variant="primary" :disabled="sendingOtp" class="w-full min-h-[44px]">
-                {{
-                    sendingOtp
-                        ? (locale === 'ar' ? 'جاري إرسال رمز التحقق...' : 'Sending verification code...')
-                        : t('auth.submitRegister')
-                }}
-            </AppButton>
-
-            <p class="text-center text-sm text-ink-secondary pt-1">
-                <span>{{ t('auth.haveAccount') }}</span>
-                {{ ' ' }}
-                <Link href="/login" class="min-h-[44px] inline-flex items-center font-semibold text-accent hover:text-accent-hover underline px-1">
-                    {{ t('nav.login') }}
-                </Link>
-            </p>
+            <div class="flex gap-3">
+                <AppButton variant="secondary" class="auth-back min-h-[44px] px-6" :disabled="sendingOtp" @click="step = 1">{{ locale === 'ar' ? 'رجوع' : 'Back' }}</AppButton>
+                <AppButton action="next" :loading="sendingOtp" type="submit" variant="primary" :disabled="sendingOtp" class="flex-1 min-h-[44px]">
+                    {{ sendingOtp ? (locale === 'ar' ? 'جاري إرسال رمز التحقق...' : 'Sending verification code...') : t('auth.submitRegister') }}
+                </AppButton>
+            </div>
         </form>
 
-        <form v-else @submit.prevent="verifyAndRegister" class="space-y-5">
+        <form v-else @submit.prevent="verifyAndRegister" class="auth-form">
             <div class="space-y-2.5">
                 <div dir="ltr" class="grid grid-cols-6 gap-1.5 sm:gap-2.5 sm:max-w-xs mx-auto" @paste="onOtpPaste">
                     <input

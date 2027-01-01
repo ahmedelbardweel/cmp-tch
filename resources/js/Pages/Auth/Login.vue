@@ -36,9 +36,9 @@ const submit = () => {
             <AppAlert v-if="$page.props.errors?.google" variant="danger">{{ $page.props.errors.google }}</AppAlert>
         </template>
 
-        <GoogleButton v-if="canUseGoogle" class="mb-4" />
+        <GoogleButton v-if="canUseGoogle" class="auth-google" />
 
-        <form @submit.prevent="submit" class="space-y-4">
+        <form @submit.prevent="submit" class="auth-form">
             <AppInput
                 id="login-email"
                 v-model="form.email"
@@ -81,7 +81,7 @@ const submit = () => {
                 {{ form.processing ? (locale === 'ar' ? 'جاري الدخول...' : 'Signing in...') : t('auth.submitLogin') }}
             </AppButton>
 
-            <p class="text-center text-sm text-ink-secondary pt-1">
+            <p class="auth-other text-center text-sm text-ink-secondary">
                 <span>{{ t('auth.noAccount') }}</span>
                 {{ ' ' }}
                 <Link href="/register" class="min-h-[44px] inline-flex items-center font-semibold text-accent hover:text-accent-hover underline px-1">

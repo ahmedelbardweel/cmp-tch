@@ -18,7 +18,7 @@ const form = useForm({ name: props.name, phone: '', gender: '' });
     <Head :title="t('إكمال التسجيل', 'Finish signing up')" />
 
     <AuthLayout :title="t('بقيت خطوة واحدة', 'One step left')" :subtitle="`\u2068${email}\u2069`">
-        <form class="space-y-4" @submit.prevent="form.post('/register/google')">
+        <form class="auth-form" @submit.prevent="form.post('/register/google')">
             <AppInput id="google-name" v-model="form.name" autocomplete="name" :label="t('الاسم', 'Name')" :placeholder="t('اسمك الكامل', 'Your full name')" :error="form.errors.name" required />
             <div v-if="canSetGender" class="space-y-1.5">
                 <p class="text-sm font-medium text-ink">{{ t('معلم أم معلمة؟', 'Are you a man or a woman teacher?') }} <span class="text-accent">*</span></p>
