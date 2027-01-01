@@ -122,7 +122,15 @@ class TeacherLibraryTest extends TestCase
         $this->actingAs($teacher)->get('/library')->assertInertia(fn ($page) => $page
             ->has('teacherMenu.subjects', 1)
             ->where('teacherMenu.subjects.0.curriculum_id', $curriculum->id)
-            ->where('teacherMenu.subjects.0.grade.id', $curriculum->grade_id));
+            ->where('teacherMenu.subjects.0.grade.id', $curriculum->grade_id)
+            ->where('staffMenu', null));
+
+        // Those who fill the subjects have all of them in their menu
+        $admin = User::factory()->create(['role_id' => Role::where('slug', Role::ADMIN)->value('id'), 'is_active' => true, 'email_verified_at' => now()]);
+        $this->actingAs($admin)->get('/profile')->assertInertia(fn ($page) => $page
+            ->where('teacherMenu', null)
+            ->where('staffMenu.subjects', fn ($rows) => collect($rows)->count() === Curriculum::where($curriculum->only(['academic_year_id', 'semester_id']))->count()
+                && collect($rows)->firstWhere('curriculum_id', $curriculum->id)['grade']['id'] === $curriculum->grade_id));
     }
 
     public function test_a_teacher_keeps_an_own_order_of_the_services(): void

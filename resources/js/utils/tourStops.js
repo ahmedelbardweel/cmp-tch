@@ -2,7 +2,7 @@
  * Every page of the guided tour, in the order of the side menu.
  *   page   the Inertia component; `when` tells apart pages that share one
  *   href   where it opens, or `link`: a link on the page before it, such as the first subject
- *   nav    its link in the side menu. Without that link the person may not open the page
+ *   nav    its link in the side menu or under the photo. Without that link the person may not open the page
  *   can    the permission of a page that has no link of its own
  *   steps  [where, title ar, title en, text ar, text en, press]
  * `where` is a selector, or a list of which the first visible one is lit. A step whose part is not
@@ -37,7 +37,7 @@ const account = {
     page: 'Profile/Show', href: '/profile', nav: '/profile', icon: 'account',
     title: ['حسابي', 'My account'], text: ['بياناتك وكلمة المرور وأجهزتك وحماية حسابك.', 'Your details, password, devices, and security.'],
     steps: [
-        [['aside [data-tour="again"]', 'header [data-tour="menu"]'], 'الجولة مرة أخرى', 'The tour again', 'زر «جولة تعريفية» في آخر القائمة يعيد الجولة كاملة متى أردت.', '"Take the tour" at the end of the menu starts the whole tour again.'],
+        ['header [data-tour="me"]', 'الجولة مرة أخرى', 'The tour again', 'اضغط الدائرة ثم «جولة تعريفية» لتعيد الجولة كاملة متى أردت.', 'Press the circle, then "Take the tour", to start the whole tour again.'],
         ['main [role="tablist"]', 'أقسام حسابك', 'Parts of your account', 'اضغط القسم لتفتحه. وصورتك واسمك فوق الأقسام دائمًا.', 'Press a part to open it. Your photo and name stay above.'],
         ['#details', 'ملفك الشخصي', 'Your profile', 'عدّل اسمك وبريدك ثم احفظ. وتغيّر صورتك من الزر بجانبها.', 'Edit your name and email, then save. Change your photo from the button beside it.', 'main [data-tab="details"]'],
         ['#security', 'كلمة المرور والحماية', 'Password & security', 'تغيير كلمة المرور يُخرجك من أجهزتك الأخرى. وعند تفعيل الحماية الإضافية يُطلب رمز من هاتفك في كل دخول.', 'Changing the password signs out your other devices. With extra security on, each sign-in also asks for a code from your phone.', 'main [data-tab="security"]'],
@@ -132,7 +132,8 @@ const staff = [
         title: ['لوحة التحكم', 'Dashboard'], text: ['ملخص الموقع كله في صفحة واحدة.', 'The whole site on one page.'],
         steps: [
             menu('كل أقسام الإدارة هنا. القسم الذي بجانبه سهم يفتح صفحات تحته. سنمر عليها كلها بالترتيب.', 'All admin sections are here. A section with an arrow opens more pages. We will go through all of them in order.'),
-            ['aside [data-tour="reorder"]', 'ترتيب القائمة', 'Order of the menu', 'من هنا ترتّب الأقسام كما يناسبك، والترتيب خاص بك.', 'Arrange the sections as you like. The order is only for you.'],
+            ['aside [data-tour="my-subjects"]', 'المقررات', 'Subjects', 'كل الصفوف هنا. اضغط الصف لتفتح ملفاته وتعدّلها.', 'Every grade is here. Press one to open its files and edit them.'],
+            ['header [data-tour="me"]', 'حسابك والإعدادات', 'Account & settings', 'اضغط الدائرة لتجد حسابك، وإعدادات الموقع، وترتيب القائمة، والجولة التعريفية.', 'Press the circle for your account, the site settings, the order of the menu, and the tour.'],
             bell, looks, me,
             search('بحث واحد لكل الموقع: اكتب اسم ملف أو معلم، أو رقم فاتورة أو طلب، واضغط النتيجة لتفتحها.', 'One search for everything: type the name of a file or a teacher, or an invoice or order number, then press a result to open it.'),
             ['main [data-tour="new-file"]', 'إضافة محتوى', 'Add content', 'طريق مختصر لإضافة ملف أو نص جديد.', 'A shortcut to add a new file or text.'],

@@ -45,6 +45,8 @@ class StoreSwitchTest extends TestCase
         $this->get('/store')->assertRedirect('/');
         $this->get('/store-management')->assertInertia(fn (Page $page) => $page->where('storeOpen', false)->has('products', 1));
 
+        $this->getJson('/search?q=بايثون')->assertOk()->assertDontSee('store-management');
+
         $this->actingAs($teacher)->get('/store/python')->assertRedirect('/');
         $this->post("/store/{$product->id}/checkout", ['buyer_name' => 'سارة', 'buyer_email' => 'a@example.test', 'buyer_phone' => '0500000000'])->assertRedirect('/');
         $this->assertSame(1, StoreOrder::count());
@@ -58,6 +60,7 @@ class StoreSwitchTest extends TestCase
         $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', false)->has('products', 0)->where('landing.faqs', fn ($faqs) => ! $asks($faqs)));
 
         $this->actingAs($admin)->put('/system/store', ['open' => true]);
+        $this->getJson('/search?q=بايثون')->assertOk()->assertSee('store-management');
         $this->get('/store/python')->assertOk();
         $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', true)->has('products', 1));
     }

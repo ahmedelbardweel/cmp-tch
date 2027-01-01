@@ -6,7 +6,7 @@ const visited = { any: false };
 import Unfold from '../Components/UI/Unfold.vue';
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowDown, ArrowUp, Compass, GripVertical, Menu, Pencil, RotateCcw, X } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, GripVertical, Menu, RotateCcw, X } from 'lucide-vue-next';
 import { barClass } from '../utils/topBar';
 import { useLocale } from '../composables/useLocale';
 import BrandLogo from '../Components/UI/BrandLogo.vue';
@@ -25,7 +25,7 @@ import QuickAdd from '../Components/UI/QuickAdd.vue';
 import SiteSearch from '../Components/UI/SiteSearch.vue';
 import SuccessToast from '../Components/UI/SuccessToast.vue';
 import { pageIcon } from '../utils/pageIcons';
-import { canExplain, explainPage, isOffered, restartTour, tour } from '../utils/tours';
+import { canExplain, explainPage, isOffered, tour } from '../utils/tours';
 
 // Loaded only when the tour is open
 const PageTour = defineAsyncComponent(() => import('../Components/UI/PageTour.vue'));
@@ -176,9 +176,11 @@ const displayUserName = computed(() => {
 const isTeacher = computed(() => user.value?.role?.slug === 'teacher' && !can('content.view'));
 // A long list would push the rest of the menu away; the page of all subjects is the link above it
 const menuSubjects = computed(() => (page.props.teacherMenu?.subjects || []).slice(0, 8));
+// Every subject of this semester, for those who fill them: one press opens its files to edit
+const staffSubjects = computed(() => page.props.staffMenu?.subjects || []);
 const openSubject = computed(() => {
     const id = Number(new URLSearchParams(page.url.split('?')[1]).get('curriculum_id'));
-    return menuSubjects.value.some((row) => row.curriculum_id === id) ? id : null;
+    return [...menuSubjects.value, ...staffSubjects.value].some((row) => row.curriculum_id === id) ? id : null;
 });
 const teacherLinks = computed(() => {
     if (!isTeacher.value) return [];
@@ -202,7 +204,10 @@ const accountLinks = computed(() => {
 
 const showTour = computed(() => Boolean(tour.mode) || isOffered(page));
 
-const sidebarGroups = computed(() => {
+// These open from the photo in the header
+const UNDER_PHOTO = ['siteManagement', 'account'];
+
+const allGroups = computed(() => {
     if (isTeacher.value) return [];
     const isAr = locale.value === 'ar';
 
@@ -287,8 +292,8 @@ const sidebarGroups = computed(() => {
             icon: 'store',
             label: isAr ? 'المتجر' : 'Store',
             items: [
-                { href: '/store-management', label: isAr ? 'المنتجات' : 'Products', show: can('landing.manage') },
-                { href: '/store-orders', label: isAr ? 'الطلبات' : 'Orders', show: can('landing.manage') },
+                { href: '/store-management', label: isAr ? 'المنتجات' : 'Products', show: can('landing.manage') && page.props.storeOpen },
+                { href: '/store-orders', label: isAr ? 'الطلبات' : 'Orders', show: can('landing.manage') && page.props.storeOpen },
             ],
         },
         {
@@ -311,12 +316,17 @@ const sidebarGroups = computed(() => {
         },
     ];
 
-    const visible = groups
+    return groups
         .map((group) => ({
             ...group,
             items: group.items.filter((i) => i.show),
         }))
         .filter((group) => group.items.length > 0);
+});
+const settingsLinks = computed(() => allGroups.value.find((group) => group.key === 'siteManagement')?.items || []);
+
+const sidebarGroups = computed(() => {
+    const visible = allGroups.value.filter((group) => !UNDER_PHOTO.includes(group.key));
 
     // A section added after the person arranged the menu takes its usual place, not the end
     const order = (isEditingSidebar.value ? draftOrder.value : savedOrder.value).filter((key) => visible.some((group) => group.key === key));
@@ -332,7 +342,7 @@ const sidebarGroups = computed(() => {
 const searchPages = computed(() => [
     ...teacherLinks.value,
     ...accountLinks.value,
-    ...sidebarGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, section: group.items.length > 1 ? group.label : '' }))),
+    ...allGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, section: group.items.length > 1 ? group.label : '' }))),
 ]);
 
 // A list opened from the search shows only what matches, so it says so and offers the whole list
@@ -364,6 +374,9 @@ const draggedKey = ref('');
 const dragOverKey = ref('');
 
 const startEditingSidebar = () => {
+    // On a phone the menu is a drawer
+    if (!window.matchMedia('(min-width: 1024px)').matches) openMobileDrawer();
+    else window.scrollTo({ top: 0 });
     draftOrder.value = sidebarGroups.value.map((g) => g.key);
     isEditingSidebar.value = true;
 };
@@ -455,7 +468,7 @@ const isActive = (href) => {
         return cleanUrl === href;
     }
     if (href === '/content') {
-        return cleanUrl === '/content' || /^\/content\/(create|\d+)/.test(cleanUrl);
+        return (cleanUrl === '/content' && !openSubject.value) || /^\/content\/(create|\d+)/.test(cleanUrl);
     }
     if (href === '/users' && cleanUrl === '/devices') {
         return true;
@@ -518,7 +531,11 @@ const logout = () => logoutForm.post('/logout');
                         :role="localizedRoleName"
                         :teacher="isTeacher"
                         :links="accountLinks"
+                        :settings="settingsLinks"
+                        :can-reorder="sidebarGroups.length > 1"
+                        :active="isActive"
                         :leaving="logoutForm.processing"
+                        @reorder="startEditingSidebar"
                         @logout="logout"
                     />
                 </div>
@@ -744,27 +761,18 @@ const logout = () => logoutForm.post('/logout');
                             </template>
                         </div>
 
-                        <!-- Rarely used, so it stays quiet at the end -->
-                        <div v-if="!isEditingSidebar && (sidebarGroups.length > 1 || page.props.tours)" class="pt-1.5 border-t border-border-subtle">
-                            <button
-                                v-if="sidebarGroups.length > 1"
-                                type="button"
-                                @click="startEditingSidebar"
-                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-full text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
+                        <template v-if="staffSubjects.length && !isEditingSidebar">
+                            <hr class="border-border-subtle" />
+                            <Link
+                                href="/content"
+                                @click="closeMobileDrawer(false)"
+                                class="flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 text-sm font-medium rounded-full text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors duration-150 text-start"
                             >
-                                <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
-                                <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
-                            </button>
-                            <button
-                                v-if="page.props.tours"
-                                type="button"
-                                @click="closeMobileDrawer(false); restartTour()"
-                                class="w-full min-h-[44px] flex items-center gap-2.5 px-3 rounded-full text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
-                            >
-                                <Compass class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
-                                <span>{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</span>
-                            </button>
-                        </div>
+                                <AppIcon name="library" size="w-4 h-4" />
+                                <span>{{ locale === 'ar' ? 'المقررات' : 'Subjects' }}</span>
+                            </Link>
+                            <SubjectLinks :subjects="staffSubjects" :current="openSubject" base="/content" tall @go="closeMobileDrawer(false)" />
+                        </template>
                     </nav>
 
                     <!-- Drawer Footer -->
@@ -786,14 +794,14 @@ const logout = () => logoutForm.post('/logout');
 
         <QuickAdd v-if="!isTeacher" />
         <!-- The account page writes its open part in the address; that is not a new page -->
-        <PageTour v-if="showTour" :key="tour.mode === 'page' ? 'page' : page.component === 'Profile/Show' ? '/profile' : page.url" :teacher="isTeacher" />
+        <PageTour v-if="showTour" :key="tour.mode === 'page' ? 'page' : page.component === 'Profile/Show' ? '/profile' : page.url" :teacher="isTeacher" :pages="searchPages.map(({ href }) => href)" />
 
         <!-- Body -->
         <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
             <!-- Desktop Sidebar -->
             <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-22">
                 <!-- Slides in when the site is opened; from page to page it stays where it is -->
-                <nav :class="['logo-panel bg-surface border border-border rounded-card p-1.5 space-y-1', entering ? '' : 'menu-in']">
+                <nav :class="['logo-panel bg-surface border border-border rounded-card p-1.5 space-y-1 lg:max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin]', entering ? '' : 'menu-in']">
                     <!-- Dashboard -->
                     <div class="flex items-center gap-1">
                         <Link
@@ -969,29 +977,14 @@ const logout = () => logoutForm.post('/logout');
                         </template>
                     </div>
 
-                    <!-- Rarely used, so it stays quiet at the end -->
-                    <div v-if="!isEditingSidebar && (sidebarGroups.length > 1 || page.props.tours)" class="pt-1 border-t border-border-subtle">
-                        <button
-                            v-if="sidebarGroups.length > 1"
-                            type="button"
-                            @click="startEditingSidebar"
-                            data-tour="reorder"
-                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-full text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
-                        >
-                            <Pencil class="w-4 h-4 p-px" :stroke-width="1.75" aria-hidden="true" />
-                            <span>{{ locale === 'ar' ? 'تغيير ترتيب القائمة' : 'Reorder menu' }}</span>
-                        </button>
-                        <button
-                            v-if="page.props.tours"
-                            type="button"
-                            @click="restartTour()"
-                            data-tour="again"
-                            class="w-full py-2 flex items-center gap-2.5 px-3 rounded-full text-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors cursor-pointer text-start"
-                        >
-                            <Compass class="w-4 h-4" :stroke-width="1.75" aria-hidden="true" />
-                            <span>{{ locale === 'ar' ? 'جولة تعريفية' : 'Take the tour' }}</span>
-                        </button>
-                    </div>
+                    <template v-if="staffSubjects.length && !isEditingSidebar">
+                        <hr class="border-border-subtle" />
+                        <Link href="/content" class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-full text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors duration-150 text-start">
+                            <AppIcon name="library" size="w-4 h-4" />
+                            <span>{{ locale === 'ar' ? 'المقررات' : 'Subjects' }}</span>
+                        </Link>
+                        <SubjectLinks :subjects="staffSubjects" :current="openSubject" base="/content" />
+                    </template>
                 </nav>
             </aside>
 

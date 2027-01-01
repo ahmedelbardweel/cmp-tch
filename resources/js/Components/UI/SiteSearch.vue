@@ -29,7 +29,7 @@ const placeholder = computed(() => (props.teacher ? t('اسم ملف أو ماد
 const page = usePage();
 const kinds = computed(() => (props.teacher
     ? [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['course', t('الرخصة المهنية', 'Professional licence')], ...(page.props.storeOpen ? [['store', t('المتجر', 'Store')]] : [])]
-    : [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['users', t('المستخدمون', 'Users')], ['wallet', t('الفواتير', 'Invoices')], ['store', t('طلبات المتجر', 'Store orders')], ['message', t('الرسائل', 'Messages')]]));
+    : [['library', t('المواد', 'Subjects')], ['file', t('الملفات', 'Files')], ['users', t('المستخدمون', 'Users')], ['wallet', t('الفواتير', 'Invoices')], ...(page.props.storeOpen ? [['store', t('طلبات المتجر', 'Store orders')]] : []), ['message', t('الرسائل', 'Messages')]]));
 
 // The same spelling forgiveness as the server
 const plain = (text) => String(text || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');

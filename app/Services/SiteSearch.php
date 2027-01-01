@@ -135,11 +135,13 @@ class SiteSearch
             $groups[] = $this->group('coupons', $this->t('كوبونات الخصم', 'Coupons'), 'percent', $find(Coupon::class, ['code']),
                 fn (Coupon $c) => [$c->code, $c->type === 'percent' ? (float) $c->value.'%' : (float) $c->value.' ر.س', $this->at('/coupons', $c->code)], '/coupons');
         }
-        if ($user->hasPermission('landing.manage')) {
+        if ($user->hasPermission('landing.manage') && StoreSwitch::isOpen()) {
             $groups[] = $this->group('orders', $this->t('طلبات المتجر', 'Store orders'), 'store', $find(StoreOrder::class, ['order_number', 'buyer_name', 'buyer_email', 'buyer_phone']),
                 fn (StoreOrder $o) => [$o->order_number, $o->buyer_name, $this->at('/store-orders', $o->order_number)], '/store-orders');
             $groups[] = $this->group('products', $this->t('منتجات المتجر', 'Store products'), 'store', $this->products(),
                 fn (StoreProduct $p) => [$this->title($p), "{$p->price} ر.س", $this->at('/store-management', $p->title_ar)], '/store-management');
+        }
+        if ($user->hasPermission('landing.manage')) {
             $groups[] = $this->group('messages', $this->t('رسائل التواصل', 'Contact messages'), 'message', $find(ContactMessage::class, ['name', 'email', 'phone', 'subject', 'message']),
                 fn (ContactMessage $m) => [$m->subject ?: $m->name, $m->name, $this->at('/contact-messages', $m->email ?: $m->name)], '/contact-messages');
             $groups[] = $this->group('reviews', $this->t('آراء المعلمين', 'Teacher reviews'), 'star', $find(TeacherReview::class, ['author_name', 'content']),

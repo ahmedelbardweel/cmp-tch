@@ -54,6 +54,13 @@ class HandleInertiaRequests extends Middleware
                     ->until(now()->addMinutes(10))
                     ->fresh($request->session()->has('subjects_saved'))
                 : null,
+            // The same for those who fill the subjects. Kept too, and read again after anything is saved.
+            'staffMenu' => $user?->hasPermission('content.view')
+                ? Inertia::once(fn () => ['subjects' => app(TeacherSubjectList::class)->all()])
+                    ->as('staff-menu')
+                    ->until(now()->addMinutes(10))
+                    ->fresh($request->session()->has('success'))
+                : null,
             // Tours this person has not finished yet; null means they cannot be shown at all
             'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
             // Every link to the store follows this

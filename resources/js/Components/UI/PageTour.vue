@@ -12,6 +12,8 @@ import AppIcon from './AppIcon.vue';
 // the next page itself. The same steps explain a single page when its help button is pressed.
 const props = defineProps({
     teacher: { type: Boolean, default: false },
+    // Every page in this person's menus
+    pages: { type: Array, default: () => [] },
 });
 
 const GAP = 12;
@@ -45,7 +47,7 @@ const visible = (el) => el && el.getClientRects().length > 0;
 const targetOf = ([where]) => [].concat(where).map(find).find(visible);
 const clamp = (value, max) => Math.max(EDGE, Math.min(value, max - EDGE));
 const matches = (s) => s.page === page.component && (!s.when || s.when(page.props, page.url));
-const allowed = (s) => (!s.nav || find(`aside a[href="${s.nav}"]`)) && (!s.can || page.props.auth.user.permissions.includes(s.can));
+const allowed = (s) => (!s.nav || props.pages.includes(s.nav)) && (!s.can || page.props.auth.user.permissions.includes(s.can));
 
 /** Light the part and put the card where there is room. A phone keeps the card at the bottom. */
 const measure = () => {
