@@ -1342,7 +1342,7 @@ select:not([multiple]):dir(rtl) {
     .typed-line {
         display: block;
         height: 1.5em;
-        font-size: min(60px, 100cqw / (var(--letters) * 0.52));
+        font-size: min(var(--most, 60px), 100cqw / (var(--letters) * 0.52));
         line-height: 1.5;
         white-space: pre;
     }
@@ -1359,6 +1359,27 @@ select:not([multiple]):dir(rtl) {
         font-weight: 600;
         white-space: nowrap;
         transition: background-color 150ms, scale 200ms;
+    }
+
+    /* On a computer the first screen has room for larger buttons */
+    @media (min-width: 1024px) {
+        .home-top-actions .home-btn {
+            min-height: 54px;
+            padding-inline: 26px;
+            font-size: 18px;
+        }
+
+        .typed-line {
+            --most: 104px;
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .home-top-actions .home-btn {
+            min-height: 62px;
+            padding-inline: 32px;
+            font-size: 20px;
+        }
     }
 
     .home-btn:active {

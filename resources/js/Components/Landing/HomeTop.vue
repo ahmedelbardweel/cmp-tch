@@ -35,8 +35,8 @@ const lines = computed(() => [
         <HomeDesk />
         <div class="w-full max-w-[820px]">
             <TypedTitle :title="title" :lines="lines" />
-            <p v-if="text" class="hero-in mt-3 sm:mt-5 text-base sm:text-[19px] text-ink-secondary leading-[1.9] text-balance max-w-[500px] xl:max-w-[600px] mx-auto">{{ text }}</p>
-            <div class="mt-6 flex flex-col sm:flex-row sm:justify-center gap-2.5 sm:gap-3">
+            <p v-if="text" class="hero-in mt-3 sm:mt-5 text-base sm:text-[19px] lg:text-[21px] xl:text-[clamp(24px,1.5vw,30px)] text-ink-secondary leading-[1.9] text-balance max-w-[500px] lg:max-w-[540px] xl:max-w-[740px] mx-auto">{{ text }}</p>
+            <div class="home-top-actions mt-6 xl:mt-8 flex flex-col sm:flex-row sm:justify-center gap-2.5 sm:gap-3">
                 <Link :href="signedIn ? '/dashboard' : '/register'" class="home-btn bg-logo hover:bg-logo-hover text-on-accent">
                     {{ signedIn ? t('لوحة التحكم', 'Dashboard') : primary }}
                     <ArrowLeft class="w-[18px] h-[18px] shrink-0 ltr:rotate-180" :stroke-width="2" aria-hidden="true" />

@@ -56,8 +56,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <h1 v-if="still" class="text-balance max-w-[620px] mx-auto text-[36px] sm:text-[52px] xl:text-[60px] font-bold text-primary-dark leading-[1.4]">{{ title }}</h1>
-    <h1 v-else ref="root" class="typed mx-auto max-w-[560px] xl:max-w-[720px] font-bold text-primary-dark" :style="{ '--letters': longest }">
+    <h1 v-if="still" class="text-balance max-w-[620px] xl:max-w-[760px] mx-auto text-[36px] sm:text-[52px] xl:text-[76px] font-bold text-primary-dark leading-[1.4]">{{ title }}</h1>
+    <h1 v-else ref="root" class="typed mx-auto max-w-[560px] xl:max-w-[min(46vw,870px)] font-bold text-primary-dark" :style="{ '--letters': longest }">
         <span class="sr-only">{{ title }}</span>
         <span class="typed-line" aria-hidden="true">{{ written }}</span>
     </h1>
