@@ -1334,6 +1334,19 @@ select:not([multiple]):dir(rtl) {
         background: radial-gradient(closest-side, var(--desk) 45%, transparent);
     }
 
+    /* The title that writes itself (TypedTitle.vue): the longest sentence decides the size, so each one keeps to its line */
+    .typed {
+        container-type: inline-size;
+    }
+
+    .typed-line {
+        display: block;
+        height: 1.5em;
+        font-size: min(60px, 100cqw / (var(--letters) * 0.52));
+        line-height: 1.5;
+        white-space: pre;
+    }
+
     .home-btn {
         display: inline-flex;
         min-height: 48px;

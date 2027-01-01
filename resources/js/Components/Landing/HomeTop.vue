@@ -4,17 +4,29 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, ChevronDown } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import HomeDesk from './HomeDesk.vue';
+import TypedTitle from './TypedTitle.vue';
 
-defineProps({
+const props = defineProps({
     title: { type: String, default: '' },
     text: { type: String, default: '' },
     primary: { type: String, default: '' },
     secondary: { type: String, default: '' },
+    license: { type: Boolean, default: false },
 });
 
 const page = usePage();
 const { t } = useNames();
 const signedIn = computed(() => Boolean(page.props.auth?.user));
+
+// The owner's title comes first, a part at a time, then what the site holds
+const lines = computed(() => [
+    ...props.title.split(/[،,.؛\n]+/).map((part) => part.trim()).filter(Boolean),
+    t('تحضير وعروض', 'Plans and slides'),
+    t('واختبارات جاهزة', 'And ready tests'),
+    t('لمواد الحاسب', 'For computing'),
+    ...(props.license ? [t('وللرخصة المهنية', 'And the licence')] : []),
+    t('ابدأ بحساب مجاني', 'Start for free'),
+]);
 </script>
 
 <template>
@@ -22,7 +34,7 @@ const signedIn = computed(() => Boolean(page.props.auth?.user));
     <section class="home-desk relative isolate flex items-center justify-center text-center px-5 sm:px-6 pt-36 pb-14 sm:pt-24 sm:pb-20">
         <HomeDesk />
         <div class="w-full max-w-[820px]">
-            <h1 class="hero-in text-balance max-w-[620px] mx-auto text-[36px] sm:text-[52px] xl:text-[60px] font-bold text-primary-dark leading-[1.4]">{{ title }}</h1>
+            <TypedTitle :title="title" :lines="lines" />
             <p v-if="text" class="hero-in mt-3 sm:mt-5 text-base sm:text-[19px] text-ink-secondary leading-[1.9] text-balance max-w-[500px] xl:max-w-[600px] mx-auto">{{ text }}</p>
             <div class="mt-6 flex flex-col sm:flex-row sm:justify-center gap-2.5 sm:gap-3">
                 <Link :href="signedIn ? '/dashboard' : '/register'" class="home-btn bg-logo hover:bg-logo-hover text-on-accent">
