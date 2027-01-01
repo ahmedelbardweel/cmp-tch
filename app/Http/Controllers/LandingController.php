@@ -7,7 +7,6 @@ use App\Models\CourseStandard;
 use App\Models\Curriculum;
 use App\Models\LandingSetting;
 use App\Models\ProfessionalCourse;
-use App\Models\StoreProduct;
 use App\Models\SubscriptionPlan;
 use App\Models\TeacherReview;
 use App\Services\ActivityLogger;
@@ -104,7 +103,7 @@ class LandingController extends Controller
     }
 
     /**
-     * The services of the library, and the first products of the store in the store's own order.
+     * The services of the library.
      *
      * @return array<string, mixed>
      */
@@ -113,9 +112,6 @@ class LandingController extends Controller
         return [
             'services' => ContentType::ordered(activeOnly: true)
                 ->map(fn (ContentType $type) => $type->only(['id', 'name_ar', 'name_en', 'category']))->all(),
-            'products' => ! StoreSwitch::isOpen() ? [] : StoreProduct::where('is_active', true)
-                ->orderByDesc('is_featured')->orderBy('sort_order')->latest('id')->limit(3)->get()
-                ->map(fn (StoreProduct $product) => $product->only(['id', 'slug', 'title_ar', 'title_en', 'summary_ar', 'summary_en', 'price', 'compare_at_price', 'cover_image_url']))->all(),
         ];
     }
 

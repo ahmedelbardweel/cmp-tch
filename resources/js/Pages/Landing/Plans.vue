@@ -22,7 +22,7 @@ const text = computed(() => t(props.landing.pricing_subtitle_ar, props.landing.p
 
     <PublicLayout :landing="landing">
         <section class="home-wrap py-10 sm:py-[60px] space-y-6 sm:space-y-8">
-            <SectionHead :label="t('الباقات', 'Plans')" :title="title" :text="text" />
+            <SectionHead :title="title" :text="text" />
             <PlanCards :plans="plans" />
         </section>
     </PublicLayout>

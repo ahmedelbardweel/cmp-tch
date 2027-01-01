@@ -9,7 +9,7 @@ const { locale, t } = useNames();
 
 <template>
     <section id="reviews" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px] space-y-6">
-        <SectionHead :label="t('من زملائك', 'From your colleagues')" :title="t('آراء المعلمين', 'What teachers say')" />
+        <SectionHead :title="t('آراء المعلمين', 'What teachers say')" />
         <div class="reviews-row md:grid md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-5 max-md:flex max-md:overflow-x-auto max-md:snap-x max-md:snap-mandatory max-md:-mx-4 max-md:px-4 max-md:scroll-px-4" tabindex="0" role="region" :aria-label="locale === 'ar' ? 'آراء المعلمين' : 'Teacher reviews'">
             <div
                 v-for="rev in reviews"

@@ -25,7 +25,7 @@ const steps = computed(() => [
 </script>
 
 <template>
-    <HomeSection id="license" :first="first" :label="t('الرخصة المهنية', 'Professional licence')" :title="t('خطوتك الأقرب للرخصة المهنية', 'Your nearest step to the licence')" :text="t('أربع محطات مرتّبة لتخصص الحاسب، من أول معيار إلى يوم الاختبار.', 'Four stations for computing teachers, from the first standard to exam day.')">
+    <HomeSection id="license" :first="first" :title="t('خطوتك الأقرب للرخصة المهنية', 'Your nearest step to the licence')" :text="t('أربع محطات مرتّبة لتخصص الحاسب، من أول معيار إلى يوم الاختبار.', 'Four stations for computing teachers, from the first standard to exam day.')">
         <div class="grid lg:grid-cols-[1fr_47.5%] gap-3 sm:gap-4">
             <div class="flex flex-col gap-3 sm:gap-4 min-w-0">
                 <ol class="flex-1 grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -35,7 +35,7 @@ const steps = computed(() => [
                         <span class="mt-0.5 text-sm sm:text-[16px] text-ink-secondary leading-relaxed">{{ note }}</span>
                     </li>
                 </ol>
-                <div class="flex flex-wrap gap-2.5 sm:gap-3">
+                <div class="flex flex-wrap justify-center gap-2.5 sm:gap-3">
                     <Link :href="signedIn ? '/courses' : '/register'" class="home-btn max-sm:w-full bg-logo hover:bg-logo-hover text-on-accent">
                         {{ signedIn ? t('افتح الرخصة المهنية', 'Open the licence') : license.free ? t('جرّب الجزء المجاني', 'Try the free part') : t('ابدأ الاستعداد', 'Start preparing') }}
                         <ArrowLeft class="w-[18px] h-[18px] shrink-0 ltr:rotate-180" :stroke-width="2" aria-hidden="true" />

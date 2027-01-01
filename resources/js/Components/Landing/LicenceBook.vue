@@ -20,7 +20,7 @@ const facts = computed(() => [
         <div :class="['book relative aspect-[3/4] overflow-hidden -rotate-3', glass ? 'rounded-[28px]' : 'rounded-ctl']">
             <img v-if="license.cover_url" :src="license.cover_url" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover" />
             <div v-else class="absolute inset-0 p-6 flex flex-col items-center justify-between text-center">
-                <span class="w-14 h-14 rounded-mini bg-white inline-flex items-center justify-center"><img src="/images/logo.png" alt="" width="40" height="40" loading="lazy" class="w-10 h-10 object-contain" /></span>
+                <span class="w-14 h-14 rounded-mini bg-white inline-flex items-center justify-center"><img src="/images/logo.png?v=2" alt="" width="40" height="40" loading="lazy" class="w-10 h-10 object-contain" /></span>
                 <span class="text-3xl sm:text-[42px] font-bold text-white leading-tight">الرخصة<br />المهنية</span>
                 <span class="rounded-ctl bg-logo text-on-accent text-sm sm:text-base font-bold px-4 py-1.5">تخصص الحاسب</span>
             </div>

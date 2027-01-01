@@ -76,7 +76,7 @@ class LandingPageTest extends TestCase
             ->where('siteNav.sections', fn ($sections) => ! collect($sections)->contains('license'))
             ->has('plans.0.price')
             ->has('services.0.name_ar')
-            ->where('products', fn ($products) => count($products) <= 3 && ! str_contains(json_encode($products), 'file_')));
+            ->missing('products'));
         $this->get('/licence')->assertRedirect('/');
         $this->get('/plans')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Landing/Plans')->has('plans.0.price'));
         $this->get('/about')->assertInertia(fn (Assert $page) => $page->component('Landing/About')->has('landing.contact_email'));

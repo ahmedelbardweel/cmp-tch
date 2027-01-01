@@ -53,8 +53,7 @@
                     <td class="pad line" align="{{ $side }}" style="padding:16px 28px;border-bottom:1px solid #ECEEEF;">
                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" dir="{{ $dir }}">
                             <tr>
-                                <td style="padding-{{ $end }}:10px;"><img src="{{ asset('images/logo.png') }}" width="40" height="40" alt="" style="display:block;border:0;width:40px;height:40px;"></td>
-                                <td class="brand" style="{{ $font }}font-size:17px;font-weight:700;color:#A65E18;">{{ $brand }}</td>
+                                <td><img src="{{ asset('images/brand/logo-mail.png') }}" width="186" height="76" alt="{{ $brand }}" style="{{ $font }}display:block;border:0;border-radius:5px;width:186px;height:76px;font-size:17px;font-weight:700;color:#A65E18;"></td>
                             </tr>
                         </table>
                     </td>

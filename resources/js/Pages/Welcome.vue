@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Minus, Plus } from 'lucide-vue-next';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { Head } from '@inertiajs/vue3';
+import { Minus, Plus } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import PublicLayout from '../Layouts/PublicLayout.vue';
 import ContactSection from '../Components/Landing/ContactSection.vue';
@@ -11,7 +11,6 @@ import HomePaths from '../Components/Landing/HomePaths.vue';
 import HomePlans from '../Components/Landing/HomePlans.vue';
 import HomeReviews from '../Components/Landing/HomeReviews.vue';
 import HomeServices from '../Components/Landing/HomeServices.vue';
-import HomeStore from '../Components/Landing/HomeStore.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
 import Unfold from '../Components/UI/Unfold.vue';
@@ -22,13 +21,10 @@ const props = defineProps({
     license: { type: Object, default: null },
     subjects: { type: Array, default: () => [] },
     services: { type: Array, default: () => [] },
-    products: { type: Array, default: () => [] },
     plans: { type: Array, default: () => [] },
 });
 
-const page = usePage();
 const { t } = useNames();
-const signedIn = computed(() => Boolean(page.props.auth?.user));
 const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en`] || props.landing[`${base}_ar`]) || '';
 
 // The bar is clear while it and its fade lie over the picture, and white over the sections under it
@@ -54,12 +50,11 @@ const openFaq = ref(0);
         <HomePaths :license="Boolean(license)" />
         <HomeServices v-if="services.length" :services="services" />
         <HomeLicense v-if="license" :license="license" />
-        <HomeStore v-if="products.length" :products="products" />
         <HomePlans v-if="plans.length" :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
         <HomeReviews v-if="reviews.length" :reviews="reviews" />
 
         <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px]">
-            <SectionHead class="text-center" :label="t('قبل أن تبدأ', 'Before you start')" :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />
+            <SectionHead :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />
             <!-- One answer open at a time -->
             <div class="mt-6 sm:mt-9 max-w-3xl mx-auto space-y-3">
                 <div v-for="(faq, i) in landing.faqs" :key="faq.q_ar" class="rounded-card border border-border bg-surface overflow-hidden">
@@ -87,17 +82,6 @@ const openFaq = ref(0);
 
         <ContactSection v-if="landing.show_contact ?? true" :landing="landing" />
 
-        <div class="home-wrap pt-10 sm:pt-[74px] pb-9 sm:pb-[68px]">
-            <section v-if="landing.show_cta && field('cta_title')" class="rounded-[20px] bg-panel px-5 py-6 sm:px-9 sm:py-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-[27px] sm:text-[38px] font-bold text-white leading-snug">{{ field('cta_title') }}</h2>
-                    <p v-if="field('cta_subtitle')" class="mt-1 text-[15px] sm:text-[17px] text-[#D3DCDC] leading-relaxed">{{ field('cta_subtitle') }}</p>
-                </div>
-                <Link :href="signedIn ? '/dashboard' : '/register'" class="home-btn shrink-0 bg-[#EEF2F3] hover:bg-white text-[#242E2E]">
-                    {{ signedIn ? t('لوحة التحكم', 'Dashboard') : t('أنشئ حسابًا مجانيًا', 'Create a free account') }}
-                    <ArrowLeft class="w-[18px] h-[18px] shrink-0 ltr:rotate-180" :stroke-width="2" aria-hidden="true" />
-                </Link>
-            </section>
-        </div>
+        <div v-else class="pb-10 sm:pb-[74px]" />
     </PublicLayout>
 </template>

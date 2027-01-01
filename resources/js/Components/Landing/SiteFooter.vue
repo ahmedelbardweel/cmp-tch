@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Mail } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import BrandLogo from '../UI/BrandLogo.vue';
 import SocialLinks from './SocialLinks.vue';
 
 const props = defineProps({ landing: { type: Object, default: () => ({}) } });
@@ -31,13 +32,8 @@ const links = computed(() => [
         <div class="home-wrap pt-12 pb-10 sm:pb-8 space-y-10">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
                 <div class="md:col-span-4 space-y-4">
-                    <Link href="/" class="inline-flex items-center gap-1.5 select-none">
-                        <img src="/images/logo.png" alt="" width="40" height="40" loading="lazy" class="h-10 w-10 object-contain shrink-0" />
-                        <span>
-                            <span class="block font-bold text-[#E39A4E] text-base leading-tight">{{ t('معلم الحاسب', 'Computer Teacher') }}</span>
-                            <span class="block text-xs text-white/80 mt-0.5">{{ t('منصة تعليمية تقنية', 'Tech Education Platform') }}</span>
-                        </span>
-                    </Link>
+                    <!-- The footer is dark in both modes -->
+                    <Link href="/" class="dark inline-flex"><BrandLogo size="lg" /></Link>
                     <p class="text-sm text-white/85 leading-relaxed max-w-sm">{{ t(landing.hero_subtitle_ar, landing.hero_subtitle_en || landing.hero_subtitle_ar) }}</p>
                 </div>
 

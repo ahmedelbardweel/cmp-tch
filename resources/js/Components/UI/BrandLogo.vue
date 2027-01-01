@@ -1,44 +1,29 @@
 <script setup>
 import { useLocale } from '../../composables/useLocale';
 
+// The logo with its words: one drawing for light pages, and one with light strokes for dark pages.
 defineProps({
-    showTitle: {
-        type: Boolean,
-        default: true,
-    },
-    subtitle: {
-        type: String,
-        default: '',
-    },
-    size: {
-        type: String,
-        default: 'md', // sm, md, lg
-    },
+    subtitle: { type: String, default: '' },
+    size: { type: String, default: 'md' }, // sm, md, lg
 });
 
 const { t } = useLocale();
 
-const sizeClasses = {
-    sm: 'h-7 w-7 sm:h-8 sm:w-8',
-    md: 'h-8 w-8 sm:h-10 sm:w-10',
-    lg: 'h-10 w-10 sm:h-12 sm:w-12',
-};
+const sizes = { sm: 'h-10', md: 'h-11 sm:h-12', lg: 'h-20 sm:h-24' };
 </script>
 
 <template>
-    <div class="flex w-fit items-center gap-1.5 select-none shrink-0">
+    <span class="brand-logo inline-flex flex-col gap-1 w-fit select-none shrink-0">
         <img
-            src="/images/logo.png"
+            v-for="[mode, shown] in [['light', 'dark:hidden'], ['dark', 'hidden dark:block']]"
+            :key="mode"
+            :src="`/images/brand/logo-${size === 'lg' ? 'lg' : 'sm'}-${mode}.webp`"
             :alt="t('brand.name')"
-            :class="[sizeClasses[size] || sizeClasses.md, 'object-contain shrink-0']"
+            width="420"
+            height="160"
+            loading="lazy"
+            :class="[sizes[size] || sizes.md, shown, 'w-auto max-w-none']"
         />
-        <div v-if="showTitle" class="leading-none">
-            <span class="block font-semibold text-accent text-sm sm:text-base tracking-tight whitespace-nowrap">
-                {{ t('brand.name') }}
-            </span>
-            <span v-if="subtitle" class="block text-xs text-ink-muted mt-0.5">
-                {{ subtitle }}
-            </span>
-        </div>
-    </div>
+        <span v-if="subtitle" class="block text-xs text-ink-muted">{{ subtitle }}</span>
+    </span>
 </template>

@@ -34,7 +34,7 @@ class StoreSwitchTest extends TestCase
 
         $this->get('/store')->assertOk();
         $this->get('/store/python')->assertOk();
-        $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', true)->has('products', 1)->where('landing.faqs', $asks));
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', true)->where('landing.faqs', $asks));
 
         $this->actingAs($teacher)->get('/system/store')->assertForbidden();
         $this->put('/system/store', ['open' => false])->assertForbidden();
@@ -57,11 +57,11 @@ class StoreSwitchTest extends TestCase
         $this->get("/store/orders/{$order->download_token}/download")->assertRedirect('https://example.test/python.pptx');
 
         $this->app['auth']->logout();
-        $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', false)->has('products', 0)->where('landing.faqs', fn ($faqs) => ! $asks($faqs)));
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', false)->where('landing.faqs', fn ($faqs) => ! $asks($faqs)));
 
         $this->actingAs($admin)->put('/system/store', ['open' => true]);
         $this->getJson('/search?q=بايثون')->assertOk()->assertSee('store-management');
         $this->get('/store/python')->assertOk();
-        $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', true)->has('products', 1));
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('storeOpen', true));
     }
 }

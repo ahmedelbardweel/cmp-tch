@@ -61,8 +61,8 @@ const show = () => {
 <template>
     <section id="finder" class="home-wrap scroll-mt-24 pt-6 sm:pt-[60px]">
         <form class="rounded-card border border-border bg-surface p-5 sm:p-7" novalidate @submit.prevent="show">
-            <h2 class="text-[25px] sm:text-[32px] font-bold text-primary-dark leading-snug">{{ t('هل ملفات مادّتك هنا؟', 'Are your subject’s files here?') }}</h2>
-            <p class="mt-1 text-[15px] sm:text-[16px] text-ink-secondary leading-relaxed">{{ t('اختر صفّك وتتحدد مادّتك تلقائيًا للوصول إلى ملفات دروسك.', 'Choose your grade; your subject is set for you, and your lesson files are next.') }}</p>
+            <h2 class="text-center text-[25px] sm:text-[32px] font-bold text-primary-dark leading-snug">{{ t('هل ملفات مادّتك هنا؟', 'Are your subject’s files here?') }}</h2>
+            <p class="mt-1 text-center text-[15px] sm:text-[16px] text-ink-secondary leading-relaxed">{{ t('اختر صفّك وتتحدد مادّتك تلقائيًا للوصول إلى ملفات دروسك.', 'Choose your grade; your subject is set for you, and your lesson files are next.') }}</p>
             <div class="mt-4 grid md:grid-cols-[1fr_1fr_auto] gap-2.5 sm:gap-3.5">
                 <select ref="gradeField" v-model="grade" class="home-select field w-full" :aria-label="t('الصف', 'Grade')" :aria-invalid="missing === 'grade' ? 'true' : undefined" aria-describedby="finder-note" @change="pickGrade">
                     <option value="" disabled>{{ t('اختر الصف', 'Choose a grade') }}</option>

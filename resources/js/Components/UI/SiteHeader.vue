@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Menu, X } from 'lucide-vue-next';
 import { barClass } from '../../utils/topBar';
 import { useLocale } from '../../composables/useLocale';
+import BrandLogo from './BrandLogo.vue';
 import BackButton from './BackButton.vue';
 import ThemeToggle from './ThemeToggle.vue';
 import Unfold from './Unfold.vue';
@@ -54,13 +55,8 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
     >
         <div class="home-wrap h-16 flex items-center justify-between gap-2 sm:gap-4">
             <BackButton v-if="back" :href="back.href" :label="back.label" class="md:hidden" />
-            <Link href="/" :class="['inline-flex items-center gap-1.5 select-none min-w-0', back ? 'max-md:me-auto' : '']">
-                <img src="/images/logo.png" alt="" width="40" height="40" class="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0" />
-                <span
-                    class="font-semibold text-sm sm:text-base tracking-tight leading-none pt-1 text-accent whitespace-nowrap truncate"
-                >
-                    {{ t('brand.name') }}
-                </span>
+            <Link href="/" :class="['inline-flex items-center shrink-0 logo-small', back ? 'max-md:me-auto logo-tight' : '']">
+                <BrandLogo />
             </Link>
 
             <nav

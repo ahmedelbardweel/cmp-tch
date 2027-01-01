@@ -33,7 +33,7 @@ const { t } = useNames();
             <main class="auth-main flex-1 flex flex-col sm:items-center sm:justify-center px-5 sm:p-6 lg:px-8 lg:pt-0">
                 <div :class="['w-full sm:space-y-5 lg:max-w-[500px] min-[1700px]:max-w-[580px]!', width]">
                     <div class="hidden sm:flex lg:hidden justify-center">
-                        <Link href="/"><BrandLogo size="lg" :show-title="false" /></Link>
+                        <Link href="/"><BrandLogo size="lg" /></Link>
                     </div>
 
                     <section class="min-w-0 sm:max-lg:bg-surface sm:max-lg:border sm:max-lg:border-border sm:max-lg:rounded-card">

@@ -1,25 +1,27 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, Award, Download, ShoppingBag } from 'lucide-vue-next';
+import { ArrowLeft, Award, GraduationCap, Presentation } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import SectionHead from './SectionHead.vue';
 
 const props = defineProps({ license: { type: Boolean, default: false } });
 const { t } = useNames();
+
 const page = usePage();
 
+// The teacher, the student, then the licence. Each card opens its own board; a visitor signs in first to reach the teacher's.
 const paths = computed(() => [
-    props.license && { href: '/licence', icon: Award, name: t('الرخصة المهنية', 'Professional licence'), text: t('مسار يساعدك على تنظيم استعدادك لاختبار الرخصة المهنية.', 'A path that arranges your preparation for the licence exam.'), go: t('استكشف المسار', 'Explore the path') },
-    page.props.storeOpen && { href: '/store', icon: ShoppingBag, name: t('متجر المعلم', 'Teacher store'), text: t('حقائب وملفات تُشترى مرة واحدة، من دون اشتراك.', 'Packs and files you buy once, without a plan.'), go: t('تصفّح المتجر', 'Browse the store') },
-    { href: '/students', icon: Download, name: t('ملفات الطلاب', 'Student files'), text: t('صفحة مباشرة للتحميل، من دون تسجيل.', 'A page to download from, without signing in.'), go: t('انتقل لملفات الطلاب', 'Go to student files') },
+    { href: '/dashboard', icon: Presentation, name: t('مسار المعلم', 'Teacher path'), text: t('تحضير وعروض واختبارات مادّتك، مرتّبة في لوحتك.', 'Lesson plans, slides and tests of your subject, arranged on your board.'), go: t('ادخل لوحة المعلم', 'Open the teacher board') },
+    { href: '/students', icon: GraduationCap, name: t('مسار الطالب', 'Student path'), text: t('ملفات صفّك للتحميل مباشرة، من دون تسجيل.', 'The files of your grade to download, without signing in.'), go: t('ادخل صفحة الطالب', 'Open the student page') },
+    props.license && { href: page.props.auth?.user ? '/courses' : '/licence', icon: Award, name: t('مسار الرخصة المهنية', 'Licence path'), text: t('خطوات مرتّبة تجهّزك لاختبار الرخصة المهنية.', 'Steps in order that prepare you for the licence exam.'), go: t('ادخل مسار الرخصة', 'Open the licence path') },
 ].filter(Boolean));
 </script>
 
 <template>
     <section class="mt-10 sm:mt-[78px] bg-band">
         <div class="home-wrap py-7 sm:py-[54px]">
-            <SectionHead :label="t('أكثر من مكتبة', 'More than a library')" :title="t('مسارات تختصر عليك الوقت', 'Paths that save you time')" />
+            <SectionHead :title="t('المسارات التعليمية', 'Learning paths')" />
             <div :class="['mt-4 sm:mt-6 grid gap-3 sm:gap-4', paths.length > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2']">
                 <Link v-for="path in paths" :key="path.href" :href="path.href" class="card-link rounded-card border border-border bg-surface p-4 sm:p-5 flex flex-col min-w-0">
                     <span class="flex items-center gap-3">

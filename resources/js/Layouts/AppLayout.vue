@@ -508,7 +508,7 @@ const logout = () => logoutForm.post('/logout');
                     >
                         <Menu class="w-5 h-5" :stroke-width="1.75" />
                     </button>
-                    <Link href="/dashboard" :class="['min-w-0 max-[374px]:[&_span]:hidden', title && back ? 'max-sm:[&_span]:hidden' : '']">
+                    <Link href="/dashboard" :class="['shrink-0 inline-flex logo-small', title && back ? 'logo-tight' : '']">
                         <BrandLogo size="sm" />
                     </Link>
                 </div>
@@ -560,7 +560,7 @@ const logout = () => logoutForm.post('/logout');
                 <div class="drawer-panel relative z-10 flex flex-col w-[min(86vw,320px)] max-w-full h-[100dvh] logo-panel bg-surface border-e border-border">
                     <!-- Drawer Header -->
                     <div class="px-4 h-16 border-b border-border flex items-center justify-between gap-2 shrink-0">
-                        <Link href="/dashboard" @click="closeMobileDrawer(false)">
+                        <Link href="/dashboard" class="inline-flex" @click="closeMobileDrawer(false)">
                             <BrandLogo size="sm" />
                         </Link>
                         <button

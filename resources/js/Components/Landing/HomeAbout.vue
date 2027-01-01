@@ -12,7 +12,7 @@ const ICONS = [Eye, LayoutGrid, TrendingUp];
 </script>
 
 <template>
-    <HomeSection id="about" :first="first" :label="t('من نحن', 'About us')" :title="field('about_title')" :text="field('about_body')">
+    <HomeSection id="about" :first="first" :title="field('about_title')" :text="field('about_body')">
         <ul v-if="points.length" class="grid gap-3 sm:gap-4 md:grid-cols-3">
             <li v-for="(point, n) in points" :key="n" class="rounded-card border border-border bg-surface p-4 sm:p-5 min-w-0">
                 <div class="flex items-center gap-3">

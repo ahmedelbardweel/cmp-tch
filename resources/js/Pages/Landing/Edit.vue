@@ -87,7 +87,6 @@ const openSections = reactive({
     about: false,
     pricing: false,
     faq: false,
-    cta: false,
     contact: false,
     socials: false,
     links: false,
@@ -95,9 +94,8 @@ const openSections = reactive({
 });
 
 const sectionErrorKeys = {
-    visibility: ['show_about', 'show_pricing', 'show_faq', 'show_cta', 'show_contact'],
+    visibility: ['show_about', 'show_pricing', 'show_faq', 'show_contact'],
     hero: ['hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
-    cta: ['cta_title_ar', 'cta_subtitle_ar'],
     about: ['about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
     pricing: ['pricing_title_ar', 'pricing_title_en', 'pricing_subtitle_ar', 'pricing_subtitle_en'],
     faq: ['faq_title_ar', 'faq_title_en', 'faqs'],
@@ -186,7 +184,6 @@ const submit = () => {
                     <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
                     <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
                     <FormCheck v-model="form.show_faq" :label="t('الأسئلة الشائعة', 'Questions')" />
-                    <FormCheck v-model="form.show_cta" :label="t('دعوة الاشتراك', 'Closing call')" />
                     <FormCheck v-model="form.show_contact" :label="t('تواصل معنا', 'Contact us')" />
                 </FormSection>
             </FormFold>
@@ -239,12 +236,6 @@ const submit = () => {
                         </div>
                     </div>
                     <div class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addFaq">{{ t('إضافة سؤال', 'Add a question') }}</AppButton></div>
-                </FormSection>
-            </FormFold>
-            <FormFold v-model:open="openSections.cta" :title="t('دعوة الاشتراك', 'Closing call')" :error="sectionHasError('cta')">
-                <FormSection :title="t('النصوص', 'Texts')">
-                    <AppInput v-model="form.cta_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: ابدأ فصلك الدراسي جاهزًا تمامًا" :error="form.errors.cta_title_ar" />
-                    <AppInput v-model="form.cta_subtitle_ar" class="wide" dir="rtl" :label="t('الوصف', 'Text')" placeholder="مثال: تحاضير واختبارات وعروض بين يديك من أول يوم" :error="form.errors.cta_subtitle_ar" />
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.contact" :title="t('تواصل معنا', 'Contact us')" :error="sectionHasError('contact')">

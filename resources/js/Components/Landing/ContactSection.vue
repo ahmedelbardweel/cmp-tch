@@ -56,7 +56,6 @@ const submit = () => form.post('/contact', {
     <HomeSection
         id="contact"
         band
-        :label="t('تواصل معنا', 'Contact us')"
         :title="field('contact_title') || t('لا تتردد في الاتصال بنا', 'Feel Free to Reach Out')"
         :text="field('contact_subtitle') || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.')"
     >

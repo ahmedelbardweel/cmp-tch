@@ -16,7 +16,7 @@ const within = (group) => group.types.map(nameOf).join(t('، ', ', '));
 </script>
 
 <template>
-    <HomeSection id="services" :label="t('أقسام المكتبة', 'Sections of the library')" :title="t('كل الخدمات في أقسام واضحة', 'Every service in a clear section')" :text="t('اختر القسم لتصل إلى خدماته في مادتك.', 'Choose a section to reach its services in your subject.')">
+    <HomeSection id="services" :title="t('كل الخدمات في أقسام واضحة', 'Every service in a clear section')" :text="t('اختر القسم لتصل إلى خدماته في مادتك.', 'Choose a section to reach its services in your subject.')">
         <ul class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             <li v-for="group in groups" :key="group.key" class="min-w-0 max-lg:last:odd:col-span-2">
                 <Link href="/library" class="card-link h-full rounded-card border border-border bg-surface p-4 sm:px-5 sm:pt-4 sm:pb-5 flex flex-col" @click="choose(group.key)">
