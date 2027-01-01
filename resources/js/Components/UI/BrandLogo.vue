@@ -21,7 +21,7 @@ const sizes = { sm: 'h-10', md: 'h-11 sm:h-12', lg: 'h-20 sm:h-24' };
             :alt="t('brand.name')"
             width="420"
             height="160"
-            loading="lazy"
+            :loading="size === 'lg' ? 'lazy' : 'eager'"
             :class="[sizes[size] || sizes.md, shown, 'w-auto max-w-none']"
         />
         <span v-if="subtitle" class="block text-xs text-ink-muted">{{ subtitle }}</span>

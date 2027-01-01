@@ -39,6 +39,10 @@
         <link rel="canonical" href="{{ url()->current() }}">
         <title inertia>{{ config('app.name', 'مُعَلِّمُ الحَاسِب') }}</title>
         <link rel="icon" type="image/png" href="/images/logo.png?v=2">
+        {{-- The header over the picture of the home page wears the light strokes in both modes --}}
+        @if (request()->is('/'))
+            <link rel="preload" as="image" href="/images/brand/logo-sm-dark.webp" type="image/webp">
+        @endif
         <link rel="apple-touch-icon" href="/images/brand/apple-touch-icon.png">
         <script>
             (function () {
@@ -121,9 +125,9 @@
         </div>
         <style>
             #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: #F3F5F5; color: #4B5757; font: 500 16px/1.7 system-ui, sans-serif; }
-            .boot-logo { position: relative; width: min(76vw, 380px); aspect-ratio: 1419 / 540; }
-            .boot-logo i { position: absolute; inset: 0; background: url('/images/brand/logo-lg-light.webp') center / contain no-repeat; filter: grayscale(1); opacity: 0.22; }
-            .dark .boot-logo i { background-image: url('/images/brand/logo-lg-dark.webp'); }
+            .boot-logo { position: relative; width: min(64vw, 280px); aspect-ratio: 1419 / 540; }
+            .boot-logo i { position: absolute; inset: 0; background: url('/images/brand/logo-sm-light.webp') center / contain no-repeat; filter: grayscale(1); opacity: 0.22; }
+            .dark .boot-logo i { background-image: url('/images/brand/logo-sm-dark.webp'); }
             .boot-logo .boot-ink { filter: none; opacity: 1; animation: boot-fill 2.6s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
             .boot-lost .boot-ink { display: none; }
             #boot p { margin: 0; }
