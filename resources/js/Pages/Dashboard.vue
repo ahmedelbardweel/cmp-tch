@@ -49,13 +49,17 @@ const cards = computed(() => {
 const visits = computed(() => {
     const { visits: row } = props.numbers;
     if (!row) return [];
-    const { totals, today, points, since } = row;
+    const { totals, today, points, since, subscriptions } = row;
     const part = (n) => (totals.people ? Math.round((n / totals.people) * 100) : 0);
     return [
         { key: 'visits', strong: true, kind: 'live', label: t('كل الزيارات', 'All visits'), note: t(`اليوم: ${amount(today.visits)}`, `Today: ${amount(today.visits)}`) },
         { key: 'people', kind: 'people', label: t('الأشخاص المختلفون', 'Different people'), note: t(`اليوم: ${amount(today.people)}`, `Today: ${amount(today.people)}`) },
         { key: 'members', kind: 'bars', label: t('زوار بحساب', 'With an account'), share: part(totals.members), note: t(`زياراتهم: ${amount(totals.member_visits)}`, `Their visits: ${amount(totals.member_visits)}`) },
         { key: 'guests', kind: 'pulse', label: t('زوار بدون حساب', 'Without an account'), share: totals.people ? 100 - part(totals.members) : 0, note: t(`زياراتهم: ${amount(totals.guest_visits)}`, `Their visits: ${amount(totals.guest_visits)}`) },
+        ...(subscriptions ? [
+            { key: 'subscribers', kind: 'people', label: t('زوار باشتراك', 'With a subscription'), share: part(totals.subscribers), note: t(`زياراتهم: ${amount(totals.subscriber_visits)}`, `Their visits: ${amount(totals.subscriber_visits)}`) },
+            { key: 'others', kind: 'area', label: t('زوار بدون اشتراك', 'Without a subscription'), share: totals.people ? 100 - part(totals.subscribers) : 0, note: t(`زياراتهم: ${amount(totals.other_visits)}، منهم بحساب: ${amount(totals.members - totals.subscribers)}`, `Their visits: ${amount(totals.other_visits)}, with an account: ${amount(totals.members - totals.subscribers)}`) },
+        ] : []),
     ].map(({ key, ...card }) => ({ ...card, id: key, href: '/visits', value: totals[key], points: points[key], since, days: props.numbers.days }));
 });
 
@@ -102,7 +106,7 @@ const period = computed({
                 <StatTile v-for="card in cards" :key="card.href" v-bind="card" />
             </div>
             <div v-if="visits.length" data-tour="visits" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
-                <StatTile v-for="{ id, ...card } in visits" :key="id" v-bind="card" />
+                <StatTile v-for="{ id, ...card } in visits" :key="id" v-bind="card" :class="['subscribers', 'others'].includes(id) ? 'xl:col-span-2' : ''" />
             </div>
         </section>
 

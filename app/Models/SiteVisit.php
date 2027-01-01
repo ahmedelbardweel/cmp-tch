@@ -9,7 +9,7 @@ class SiteVisit extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'visitor', 'day', 'started_at', 'last_seen_at'];
+    protected $fillable = ['user_id', 'visitor', 'day', 'started_at', 'last_seen_at', 'subscribed'];
 
-    protected $casts = ['started_at' => 'datetime', 'last_seen_at' => 'datetime'];
+    protected $casts = ['started_at' => 'datetime', 'last_seen_at' => 'datetime', 'subscribed' => 'boolean'];
 }

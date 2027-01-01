@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Role;
 use App\Models\SiteVisit;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\SchemaReady;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -78,6 +79,10 @@ class VisitRecorder
         }
 
         $now = now();
+        // Written down now: a subscription that ends or is cancelled later leaves this visit as it was
+        $subscribed = $owner && SchemaReady::column('site_visits', 'subscribed')
+            && Subscription::where('user_id', $owner)->where('status', Subscription::STATUS_ACTIVE)
+                ->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->exists() ? ['subscribed' => true] : [];
         $last = SiteVisit::query()
             ->when($owner, fn ($q) => $q->where('user_id', $owner), fn ($q) => $q->where('visitor', $visitor)->whereNull('user_id'))
             ->latest('last_seen_at')->latest('id')->first();
@@ -86,7 +91,7 @@ class VisitRecorder
             || ($idle !== null && $idle < self::GAP * 60 && $gap < (self::GAP + self::EVERY + 1) * 60));
 
         if ($here) {
-            $last->update(['last_seen_at' => $now]);
+            $last->update(['last_seen_at' => $now, ...$subscribed]);
 
             return;
         }
@@ -97,6 +102,7 @@ class VisitRecorder
             'day' => $now->copy()->setTimezone(self::ZONE)->toDateString(),
             'started_at' => $now,
             'last_seen_at' => $now,
+            ...$subscribed,
         ]);
     }
 

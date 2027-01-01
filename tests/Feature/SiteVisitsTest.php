@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\SiteVisit;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\VisitRecorder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -141,6 +143,62 @@ class SiteVisitsTest extends TestCase
                 ->where('numbers.visits.totals.visits', $days)->where('numbers.visits.totals.people', 1)
                 ->where('numbers.visits.points.visits', $expected)->where('numbers.visits.points.people', array_fill(0, $count, 1)));
         }
+    }
+
+    private function subscribe(User $user, string $from, string $to, string $status = 'active'): Subscription
+    {
+        $plan = SubscriptionPlan::first() ?? SubscriptionPlan::forceCreate(['slug' => 'trial', 'name_ar' => 'باقة', 'name_en' => 'Plan', 'price' => 99, 'duration_days' => 30]);
+
+        return Subscription::create(['user_id' => $user->id, 'plan_id' => $plan->id, 'status' => $status, 'original_price' => 99, 'final_price' => 99, 'starts_at' => $from, 'ends_at' => $to]);
+    }
+
+    public function test_visitors_with_a_subscription_and_without_one_make_up_everybody(): void
+    {
+        [$paying, $unpaid, $ended, $later, $free] = array_map(fn () => $this->person(Role::TEACHER), range(1, 5));
+        $subscription = $this->subscribe($paying, '2027-01-01', '2027-02-01');
+        $this->subscribe($unpaid, '2027-01-01', '2027-02-01', 'pending');
+        $this->subscribe($ended, '2026-12-01', '2027-01-09');
+        $browser = (string) Str::uuid();
+
+        foreach ([$paying, $unpaid, $ended, $later, $free] as $teacher) {
+            $this->here((string) Str::uuid(), $teacher);
+        }
+        $this->here($browser);
+        $this->travel(1)->hours();
+        $this->here((string) Str::uuid(), $paying);
+        $check = fn (array $numbers) => $this->actingAs($this->admin ??= $this->person(Role::ADMIN))->get('/dashboard?period=month')
+            ->assertInertia(fn (Page $page) => $page->where('numbers.visits.subscriptions', true)
+                ->where('numbers.visits.totals', fn ($totals) => collect($totals)->only(array_keys($numbers))->all() == $numbers)
+                ->where('numbers.visits.points.subscribers.9', $numbers['subscribers'])->where('numbers.visits.points.others.9', $numbers['others']));
+        $check(['visits' => 7, 'people' => 6, 'subscribers' => 1, 'others' => 5, 'subscriber_visits' => 2, 'other_visits' => 5, 'members' => 5]);
+
+        // Cancelled today: the visits before it were those of a subscriber, and stay so
+        $subscription->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+        $this->travel(1)->hours();
+        $this->here((string) Str::uuid(), $paying);
+        $check(['visits' => 8, 'people' => 6, 'subscribers' => 1, 'others' => 5, 'subscriber_visits' => 2, 'other_visits' => 6]);
+
+        // Subscribes in the middle of a visit
+        $this->here((string) Str::uuid(), $later);
+        $this->subscribe($later, now()->toDateTimeString(), '2027-02-01');
+        $this->travel(6)->minutes();
+        $this->here((string) Str::uuid(), $later);
+        $check(['visits' => 9, 'people' => 6, 'subscribers' => 2, 'others' => 4, 'subscriber_visits' => 3, 'other_visits' => 6]);
+    }
+
+    public function test_the_first_visits_learn_their_subscription_and_the_site_works_before_that(): void
+    {
+        $migration = require database_path('migrations/2027_01_01_030001_add_subscribed_to_site_visits.php');
+        $migration->down();
+        [$paying, $free] = [$this->person(Role::TEACHER), $this->person(Role::TEACHER)];
+        $this->subscribe($paying, '2027-01-01', '2027-02-01');
+        $this->here((string) Str::uuid(), $paying);
+        $this->here((string) Str::uuid(), $free);
+        $this->admin = $this->person(Role::ADMIN);
+        $this->actingAs($this->admin)->get('/dashboard')->assertInertia(fn (Page $page) => $page->where('numbers.visits.subscriptions', false)->where('numbers.visits.totals.people', 2));
+
+        $migration->up();
+        $this->assertSame([$paying->id], SiteVisit::where('subscribed', true)->pluck('user_id')->all());
     }
 
     public function test_days_follow_saudi_arabia_and_a_person_is_counted_once_in_a_week(): void

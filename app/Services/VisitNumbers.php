@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\SiteVisit;
+use App\Support\SchemaReady;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
@@ -16,6 +17,9 @@ class VisitNumbers
         count(distinct case when user_id is null then visitor end) as guests,
         count(user_id) as member_visits';
 
+    private const SUBSCRIBERS = ', count(distinct case when subscribed then user_id end) as subscribers,
+        count(case when subscribed then user_id end) as subscriber_visits';
+
     /** @return array<string, mixed> */
     public function for(string $period): array
     {
@@ -25,7 +29,8 @@ class VisitNumbers
         return [
             'period' => $period,
             'began' => $this->day(SiteVisit::min('day')),
-            'totals' => $this->totals(SiteVisit::where('day', '>=', $since)->selectRaw(self::TOTALS)->toBase()->first()),
+            'totals' => array_intersect_key($this->totals(SiteVisit::where('day', '>=', $since)->selectRaw(self::TOTALS)->toBase()->first()),
+                array_flip(['visits', 'people', 'members', 'guests', 'member_visits', 'guest_visits'])),
             'daily' => $this->daily($drawn),
         ];
     }
@@ -39,20 +44,24 @@ class VisitNumbers
     public function cards(int $days, int $count): array
     {
         $since = $this->since($days);
+        // An admin adds this column from the site after a new version is live
+        $known = SchemaReady::column('site_visits', 'subscribed');
+        $totals = self::TOTALS.($known ? self::SUBSCRIBERS : '');
         $visits = fn () => SiteVisit::where('day', '>=', $since)->toBase();
         $point = '';
         foreach (range($count - 1, 1) as $i) {
             $first = Carbon::parse($since)->addDays((int) ceil($i * $days / $count))->toDateString();
             $point .= " when day >= '{$first}' then {$i}";
         }
-        $rows = $visits()->selectRaw("case{$point} else 0 end as point, ".self::TOTALS)->groupBy('point')->get()->keyBy('point');
+        $rows = $visits()->selectRaw("case{$point} else 0 end as point, {$totals}")->groupBy('point')->get()->keyBy('point');
         $points = array_map(fn (int $i) => $this->totals($rows->get($i)), range(0, $count - 1));
 
         return [
             'since' => $since,
+            'subscriptions' => $known,
             'today' => $this->totals(SiteVisit::where('day', $this->since(1))->selectRaw(self::TOTALS)->toBase()->first()),
-            'totals' => $this->totals($visits()->selectRaw(self::TOTALS)->first()),
-            'points' => array_map(fn (string $key) => array_column($points, $key), ['visits' => 'visits', 'people' => 'people', 'members' => 'members', 'guests' => 'guests']),
+            'totals' => $this->totals($visits()->selectRaw($totals)->first()),
+            'points' => collect(['visits', 'people', 'members', 'guests', 'subscribers', 'others'])->mapWithKeys(fn (string $key) => [$key => array_column($points, $key)])->all(),
         ];
     }
 
@@ -93,9 +102,14 @@ class VisitNumbers
         $members = (int) ($row->members ?? 0);
         $guests = (int) ($row->guests ?? 0);
         $memberVisits = (int) ($row->member_visits ?? 0);
+        $subscribers = (int) ($row->subscribers ?? 0);
+        $subscriberVisits = (int) ($row->subscriber_visits ?? 0);
 
         return ['visits' => $visits, 'people' => $members + $guests, 'members' => $members, 'guests' => $guests,
-            'member_visits' => $memberVisits, 'guest_visits' => $visits - $memberVisits];
+            'member_visits' => $memberVisits, 'guest_visits' => $visits - $memberVisits,
+            // Someone who subscribed during these days is a subscriber; everyone else, with an account or without, is not
+            'subscribers' => $subscribers, 'others' => $members + $guests - $subscribers,
+            'subscriber_visits' => $subscriberVisits, 'other_visits' => $visits - $subscriberVisits];
     }
 
     /** The first of this many days, today included, by the clock of Saudi Arabia */
