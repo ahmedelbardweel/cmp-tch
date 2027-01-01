@@ -17,6 +17,11 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    // Takes the size of the box around it, instead of its own shape
+    fill: {
+        type: Boolean,
+        default: false,
+    },
     // Starts by itself, when a press is what brought the player
     autoplay: {
         type: Boolean,
@@ -24,7 +29,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['ended']);
+const emit = defineEmits(['ended', 'size']);
 const { locale } = useLocale();
 
 const containerRef = ref(null);
@@ -258,6 +263,7 @@ const onLoadedMetadata = () => {
     const v = videoRef.value;
     if (!v) return;
     syncDuration(v);
+    emit('size', { width: v.videoWidth, height: v.videoHeight });
     v.playbackRate = playbackRate.value;
     if (resumeAt > 0) {
         v.currentTime = resumeAt;
@@ -335,7 +341,7 @@ onBeforeUnmount(() => {
         @mouseleave="isPlaying && (showControls = false)"
         @contextmenu.prevent
         @pointerdown.capture="onPointerDown"
-        :class="['bg-[#141919] select-none overflow-hidden group', fillsScreen ? 'fixed inset-0 z-[70]' : 'relative w-full aspect-[4/3] sm:aspect-video']"
+        :class="['bg-[#141919] select-none overflow-hidden group', fillsScreen ? 'fixed inset-0 z-[70]' : fill ? 'relative w-full h-full' : 'relative w-full aspect-[4/3] sm:aspect-video']"
     >
         <video
             ref="videoRef"

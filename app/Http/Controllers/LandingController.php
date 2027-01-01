@@ -288,6 +288,7 @@ class LandingController extends Controller
             'home_extra.show_video' => ['boolean'],
             'home_extra.videos' => ['array', 'max:8'],
             'home_extra.videos.*.title' => ['required', 'string', 'max:120'],
+            'home_extra.videos.*.device' => ['nullable', 'in:all,phone,computer'],
             'home_extra.videos.*.url' => ['required', 'string', 'max:300', 'regex:~^https?://((www\.|m\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)|youtu\.be/)[\w-]{11}|^'.self::UPLOADED_VIDEO.'\z~'],
             'home_extra.show_app' => ['boolean'],
             'home_extra.app_title' => ['nullable', 'string', 'max:120'],

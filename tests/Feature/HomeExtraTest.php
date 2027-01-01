@@ -58,8 +58,9 @@ class HomeExtraTest extends TestCase
         $form = Arr::except(array_filter(LandingSetting::current()->toArray(), fn ($value) => $value !== null), ['id', 'created_at', 'updated_at']);
         $save = fn (array $videos) => $this->put('/landing-management', [...$form, 'home_extra' => ['show_video' => true, 'videos' => $videos]]);
         $save([['title' => 'x', 'url' => '/media/../../.env']])->assertSessionHasErrors('home_extra.videos.0.url');
-        $save([['title' => 'تعريف', 'url' => $url]])->assertSessionHasNoErrors();
-        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('landing.home_extra.videos.0.url', $url));
+        $save([['title' => 'x', 'url' => $url, 'device' => 'watch']])->assertSessionHasErrors('home_extra.videos.0.device');
+        $save([['title' => 'تعريف', 'url' => $url, 'device' => 'phone']])->assertSessionHasNoErrors();
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('landing.home_extra.videos.0.url', $url)->where('landing.home_extra.videos.0.device', 'phone'));
         $this->get($url)->assertOk();
 
         $save([])->assertSessionHasNoErrors();

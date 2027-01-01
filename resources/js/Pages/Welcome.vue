@@ -17,7 +17,7 @@ import HomeVideo from '../Components/Landing/HomeVideo.vue';
 import NextSection from '../Components/Landing/NextSection.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
 import Unfold from '../Components/UI/Unfold.vue';
-import { uploadedVideo, youtubeId } from '../utils/homeVideo';
+import { videosForDevice } from '../utils/homeVideo';
 
 const props = defineProps({
     landing: { type: Object, required: true },
@@ -31,7 +31,7 @@ const props = defineProps({
 const { t } = useNames();
 // The videos and the phone app, chosen in the settings of the page
 const extra = computed(() => props.landing.home_extra || {});
-const hasVideos = computed(() => (extra.value.show_video ?? true) && (extra.value.videos || []).some((video) => youtubeId(video.url) || uploadedVideo(video.url)));
+const videos = computed(() => ((extra.value.show_video ?? true) ? videosForDevice(extra.value.videos) : []));
 const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en`] || props.landing[`${base}_ar`]) || '';
 
 // The bar is clear while it and its fade lie over the picture, and white over the sections under it
@@ -55,8 +55,8 @@ const openFaq = ref(0);
         <!-- The arrow under each section leads to the one after it -->
         <HomePaths :license="Boolean(license)" />
         <NextSection on="band" />
-        <template v-if="hasVideos">
-            <HomeVideo :videos="extra.videos" />
+        <template v-if="videos.length">
+            <HomeVideo :videos="videos" />
             <NextSection />
         </template>
         <HomeFeatures :services="services" />

@@ -27,7 +27,7 @@ const { locale, t } = useNames();
 let lastKey = 0;
 const videoRow = (video = {}) => {
     const stored = uploadedVideo(video.url);
-    return { key: ++lastKey, title: video.title || '', way: stored ? 'file' : 'link', link: stored ? '' : video.url || '', stored };
+    return { key: ++lastKey, title: video.title || '', device: video.device || 'all', way: stored ? 'file' : 'link', link: stored ? '' : video.url || '', stored };
 };
 
 const form = useForm({
@@ -235,7 +235,7 @@ const submit = async () => {
     if (!(await sendVideos())) return;
     form.transform((data) => ({
         ...data,
-        home_extra: { ...data.home_extra, videos: data.home_extra.videos.map((row) => ({ title: row.title, url: row.way === 'file' ? row.stored : row.link })) },
+        home_extra: { ...data.home_extra, videos: data.home_extra.videos.map((row) => ({ title: row.title, device: row.device, url: row.way === 'file' ? row.stored : row.link })) },
     })).put('/landing-management', { preserveScroll: true });
 };
 </script>

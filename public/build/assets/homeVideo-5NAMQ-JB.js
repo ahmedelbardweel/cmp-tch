@@ -1,1 +1,0 @@
-const o=t=>String(t||"").match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/)?.[1]||"",e=t=>String(t||"").startsWith("/media/")?t:"";export{e as u,o as y};
