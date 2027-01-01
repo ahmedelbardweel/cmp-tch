@@ -26,7 +26,7 @@ const rows = computed(() => [
     ['accounts', t('حسابات المعلمين والموظفين وأجهزتهم', 'Teacher and staff accounts with their devices')],
     ['sales', t('الباقات والاشتراكات والفواتير والمدفوعات والكوبونات وطلبات المتجر', 'Plans, subscriptions, invoices, payments, coupons and store orders')],
     ['files', t('ملفات المواد وتنزيلاتها', 'Subject files and downloads')],
-    ['subjects', t('المواد والصفوف والخدمات والتوزيع الأسبوعي', 'Subjects, grades, services and weekly plans')],
+    ['subjects', t('المواد والصفوف والخدمات', 'Subjects, grades and services')],
     ['courses', t('الدورات وتقدم المعلمين فيها', 'Courses and teachers’ progress')],
     ['store', t('منتجات المتجر وأقسامه', 'Store products and categories')],
     ['news', t('الأخبار', 'News')],

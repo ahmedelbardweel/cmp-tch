@@ -109,7 +109,6 @@ const planForm = useForm({
     allowed_content_type_ids: [],
     daily_download_limit: '',
     monthly_download_limit: '',
-    allow_weekly_distribution: true,
 });
 
 // ---- The form, made short: a ready plan, the length by name, and the rare options folded
@@ -131,7 +130,6 @@ const useReady = (row) => {
     planForm.description_ar = row.about;
     planForm.covers_content = row.files;
     planForm.includes_courses = true;
-    planForm.allow_weekly_distribution = row.files;
     chooseLength(row.days);
 };
 const RARE = ['daily_download_limit', 'monthly_download_limit', 'allowed_stage_ids', 'allowed_grade_ids', 'allowed_subject_ids', 'allowed_content_type_ids'];
@@ -158,7 +156,6 @@ const openCreatePlan = () => {
     planForm.allowed_stage_ids = [];
     planForm.allowed_subject_ids = [];
     planForm.allowed_content_type_ids = [];
-    planForm.allow_weekly_distribution = true;
     showPlanModal.value = true;
 };
 
@@ -183,7 +180,6 @@ const openEditPlan = (plan) => {
     planForm.allowed_content_type_ids = (plan.allowed_content_type_ids || []).map(Number);
     planForm.daily_download_limit = plan.daily_download_limit ?? '';
     planForm.monthly_download_limit = plan.monthly_download_limit ?? '';
-    planForm.allow_weekly_distribution = plan.allow_weekly_distribution !== false;
     moreOpen.value = RARE.some((key) => (Array.isArray(planForm[key]) ? planForm[key].length : planForm[key]));
     showPlanModal.value = true;
 };
@@ -333,7 +329,6 @@ const contentTypeLabelsFor = (ids) => {
             <FormSection :title="t('ما تشمله', 'Includes')" :note="t('لبيع الدورة وحدها ألغِ «ملفات المواد».', 'To sell a course alone, untick subject files.')">
                 <FormCheck v-model="planForm.covers_content" :label="t('ملفات المواد', 'Subject files')" />
                 <FormCheck v-model="planForm.includes_courses" :label="t('الرخصة المهنية', 'Professional licence')" />
-                <FormCheck v-model="planForm.allow_weekly_distribution" :label="t('توزيع المنهج', 'Weekly plan')" />
                 <p v-if="planForm.errors.covers_content" class="wide text-xs text-danger">{{ planForm.errors.covers_content }}</p>
                 <FormField v-if="planForm.includes_courses && courses.length" class="wide" :label="t('الدورات', 'Courses')" :error="planForm.errors.allowed_course_ids">
                     <FormChips v-model="planForm.allowed_course_ids" :label="t('الدورات', 'Courses')" :all="t('كل الدورات', 'All courses')" :options="courses.map((c) => ({ id: c.id, label: locale === 'ar' ? c.title_ar : (c.title_en || c.title_ar) }))" />

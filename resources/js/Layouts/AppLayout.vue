@@ -277,6 +277,7 @@ const allGroups = computed(() => {
             icon: 'message',
             label: isAr ? 'التواصل مع المعلمين' : 'Communication',
             items: [
+                { href: '/problem-reports', label: isAr ? 'بلاغات المشاكل' : 'Problem Reports', show: can('landing.manage') && page.props.canReport },
                 { href: '/contact-messages', label: isAr ? 'رسائل التواصل' : 'Contact Messages', show: can('landing.manage') },
                 { href: '/notifications-management', label: isAr ? 'الإشعارات' : 'Notifications', show: can('notifications.manage') },
                 { href: '/reviews-management', label: isAr ? 'آراء المعلمين' : 'Teacher Reviews', show: can('landing.manage') },

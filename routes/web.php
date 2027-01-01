@@ -21,6 +21,7 @@ use App\Http\Controllers\GoogleSignInController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProblemReportController;
 use App\Http\Controllers\ProfessionalCourseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\R2UploadController;
@@ -209,6 +210,10 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     // Landing Page Management, Contact Messages, Digital Store Admin & Site API Docs
     Route::get('/landing-management', [LandingController::class, 'edit'])->middleware('permission:landing.manage')->name('landing.edit');
     Route::put('/landing-management', [LandingController::class, 'update'])->middleware('permission:landing.manage')->name('landing.update');
+    Route::post('/problem-reports', [ProblemReportController::class, 'store'])->middleware('throttle:10,10,problem-reports')->name('problem-reports.store');
+    Route::get('/problem-reports', [ProblemReportController::class, 'index'])->middleware('permission:landing.manage')->name('problem-reports.index');
+    Route::patch('/problem-reports/{problemReport}', [ProblemReportController::class, 'update'])->middleware('permission:landing.manage')->name('problem-reports.update');
+    Route::delete('/problem-reports/{problemReport}', [ProblemReportController::class, 'destroy'])->middleware('permission:landing.manage')->name('problem-reports.destroy');
     Route::get('/contact-messages', [ContactMessageController::class, 'index'])->middleware('permission:landing.manage')->name('contact-messages.index');
     Route::patch('/contact-messages/{contactMessage}/status', [ContactMessageController::class, 'updateStatus'])->middleware('permission:landing.manage')->name('contact-messages.status');
     Route::delete('/contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->middleware('permission:landing.manage')->name('contact-messages.destroy');
@@ -282,9 +287,6 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::patch('/lessons/{lesson}', [CurriculumController::class, 'updateLesson'])->name('curriculum.lessons.update');
         Route::delete('/lessons/{lesson}', [CurriculumController::class, 'destroyLesson'])->name('curriculum.lessons.destroy');
         Route::post('/objectives', [CurriculumController::class, 'storeObjective'])->name('curriculum.objectives.store');
-
-        Route::post('/distribution', [CurriculumController::class, 'storeDistribution'])->name('curriculum.distribution.store');
-        Route::delete('/distribution/{distribution}', [CurriculumController::class, 'destroyDistribution'])->name('curriculum.distribution.destroy');
     });
 
     // 3. Content Management & Attachments Library

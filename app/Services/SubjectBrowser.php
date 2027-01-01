@@ -212,7 +212,6 @@ class SubjectBrowser
             'track:id,name_ar,name_en',
             'semester:id,name_ar,name_en',
             'subject:id,name_ar,name_en',
-            'weeklyDistributions',
         ]);
 
         if ($id = $request->integer('curriculum_id')) {

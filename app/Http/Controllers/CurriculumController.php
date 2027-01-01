@@ -144,8 +144,8 @@ class CurriculumController extends Controller
         });
 
         return back()->with('success', app()->getLocale() === 'ar'
-            ? 'تم تجهيز العام الدراسي الجديد بفصوله ومواده وتوزيع المنهج. الملفات لا تُنسخ.'
-            : 'Academic year cloned with all semesters, curricula, units, lessons, and weekly plans.');
+            ? 'تم تجهيز العام الدراسي الجديد بفصوله ومواده. الملفات لا تُنسخ.'
+            : 'Academic year cloned with all semesters, curricula, units, and lessons.');
     }
 
     public function storeSemester(Request $request): RedirectResponse
@@ -332,34 +332,6 @@ class CurriculumController extends Controller
         ]);
 
         return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الهدف التعليمي.' : 'Learning objective added.');
-    }
-
-    public function storeDistribution(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'curriculum_id' => ['required', 'exists:curricula,id'],
-            'week_number' => ['required', 'integer', 'min:1', 'max:30'],
-            'title_ar' => ['required', 'string', 'max:200'],
-            'curriculum_lesson_id' => ['nullable', 'exists:curriculum_lessons,id'],
-            'notes' => ['nullable', 'string', 'max:300'],
-        ]);
-
-        WeeklyDistribution::create([
-            'curriculum_id' => $data['curriculum_id'],
-            'week_number' => $data['week_number'],
-            'title_ar' => $data['title_ar'],
-            'curriculum_lesson_id' => ($data['curriculum_lesson_id'] ?? null) ?: null,
-            'notes' => ($data['notes'] ?? null) ?: null,
-        ]);
-
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تمت إضافة الأسبوع للتوزيع الدراسي.' : 'Weekly item added.');
-    }
-
-    public function destroyDistribution(WeeklyDistribution $distribution): RedirectResponse
-    {
-        $distribution->delete();
-
-        return back()->with('success', app()->getLocale() === 'ar' ? 'تم حذف الأسبوع.' : 'Weekly item deleted.');
     }
 
     /**

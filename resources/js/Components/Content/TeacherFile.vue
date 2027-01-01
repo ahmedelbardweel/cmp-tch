@@ -5,6 +5,7 @@ import { ACTIONS } from '../../utils/actions';
 import { versionOf } from '../../utils/versions';
 import { useNames } from '../../composables/useNames';
 import AppBadge from '../UI/AppBadge.vue';
+import CardMenu from './CardMenu.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
 // One published file as a card, with its download button at the bottom.
@@ -27,14 +28,15 @@ const icon = { class: 'w-4 h-4 shrink-0', 'stroke-width': 1.75, 'aria-hidden': t
 
 <template>
     <article class="card-link relative h-full min-w-0 rounded-card border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
+        <CardMenu kind="file" :id="file.id" :name="file.title" class="absolute top-2 end-2" />
         <!-- On a phone the icon stands beside the words, so a card is short and a long title has room -->
         <div class="flex-1 flex sm:flex-col gap-3">
-            <div class="shrink-0 flex items-start justify-between gap-2">
+            <div class="shrink-0 flex items-start justify-between gap-2 sm:pe-8">
                 <FileTypeIcon :slug="file.content_type?.slug" />
                 <AppBadge v-if="!hasPlan" class="max-sm:hidden" :variant="file.is_free ? 'success' : 'neutral'">{{ access }}</AppBadge>
             </div>
             <div class="flex-1 min-w-0 space-y-1">
-                <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start justify-between gap-2 max-sm:pe-8">
                     <!-- The whole card opens the file's page -->
                     <Link :href="`/library/content/${file.id}`" class="block min-w-0 font-bold text-base sm:text-sm text-ink leading-relaxed break-words after:absolute after:inset-0 after:rounded-ctl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/30">{{ file.title }}</Link>
                     <AppBadge v-if="!hasPlan" class="sm:hidden shrink-0 mt-0.5 whitespace-nowrap" :variant="file.is_free ? 'success' : 'neutral'">{{ access }}</AppBadge>

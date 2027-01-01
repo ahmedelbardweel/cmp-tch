@@ -30,6 +30,7 @@ const can = (perm) => (page.props.auth?.user?.permissions || []).includes(perm);
 const waiting = computed(() => [
     { href: '/content/review', icon: 'file', count: props.stats.in_review_content, title: t('ملفات بانتظار الاعتماد', 'files to approve'), note: t('', 'Review, then publish') },
     { href: '/devices?status=pending', icon: 'device', count: props.stats.pending_devices, title: t('أجهزة بانتظار الاعتماد', 'devices to approve'), note: t('', 'Their owners cannot sign in yet') },
+    { href: '/problem-reports?status=new', icon: 'message', count: props.stats.new_reports, title: t('بلاغات عن مشاكل', 'problem reports'), note: t('', 'From the cards') },
     { href: '/contact-messages?status=new', icon: 'message', count: props.stats.new_messages, title: t('رسائل جديدة', 'new messages'), note: t('', 'From the contact page') },
     { href: '/reviews-management?status=pending', icon: 'star', count: props.stats.pending_reviews, title: t('آراء بانتظار الاعتماد', 'reviews to approve'), note: t('', 'From teachers') },
     { href: '/finance?status=pending', icon: 'billing', count: props.stats.pending_invoices, title: t('فواتير لم تُدفع', 'unpaid invoices'), note: t('', 'Started but not completed') },

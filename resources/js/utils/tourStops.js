@@ -90,12 +90,10 @@ const teacher = [
         page: 'Library/Index', when: (p, url) => p.curriculum && !url.includes('&type='), link: 'main a[href*="curriculum_id="]', nav: '/library', icon: 'file',
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما في المادة مرتب حسب الخدمة.', 'Everything in the subject, arranged by service.'],
         steps: [
-            ['main [role="tablist"]', 'طريقة العرض', 'Ways to browse', 'تنقّل بين الخدمات وتوزيع المنهج.', 'Switch between the services and the weekly plan.'],
-            ['main [data-tour="groups"]', 'أقسام الخدمات', 'Sections', 'اضغط «الاختبارات» أو «المذكرات» لترى خدماتها وحدها. ويبقى القسم مفتوحًا في موادك الأخرى.', 'Press exams or booklets to see them alone. The section stays open in your other subjects.', 'main [data-tab="types"]'],
-            ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد الملفات. اضغط الخدمة، مثل أوراق العمل، لتفتح ملفاتها.', 'The number on the icon is how many files it has. Press a service, such as worksheets, to open them.', 'main [data-tab="types"]'],
-            ['main [data-tour="star"]', 'النجمة', 'The star', 'ترفع الخدمة التي تستخدمها كثيرًا إلى الأعلى. اضغطها مرة ثانية لترجع مكانها.', 'Lifts a service you use often to the top. Press it again to put it back.', 'main [data-tab="types"]'],
-            [`${TOOLBAR} [data-tour="arrange"]`, 'ترتيب وإخفاء الخدمات', 'Arrange services', 'رتّب الخدمات كما تحب، وأخفِ ما لا تحتاجه. تستطيع إظهاره في أي وقت.', 'Order the services as you like and hide what you do not need. You can show it again at any time.', 'main [data-tab="types"]'],
-            ['main [data-tour="weeks"]', 'توزيع المنهج', 'Weekly plan', 'ما يُدرّس في كل أسبوع من الفصل.', 'What is taught in each week of the semester.', 'main [data-tab="plan"]'],
+            ['main [data-tour="groups"]', 'أقسام الخدمات', 'Sections', 'اضغط «الاختبارات» أو «المذكرات» لترى خدماتها وحدها. ويبقى القسم مفتوحًا في موادك الأخرى.', 'Press exams or booklets to see them alone. The section stays open in your other subjects.'],
+            ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد الملفات. اضغط الخدمة، مثل أوراق العمل، لتفتح ملفاتها.', 'The number on the icon is how many files it has. Press a service, such as worksheets, to open them.'],
+            ['main [data-tour="star"]', 'النجمة', 'The star', 'ترفع الخدمة التي تستخدمها كثيرًا إلى الأعلى. اضغطها مرة ثانية لترجع مكانها.', 'Lifts a service you use often to the top. Press it again to put it back.'],
+            [`${TOOLBAR} [data-tour="arrange"]`, 'ترتيب وإخفاء الخدمات', 'Arrange services', 'رتّب الخدمات كما تحب، وأخفِ ما لا تحتاجه. تستطيع إظهاره في أي وقت.', 'Order the services as you like and hide what you do not need. You can show it again at any time.'],
         ],
     },
     {
@@ -158,12 +156,10 @@ const staff = [
     },
     {
         page: 'Content/Index', when: (p, url) => p.curriculum && !url.includes('&type='), link: 'main a[href*="curriculum_id="]', nav: '/content', icon: 'library',
-        title: ['صفحة المادة', 'A subject page'], text: ['كل ما يخص مادة واحدة: خدماتها وتوزيعها على الأسابيع.', 'Everything of one subject: its services and the weekly plan.'],
+        title: ['صفحة المادة', 'A subject page'], text: ['كل ما يخص مادة واحدة: خدماتها وملفاتها.', 'Everything of one subject: its services and their files.'],
         steps: [
-            ['main [role="tablist"]', 'أقسام المادة', 'Parts of the subject', 'الخدمات، وتوزيع المنهج.', 'The services and the weekly plan.'],
             ['main [data-tour="add"]', 'إضافة خدمة', 'Add service', 'اختر خدمة لهذه المادة، ثم افتحها وأضف محتواها من داخلها.', 'Choose a service for this subject, then open it and add its content from inside.'],
-            ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد ملفات الخدمة. اضغط الخدمة لترى ما فيها وتعدّله.', 'Each service with its number of files. Press one to see and edit them.', 'main [data-tab="types"]'],
-            ['main [data-tour="weeks"]', 'توزيع المنهج', 'Weekly plan', 'حدّد ما يُدرّس في كل أسبوع من الفصل بزر «+ إضافة أسبوع». يراه المعلم الذي تشمله باقته.', 'Set what is taught each week with "+ Add week". Teachers whose plan includes it can see it.', 'main [data-tab="plan"]'],
+            ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد ملفات الخدمة. اضغط الخدمة لترى ما فيها وتعدّله.', 'Each service with its number of files. Press one to see and edit them.'],
         ],
     },
     {
@@ -338,6 +334,14 @@ const staff = [
         steps: [
             [TOOLBAR, 'التصنيف', 'Category', 'اعرض نوعًا واحدًا مثل الدخول.', 'Show one kind such as sign-ins.'],
             ['main [data-tour="list"]', 'العمليات', 'Actions', 'الأحدث أولًا، ومع كل عملية اسم صاحبها ووقتها.', 'Newest first, each with who did it and when.'],
+        ],
+    },
+    {
+        page: 'Site/ProblemReports', href: '/problem-reports', nav: '/problem-reports', icon: 'message',
+        title: ['بلاغات المشاكل', 'Problem reports'], text: ['ما أبلغ عنه المعلمون من النقاط الثلاث على البطاقات.', 'What teachers reported from the three dots on the cards.'],
+        steps: [
+            [TOOLBAR, 'الحالة', 'Status', 'اعرض البلاغات الجديدة أو المحلولة.', 'Show new or solved reports.'],
+            [['main article', EMPTY], 'البلاغ', 'A report', 'يفتح لك مكان المشكلة نفسه، ثم تحدّده «تم الحل».', 'Opens the very place of the problem. Then mark it as solved.'],
         ],
     },
     {

@@ -1,7 +1,8 @@
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { Star } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import CardMenu from './CardMenu.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 
 // The services of a subject as cards, with the number of files on the icon.
@@ -14,6 +15,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['star']);
 
+const page = usePage();
 const { t, nameOf, filesCount } = useNames();
 const count = (type) => props.files.filter((f) => f.content_type_id === type.id).length;
 const isStarred = (type) => props.starred?.includes(type.id);
@@ -40,6 +42,7 @@ const isStarred = (type) => props.starred?.includes(type.id);
                 <span v-if="count(type)" class="sr-only">{{ filesCount(count(type)) }}</span>
                 <span v-else class="block text-xs font-normal text-ink-secondary">{{ t('بلا محتوى بعد', 'Empty') }}</span>
             </Link>
+            <CardMenu kind="service" :id="type.id" :curriculum-id="page.props.curriculum?.id" :name="nameOf(type)" class="absolute top-1 end-1" />
             <button
                 v-if="starred"
                 type="button"

@@ -29,8 +29,6 @@ class StudentController extends Controller
         }
 
         $browse = $this->browser->browse($request, publishedOnly: true, forStudents: true);
-        // The weekly plan is for teachers
-        $browse['curriculum']?->setRelation('weeklyDistributions', collect());
         // Everything here is open to everyone, written text included
         collect($browse['files'])->each->makeVisible(ContentItem::TEXTS);
 

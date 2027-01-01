@@ -7,7 +7,6 @@ import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
-import AppInput from '../../Components/UI/AppInput.vue';
 import AppSelect from '../../Components/UI/AppSelect.vue';
 import AddOption from '../../Components/UI/AddOption.vue';
 import ActionBar from '../../Components/UI/ActionBar.vue';
@@ -21,7 +20,6 @@ import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
 import InlineTitle from '../../Components/Content/InlineTitle.vue';
 import StaffFile from '../../Components/Content/StaffFile.vue';
-import { askConfirm } from '../../utils/confirm';
 import SubjectCard from '../../Components/Content/SubjectCard.vue';
 
 const props = defineProps({
@@ -55,8 +53,7 @@ const openType = computed(() => {
 const typeUrl = (type) => `/content?curriculum_id=${props.curriculum.id}${type ? `&type=${type.slug}` : ''}`;
 const typeFiles = computed(() => props.files.filter((f) => f.content_type_id === openType.value?.id));
 
-const tab = ref('types');
-watch(() => props.curriculum?.id, () => { tab.value = 'types'; addingService.value = false; });
+watch(() => props.curriculum?.id, () => { addingService.value = false; });
 // First the service, then its content from inside it
 const addUrl = computed(() => `/content/create?curriculum_id=${props.curriculum.id}&content_type_id=${openType.value?.id}`);
 // Named sections inside the service
@@ -107,32 +104,7 @@ const view = computed(() => {
         return { title: name, intro: `${nameOf(props.curriculum.semester)} · ${filesCount(props.files.length)}`, back: { href: listUrl.value, label: t('كل المواد', 'All subjects') } };
     }
     return { title: t('المواد والمحتوى', 'Subjects & Content'), intro: '', back: null };
-});
-const tabs = computed(() => [
-    ['types', t('الخدمات', 'Services')],
-    ['plan', t('توزيع المنهج', 'Weekly plan')],
-]);
-
-// Weekly plan
-const weeks = computed(() => props.curriculum?.weekly_distributions || []);
-const addingWeek = ref(false);
-const weekForm = useForm({ week_number: 1, title_ar: '', notes: '' });
-const openWeekForm = () => {
-    weekForm.week_number = Math.min(30, Math.max(0, ...weeks.value.map((w) => w.week_number)) + 1);
-    addingWeek.value = true;
-};
-const saveWeek = () => {
-    weekForm.transform((data) => ({ ...data, curriculum_id: props.curriculum.id })).post('/curriculum/distribution', {
-        preserveScroll: true,
-        onSuccess: () => { weekForm.reset('title_ar', 'notes'); openWeekForm(); },
-    });
-};
-const removeWeek = async (week) => {
-    if (await askConfirm(t(`حذف الأسبوع ${week.week_number} من توزيع المنهج؟`, `Delete week ${week.week_number}?`))) {
-        router.delete(`/curriculum/distribution/${week.id}`, { preserveScroll: true });
-    }
-};
-</script>
+});</script>
 
 <template>
     <Head :title="view.title" />
@@ -161,20 +133,8 @@ const removeWeek = async (week) => {
             </select>
             <AppButton action="add" data-tour="add" v-if="canPlan" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">{{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
-        <template v-else-if="curriculum && !search && (!openType || (canAdd && typeFiles.length))" #toolbar>
-            <div v-if="!openType" class="flex rounded-card border border-border overflow-hidden max-sm:w-full" role="tablist">
-                <button
-                    v-for="[key, label] in tabs"
-                    :data-tab="key"
-                    :key="key"
-                    type="button"
-                    role="tab"
-                    :aria-selected="tab === key"
-                    :class="['min-h-[42px] px-4 max-sm:px-2 max-sm:flex-1 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
-                    @click="tab = key"
-                >{{ label }}</button>
-            </div>
-            <AppButton action="add" v-if="canAdd && !openType && tab === 'types' && usedTypes.length" data-tour="add" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
+        <template v-else-if="curriculum && !search && canAdd && (openType ? typeFiles.length : usedTypes.length)" #toolbar>
+            <AppButton action="add" v-if="!openType" data-tour="add" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
             <Link v-if="openType" :href="addUrl" data-tour="add-file" class="sm:ms-auto max-sm:w-full">
                 <AppButton action="add" class="w-full">{{ t('إضافة محتوى', 'Add content') }}</AppButton>
             </Link>
@@ -279,60 +239,29 @@ const removeWeek = async (week) => {
             </FileSections>
 
             <template v-else>
-                <template v-if="tab === 'types'">
-                    <FormCard
-                        v-if="addingService"
-                        data-tour="form"
-                        :title="t('إضافة خدمة إلى المادة', 'Add a service to the subject')"
-                        :submit="t('إضافة الخدمة', 'Add service')"
-                        :busy="serviceForm.processing"
-                        :disabled="!serviceForm.content_type_id"
-                        @submit="addService"
-                        @cancel="addingService = false"
-                    >
-                        <FormSection>
-                            <AppSelect v-model="serviceForm.content_type_id" class="wide" :label="t('الخدمة', 'Service')" :error="serviceForm.errors.content_type_id" required>
-                                <AddOption kind="contentType" @added="serviceForm.content_type_id = $event" />
-                                <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
-                                <option v-for="ct in newServices" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
-                            </AppSelect>
-                        </FormSection>
-                    </FormCard>
-                    <ServiceGroups :groups="groups" :active="group" @choose="choose" />
-                    <FileTypeCards v-if="usedTypes.length" :types="within(usedTypes)" :files="files" :url="typeUrl" />
-                    <AppCard v-else>
-                        <EmptyState icon="content" :text="t('لا توجد خدمات بعد', 'No services yet')"><AppButton action="add" v-if="canAdd" data-tour="add" @click="addingService = true">{{ t('إضافة خدمة', 'Add service') }}</AppButton></EmptyState>
-                    </AppCard>
-                </template>
-
-                <!-- Weekly plan -->
-                <template v-else>
-                <FormCard v-if="addingWeek" :title="t('أسبوع جديد', 'New week')" :submit="t('حفظ الأسبوع', 'Save week')" :busy="weekForm.processing" @submit="saveWeek" @cancel="addingWeek = false">
+                <FormCard
+                    v-if="addingService"
+                    data-tour="form"
+                    :title="t('إضافة خدمة إلى المادة', 'Add a service to the subject')"
+                    :submit="t('إضافة الخدمة', 'Add service')"
+                    :busy="serviceForm.processing"
+                    :disabled="!serviceForm.content_type_id"
+                    @submit="addService"
+                    @cancel="addingService = false"
+                >
                     <FormSection>
-                        <AppInput v-model="weekForm.week_number" type="number" min="1" dir="ltr" placeholder="3" :label="t('رقم الأسبوع', 'Week number')" :error="weekForm.errors.week_number" required />
-                        <AppInput v-model="weekForm.title_ar" :placeholder="t('مثال: الجمل الشرطية', 'e.g. Conditions')" :label="t('العنوان', 'Title')" :error="weekForm.errors.title_ar" required />
-                        <AppInput v-model="weekForm.notes" class="wide" :label="t('ملاحظات', 'Notes')" :placeholder="t('مثال: اختبار قصير', 'e.g. Short quiz')" :error="weekForm.errors.notes" />
+                        <AppSelect v-model="serviceForm.content_type_id" class="wide" :label="t('الخدمة', 'Service')" :error="serviceForm.errors.content_type_id" required>
+                            <AddOption kind="contentType" @added="serviceForm.content_type_id = $event" />
+                            <option value="" disabled>{{ t('اختر الخدمة', 'Choose a service') }}</option>
+                            <option v-for="ct in newServices" :key="ct.id" :value="ct.id">{{ nameOf(ct) }}</option>
+                        </AppSelect>
                     </FormSection>
                 </FormCard>
-                <AppCard data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
-                    <template v-if="canPlan" #header>
-                        <AppButton action="add" size="sm" @click="openWeekForm">{{ t('إضافة أسبوع', 'Add week') }}</AppButton>
-                    </template>
-                    <ul v-if="weeks.length" class="divide-y divide-border-subtle">
-                        <li v-for="week in weeks" :key="week.id" class="py-3 flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <AppBadge variant="primary" class="shrink-0">{{ t('الأسبوع', 'Week') }} {{ week.week_number }}</AppBadge>
-                                <div class="min-w-0">
-                                    <p class="text-sm font-semibold text-ink">{{ week.title_ar }}</p>
-                                    <p v-if="week.notes" class="text-xs text-ink-secondary">{{ week.notes }}</p>
-                                </div>
-                            </div>
-                            <ActionBar v-if="canPlan"><AppButton action="delete" size="sm" @click="removeWeek(week)">{{ t('حذف', 'Delete') }}</AppButton></ActionBar>
-                        </li>
-                    </ul>
-                    <p v-else class="text-sm text-ink-muted text-center py-6">{{ t('لم يُضف توزيع لهذه المادة بعد.', 'No weekly plan yet.') }}</p>
+                <ServiceGroups :groups="groups" :active="group" @choose="choose" />
+                <FileTypeCards v-if="usedTypes.length" :types="within(usedTypes)" :files="files" :url="typeUrl" />
+                <AppCard v-else>
+                    <EmptyState icon="content" :text="t('لا توجد خدمات بعد', 'No services yet')"><AppButton action="add" v-if="canAdd" data-tour="add" @click="addingService = true">{{ t('إضافة خدمة', 'Add service') }}</AppButton></EmptyState>
                 </AppCard>
-                </template>
             </template>
         </template>
     </AppLayout>

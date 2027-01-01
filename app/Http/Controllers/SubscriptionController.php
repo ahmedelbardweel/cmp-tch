@@ -166,7 +166,6 @@ class SubscriptionController extends Controller
             'allowed_content_type_ids.*' => ['integer', 'exists:content_types,id'],
             'daily_download_limit' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'monthly_download_limit' => ['nullable', 'integer', 'min:1', 'max:100000'],
-            'allow_weekly_distribution' => ['boolean'],
         ]);
 
         $coversContent = (bool) ($data['covers_content'] ?? true);
@@ -198,7 +197,6 @@ class SubscriptionController extends Controller
             'allowed_content_type_ids' => $ids('allowed_content_type_ids'),
             'daily_download_limit' => ($data['daily_download_limit'] ?? null) ?: null,
             'monthly_download_limit' => ($data['monthly_download_limit'] ?? null) ?: null,
-            'allow_weekly_distribution' => (bool) ($data['allow_weekly_distribution'] ?? true),
         ];
     }
 

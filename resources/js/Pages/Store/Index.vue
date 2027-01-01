@@ -3,6 +3,8 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { FileText, Search, Sparkles } from 'lucide-vue-next';
 import { useLocale } from '../../composables/useLocale';
+import CardMenu from '../../Components/Content/CardMenu.vue';
+import SuccessToast from '../../Components/UI/SuccessToast.vue';
 import SiteHeader from '../../Components/UI/SiteHeader.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
@@ -37,6 +39,7 @@ const applyFilters = (categorySlug = activeCategory.value) => {
     <div class="min-h-screen flex flex-col">
         <!-- Public Header -->
         <SiteHeader class="sticky top-0 z-30" />
+        <SuccessToast />
 
         <main class="flex-1">
             <!-- Store Intro -->
@@ -149,11 +152,14 @@ const applyFilters = (categorySlug = activeCategory.value) => {
                                         </span>
                                     </div>
 
-                                    <Link :href="`/store/${product.slug}`" class="block">
+                                    <div class="flex items-start justify-between gap-2">
+                                    <Link :href="`/store/${product.slug}`" class="block min-w-0">
                                         <h2 class="text-base sm:text-lg font-bold text-primary-dark hover:text-accent transition leading-snug line-clamp-2">
                                             {{ locale === 'ar' ? product.title_ar : (product.title_en || product.title_ar) }}
                                         </h2>
                                     </Link>
+                                    <CardMenu kind="product" :id="product.id" :name="locale === 'ar' ? product.title_ar : (product.title_en || product.title_ar)" class="-mt-2 -me-2" />
+                                    </div>
 
                                     <p v-if="locale === 'ar' ? product.summary_ar : (product.summary_en || product.summary_ar)" class="text-sm text-ink-secondary leading-relaxed line-clamp-2">
                                         {{ locale === 'ar' ? product.summary_ar : (product.summary_en || product.summary_ar) }}

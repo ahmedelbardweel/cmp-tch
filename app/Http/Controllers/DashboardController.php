@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\ContactMessage;
 use App\Models\ContentItem;
 use App\Models\Invoice;
+use App\Models\ProblemReport;
 use App\Models\Role;
 use App\Models\Subscription;
 use App\Models\TeacherReview;
@@ -51,6 +52,7 @@ class DashboardController extends Controller
             'pending_devices' => $user->hasPermission('devices.view')
                 ? UserDevice::where('status', UserDevice::STATUS_PENDING)->count()
                 : null,
+            'new_reports' => $canManageSite && ProblemReport::ready() ? ProblemReport::where('status', ProblemReport::STATUS_NEW)->count() : null,
             'new_messages' => $canManageSite ? ContactMessage::where('status', ContactMessage::STATUS_NEW)->count() : null,
             'pending_reviews' => $canManageSite ? TeacherReview::where('status', TeacherReview::STATUS_PENDING)->count() : null,
             'pending_invoices' => $user->hasPermission('finance.view') ? Invoice::where('status', Invoice::STATUS_PENDING)->count() : null,

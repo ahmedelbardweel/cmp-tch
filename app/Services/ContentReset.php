@@ -34,7 +34,7 @@ class ContentReset
         'courses' => ['course_lesson_progress', 'course_lessons', 'course_standard_items', 'course_standards', 'professional_courses'],
         'store' => ['store_products', 'store_categories'],
         'news' => ['news_posts'],
-        'messages' => ['contact_messages', 'teacher_reviews', 'in_app_notifications', 'notification_broadcasts'],
+        'messages' => ['contact_messages', 'problem_reports', 'teacher_reviews', 'in_app_notifications', 'notification_broadcasts'],
         'landing' => ['landing_settings'],
         'log' => ['activity_logs', 'site_visits', 'email_registration_otps', 'password_reset_tokens', 'jobs', 'job_batches', 'failed_jobs'],
     ];

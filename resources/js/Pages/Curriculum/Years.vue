@@ -123,7 +123,7 @@ const deleteSemester = async (id) => {
         <FormCard
             v-if="cloneSourceId"
             :title="t('تجهيز عام جديد', 'Prepare a new year')"
-            :note="t('بلا الملفات.', 'Semesters, subjects and the weekly plan are copied. Files are not.')"
+            :note="t('بلا الملفات.', 'Semesters and subjects are copied. Files are not.')"
             :submit="t('تجهيز العام', 'Prepare year')"
             :busy="cloneForm.processing"
             @submit="submitClone"

@@ -51,6 +51,9 @@ class EducationalContentTest extends TestCase
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/years')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/builder')->assertRedirect('/content');
         $this->actingAs($cm)->withHeaders($headers)->get('/curriculum/distribution')->assertRedirect('/content');
+        // The weekly plan is gone from the site: nothing adds to it any more
+        $this->actingAs($cm)->withHeaders($headers)->post('/curriculum/distribution', ['week_number' => 1, 'title_ar' => 'أسبوع'])->assertRedirect('/content');
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('curriculum.distribution.store'));
         $this->actingAs($cm)->withHeaders($headers)->get('/content')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/content/create')->assertOk();
         $this->actingAs($cm)->withHeaders($headers)->get('/content/attachments')->assertOk();

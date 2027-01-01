@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ProblemReport;
 use App\Models\Role;
 use App\Models\StoreOrder;
 use App\Models\Subscription;
@@ -63,6 +64,8 @@ class HandleInertiaRequests extends Middleware
                 : null,
             // Tours this person has not finished yet; null means they cannot be shown at all
             'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
+            // The three dots on the cards
+            'canReport' => fn () => $user !== null && ProblemReport::ready(),
             // Every link to the store follows this
             'storeOpen' => fn () => StoreSwitch::isOpen(),
             'siteNav' => fn () => $request->routeIs('home', 'home.*', 'students.*', 'store.index', 'store.show', 'store.orders.show') ? SiteNav::get() : null,

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { LockKeyhole } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import CardMenu from '../Content/CardMenu.vue';
 import CourseCover from '../Content/CourseCover.vue';
 import AppBadge from '../UI/AppBadge.vue';
 import AppButton from '../UI/AppButton.vue';
@@ -43,7 +44,10 @@ const lessons = computed(() => {
 
         <div class="flex-1 min-w-0 p-4 sm:p-5 flex flex-col gap-4">
             <div class="flex-1 space-y-2">
-                <h3 class="text-base sm:text-lg font-bold text-ink leading-snug">{{ titleOf(course) }}</h3>
+                <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-base sm:text-lg font-bold text-ink leading-snug">{{ titleOf(course) }}</h3>
+                    <CardMenu kind="course" :id="course.id" :name="titleOf(course)" class="-mt-2 -me-2" />
+                </div>
                 <p v-if="description" class="text-sm text-ink-secondary leading-relaxed line-clamp-2">{{ description }}</p>
             </div>
 

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
+import CardMenu from './CardMenu.vue';
 import FilesBadge from './FilesBadge.vue';
 import GradeTile from './GradeTile.vue';
 import AppBadge from '../UI/AppBadge.vue';
@@ -16,10 +17,13 @@ const props = defineProps({
 });
 
 const { t, nameOf } = useNames();
+// A teacher's row names its curriculum; a staff row is the curriculum itself
+const curriculum = computed(() => (props.row.curriculum_id === undefined ? props.row.id : props.row.curriculum_id));
 const hasFiles = computed(() => Boolean(props.row.files_count));
 </script>
 
 <template>
+    <div class="relative h-full">
     <component
         :is="href ? Link : 'div'"
         :href="href"
@@ -36,10 +40,12 @@ const hasFiles = computed(() => Boolean(props.row.files_count));
             <span v-if="row.track" class="block mt-1 text-xs sm:text-sm text-ink-secondary leading-relaxed">{{ nameOf(row.track) }}</span>
             <span v-if="$slots.default" class="flex flex-wrap gap-1.5 mt-2 empty:hidden"><slot /></span>
         </span>
-        <span class="shrink-0 flex flex-col items-end justify-between gap-3">
+        <span :class="['shrink-0 flex flex-col items-end justify-between gap-3', href && $page.props.canReport ? 'pt-8' : '']">
             <FilesBadge v-if="hasFiles" :count="row.files_count" />
             <AppBadge v-else class="whitespace-nowrap">{{ t('لا ملفات بعد', 'No files yet') }}</AppBadge>
             <CardArrow v-if="href" />
         </span>
     </component>
+    <CardMenu v-if="href && curriculum" kind="subject" :id="curriculum" :name="`${nameOf(row.subject)}${t('، ', ', ')}${nameOf(row.grade)}`" class="absolute top-2 end-2" />
+    </div>
 </template>

@@ -7,6 +7,7 @@ import ActionBar from '../UI/ActionBar.vue';
 import AppButton from '../UI/AppButton.vue';
 import AppBadge from '../UI/AppBadge.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
+import CardMenu from './CardMenu.vue';
 import FileTypeIcon from './FileTypeIcon.vue';
 import { askConfirm } from '../../utils/confirm';
 
@@ -63,8 +64,9 @@ const remove = async () => {
 </script>
 
 <template>
-    <article class="h-full min-w-0 rounded-card border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
-        <div class="flex items-start justify-between gap-2">
+    <article class="relative h-full min-w-0 rounded-card border border-border bg-surface p-4 sm:p-4 flex flex-col gap-3">
+        <CardMenu kind="file" :id="file.id" :name="file.title" class="absolute top-2 end-2" />
+        <div class="flex items-start justify-between gap-2 pe-8">
             <FileTypeIcon :slug="file.content_type?.slug" />
             <span class="flex flex-wrap justify-end gap-1.5">
                 <AppBadge v-if="free !== null" :variant="free ? 'success' : 'neutral'">{{ free ? t('مجاني', 'Free') : t('للمشتركين', 'Subscribers') }}</AppBadge>

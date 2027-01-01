@@ -46,9 +46,8 @@ watch(() => props.place.grade_id, (id) => { if (id && !props.curriculum) browsin
 // Subject page
 // The open service is in the address, so the back button returns to the cards
 const page = usePage();
-const tab = ref('types');
 const arranging = ref(false);
-watch(() => props.curriculum?.id, () => { tab.value = 'types'; arranging.value = false; });
+watch(() => props.curriculum?.id, () => { arranging.value = false; });
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.files.some((f) => f.content_type_id === ct.id)));
 const openType = computed(() => {
     const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
@@ -91,11 +90,6 @@ const saveOrder = ({ ids, hidden }) => saveLayout({
 }, () => { arranging.value = false; });
 const resetLayout = () => saveLayout({ order: [], hidden: [], starred: [] }, () => { arranging.value = false; });
 
-const weeks = computed(() => props.curriculum?.weekly_distributions || []);
-const tabs = computed(() => [
-    ['types', t('الخدمات', 'Services')],
-    ...(weeks.value.length ? [['plan', t('توزيع المنهج', 'Weekly plan')]] : []),
-]);
 const ready = computed(() => props.mySubjects.filter((row) => row.curriculum_id && row.files_count));
 const waiting = computed(() => props.mySubjects.filter((row) => !row.curriculum_id || !row.files_count));
 
@@ -115,20 +109,8 @@ const view = computed(() => {
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <!-- Everything that can be done on the page -->
-        <template v-if="curriculum && !search && !choosing && !openType && (tabs.length > 1 || (layout && usedTypes.length > 1))" #toolbar>
-            <div v-if="tabs.length > 1" class="flex rounded-card border border-border overflow-hidden max-sm:w-full" role="tablist">
-                <button
-                    v-for="[key, label] in tabs"
-                    :data-tab="key"
-                    :key="key"
-                    type="button"
-                    role="tab"
-                    :aria-selected="tab === key"
-                    :class="['min-h-[42px] px-4 max-sm:px-2 max-sm:flex-1 text-sm font-medium transition-colors cursor-pointer', tab === key ? 'bg-primary text-white' : 'bg-surface text-ink-secondary hover:text-ink']"
-                    @click="tab = key"
-                >{{ label }}</button>
-            </div>
-            <AppButton v-if="layout && usedTypes.length > 1 && tab === 'types'" data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
+        <template v-if="curriculum && !search && !choosing && !openType && layout && usedTypes.length > 1" #toolbar>
+            <AppButton data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
                 <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب الخدمات', 'Arrange services') }}
             </AppButton>
         </template>
@@ -173,7 +155,7 @@ const view = computed(() => {
                 <TeacherFile :file="file" :has-plan="hasActiveSubscription" />
             </FileSections>
 
-            <template v-else-if="tab === 'types'">
+            <template v-else>
                 <ServiceArranger
                     v-if="arranging && layout"
                     :types="within(inOrder(usedTypes, layout))"
@@ -197,18 +179,6 @@ const view = computed(() => {
                     <p class="text-sm text-ink-secondary text-center py-6">{{ t('لم يُضف محتوى لهذه المادة بعد.', 'Nothing has been added to this subject yet.') }}</p>
                 </AppCard>
             </template>
-
-            <AppCard v-else data-tour="weeks" :title="t('توزيع المنهج على الأسابيع', 'Weekly plan')">
-                <ul class="divide-y divide-border-subtle">
-                    <li v-for="week in weeks" :key="week.id" class="py-3 flex items-center gap-3">
-                        <AppBadge variant="primary" class="shrink-0">{{ t('الأسبوع', 'Week') }} {{ week.week_number }}</AppBadge>
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-ink">{{ week.title_ar }}</p>
-                            <p v-if="week.notes" class="text-xs text-ink-secondary">{{ week.notes }}</p>
-                        </div>
-                    </li>
-                </ul>
-            </AppCard>
         </template>
 
         <!-- My subjects -->

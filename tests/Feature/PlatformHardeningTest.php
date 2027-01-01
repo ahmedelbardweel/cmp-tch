@@ -54,7 +54,9 @@ class PlatformHardeningTest extends TestCase
 
         $this->actingAs($teacher)->withHeaders(['X-Device-ID' => 'hard-001'])->get('/dashboard')->assertOk();
 
-        $this->assertLessThanOrEqual(20, count(DB::getQueryLog()));
+        // Whether a table exists is asked once on the live site and then remembered (SchemaReady)
+        $queries = array_filter(array_column(DB::getQueryLog(), 'query'), fn ($sql) => ! preg_match('/sqlite_master|pragma|information_schema/i', $sql));
+        $this->assertLessThanOrEqual(19, count($queries));
     }
 
     public function test_course_files_are_private_and_served_through_the_app(): void
