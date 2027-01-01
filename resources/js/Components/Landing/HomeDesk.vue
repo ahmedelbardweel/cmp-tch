@@ -1,9 +1,13 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
-import wideLight from '../../../images/desk-parts-wide-light.webp';
-import wideDark from '../../../images/desk-parts-wide-dark.webp';
-import tallLight from '../../../images/desk-parts-tall-light.webp';
-import tallDark from '../../../images/desk-parts-tall-dark.webp';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import avifWideLight from '../../../images/desk-parts-wide-light.avif';
+import avifWideDark from '../../../images/desk-parts-wide-dark.avif';
+import avifTallLight from '../../../images/desk-parts-tall-light.avif';
+import avifTallDark from '../../../images/desk-parts-tall-dark.avif';
+import webpWideLight from '../../../images/desk-parts-wide-light.webp';
+import webpWideDark from '../../../images/desk-parts-wide-dark.webp';
+import webpTallLight from '../../../images/desk-parts-tall-light.webp';
+import webpTallDark from '../../../images/desk-parts-tall-dark.webp';
 
 // Everything on the desk lies on one picture sheet, each with its own shadow. An upright screen has a desk of its own.
 const DESKS = {
@@ -42,7 +46,10 @@ const DESKS = {
         ],
     },
 };
-const SHEETS = { wide: { light: wideLight, dark: wideDark }, tall: { light: tallLight, dark: tallDark } };
+// AVIF is half the size, and WebP is for a browser that cannot read it
+const AVIF = { wide: { light: avifWideLight, dark: avifWideDark }, tall: { light: avifTallLight, dark: avifTallDark } };
+const WEBP = { wide: { light: webpWideLight, dark: webpWideDark }, tall: { light: webpTallLight, dark: webpTallDark } };
+const sheets = ref(AVIF);
 
 // Each piece starts past the nearest edge of the desk, straight out from the middle
 const place = ([x, y, w, h, sheetX, sheetY], index, { desk: [W, H], sheet: [sheetW, sheetH] }) => {
@@ -67,9 +74,13 @@ const place = ([x, y, w, h, sheetX, sheetY], index, { desk: [W, H], sheet: [shee
 };
 const desks = Object.entries(DESKS).map(([shape, desk]) => ({
     shape,
-    sheets: { '--sheet-light': `url("${SHEETS[shape].light}")`, '--sheet-dark': `url("${SHEETS[shape].dark}")` },
     pieces: desk.pieces.map((piece, index) => place(piece, index, desk)),
 }));
+
+const pictures = computed(() => Object.fromEntries(Object.entries(sheets.value).map(([shape, { light, dark }]) => [
+    shape,
+    { '--sheet-light': `url("${light}")`, '--sheet-dark': `url("${dark}")` },
+])));
 
 // The pieces set off together, once their picture has arrived
 const ready = ref(false);
@@ -77,23 +88,28 @@ let gone = false;
 const load = async (source) => {
     const image = new Image();
     image.src = source;
-    await image.decode().catch(() => {});
+    return image.decode().then(() => true, () => false);
 };
 onMounted(async () => {
-    const sheets = SHEETS[window.matchMedia('(orientation: portrait)').matches ? 'tall' : 'wide'];
-    const dark = document.documentElement.classList.contains('dark');
-    await load(dark ? sheets.dark : sheets.light);
+    const shape = window.matchMedia('(orientation: portrait)').matches ? 'tall' : 'wide';
+    const [look, other] = document.documentElement.classList.contains('dark') ? ['dark', 'light'] : ['light', 'dark'];
+    if (!(await load(AVIF[shape][look]))) {
+        sheets.value = WEBP;
+        await load(WEBP[shape][look]);
+    }
     if (gone) return;
     ready.value = true;
-    // The other look is fetched afterwards, so the desk is there at once when it is chosen
-    setTimeout(() => { if (!gone) load(dark ? sheets.light : sheets.dark); }, 2500);
+    // The other look is fetched afterwards, so the desk is there at once when it is chosen. A weak connection waits for the choice.
+    const line = navigator.connection;
+    if (line?.saveData || (line?.effectiveType && line.effectiveType !== '4g')) return;
+    setTimeout(() => { if (!gone) load(sheets.value[shape][other]); }, 4000);
 });
 onUnmounted(() => { gone = true; });
 </script>
 
 <template>
     <div :class="['desk', ready ? 'desk-ready' : '']" aria-hidden="true">
-        <div v-for="desk in desks" :key="desk.shape" :class="['desk-top', `desk-${desk.shape}`]" :style="desk.sheets">
+        <div v-for="desk in desks" :key="desk.shape" :class="['desk-top', `desk-${desk.shape}`]" :style="pictures[desk.shape]">
             <span v-for="(piece, index) in desk.pieces" :key="index" class="desk-piece" :style="piece" />
         </div>
     </div>
