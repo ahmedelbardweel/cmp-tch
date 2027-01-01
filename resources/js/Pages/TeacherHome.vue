@@ -37,8 +37,8 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
     >
         <template v-if="plan" #top>
             <TopStrip name="plan-notice" variant="success">
-                <strong class="text-success">{{ t('اشتراكك نشط:', 'Active subscription:') }}</strong>
-                {{ planNames }} <span class="text-ink-secondary whitespace-nowrap">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
+                <strong class="text-success max-sm:block">{{ t('اشتراكك نشط', 'Active subscription') }}<span class="max-sm:hidden">:</span></strong>
+                {{ ' ' }}<span class="max-sm:text-xs max-sm:text-ink-secondary">{{ planNames }}</span> <span class="max-sm:text-xs text-ink-secondary whitespace-nowrap">{{ t(`حتى ${lastDay}`, `until ${lastDay}`) }}</span>
                 <template #action>
                     <Link href="/subscriptions"><AppButton action="view" size="sm" class="max-sm:min-h-10 whitespace-nowrap">{{ t('التفاصيل', 'Details') }}</AppButton></Link>
                 </template>
