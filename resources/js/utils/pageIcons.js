@@ -25,6 +25,7 @@ const ICONS = {
     Subscriptions: 'billing',
     System: 'refresh',
     Users: 'users',
+    Visits: 'chart',
 };
 
 export const pageIcon = (component) => ICONS[component] || ICONS[component.split('/')[0]] || 'dashboard';

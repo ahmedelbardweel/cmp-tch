@@ -2,6 +2,7 @@ import { createApp, defineAsyncComponent, h, Transition } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { asked } from './utils/confirm';
 import { startMailRunner } from './utils/mailRunner';
+import { startVisits } from './utils/visits';
 import { loadMotion, pageVisit } from './utils/pageMotion';
 
 // Loaded the first time something has to be confirmed
@@ -18,6 +19,7 @@ createInertiaApp({
             .mount(el);
         startMailRunner(props.initialPage);
         loadMotion();
+        startVisits(props.initialPage);
     },
     defaults: { visitOptions: pageVisit },
     progress: {

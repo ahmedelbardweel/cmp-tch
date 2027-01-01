@@ -33,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
 
+        // It only says that someone is here, and must be heard from a page left open for hours
+        $middleware->validateCsrfTokens(except: ['present']);
+
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'permission' => CheckPermission::class,

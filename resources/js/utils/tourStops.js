@@ -137,6 +137,7 @@ const staff = [
             search('بحث واحد لكل الموقع: اكتب اسم ملف أو معلم، أو رقم فاتورة أو طلب، واضغط النتيجة لتفتحها.', 'One search for everything: type the name of a file or a teacher, or an invoice or order number, then press a result to open it.'),
             ['main [data-tour="new-file"]', 'إضافة محتوى', 'Add content', 'طريق مختصر لإضافة ملف أو نص جديد.', 'A shortcut to add a new file or text.'],
             ['main [data-tour="waiting"]', 'ينتظر قرارك', 'Waiting for you', 'ملفات وأجهزة ورسائل تحتاج موافقتك أو ردك. ابدأ يومك من هنا.', 'Files, devices, and messages that need your decision. Start your day here.'],
+            ['main [data-tour="visits"]', 'زيارات اليوم', 'Visits today', 'كم زيارة للموقع اليوم، وكم شخصًا مختلفًا. اضغطها للتفاصيل.', 'How many visits today, and how many different people. Press for details.'],
             ['main [data-tour="period"]', 'الفترة', 'Period', 'اختر 30 يومًا أو 90 يومًا أو سنة، فتتغير الأرقام معها.', 'Choose 30 days, 90 days or a year, and the numbers follow.'],
             ['main [data-tour="numbers"]', 'أرقام الموقع', 'Site numbers', 'النسبة تقارن الفترة بالتي قبلها. اضغط البطاقة لتفاصيلها.', 'The percentage compares with the time before. Press a card for details.'],
             ['main [data-tour="months"]', 'الإيرادات الشهرية', 'Revenue by month', 'كل شهر بجانب الشهر نفسه من السنة الماضية. المس الشهر لترى المبلغ.', 'Every month beside the same month last year. Touch a month to see the amounts.'],
@@ -318,6 +319,16 @@ const staff = [
         title: ['الأدوار والصلاحيات', 'Roles & permissions'], text: ['ما يستطيع كل نوع من المستخدمين فعله.', 'What each kind of user can do.'],
         steps: [
             ['main [data-tour="row"]', 'الدور', 'A role', 'ضع علامة على ما يُسمح به لهذا الدور ثم احفظ. التغيير يشمل كل أصحاب الدور.', 'Tick what this role may do, then save. It applies to everyone with the role.'],
+        ],
+    },
+    {
+        page: 'Visits/Index', href: '/visits', nav: '/visits', icon: 'chart',
+        title: ['الزيارات', 'Visits'], text: ['كم زيارة للموقع، وكم شخصًا مختلفًا، وكم مرة زار كل حساب.', 'How many visits, how many different people, and how often every account came.'],
+        steps: [
+            ['main [data-tour="period"]', 'الفترة', 'Period', 'اختر اليوم أو 7 أيام أو 30 يومًا.', 'Choose today, 7 days or 30 days.'],
+            ['main [data-tour="totals"]', 'الزيارات والأشخاص', 'Visits and people', 'من زار 4 مرات يُحسب 4 زيارات وشخصًا واحدًا.', 'Someone who came four times is four visits and one person.'],
+            ['main [data-tour="days"]', 'كل يوم', 'Every day', 'المس اليوم لترى زياراته وأشخاصه.', 'Touch a day to see its visits and people.'],
+            ['main [data-tour="accounts"]', 'زيارات كل حساب', 'Every account', 'الأكثر زيارة أولًا، مع وقت آخر زيارة.', 'The most frequent first, with the time of the last visit.'],
         ],
     },
     {

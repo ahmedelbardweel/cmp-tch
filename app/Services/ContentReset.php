@@ -36,7 +36,7 @@ class ContentReset
         'news' => ['news_posts'],
         'messages' => ['contact_messages', 'teacher_reviews', 'in_app_notifications', 'notification_broadcasts'],
         'landing' => ['landing_settings'],
-        'log' => ['activity_logs', 'email_registration_otps', 'password_reset_tokens', 'jobs', 'job_batches', 'failed_jobs'],
+        'log' => ['activity_logs', 'site_visits', 'email_registration_otps', 'password_reset_tokens', 'jobs', 'job_batches', 'failed_jobs'],
     ];
 
     /** Rows that belong to an account, by the column that names it. Those of admins stay. */

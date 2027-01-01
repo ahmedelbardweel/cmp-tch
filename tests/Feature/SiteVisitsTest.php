@@ -1,0 +1,180 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Role;
+use App\Models\SiteVisit;
+use App\Models\User;
+use App\Services\VisitRecorder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Page;
+use Tests\TestCase;
+
+class SiteVisitsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesAndPermissionsSeeder::class);
+        // Ten in the morning in Saudi Arabia
+        $this->travelTo('2027-01-10 07:00:00');
+    }
+
+    private function person(string $role): User
+    {
+        return User::factory()->create(['role_id' => Role::where('slug', $role)->value('id'), 'is_active' => true, 'email_verified_at' => now()]);
+    }
+
+    /** Someone is here, in the browser with this cookie */
+    private function here(string $browser, ?User $user = null, ?int $idle = null, string $agent = self::PHONE): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        if ($user) {
+            $this->actingAs($user);
+        }
+        $this->withCredentials()->withCookie(VisitRecorder::COOKIE, $browser)->withHeader('User-Agent', $agent)
+            ->postJson('/present', $idle === null ? [] : ['idle' => $idle])->assertNoContent();
+    }
+
+    private function numbers(string $period, callable $check): void
+    {
+        $this->actingAs($this->admin ??= $this->person(Role::ADMIN))->get("/visits?period={$period}")->assertOk()->assertInertia($check);
+    }
+
+    private ?User $admin = null;
+
+    public function test_someone_who_comes_four_times_is_four_visits_and_one_person(): void
+    {
+        $teacher = $this->person(Role::TEACHER);
+        [$phone, $laptop] = [(string) Str::uuid(), (string) Str::uuid()];
+
+        // Moving between pages is the same visit, on a second device too
+        $this->here($phone, $teacher);
+        $this->travel(29)->minutes();
+        $this->here($phone, $teacher);
+        $this->travel(10)->minutes();
+        $this->here($laptop, $teacher);
+        $this->assertSame(1, SiteVisit::count());
+
+        foreach ([$phone, $laptop, $phone] as $browser) {
+            $this->travel(30)->minutes();
+            $this->here($browser, $teacher);
+        }
+        $this->travel(2)->minutes();
+        $this->here((string) Str::uuid());
+
+        $this->numbers('today', fn (Page $page) => $page->component('Visits/Index')
+            ->where('numbers.totals', ['visits' => 5, 'people' => 2, 'members' => 1, 'guests' => 1, 'member_visits' => 4, 'guest_visits' => 1])
+            ->where('numbers.daily.6', ['day' => '2027-01-10', 'visits' => 5, 'people' => 2])
+            ->has('accounts.data', 1)->where('accounts.data.0.name', $teacher->name)->where('accounts.data.0.visits', 4)
+            ->where('accounts.data.0.last_seen_at', now()->subMinutes(2)->toIso8601String()));
+        $this->actingAs($this->admin)->get('/dashboard?period=month')->assertInertia(fn (Page $page) => $page->where('visits', ['visits' => 5, 'people' => 2]));
+    }
+
+    public function test_the_time_between_two_signs_does_not_split_a_visit(): void
+    {
+        $browser = (string) Str::uuid();
+        $this->here($browser);
+
+        // Last heard 34 minutes ago, though the person was reading until 29 minutes ago
+        $this->travel(34)->minutes();
+        $this->here($browser, null, 29 * 60);
+        $this->assertSame(1, SiteVisit::count());
+
+        $this->travel(34)->minutes();
+        $this->here($browser, null, 31 * 60);
+        $this->assertSame(2, SiteVisit::count());
+
+        // A note in the browser cannot join visits that are hours apart
+        $this->travel(3)->hours();
+        $this->here($browser, null, 60);
+        $this->assertSame(3, SiteVisit::count());
+    }
+
+    public function test_a_visitor_who_signs_in_is_the_same_person(): void
+    {
+        $teacher = $this->person(Role::TEACHER);
+        $browser = (string) Str::uuid();
+
+        $this->here($browser);
+        $this->travel(5)->minutes();
+        $this->here($browser, $teacher);
+        $this->assertSame(1, SiteVisit::count());
+
+        // Signed out, in the same browser
+        $this->travel(2)->hours();
+        $this->here($browser);
+        $this->assertSame([$teacher->id, $teacher->id], SiteVisit::orderBy('id')->pluck('user_id')->all());
+
+        // Another person who uses the same computer is another person
+        $this->travel(1)->minutes();
+        $this->here($browser, $this->person(Role::TEACHER));
+        $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 3)->where('numbers.totals.people', 2)->where('numbers.totals.guests', 0));
+    }
+
+    public function test_days_follow_saudi_arabia_and_a_person_is_counted_once_in_a_week(): void
+    {
+        $teacher = $this->person(Role::TEACHER);
+        $browser = (string) Str::uuid();
+
+        // 23:50 on the tenth there, then 00:30 on the eleventh: both the tenth in London
+        $this->travelTo('2027-01-10 20:50:00');
+        $this->here($browser, $teacher);
+        $this->travelTo('2027-01-10 21:30:00');
+        $this->here($browser, $teacher);
+        $this->travelTo('2027-01-12 09:00:00');
+        $this->here($browser, $teacher);
+
+        $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 1));
+        $this->numbers('week', fn (Page $page) => $page->where('numbers.totals.visits', 3)->where('numbers.totals.people', 1)
+            ->where('numbers.began', '2027-01-10')
+            ->where('numbers.daily', fn ($days) => collect($days)->pluck('visits', 'day')->slice(-3)->all() === ['2027-01-10' => 1, '2027-01-11' => 1, '2027-01-12' => 1]));
+
+        $this->travelTo('2027-01-18 09:00:00');
+        $this->numbers('week', fn (Page $page) => $page->where('numbers.totals.visits', 1));
+        $this->numbers('month', fn (Page $page) => $page->where('numbers.totals.visits', 3)->has('numbers.daily', 30));
+    }
+
+    public function test_staff_robots_and_browsers_without_cookies_are_not_counted(): void
+    {
+        $browser = (string) Str::uuid();
+
+        // The owner looks at the site first, and then signs in
+        $this->here($browser);
+        $this->assertSame(1, SiteVisit::count());
+        $this->here($browser, $this->person(Role::ADMIN));
+        $this->here('staff');
+        $this->here((string) Str::uuid(), $this->person(Role::CONTENT_MANAGER));
+        $this->here((string) Str::uuid(), null, null, 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
+        $this->assertSame(0, SiteVisit::count());
+    }
+
+    public function test_a_browser_that_keeps_no_cookies_is_not_counted(): void
+    {
+        $this->withHeader('User-Agent', self::PHONE)->postJson('/present')->assertNoContent();
+        $this->assertSame(0, SiteVisit::count());
+    }
+
+    public function test_only_those_who_may_see_accounts_see_the_visits(): void
+    {
+        $this->get('/visits')->assertRedirect('/login');
+        $this->actingAs($this->person(Role::TEACHER))->get('/visits')->assertForbidden();
+        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'today')->where('numbers.began', null)->where('numbers.totals.visits', 0));
+    }
+
+    public function test_visits_outlive_the_account(): void
+    {
+        $teacher = $this->person(Role::TEACHER);
+        $this->here((string) Str::uuid(), $teacher);
+        $teacher->delete();
+
+        $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 1)->where('numbers.totals.people', 1)->has('accounts.data', 0));
+    }
+}

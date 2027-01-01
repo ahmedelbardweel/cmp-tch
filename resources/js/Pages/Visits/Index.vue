@@ -1,0 +1,83 @@
+<script setup>
+import { computed } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { useNames } from '../../composables/useNames';
+import AppLayout from '../../Layouts/AppLayout.vue';
+import AppCard from '../../Components/UI/AppCard.vue';
+import AppNumber from '../../Components/UI/AppNumber.vue';
+import AppPagination from '../../Components/UI/AppPagination.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
+import FormChoice from '../../Components/Form/FormChoice.vue';
+import DayBars from '../../Components/Charts/DayBars.vue';
+
+const props = defineProps({
+    numbers: { type: Object, required: true },
+    accounts: { type: Object, required: true },
+});
+
+const { t, locale } = useNames();
+const period = computed({
+    get: () => props.numbers.period,
+    set: (value) => router.get('/visits', { period: value }, { preserveState: true, preserveScroll: true, replace: true }),
+});
+const amount = (value) => Number(value).toLocaleString('en-US');
+const cards = computed(() => {
+    const { visits, people, members, guests, member_visits: memberVisits, guest_visits: guestVisits } = props.numbers.totals;
+    return [
+        { key: 'visits', strong: true, value: visits, label: t('كل الزيارات', 'All visits'), note: t('من زار 4 مرات يُحسب 4', 'Four times is four') },
+        { key: 'people', value: people, label: t('الأشخاص المختلفون', 'Different people'), note: t('من زار 4 مرات يُحسب 1', 'Four times is one') },
+        { key: 'members', value: members, label: t('بحساب', 'With an account'), note: t(`زياراتهم: ${amount(memberVisits)}`, `Their visits: ${amount(memberVisits)}`) },
+        { key: 'guests', value: guests, label: t('بدون حساب', 'Without an account'), note: t(`زياراتهم: ${amount(guestVisits)}`, `Their visits: ${amount(guestVisits)}`) },
+    ];
+});
+
+// Every time on this page is the time in Saudi Arabia, wherever it is read
+const when = (value, options) => new Date(value).toLocaleString(locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { timeZone: 'Asia/Riyadh', ...options });
+const began = computed(() => props.numbers.began && when(`${props.numbers.began}T12:00:00Z`, { day: 'numeric', month: 'long', year: 'numeric' }));
+</script>
+
+<template>
+    <Head :title="t('الزيارات', 'Visits')" />
+
+    <AppLayout :title="t('الزيارات', 'Visits')" icon="chart">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-ink-secondary">{{ began ? t(`بدأ العد يوم ${began}`, `Counted since ${began}`) : t('بدأ العد الآن، ولا زيارات بعد', 'Counting has started. No visits yet') }}</p>
+            <FormChoice v-model="period" data-tour="period" class="max-sm:w-full sm:w-80" :label="t('الفترة', 'Period')" :options="[['today', t('اليوم', 'Today')], ['week', t('7 أيام', '7 days')], ['month', t('30 يومًا', '30 days')]]" />
+        </div>
+
+        <dl class="grid grid-cols-2 xl:grid-cols-4 gap-3" data-tour="totals">
+            <div v-for="card in cards" :key="card.key" :class="['min-w-0 p-4 rounded-card border border-border bg-surface', card.strong ? 'logo-panel' : '']">
+                <dt class="text-xs sm:text-sm text-ink-secondary">{{ card.label }}</dt>
+                <dd class="mt-1.5 text-2xl sm:text-3xl font-bold text-ink leading-tight"><AppNumber :value="card.value" count /></dd>
+                <dd class="mt-2 text-xs text-ink-secondary">{{ card.note }}</dd>
+            </div>
+        </dl>
+
+        <AppCard data-tour="days" :title="numbers.daily.length > 7 ? t('آخر 30 يومًا', 'Last 30 days') : t('آخر 7 أيام', 'Last 7 days')">
+            <DayBars :rows="numbers.daily" />
+        </AppCard>
+
+        <AppCard data-tour="accounts" :title="t('زيارات كل حساب', 'Visits of every account')" :padding="false">
+            <ul v-if="accounts.data.length" class="divide-y divide-border-subtle">
+                <li v-for="row in accounts.data" :key="row.id" class="px-4 sm:px-5 py-3 flex items-center justify-between gap-4">
+                    <div class="min-w-0">
+                        <Link :href="`/users/${row.id}`" class="text-sm font-medium text-ink hover:underline underline-offset-4 break-words">{{ row.name }}</Link>
+                        <p class="text-xs text-ink-secondary">{{ t('آخر زيارة', 'Last visit') }}: <time :datetime="row.last_seen_at">{{ when(row.last_seen_at, { dateStyle: 'medium', timeStyle: 'short' }) }}</time></p>
+                    </div>
+                    <p class="shrink-0 text-xs text-ink-secondary"><strong class="text-lg text-ink tabular-nums">{{ amount(row.visits) }}</strong> {{ t('زيارة', 'visits') }}</p>
+                </li>
+            </ul>
+            <EmptyState v-else icon="users" :text="t('لا زيارات من حسابات في هذه الفترة', 'No account visited in these days')" />
+            <AppPagination :paginator="accounts" />
+        </AppCard>
+
+        <AppCard :title="t('كيف نعدّ', 'How it is counted')">
+            <ul class="list-disc ps-5 space-y-1.5 text-sm text-ink-secondary leading-relaxed">
+                <li>{{ t('تُحسب زيارة جديدة بعد غياب 30 دقيقة. التنقل بين الصفحات وتحديثها من الزيارة نفسها.', 'A new visit counts after 30 minutes away. Moving between pages and reloading are the same visit.') }}</li>
+                <li>{{ t('الحساب شخص واحد ولو دخل من أكثر من جهاز.', 'An account is one person on any number of devices.') }}</li>
+                <li>{{ t('من ليس له حساب نعرفه من متصفحه، فإن دخل من جهازين يُحسب شخصين.', 'Someone without an account is known by the browser, so two devices are two people.') }}</li>
+                <li>{{ t('زيارات المديرين لا تُحسب. واليوم يبدأ من منتصف الليل بتوقيت السعودية.', 'Visits of admins are not counted. The day begins at midnight in Saudi Arabia.') }}</li>
+            </ul>
+        </AppCard>
+    </AppLayout>
+</template>

@@ -38,6 +38,7 @@ use App\Http\Controllers\TeacherReviewController;
 use App\Http\Controllers\TeacherStartController;
 use App\Http\Controllers\TourController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VisitController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -61,6 +62,9 @@ Route::prefix('students')->group(function () {
     Route::get('/', [StudentController::class, 'index'])->name('students.index');
     Route::get('/files/{attachment}', [StudentController::class, 'download'])->middleware('throttle:60,1,student-files')->name('students.download');
 });
+
+// The page says that someone is here, for the numbers of visits
+Route::post('/present', [VisitController::class, 'store'])->middleware('throttle:120,1,present')->name('visits.store');
 
 // Public Digital Store (Guest & Authenticated Checkout)
 Route::prefix('store')->group(function () {
@@ -157,6 +161,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::get('/system/reset/backup', [ContentResetController::class, 'backup'])->middleware('throttle:6,1,backup')->name('system.reset.backup');
     Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1,reset')->name('system.reset.run');
 
+    Route::get('/visits', [VisitController::class, 'index'])->middleware('permission:users.view')->name('visits.index');
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
 
     // Subscriptions & Plans

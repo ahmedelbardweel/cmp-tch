@@ -242,6 +242,12 @@ const sidebarGroups = computed(() => {
             ],
         },
         {
+            key: 'visits',
+            icon: 'chart',
+            label: isAr ? 'الزيارات' : 'Visits',
+            items: [{ href: '/visits', label: isAr ? 'الزيارات' : 'Visits', show: can('users.view') }],
+        },
+        {
             key: 'billing',
             icon: 'billing',
             label: can('finance.view')

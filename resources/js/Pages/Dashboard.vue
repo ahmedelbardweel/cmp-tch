@@ -16,6 +16,7 @@ import RankBars from '../Components/Charts/RankBars.vue';
 const props = defineProps({
     stats: Object,
     numbers: Object,
+    visits: Object,
     recentLogs: Array,
     needsUpdate: Boolean,
 });
@@ -78,6 +79,8 @@ const period = computed({
             </div>
         </section>
         <p v-else data-tour="waiting" class="rounded-card border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
+
+        <IconCard v-if="visits" href="/visits" icon="chart" data-tour="visits" :title="t(`زيارات اليوم: ${amount(visits.visits)}`, `Visits today: ${amount(visits.visits)}`)" :note="t(`الأشخاص المختلفون: ${amount(visits.people)}`, `Different people: ${amount(visits.people)}`)" />
 
         <section v-if="cards.length" data-tour="numbers" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
