@@ -2,8 +2,8 @@
 import { Link } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 
-// The teacher's own subjects in the side menu, each with its grade: one press opens its files
-defineProps({
+// The teacher's own subjects in the side menu, by grade: one press opens its files
+const props = defineProps({
     subjects: { type: Array, required: true },
     // The open subject
     current: { type: Number, default: null },
@@ -13,7 +13,11 @@ defineProps({
 const emit = defineEmits(['go']);
 
 const { t, nameOf } = useNames();
-const label = (row) => [row.subject, row.grade, row.track].filter(Boolean).map(nameOf).join(t('، ', ', '));
+// The grade says it all, unless the teacher has two subjects in it
+const label = (row) => {
+    const alone = props.subjects.filter((other) => other.grade?.id === row.grade?.id).length === 1;
+    return (alone ? [row.grade] : [row.grade, row.subject, row.track]).filter(Boolean).map(nameOf).join(t('، ', ', '));
+};
 </script>
 
 <template>
