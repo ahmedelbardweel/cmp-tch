@@ -1,17 +1,18 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { Minus, Plus } from 'lucide-vue-next';
 import { useNames } from '../composables/useNames';
 import PublicLayout from '../Layouts/PublicLayout.vue';
 import ContactSection from '../Components/Landing/ContactSection.vue';
+import HomeApp from '../Components/Landing/HomeApp.vue';
+import HomeFeatures from '../Components/Landing/HomeFeatures.vue';
 import HomeFinder from '../Components/Landing/HomeFinder.vue';
-import HomeLicense from '../Components/Landing/HomeLicense.vue';
+import HomeLicenceReviews from '../Components/Landing/HomeLicenceReviews.vue';
 import HomePaths from '../Components/Landing/HomePaths.vue';
 import HomePlans from '../Components/Landing/HomePlans.vue';
-import HomeReviews from '../Components/Landing/HomeReviews.vue';
-import HomeServices from '../Components/Landing/HomeServices.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
+import HomeVideo from '../Components/Landing/HomeVideo.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
 import Unfold from '../Components/UI/Unfold.vue';
 
@@ -25,6 +26,8 @@ const props = defineProps({
 });
 
 const { t } = useNames();
+// The videos and the phone app, chosen in the settings of the page
+const extra = computed(() => props.landing.home_extra || {});
 const field = (base) => t(props.landing[`${base}_ar`], props.landing[`${base}_en`] || props.landing[`${base}_ar`]) || '';
 
 // The bar is clear while it and its fade lie over the picture, and white over the sections under it
@@ -44,14 +47,14 @@ const openFaq = ref(0);
     <Head :title="t('معلم الحاسب', 'Computer Teacher')" />
 
     <PublicLayout :landing="landing" :over="overTop">
-        <HomeTop ref="top" :license="Boolean(license)" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('أنشئ حسابًا مجانيًا', 'Create a free account')" :secondary="field('hero_cta_secondary') || t('الاشتراكات', 'Subscriptions')" />
-        <HomeFinder v-if="subjects.length" :subjects="subjects" />
-        <div v-else id="finder" />
+        <HomeTop ref="top" :license="Boolean(license)" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('تسجيل الدخول', 'Sign in')" :secondary="field('hero_cta_secondary') || t('الاشتراكات', 'Subscriptions')" />
         <HomePaths :license="Boolean(license)" />
-        <HomeServices v-if="services.length" :services="services" />
-        <HomeLicense v-if="license" :license="license" />
+        <HomeVideo v-if="extra.show_video ?? true" :videos="extra.videos || []" />
+        <HomeFeatures :services="services" />
+        <HomeFinder v-if="subjects.length" :subjects="subjects" />
+        <HomeApp v-if="extra.show_app ?? true" :app="extra" />
+        <HomeLicenceReviews :license="license" :reviews="reviews" :show-reviews="Boolean(landing.show_reviews ?? true)" />
         <HomePlans v-if="plans.length" :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
-        <HomeReviews v-if="reviews.length" :reviews="reviews" />
 
         <section v-if="landing.show_faq && landing.faqs?.length" id="faq" class="home-wrap scroll-mt-16 pt-10 sm:pt-[74px]">
             <SectionHead :title="field('faq_title')" :text="t('المجاني، والتعديل، وتغطية المواد في مكان واحد.', 'What is free, editing, and the subjects covered, in one place.')" />

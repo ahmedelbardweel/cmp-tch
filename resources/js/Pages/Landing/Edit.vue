@@ -14,6 +14,7 @@ import { askConfirm } from '../../utils/confirm';
 
 const props = defineProps({
     landing: Object,
+    extraReady: { type: Boolean, default: false },
 });
 
 const { locale, t } = useNames();
@@ -79,11 +80,23 @@ const form = useForm({
     login_url: props.landing.login_url || '',
     footer_text_ar: props.landing.footer_text_ar || '',
     footer_text_en: props.landing.footer_text_en || '',
+
+    home_extra: {
+        show_video: props.landing.home_extra?.show_video ?? true,
+        videos: (props.landing.home_extra?.videos || []).map((v) => ({ ...v })),
+        show_app: props.landing.home_extra?.show_app ?? true,
+        app_title: props.landing.home_extra?.app_title || '',
+        app_text: props.landing.home_extra?.app_text || '',
+        app_google: props.landing.home_extra?.app_google || '',
+        app_apple: props.landing.home_extra?.app_apple || '',
+    },
 });
 
 const openSections = reactive({
     visibility: true,
     hero: true,
+    video: false,
+    app: false,
     about: false,
     pricing: false,
     faq: false,
@@ -96,6 +109,8 @@ const openSections = reactive({
 const sectionErrorKeys = {
     visibility: ['show_about', 'show_pricing', 'show_faq', 'show_contact'],
     hero: ['hero_title_ar', 'hero_title_en', 'hero_subtitle_ar', 'hero_subtitle_en', 'hero_cta_primary_ar', 'hero_cta_primary_en', 'hero_cta_secondary_ar', 'hero_cta_secondary_en'],
+    video: ['home_extra.videos'],
+    app: ['home_extra.app_title', 'home_extra.app_text', 'home_extra.app_google', 'home_extra.app_apple'],
     about: ['about_title_ar', 'about_title_en', 'about_body_ar', 'about_body_en', 'about_points'],
     pricing: ['pricing_title_ar', 'pricing_title_en', 'pricing_subtitle_ar', 'pricing_subtitle_en'],
     faq: ['faq_title_ar', 'faq_title_en', 'faqs'],
@@ -144,6 +159,11 @@ const removeAboutPoint = async (idx) => {
     }
 };
 
+const addVideo = () => form.home_extra.videos.push({ title: '', url: '' });
+const removeVideo = async (idx) => {
+    if (await askConfirm(t(`حذف الفيديو رقم ${idx + 1}؟ لن يُحذف نهائياً إلا بعد حفظ التغييرات.`, `Remove video #${idx + 1}? Changes are applied when you save.`))) form.home_extra.videos.splice(idx, 1);
+};
+
 const addFaq = () => {
     openSections.faq = true;
     form.faqs.push({ q_ar: '', q_en: '', a_ar: '', a_en: '' });
@@ -181,6 +201,8 @@ const submit = () => {
         <form class="space-y-3" novalidate @submit.prevent="submit">
             <FormFold v-model:open="openSections.visibility" :title="t('إظهار الأقسام', 'Shown sections')" :error="sectionHasError('visibility')">
                 <FormSection>
+                    <FormCheck v-if="extraReady" v-model="form.home_extra.show_video" :label="t('فيديو يوتيوب', 'YouTube videos')" />
+                    <FormCheck v-if="extraReady" v-model="form.home_extra.show_app" :label="t('تطبيق الجوال', 'Phone app')" />
                     <FormCheck v-model="form.show_about" :label="t('من نحن', 'About us')" />
                     <FormCheck v-model="form.show_pricing" :label="t('الباقات', 'Plans')" />
                     <FormCheck v-model="form.show_faq" :label="t('الأسئلة الشائعة', 'Questions')" />
@@ -191,8 +213,32 @@ const submit = () => {
                 <FormSection :title="t('النصوص', 'Texts')">
                     <AppInput v-model="form.hero_title_ar" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: كل ما يحتاجه معلم الحاسب" :error="form.errors.hero_title_ar" required />
                     <AppTextarea v-model="form.hero_subtitle_ar" class="wide" dir="rtl" :rows="3" :label="t('الوصف', 'Text')" placeholder="مثال: تحضير واختبارات وأوراق عمل جاهزة للمهارات الرقمية والتقنية الرقمية" :error="form.errors.hero_subtitle_ar" />
-                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: أنشئ حسابًا مجانيًا" :error="form.errors.hero_cta_primary_ar" />
+                    <AppInput v-model="form.hero_cta_primary_ar" dir="rtl" :label="t('الزر الأول', 'First button')" placeholder="مثال: تسجيل الدخول" :hint="t('يفتح صفحة تسجيل الدخول.', 'Opens the sign-in page.')" :error="form.errors.hero_cta_primary_ar" />
                     <AppInput v-model="form.hero_cta_secondary_ar" dir="rtl" :label="t('الزر الثاني', 'Second button')" placeholder="مثال: الاشتراكات" :error="form.errors.hero_cta_secondary_ar" />
+                </FormSection>
+            </FormFold>
+            <AppAlert v-if="!extraReady" variant="warning">{{ t('لإضافة فيديوهات يوتيوب وروابط التطبيق، اضغط الزر في صفحة «تحديث الموقع» مرة واحدة.', 'To add videos and the app links, press the button on the site update page once.') }}</AppAlert>
+            <FormFold v-if="extraReady" v-model:open="openSections.video" :title="t('فيديو يوتيوب', 'YouTube videos')" :error="sectionHasError('video')" :count="form.home_extra.videos.length" :note="t('يظهر القسم في الصفحة الرئيسية بعد إضافة أول فيديو.', 'The section shows once there is a video.')">
+                <FormSection>
+                    <div v-for="(row, idx) in form.home_extra.videos" :key="idx" class="wide rounded-ctl border border-border">
+                        <div class="flex items-center justify-between gap-2 px-4 py-2 border-b border-border-subtle bg-surface-subtle rounded-t-ctl">
+                            <span class="text-sm font-bold text-ink tabular-nums">{{ idx + 1 }}</span>
+                            <AppButton action="delete" size="sm" class="min-h-[40px]" @click="removeVideo(idx)">{{ t('حذف', 'Delete') }}</AppButton>
+                        </div>
+                        <div class="p-4 grid gap-4">
+                            <AppInput v-model="row.title" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: أول مرة؟ ابدأ من هنا" :error="form.errors[`home_extra.videos.${idx}.title`]" required />
+                            <AppInput v-model="row.url" type="url" dir="ltr" :label="t('رابط الفيديو', 'Video address')" placeholder="https://www.youtube.com/watch?v=..." :error="form.errors[`home_extra.videos.${idx}.url`]" required />
+                        </div>
+                    </div>
+                    <div v-if="form.home_extra.videos.length < 8" class="wide"><AppButton action="add" variant="secondary" class="min-h-[44px] max-sm:w-full" @click="addVideo">{{ t('إضافة فيديو', 'Add a video') }}</AppButton></div>
+                </FormSection>
+            </FormFold>
+            <FormFold v-if="extraReady" v-model:open="openSections.app" :title="t('تطبيق الجوال', 'Phone app')" :error="sectionHasError('app')" :note="t('المتجر الذي لا رابط له يظهر بكلمة «قريبًا».', 'A store without an address says «coming».')">
+                <FormSection>
+                    <AppInput v-model="form.home_extra.app_title" class="wide" dir="rtl" :label="t('العنوان', 'Title')" placeholder="مثال: مكتبتك في جيبك أينما كنت" :error="form.errors['home_extra.app_title']" />
+                    <AppTextarea v-model="form.home_extra.app_text" class="wide" dir="rtl" :rows="2" :label="t('الوصف', 'Text')" placeholder="مثال: افتح ملفات دروسك من جوالك" :error="form.errors['home_extra.app_text']" />
+                    <AppInput v-model="form.home_extra.app_google" type="url" dir="ltr" label="Google Play" placeholder="https://play.google.com/store/apps/details?id=..." :error="form.errors['home_extra.app_google']" />
+                    <AppInput v-model="form.home_extra.app_apple" type="url" dir="ltr" label="App Store" placeholder="https://apps.apple.com/sa/app/..." :error="form.errors['home_extra.app_apple']" />
                 </FormSection>
             </FormFold>
             <FormFold v-model:open="openSections.about" :title="t('من نحن', 'About us')" :error="sectionHasError('about')" :count="form.about_points.length">

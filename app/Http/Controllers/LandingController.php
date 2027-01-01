@@ -12,6 +12,7 @@ use App\Models\TeacherReview;
 use App\Services\ActivityLogger;
 use App\Services\PrivateFileStorage;
 use App\Services\SubjectBrowser;
+use App\Support\SchemaReady;
 use App\Support\SiteNav;
 use App\Support\StoreSwitch;
 use Illuminate\Http\RedirectResponse;
@@ -171,6 +172,8 @@ class LandingController extends Controller
     {
         return Inertia::render('Landing/Edit', [
             'landing' => LandingSetting::current(),
+            // False until the database is updated from the site
+            'extraReady' => SchemaReady::column('landing_settings', 'home_extra'),
         ]);
     }
 
@@ -260,7 +263,21 @@ class LandingController extends Controller
             'login_url' => ['nullable', 'string', 'max:500'],
             'footer_text_ar' => ['nullable', 'string', 'max:255'],
             'footer_text_en' => ['nullable', 'string', 'max:255'],
-        ]);
+
+            'home_extra' => ['nullable', 'array:show_video,videos,show_app,app_title,app_text,app_google,app_apple'],
+            'home_extra.show_video' => ['boolean'],
+            'home_extra.videos' => ['array', 'max:8'],
+            'home_extra.videos.*.title' => ['required', 'string', 'max:120'],
+            'home_extra.videos.*.url' => ['required', 'string', 'max:300', 'regex:~^https?://((www\.|m\.)?youtube\.com/(watch\?(.*&)?v=|shorts/|live/|embed/)|youtu\.be/)[\w-]{11}~'],
+            'home_extra.show_app' => ['boolean'],
+            'home_extra.app_title' => ['nullable', 'string', 'max:120'],
+            'home_extra.app_text' => ['nullable', 'string', 'max:300'],
+            'home_extra.app_google' => ['nullable', 'url:https', 'max:300'],
+            'home_extra.app_apple' => ['nullable', 'url:https', 'max:300'],
+        ], ['home_extra.videos.*.url.regex' => app()->getLocale() === 'ar' ? 'ضع رابط فيديو من يوتيوب.' : 'Use the address of a YouTube video.']);
+        if (! SchemaReady::column('landing_settings', 'home_extra')) {
+            unset($data['home_extra']);
+        }
 
         $settings = LandingSetting::current();
 

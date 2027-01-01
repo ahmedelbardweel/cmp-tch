@@ -6,10 +6,9 @@ import { useNames } from '../../composables/useNames';
 import AppButton from '../UI/AppButton.vue';
 import AppInput from '../UI/AppInput.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
-import CardArrow from '../UI/CardArrow.vue';
 import HomeSection from './HomeSection.vue';
 
-// The ways to reach the team, each one a card that opens it, beside a form for writing here
+// The ways to reach the team on one dark card, beside a form for writing here
 const props = defineProps({ landing: { type: Object, required: true } });
 
 const page = usePage();
@@ -35,9 +34,14 @@ const whatsappHref = computed(() => {
 const readablePhone = computed(() => phone.value.replace(/[\s-]/g, '').replace(/^00/, '+').replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3'));
 
 const channels = computed(() => [
-    whatsappHref.value && { icon: MessageCircle, label: t('واتساب', 'WhatsApp'), value: t('راسلنا مباشرة', 'Message us directly'), href: whatsappHref.value, blank: true },
-    phone.value && { icon: Phone, label: t('اتصال', 'Call'), value: readablePhone.value, href: `tel:${readablePhone.value.replace(/\s/g, '')}`, ltr: true },
-    email.value && { icon: Mail, label: t('البريد الإلكتروني', 'Email'), value: email.value, href: `mailto:${email.value}`, ltr: true },
+    whatsappHref.value && { icon: MessageCircle, label: t('راسلنا عبر واتساب', 'WhatsApp us'), href: whatsappHref.value, blank: true },
+    phone.value && { icon: Phone, label: t('اتصل بنا', 'Call us'), href: `tel:${readablePhone.value.replace(/\s/g, '')}` },
+    !whatsappHref.value && !phone.value && email.value && { icon: Mail, label: t('راسلنا بالبريد', 'Email us'), href: `mailto:${email.value}` },
+].filter(Boolean));
+const details = computed(() => [
+    location.value && { icon: MapPin, label: t('الموقع', 'Location'), value: location.value },
+    email.value && { icon: Mail, label: t('البريد الإلكتروني', 'Email'), value: email.value, ltr: true },
+    phone.value && { icon: Phone, label: t('الجوال / واتساب', 'Phone / WhatsApp'), value: readablePhone.value, ltr: true },
 ].filter(Boolean));
 
 const form = useForm({ name: '', email: '', phone: '', subject: '', message: '' });
@@ -60,31 +64,24 @@ const submit = () => form.post('/contact', {
         :text="field('contact_subtitle') || t('للحصول على أي نوع من المعلومات — فريقنا يجيبك خلال 24 ساعة.', 'For any inquiry — our team responds within 24 hours.')"
     >
         <div :class="['grid grid-cols-1 gap-3 sm:gap-4 items-stretch', channels.length ? 'lg:grid-cols-12' : 'max-w-2xl mx-auto']">
-            <div v-if="channels.length" class="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
-                <a
-                    v-for="channel in channels"
-                    :key="channel.href"
-                    :href="channel.href"
-                    :target="channel.blank ? '_blank' : undefined"
-                    :rel="channel.blank ? 'noopener noreferrer' : undefined"
-                    :class="['group card-link flex-1 lg:max-h-48 rounded-card border border-border p-4 sm:p-5 flex items-center gap-3.5 bg-surface']"
-                >
-                    <span class="home-tile text-accent">
-                        <component :is="channel.icon" class="w-[18px] h-[18px]" :stroke-width="1.75" aria-hidden="true" />
-                    </span>
-                    <span class="min-w-0 flex-1 space-y-0.5">
-                        <span class="block text-base sm:text-[20px] font-bold text-primary-dark">{{ channel.label }}</span>
-                        <span class="block text-[15px] sm:text-[16px] text-ink-secondary break-words"><bdi :dir="channel.ltr ? 'ltr' : undefined">{{ channel.value }}</bdi></span>
-                    </span>
-                    <CardArrow />
-                </a>
-                <p v-if="location" class="flex items-center justify-center lg:justify-start gap-2 px-1 py-1 text-sm text-ink-secondary">
-                    <MapPin class="w-4 h-4 text-accent shrink-0" :stroke-width="1.75" aria-hidden="true" />
-                    {{ location }}
-                </p>
+            <div v-if="channels.length" class="lg:col-span-5 home-dots rounded-[20px] border border-white/10 bg-panel text-white p-5 sm:p-7 flex flex-col">
+                <h3 class="text-xl sm:text-[23px] font-bold text-center">{{ t('معلومات التواصل', 'Contact details') }}</h3>
+                <p class="mt-1 text-[15px] sm:text-[16px] text-white/80 text-center">{{ t('اختر الطريقة الأنسب لك، وكلها تصل إلى الفريق نفسه.', 'Choose what suits you; all of them reach the same team.') }}</p>
+                <ul class="mt-5 space-y-2.5">
+                    <li v-for="row in details" :key="row.label" class="min-h-[68px] rounded-ctl border border-white/15 bg-white/[0.07] px-4 py-2.5 flex items-center gap-3.5">
+                        <component :is="row.icon" class="w-5 h-5 text-[#E39A4E] shrink-0" :stroke-width="1.75" aria-hidden="true" />
+                        <span class="min-w-0">
+                            <span class="block text-sm text-white/75">{{ row.label }}</span>
+                            <bdi :dir="row.ltr ? 'ltr' : undefined" class="block text-base sm:text-[17px] font-semibold break-words">{{ row.value }}</bdi>
+                        </span>
+                    </li>
+                </ul>
+                <div class="mt-auto pt-5 flex flex-wrap gap-2.5">
+                    <a v-for="channel in channels" :key="channel.href" :href="channel.href" :target="channel.blank ? '_blank' : undefined" :rel="channel.blank ? 'noopener noreferrer' : undefined" :class="['home-btn flex-1', channel.blank ? 'bg-logo hover:bg-logo-hover text-on-accent' : 'border border-white/25 text-white hover:bg-white/10']"><component :is="channel.icon" class="w-[18px] h-[18px] shrink-0" :stroke-width="1.75" aria-hidden="true" />{{ channel.label }}</a>
+                </div>
             </div>
 
-            <div :class="['rounded-card border border-border p-4 sm:p-6', channels.length ? 'lg:col-span-8' : '', 'bg-surface']">
+            <div :class="['rounded-card border border-border p-4 sm:p-6', channels.length ? 'lg:col-span-7' : '', 'bg-surface']">
                 <div v-if="sent" role="status" class="h-full min-h-64 flex flex-col items-center justify-center text-center gap-3">
                     <span class="w-14 h-14 rounded-mini bg-success-soft text-success inline-flex items-center justify-center">
                         <CheckCircle2 class="w-7 h-7" :stroke-width="1.75" aria-hidden="true" />

@@ -49,6 +49,7 @@ Route::get('/licence', [LandingController::class, 'licence'])->name('home.licenc
 Route::get('/about', [LandingController::class, 'about'])->name('home.about');
 Route::get('/media/{path}', MediaController::class)->where('path', '.*')->name('media');
 Route::post('/contact', [ContactMessageController::class, 'store'])->middleware('throttle:10,1,contact')->name('contact.store');
+Route::post('/reviews', [TeacherReviewController::class, 'submitByVisitor'])->middleware('throttle:5,10,review')->name('reviews.visitor');
 Route::post('/coupons/preview', [CouponController::class, 'validateCode'])->middleware('throttle:30,1,coupon-preview')->name('coupons.preview');
 
 Route::get('/design-system', function () {

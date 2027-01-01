@@ -198,6 +198,14 @@
     border-color: transparent;
 }
 
+/* What opens under the clear bar is a solid sheet of its own */
+.site-head-over .sheet {
+    --color-surface: #1E2626;
+    --color-surface-subtle: #283232;
+    --color-border: rgb(255 255 255 / 0.12);
+    --color-ink-secondary: #C2CECE;
+}
+
 .site-head-over button svg {
     color: #FFFFFF;
 }

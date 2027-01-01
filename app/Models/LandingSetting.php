@@ -68,6 +68,7 @@ class LandingSetting extends Model
         'login_url',
         'footer_text_ar',
         'footer_text_en',
+        'home_extra',
     ];
 
     protected function casts(): array
@@ -83,6 +84,7 @@ class LandingSetting extends Model
             'show_contact' => 'boolean',
             'features' => 'array',
             'faqs' => 'array',
+            'home_extra' => 'array',
         ];
     }
 
@@ -103,8 +105,8 @@ class LandingSetting extends Model
             'hero_title_en' => 'Your lesson files are ready. Edit them your way.',
             'hero_subtitle_ar' => 'تحضير وعروض واختبارات قابلة للتعديل لمواد الحاسب والمهارات الرقمية، من رابع ابتدائي إلى ثالث ثانوي.',
             'hero_subtitle_en' => 'Editable plans, slides and exams for computing and digital skills, from grade 4 to grade 12.',
-            'hero_cta_primary_ar' => 'أنشئ حسابًا مجانيًا',
-            'hero_cta_primary_en' => 'Create a free account',
+            'hero_cta_primary_ar' => 'تسجيل الدخول',
+            'hero_cta_primary_en' => 'Sign in',
             'hero_cta_secondary_ar' => 'الاشتراكات',
             'hero_cta_secondary_en' => 'Subscriptions',
             'features_title_ar' => 'كل ما تحتاجه للحصّة',
@@ -139,7 +141,7 @@ class LandingSetting extends Model
         'hero_badge_ar' => ['منصة معلم الحاسب'],
         'hero_title_ar' => ['كل ما يحتاجه معلم الحاسب طوال العام', 'إدارة تعليمية آمنة ومنظمة لمعلمي الحاسب'],
         'hero_subtitle_ar' => ['تحضير، وعروض، واختبارات، ومذكرات، وسجلات لمواد الحاسب من الرابع الابتدائي إلى الثالث الثانوي. ابدأ مجانًا.', 'منصة متكاملة تجمع بين أمان الحسابات وإدارة الأجهزة، الاشتراكات وكوبونات الخصم، الإشعارات الفورية، وتقارير مالية واضحة بواجهة هادئة.'],
-        'hero_cta_primary_ar' => ['ابدأ الآن مجاناً'],
+        'hero_cta_primary_ar' => ['ابدأ الآن مجاناً', 'أنشئ حسابًا مجانيًا'],
         'hero_cta_secondary_ar' => ['تصفّح موادك', 'استعراض الباقات'],
         'features_title_ar' => ['كل ما تحتاجه في مكان واحد'],
         'features_subtitle_ar' => ['خدمات مرتبة حسب الصف والمادة.', 'مزايا مبنية بعناية لتوفير تجربة آمنة وسلسة للمعلمين وإدارة المنصة.'],

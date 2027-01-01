@@ -6,6 +6,8 @@ import { barClass } from '../../utils/topBar';
 import { useLocale } from '../../composables/useLocale';
 import BrandLogo from './BrandLogo.vue';
 import BackButton from './BackButton.vue';
+import NotificationBell from './NotificationBell.vue';
+import UserAvatar from './UserAvatar.vue';
 import ThemeToggle from './ThemeToggle.vue';
 import Unfold from './Unfold.vue';
 
@@ -24,27 +26,32 @@ const { locale, t } = useLocale();
 const path = computed(() => page.url.split(/[?#]/)[0]);
 const nav = computed(() => page.props.siteNav || { sections: [] });
 const sectionLabels = {
-    pricing: ['الباقات والاشتراكات', 'Plans & Pricing'],
+    pricing: ['الأسعار', 'Prices'],
     about: ['من نحن', 'About Us'],
     license: ['الرخصة المهنية', 'Licence'],
-    faq: ['الأسئلة الشائعة', 'FAQ'],
     contact: ['تواصل معنا', 'Contact Us'],
 };
 const label = (names) => names[locale.value === 'ar' ? 0 : 1];
 
+// On the landing page itself a section link only scrolls. «About us» is only on a page of its own. The questions are in the footer.
+const section = (id) => nav.value.sections.includes(id) && (id === 'about' ? { href: '/about', label: label(sectionLabels[id]), section: true } : { href: path.value === '/' ? `#${id}` : `/#${id}`, label: label(sectionLabels[id]), plain: path.value === '/', section: true });
 const links = computed(() => [
-    // On the landing page itself a section link only scrolls
-    // «About us» is only on a page of its own
-    ...nav.value.sections.map((id) => (id === 'about' ? { href: '/about', label: label(sectionLabels[id]), section: true } : { href: path.value === '/' ? `#${id}` : `/#${id}`, label: label(sectionLabels[id]), plain: path.value === '/', section: true })),
+    { href: '/', label: label(['الرئيسية', 'Home']), section: true },
+    nav.value.blog_url && { href: nav.value.blog_url, label: label(['المدونة', 'Blog']), plain: true, out: true },
+    section('license'),
+    section('pricing'),
+    section('about'),
     { href: '/students', label: label(['الطلاب', 'Students']) },
-    ...(page.props.storeOpen ? [{ href: '/store', label: label(['المتجر', 'Store']) }] : []),
-]);
+    page.props.storeOpen && { href: '/store', label: label(['المتجر', 'Store']) },
+    section('contact'),
+].filter(Boolean));
 // The plans and the licence also have a page of their own
 const OWN = { '/#pricing': '/plans', '/#license': '/licence' };
-const isCurrent = (href) => path.value === (OWN[href] || href) || path.value.startsWith(`${href}/`);
+const isCurrent = (href) => path.value === (OWN[href] || href) || (href !== '/' && path.value.startsWith(`${href}/`));
 
 const plansHref = computed(() => links.value.find((link) => link.href.endsWith('#pricing')));
 const menuOpen = ref(false);
+const user = computed(() => page.props.auth?.user);
 
 const loginUrl = computed(() => nav.value.login_url || '/login');
 </script>
@@ -68,6 +75,8 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                     v-for="link in links"
                     :key="link.href"
                     :href="link.href"
+                    :target="link.out ? '_blank' : undefined"
+                    :rel="link.out ? 'noopener noreferrer' : undefined"
                     :aria-current="isCurrent(link.href) ? 'page' : undefined"
                     :class="[
                         'transition whitespace-nowrap',
@@ -78,23 +87,17 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                 >
                     {{ link.label }}
                 </component>
-                <a
-                    v-if="nav.blog_url"
-                    :href="nav.blog_url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="hover:text-ink transition"
-                >
-                    {{ label(['المدونة', 'Blog']) }}
-                </a>
             </nav>
 
             <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 <ThemeToggle />
+                <NotificationBell v-if="user" />
+                <Link v-if="user" href="/profile" class="shrink-0 rounded-full" :aria-label="label(['حسابي', 'My account'])" :title="label(['حسابي', 'My account'])"><UserAvatar :src="user.avatar_url" :name="user.name" size="w-10 h-10 text-base" /></Link>
                 <component
                     :is="!page.props.auth?.user && loginUrl.startsWith('http') ? 'a' : Link"
-                    :href="page.props.auth?.user ? '/dashboard' : loginUrl"
-                    class="h-10 px-3 sm:px-4 inline-flex items-center justify-center text-sm font-medium rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap shrink-0"
+                    :href="user ? '/dashboard' : loginUrl"
+                    :class="user ? 'hidden sm:inline-flex' : 'inline-flex'"
+                    class="h-10 px-3 sm:px-4 items-center justify-center text-sm font-medium rounded-full border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle transition whitespace-nowrap shrink-0"
                 >
                     {{ page.props.auth?.user ? t('nav.dashboard') : t('nav.login') }}
                 </component>
@@ -113,12 +116,13 @@ const loginUrl = computed(() => nav.value.login_url || '/login');
                     v-for="link in links"
                     :key="link.href"
                     :href="link.href"
+                    :target="link.out ? '_blank' : undefined"
+                    :rel="link.out ? 'noopener noreferrer' : undefined"
                     :class="['min-h-[46px] px-3 flex items-center rounded-full text-[15px] font-medium hover:bg-surface-subtle', isCurrent(link.href) ? 'text-accent' : 'text-ink']"
                     @click="menuOpen = false"
                 >
                     {{ link.label }}
                 </component>
-                <a v-if="nav.blog_url" :href="nav.blog_url" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-3 flex items-center rounded-full text-[15px] font-medium text-ink hover:bg-surface-subtle">{{ label(['المدونة', 'Blog']) }}</a>
             </nav>
         </Unfold>
     </header>

@@ -51,6 +51,31 @@ class TeacherReviewController extends Controller
             : 'Thank you! Your review has been submitted for approval.');
     }
 
+    /** From the home page. It waits for an admin like every other opinion. */
+    public function submitByVisitor(Request $request): RedirectResponse
+    {
+        // Only a machine fills the hidden field, and it is not told
+        if ($request->filled('website')) {
+            return back();
+        }
+        if ($request->user()) {
+            return $this->submitByTeacher($request);
+        }
+
+        $data = $request->validate([
+            'author_name' => ['required', 'string', 'max:120'],
+            'author_title' => ['nullable', 'string', 'max:160'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'content' => ['required', 'string', 'min:10', 'max:800'],
+        ]);
+
+        $review = TeacherReview::create([...$data, 'status' => TeacherReview::STATUS_PENDING]);
+
+        ActivityLogger::log('reviews', 'review.submitted', "Visitor submitted review: {$review->author_name}", null, $review, [], $request);
+
+        return back();
+    }
+
     public function adminIndex(Request $request): Response
     {
         $status = $request->input('status', '');
