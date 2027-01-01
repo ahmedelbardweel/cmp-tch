@@ -339,6 +339,52 @@
     animation: chart-grow 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
+/* Figures that stand up one after another, and hop when they are pointed at */
+.chart-stand {
+    transform-origin: bottom;
+    animation: chart-stand 620ms var(--ease-spring) backwards;
+}
+
+.chart-stand.chart-jump {
+    animation: chart-jump 380ms ease-out;
+}
+
+/* Visits keep coming: a light beats on the last day */
+.chart-beat {
+    animation: chart-beat 2s ease-out infinite;
+}
+
+.chart-ring {
+    animation: chart-ring 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards;
+}
+
+@keyframes chart-stand {
+    from {
+        opacity: 0;
+        transform: translateY(40%) scaleY(0.2);
+    }
+}
+
+@keyframes chart-jump {
+    40% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes chart-beat {
+    70%,
+    to {
+        opacity: 0;
+        transform: scale(3.6);
+    }
+}
+
+@keyframes chart-ring {
+    from {
+        stroke-dashoffset: 100;
+    }
+}
+
 /* The year before: the grey of the logo in slanted lines, so the two years differ by more than their colour */
 .chart-hatch {
     background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 5px), color-mix(in srgb, var(--hatch) 22%, transparent);

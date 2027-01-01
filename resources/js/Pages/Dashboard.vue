@@ -16,7 +16,6 @@ import RankBars from '../Components/Charts/RankBars.vue';
 const props = defineProps({
     stats: Object,
     numbers: Object,
-    visits: Object,
     recentLogs: Array,
     needsUpdate: Boolean,
 });
@@ -44,6 +43,20 @@ const cards = computed(() => {
         teachers && { ...teachers, href: '/users', kind: 'steps', label: t('معلمون جدد', 'New teachers'), note: t(`الكل: ${amount(props.stats.total_users)}`, `All: ${amount(props.stats.total_users)}`) },
         downloads && { ...downloads, href: '/content', kind: 'pulse', label: t('التحميلات', 'Downloads'), note: t(`الملفات: ${amount(props.stats.published_content)}`, `Files: ${amount(props.stats.published_content)}`) },
     ].filter(Boolean).map(({ total, ...card }) => ({ ...card, value: total, since: props.numbers.since, days: props.numbers.days }));
+});
+
+// A second row of the same cards: how many came, and how many different people they were
+const visits = computed(() => {
+    const { visits: row } = props.numbers;
+    if (!row) return [];
+    const { totals, today, points, since } = row;
+    const part = (n) => (totals.people ? Math.round((n / totals.people) * 100) : 0);
+    return [
+        { key: 'visits', strong: true, kind: 'live', label: t('كل الزيارات', 'All visits'), note: t(`اليوم: ${amount(today.visits)}`, `Today: ${amount(today.visits)}`) },
+        { key: 'people', kind: 'people', label: t('الأشخاص المختلفون', 'Different people'), note: t(`اليوم: ${amount(today.people)}`, `Today: ${amount(today.people)}`) },
+        { key: 'members', kind: 'bars', label: t('زوار بحساب', 'With an account'), share: part(totals.members), note: t(`زياراتهم: ${amount(totals.member_visits)}`, `Their visits: ${amount(totals.member_visits)}`) },
+        { key: 'guests', kind: 'pulse', label: t('زوار بدون حساب', 'Without an account'), share: totals.people ? 100 - part(totals.members) : 0, note: t(`زياراتهم: ${amount(totals.guest_visits)}`, `Their visits: ${amount(totals.guest_visits)}`) },
+    ].map(({ key, ...card }) => ({ ...card, id: key, href: '/visits', value: totals[key], points: points[key], since, days: props.numbers.days }));
 });
 
 const ranks = computed(() => [
@@ -80,15 +93,16 @@ const period = computed({
         </section>
         <p v-else data-tour="waiting" class="rounded-card border border-border bg-surface px-4 py-3 text-sm text-ink-secondary">{{ t('لا شيء ينتظر قرارك.', 'Nothing is waiting for you.') }}</p>
 
-        <IconCard v-if="visits" href="/visits" icon="chart" data-tour="visits" :title="t(`زيارات اليوم: ${amount(visits.visits)}`, `Visits today: ${amount(visits.visits)}`)" :note="t(`الأشخاص المختلفون: ${amount(visits.people)}`, `Different people: ${amount(visits.people)}`)" />
-
-        <section v-if="cards.length" data-tour="numbers" class="space-y-3">
+        <section v-if="cards.length || visits.length" data-tour="numbers" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
                 <FormChoice v-model="period" data-tour="period" class="max-sm:w-full sm:w-72" :label="t('الفترة', 'Period')" :options="[['month', t('30 يومًا', '30 days')], ['quarter', t('90 يومًا', '90 days')], ['year', t('سنة', 'Year')]]" />
             </div>
             <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
                 <StatTile v-for="card in cards" :key="card.href" v-bind="card" />
+            </div>
+            <div v-if="visits.length" data-tour="visits" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                <StatTile v-for="{ id, ...card } in visits" :key="id" v-bind="card" />
             </div>
         </section>
 

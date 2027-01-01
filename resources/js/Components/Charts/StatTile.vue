@@ -20,9 +20,11 @@ const props = defineProps({
     // The first day the points count, and how many days they share
     since: { type: String, required: true },
     days: { type: Number, required: true },
-    // area, bars, steps or pulse
+    // area, live, people, bars, steps or pulse
     kind: { type: String, default: 'area' },
     strong: { type: Boolean, default: false },
+    // A part of a whole, in percent: a ring in the corner draws it
+    share: { type: Number, default: null },
 });
 
 const { t, locale } = useNames();
@@ -45,6 +47,13 @@ const said = computed(() => names.value.map((name, i) => `${name}: ${amounts.val
 
 <template>
     <div :class="['card-link relative flex flex-col min-w-0 rounded-card border border-border bg-surface overflow-hidden focus-within:border-border-strong', strong ? 'logo-panel' : '']">
+        <span v-if="share !== null" class="absolute top-3 end-3 w-11 h-11 sm:w-12 sm:h-12 max-[359px]:hidden" role="img" :aria-label="`${share}%`">
+            <svg viewBox="0 0 44 44" class="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="22" cy="22" r="19" fill="none" stroke-width="4" class="stroke-border-subtle" />
+                <circle v-if="share" cx="22" cy="22" r="19" fill="none" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" :stroke-dashoffset="100 - share" class="chart-ring stroke-logo" />
+            </svg>
+            <span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-ink tabular-nums" aria-hidden="true"><bdi>{{ share }}%</bdi></span>
+        </span>
         <div class="p-4 pb-2">
             <Link :href="href" class="text-xs sm:text-sm text-ink-secondary focus:outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent">{{ label }}</Link>
             <p class="mt-1.5 text-xl sm:text-2xl font-bold text-ink leading-tight"><AppNumber :value="Math.round(value)" count /> <span v-if="unit" class="text-sm font-medium text-ink-secondary">{{ unit }}</span></p>

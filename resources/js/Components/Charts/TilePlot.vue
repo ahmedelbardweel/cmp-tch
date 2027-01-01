@@ -4,6 +4,8 @@ import { useNames } from '../../composables/useNames';
 
 // The small chart of a card, in the shape that suits its number:
 //   area  - money, which rises and falls
+//   live  - visits: the same line, with a light that beats where it is now
+//   people - a small figure for every few days, as tall as the number who came
 //   bars  - sales, counted one by one
 //   steps - people who joined: each step adds to the ones before it
 //   pulse - downloads, a beat for every few days
@@ -47,7 +49,7 @@ const line = computed(() => {
     });
     return { edge: `${path} L${end} ${spots.value.at(-1)[1]}`, fill: `${path} L${end} ${spots.value.at(-1)[1]} L${end} 100 L${start} 100 Z` };
 });
-const drawn = computed(() => ['area', 'steps'].includes(props.kind));
+const drawn = computed(() => ['area', 'live', 'steps'].includes(props.kind));
 
 const point = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -92,6 +94,7 @@ const press = (event) => {
                         <path :d="line.fill" :fill="`url(#${id})`" />
                         <path :d="line.edge" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
                     </svg>
+                    <span v-if="kind === 'live' && open === null" class="absolute w-2 h-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-logo" :style="{ left: `${spots.at(-1)[0]}%`, top: `${spots.at(-1)[1]}%` }"><span class="chart-beat absolute inset-0 rounded-full bg-logo" /></span>
                     <template v-if="open !== null">
                         <span class="absolute inset-y-0 w-px bg-border-strong" :style="{ left: `${spots[open][0]}%` }" />
                         <span class="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-logo border-2 border-white dark:border-[#1E2626] transition-[left,top] duration-150" :style="{ left: `${spots[open][0]}%`, top: `${spots[open][1]}%` }" />
@@ -104,6 +107,10 @@ const press = (event) => {
                             <span class="absolute inset-y-0 w-[62%] max-w-3 rounded-full bg-border-subtle" />
                             <span v-if="height" class="chart-grow relative w-[62%] max-w-3 rounded-full bg-logo transition-[height] duration-300" :style="{ height: `max(6px, ${height}%)`, animationDelay: `${i * 30}ms` }" />
                         </template>
+                        <span v-else-if="kind === 'people' && height" :class="['chart-stand relative w-[62%] max-w-2.5 flex flex-col items-center', open === i ? 'chart-jump' : '']" :style="{ height: `max(16px, ${height}%)`, animationDelay: `${i * 55}ms` }">
+                            <span class="w-1.5 h-1.5 shrink-0 rounded-full bg-logo" />
+                            <span class="mt-0.5 flex-1 w-full rounded-t-full bg-logo" />
+                        </span>
                         <span v-else-if="height" class="chart-grow relative w-0.5 rounded-full bg-logo transition-[height] duration-300" :style="{ height: `max(6px, ${height}%)`, animationDelay: `${i * 30}ms` }">
                             <span class="absolute top-0 left-1/2 w-2 h-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-logo" />
                         </span>

@@ -8,6 +8,7 @@ use App\Models\StoreOrder;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\SchemaReady;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -18,6 +19,8 @@ class DashboardNumbers
     public const PERIODS = ['month' => [30, 10], 'quarter' => [90, 15], 'year' => [365, 12]];
 
     private const TOP = 5;
+
+    public function __construct(private readonly VisitNumbers $visits) {}
 
     /** @return array<string, mixed> */
     public function for(User $user, string $period): array
@@ -40,6 +43,7 @@ class DashboardNumbers
                     ? $card($this->daily(User::where('role_id', Role::where('slug', Role::TEACHER)->value('id')), 'created_at')) : null,
                 'downloads' => $user->hasPermission('content.view') ? $card($this->daily(ContentDownload::query(), 'downloaded_at')) : null,
             ]),
+            'visits' => $user->hasPermission('users.view') && SchemaReady::table('site_visits') ? $this->visits->cards($days, $points) : null,
             'months' => $finance ? $this->months($revenue) : null,
             'plans' => $user->hasPermission('subscriptions.view') ? $this->plans($since) : null,
             'subjects' => $user->hasPermission('content.view') ? $this->subjects($since) : null,

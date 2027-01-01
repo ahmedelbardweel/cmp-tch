@@ -30,10 +30,30 @@ class VisitNumbers
         ];
     }
 
-    /** @return array{visits: int, people: int} */
-    public function today(): array
+    /**
+     * For the cards of the dashboard. Someone who came on two days of the same point is one person in it,
+     * so the points of people add up to more than their total.
+     *
+     * @return array<string, mixed>
+     */
+    public function cards(int $days, int $count): array
     {
-        return array_intersect_key($this->totals(SiteVisit::where('day', $this->since(1))->selectRaw(self::TOTALS)->toBase()->first()), ['visits' => 0, 'people' => 0]);
+        $since = $this->since($days);
+        $visits = fn () => SiteVisit::where('day', '>=', $since)->toBase();
+        $point = '';
+        foreach (range($count - 1, 1) as $i) {
+            $first = Carbon::parse($since)->addDays((int) ceil($i * $days / $count))->toDateString();
+            $point .= " when day >= '{$first}' then {$i}";
+        }
+        $rows = $visits()->selectRaw("case{$point} else 0 end as point, ".self::TOTALS)->groupBy('point')->get()->keyBy('point');
+        $points = array_map(fn (int $i) => $this->totals($rows->get($i)), range(0, $count - 1));
+
+        return [
+            'since' => $since,
+            'today' => $this->totals(SiteVisit::where('day', $this->since(1))->selectRaw(self::TOTALS)->toBase()->first()),
+            'totals' => $this->totals($visits()->selectRaw(self::TOTALS)->first()),
+            'points' => array_map(fn (string $key) => array_column($points, $key), ['visits' => 'visits', 'people' => 'people', 'members' => 'members', 'guests' => 'guests']),
+        ];
     }
 
     /** Every account that came, the most frequent first */

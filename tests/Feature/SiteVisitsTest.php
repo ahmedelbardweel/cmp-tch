@@ -75,7 +75,9 @@ class SiteVisitsTest extends TestCase
             ->where('numbers.daily.6', ['day' => '2027-01-10', 'visits' => 5, 'people' => 2])
             ->has('accounts.data', 1)->where('accounts.data.0.name', $teacher->name)->where('accounts.data.0.visits', 4)
             ->where('accounts.data.0.last_seen_at', now()->subMinutes(2)->toIso8601String()));
-        $this->actingAs($this->admin)->get('/dashboard?period=month')->assertInertia(fn (Page $page) => $page->where('visits', ['visits' => 5, 'people' => 2]));
+        $this->actingAs($this->admin)->get('/dashboard?period=month')->assertInertia(fn (Page $page) => $page
+            ->where('numbers.visits.today.visits', 5)->where('numbers.visits.totals.visits', 5)->where('numbers.visits.totals.people', 2)
+            ->where('numbers.visits.points.visits', [...array_fill(0, 9, 0), 5])->where('numbers.visits.points.people', [...array_fill(0, 9, 0), 2]));
     }
 
     public function test_the_time_between_two_signs_does_not_split_a_visit(): void
@@ -117,6 +119,28 @@ class SiteVisitsTest extends TestCase
         $this->travel(1)->minutes();
         $this->here($browser, $this->person(Role::TEACHER));
         $this->numbers('today', fn (Page $page) => $page->where('numbers.totals.visits', 3)->where('numbers.totals.people', 2)->where('numbers.totals.guests', 0));
+    }
+
+    public function test_the_cards_put_every_day_in_its_own_point(): void
+    {
+        $teacher = $this->person(Role::TEACHER);
+        $today = '2027-06-30';
+        $this->travelTo("{$today} 09:00:00");
+        // Every day of a year once, and the day before it, which no card shows
+        foreach (range(0, 365) as $ago) {
+            $day = now()->subDays($ago);
+            SiteVisit::create(['user_id' => $teacher->id, 'visitor' => (string) Str::uuid(), 'day' => $day->toDateString(), 'started_at' => $day, 'last_seen_at' => $day]);
+        }
+        foreach (['month' => [30, 10], 'quarter' => [90, 15], 'year' => [365, 12]] as $period => [$days, $count]) {
+            // The division the other cards use
+            $expected = array_fill(0, $count, 0);
+            foreach (range(0, $days - 1) as $n) {
+                $expected[intdiv($n * $count, $days)]++;
+            }
+            $this->actingAs($this->admin ??= $this->person(Role::ADMIN))->get("/dashboard?period={$period}")->assertInertia(fn (Page $page) => $page
+                ->where('numbers.visits.totals.visits', $days)->where('numbers.visits.totals.people', 1)
+                ->where('numbers.visits.points.visits', $expected)->where('numbers.visits.points.people', array_fill(0, $count, 1)));
+        }
     }
 
     public function test_days_follow_saudi_arabia_and_a_person_is_counted_once_in_a_week(): void

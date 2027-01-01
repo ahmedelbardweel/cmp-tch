@@ -15,7 +15,6 @@ use App\Services\DatabaseUpdater;
 use App\Services\DashboardNumbers;
 use App\Services\SubjectBrowser;
 use App\Services\TeacherSubjectList;
-use App\Services\VisitNumbers;
 use App\Support\SchemaReady;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +27,6 @@ class DashboardController extends Controller
         private readonly DashboardNumbers $numbers,
         private readonly SubjectBrowser $browser,
         private readonly TeacherSubjectList $subjects,
-        private readonly VisitNumbers $visits,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -72,7 +70,6 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'numbers' => $this->numbers->for($user, in_array($request->query('period'), array_keys(DashboardNumbers::PERIODS), true) ? $request->query('period') : 'year'),
-            'visits' => $user->hasPermission('users.view') && SchemaReady::table('site_visits') ? $this->visits->today() : null,
             'recentLogs' => $recentLogs,
             'needsUpdate' => $needsUpdate,
         ]);

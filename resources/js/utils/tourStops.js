@@ -137,7 +137,7 @@ const staff = [
             search('بحث واحد لكل الموقع: اكتب اسم ملف أو معلم، أو رقم فاتورة أو طلب، واضغط النتيجة لتفتحها.', 'One search for everything: type the name of a file or a teacher, or an invoice or order number, then press a result to open it.'),
             ['main [data-tour="new-file"]', 'إضافة محتوى', 'Add content', 'طريق مختصر لإضافة ملف أو نص جديد.', 'A shortcut to add a new file or text.'],
             ['main [data-tour="waiting"]', 'ينتظر قرارك', 'Waiting for you', 'ملفات وأجهزة ورسائل تحتاج موافقتك أو ردك. ابدأ يومك من هنا.', 'Files, devices, and messages that need your decision. Start your day here.'],
-            ['main [data-tour="visits"]', 'زيارات اليوم', 'Visits today', 'كم زيارة للموقع اليوم، وكم شخصًا مختلفًا. اضغطها للتفاصيل.', 'How many visits today, and how many different people. Press for details.'],
+            ['main [data-tour="visits"]', 'زيارات الموقع', 'Visits', 'كم زيارة للموقع، وكم شخصًا مختلفًا. اضغط البطاقة للتفاصيل.', 'How many visits, and how many different people. Press a card for details.'],
             ['main [data-tour="period"]', 'الفترة', 'Period', 'اختر 30 يومًا أو 90 يومًا أو سنة، فتتغير الأرقام معها.', 'Choose 30 days, 90 days or a year, and the numbers follow.'],
             ['main [data-tour="numbers"]', 'أرقام الموقع', 'Site numbers', 'النسبة تقارن الفترة بالتي قبلها. اضغط البطاقة لتفاصيلها.', 'The percentage compares with the time before. Press a card for details.'],
             ['main [data-tour="months"]', 'الإيرادات الشهرية', 'Revenue by month', 'كل شهر بجانب الشهر نفسه من السنة الماضية. المس الشهر لترى المبلغ.', 'Every month beside the same month last year. Touch a month to see the amounts.'],
