@@ -109,6 +109,22 @@ class TeacherLibraryTest extends TestCase
         $this->actingAs($ctx['teacher'])->withHeaders($headers)->get('/library/bookmarks')->assertRedirect('/library');
     }
 
+    public function test_the_side_menu_lists_the_subjects_of_the_teacher_and_follows_a_change(): void
+    {
+        ['teacher' => $teacher, 'curriculum' => $curriculum] = $this->seedBase();
+        $subject = ['grade_id' => $curriculum->grade_id, 'subject_id' => $curriculum->subject_id, 'academic_track_id' => $curriculum->academic_track_id];
+
+        $this->actingAs($teacher)->get('/profile')->assertInertia(fn ($page) => $page
+            ->has('teacherMenu.subjects', 0)
+            ->where('teacherMenu.has_purchases', false));
+
+        $this->actingAs($teacher)->put('/library/subjects', ['subjects' => [$subject]])->assertRedirect('/library');
+        $this->actingAs($teacher)->get('/library')->assertInertia(fn ($page) => $page
+            ->has('teacherMenu.subjects', 1)
+            ->where('teacherMenu.subjects.0.curriculum_id', $curriculum->id)
+            ->where('teacherMenu.subjects.0.grade.id', $curriculum->grade_id));
+    }
+
     public function test_a_teacher_keeps_an_own_order_of_the_services(): void
     {
         $ctx = $this->seedBase();

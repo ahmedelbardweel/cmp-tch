@@ -73,6 +73,10 @@ class TeacherLibraryController extends Controller
             $request->user()->teacherSubjects()->delete();
             $request->user()->teacherSubjects()->createMany($rows->all());
         });
+        $request->user()->unsetRelation('teacherSubjects');
+
+        // The side menu shows the new list at once
+        $request->session()->flash('subjects_saved', true);
 
         if ($request->boolean('start')) {
             return to_route('start');

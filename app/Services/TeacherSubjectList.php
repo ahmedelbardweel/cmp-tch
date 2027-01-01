@@ -16,12 +16,45 @@ class TeacherSubjectList
         private readonly SubscriptionAccessService $access,
     ) {}
 
+    /** Read once for a page, which shows them both in the menu and as cards */
+    private function mine(User $user): Collection
+    {
+        return $user->teacherSubjects->loadMissing(['grade:id,educational_stage_id,name_ar,name_en,sort_order', 'subject:id,name_ar,name_en', 'track:id,name_ar,name_en']);
+    }
+
+    /** Stage, then grade, then subject */
+    private function place(TeacherSubject $row): array
+    {
+        return [$row->grade?->educational_stage_id, $row->grade?->sort_order, $row->grade_id, $row->subject?->name_ar];
+    }
+
+    /** @return Collection<int, array<string, mixed>> the subjects as links in the side menu, lowest grade first */
+    public function links(User $user): Collection
+    {
+        $mine = $this->mine($user);
+        $year = $mine->isEmpty() ? null : $this->browser->currentYear();
+        $semester = $year ? $this->browser->currentSemester($this->browser->semesters($year->id)) : null;
+        $curricula = ! $semester ? collect() : Curriculum::query()
+            ->where('academic_year_id', $year->id)
+            ->where('semester_id', $semester->id)
+            ->whereIn('grade_id', $mine->pluck('grade_id')->unique()->all())
+            ->get(['id', 'grade_id', 'subject_id', 'academic_track_id']);
+
+        return $mine
+            ->sortBy([fn ($a, $b) => $this->place($a) <=> $this->place($b)])
+            ->map(fn (TeacherSubject $row) => [
+                ...$row->only(['id', 'grade', 'subject', 'track']),
+                'curriculum_id' => $curricula->first(fn ($c) => $c->grade_id === $row->grade_id
+                    && $c->subject_id === $row->subject_id
+                    && $c->academic_track_id === $row->academic_track_id)?->id,
+            ])
+            ->values();
+    }
+
     /** @return Collection<int, array<string, mixed>> each subject with its page and number of files in one semester */
     public function cards(User $user, ?int $yearId, ?int $semesterId): Collection
     {
-        $mine = $user->teacherSubjects()
-            ->with(['grade:id,educational_stage_id,name_ar,name_en', 'subject:id,name_ar,name_en', 'track:id,name_ar,name_en'])
-            ->get();
+        $mine = $this->mine($user);
         if ($mine->isEmpty()) {
             return collect();
         }

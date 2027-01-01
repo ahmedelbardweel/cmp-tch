@@ -24,7 +24,7 @@ const firstName = computed(() => user.value.name.trim().split(/\s+/)[0]);
 // Someone who added a photo while signing up is not asked again. Decided once, so the steps do not change while they are open.
 const askPhoto = user.value.can_add_avatar && !user.value.avatar_url;
 const steps = computed(() => [
-    { key: 'subjects', name: t('موادي', 'My subjects'), title: you(`أهلًا بك ${firstName.value}، ماذا تدرّس؟`, `أهلًا بكِ ${firstName.value}، ماذا تدرّسين؟`, `Hello ${firstName.value}, what do you teach?`), text: you('تظهر لك ملفاتها أولًا.', 'تظهر لكِ ملفاتها أولًا.', 'Press every subject you teach. Its files will be the first thing you see. You can change this any time.') },
+    { key: 'subjects', name: t('مقرراتي', 'My subjects'), title: you(`أهلًا بك ${firstName.value}، ماذا تدرّس؟`, `أهلًا بكِ ${firstName.value}، ماذا تدرّسين؟`, `Hello ${firstName.value}, what do you teach?`), text: you('تظهر لك ملفاتها أولًا.', 'تظهر لكِ ملفاتها أولًا.', 'Press every subject you teach. Its files will be the first thing you see. You can change this any time.') },
     ...(askPhoto ? [{ key: 'photo', name: t('صورتي', 'My photo'), title: t('صورتك الشخصية', 'Your photo'), text: t('اختيارية', 'Optional. You will see it at the top of the site.') }] : []),
     { key: 'ready', name: t('جاهز', 'Ready'), title: t('موادك جاهزة', 'Your subjects are ready'), text: t('', 'This is what you will see first when you sign in.') },
 ]);

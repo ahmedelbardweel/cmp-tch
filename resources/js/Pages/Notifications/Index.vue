@@ -54,7 +54,7 @@ const reach = computed(() => ({ all: props.everyone, role: role.value?.people ??
 // ---- The page it opens: chosen by name, or any address
 const pages = computed(() => [
     ['', t('لا تفتح صفحة', 'No page')],
-    ['/library', t('موادي', 'My subjects')],
+    ['/library', t('مقرراتي', 'My subjects')],
     ['/courses', t('الرخصة المهنية', 'Professional licence')],
     ['/subscriptions', t('الباقات والاشتراك', 'Plans')],
     ['/store', t('المتجر', 'Store')],
@@ -79,7 +79,7 @@ const submit = async () => {
 
 // Texts sent often, to change a word or two
 const ready = computed(() => [
-    { name: t('ملفات جديدة', 'New files'), title: t('ملفات جديدة في موادك', 'New files in your subjects'), body: t('أضفنا ملفات جديدة. افتح «موادي» لتراها.', 'We added new files. Open My subjects to see them.'), page: '/library', type: 'info' },
+    { name: t('ملفات جديدة', 'New files'), title: t('ملفات جديدة في موادك', 'New files in your subjects'), body: t('أضفنا ملفات جديدة. افتح «مقرراتي» لتراها.', 'We added new files. Open My subjects to see them.'), page: '/library', type: 'info' },
     { name: t('عرض على الباقات', 'An offer'), title: t('خصم على الاشتراك', 'A discount on plans'), body: t('استخدم الكود ... عند الاشتراك قبل نهاية الأسبوع.', 'Use the code ... before the end of the week.'), page: '/subscriptions', type: 'success' },
     { name: t('توقف مؤقت', 'Maintenance'), title: t('توقف مؤقت للموقع', 'The site will be down for a while'), body: t('سيتوقف الموقع قليلًا يوم ... الساعة ... للصيانة.', 'The site will be down on ... at ... for maintenance.'), page: '', type: 'warning' },
 ]);

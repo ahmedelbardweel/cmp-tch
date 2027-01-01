@@ -55,7 +55,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
 
         <section data-tour="subjects" class="space-y-3">
             <div class="flex items-center justify-between gap-3">
-                <h2 class="text-base font-bold text-ink">{{ t('موادي', 'My subjects') }} <span v-if="semester" class="text-sm font-normal text-ink-secondary">{{ nameOf(semester) }}</span></h2>
+                <h2 class="text-base font-bold text-ink">{{ t('مقرراتي', 'My subjects') }} <span v-if="semester" class="text-sm font-normal text-ink-secondary">{{ nameOf(semester) }}</span></h2>
                 <Link v-if="subjects.length" href="/library" class="max-sm:min-h-10 inline-flex items-center text-sm text-ink-secondary underline underline-offset-4 hover:text-ink">{{ t('عرض الكل', 'See all') }}</Link>
             </div>
             <div v-if="open.length" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -64,7 +64,7 @@ const lastDay = computed(() => new Date(Math.max(...props.subscriptions.map((s) 
                 </SubjectCard>
             </div>
             <AppCard v-else>
-                <EmptyState icon="library" :text="subjects.length ? t('لا ملفات لموادك بعد', 'No files yet') : you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach')"><Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton action="next">{{ subjects.length ? t('فتح موادي', 'Open my subjects') : t('اختيار موادي', 'Choose my subjects') }}</AppButton></Link></EmptyState>
+                <EmptyState icon="library" :text="subjects.length ? t('لا ملفات لموادك بعد', 'No files yet') : you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach')"><Link :href="subjects.length ? '/library' : '/library?choose=1'" class="inline-block"><AppButton action="next">{{ subjects.length ? t('فتح مقرراتي', 'Open my subjects') : t('اختيار مقرراتي', 'Choose my subjects') }}</AppButton></Link></EmptyState>
             </AppCard>
         </section>
     </AppLayout>

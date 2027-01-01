@@ -101,12 +101,12 @@ const waiting = computed(() => props.mySubjects.filter((row) => !row.curriculum_
 
 // What the page is, in one line, for each thing it shows
 const view = computed(() => {
-    const back = { href: '/library', label: t('موادي', 'My subjects') };
+    const back = { href: '/library', label: t('مقرراتي', 'My subjects') };
     if (props.search) return { title: t('نتائج البحث', 'Search results'), intro: t(`«${props.search}»: ${props.results.length ? filesCount(props.results.length) : 'لا توجد ملفات بهذا الاسم'}`, `"${props.search}": ${filesCount(props.results.length)}`), back };
     if (props.choosing) return { title: you('اختر المواد التي تدرّسها', 'اختاري المواد التي تدرّسينها', 'Choose the subjects you teach'), intro: '', back: props.mySubjects.length ? back : null };
     if (props.curriculum && openType.value) return { title: nameOf(openType.value), intro: [`${subjectName(props.curriculum)}${t('، ', ', ')}${nameOf(props.curriculum.grade)}`, filesCount(shown.value.length)].join(' · '), back: { href: typeUrl(), label: t('كل الخدمات', 'All services') } };
     if (props.curriculum) return { title: `${subjectName(props.curriculum)}${locale.value === 'ar' ? '، ' : ', '}${nameOf(props.curriculum.grade)}`, intro: [nameOf(props.curriculum.semester), filesCount(props.files.length)].join(' · '), back };
-    return { title: t('موادي', 'My Subjects'), intro: '', back: null };
+    return { title: t('مقرراتي', 'My Subjects'), intro: '', back: null };
 });
 </script>
 
@@ -143,7 +143,7 @@ const view = computed(() => {
                 <option v-for="s in semesters" :key="s.id" :value="s.id">{{ nameOf(s) }}</option>
             </select>
             <div data-tour="choose" class="sm:ms-auto flex gap-2 max-sm:[&>*]:flex-1">
-                <Link href="/library?choose=1"><AppButton action="edit" class="w-full">{{ t('تعديل موادي', 'Edit my subjects') }}</AppButton></Link>
+                <Link href="/library?choose=1"><AppButton action="edit" class="w-full">{{ t('تعديل مقرراتي', 'Edit my subjects') }}</AppButton></Link>
                 <AppButton :action="browsing ? 'cancel' : 'search'" variant="secondary" :aria-expanded="browsing" @click="browsing = !browsing">{{ browsing ? t('إغلاق التصفح', 'Close') : t('مادة أخرى', 'Another subject') }}</AppButton>
             </div>
         </template>

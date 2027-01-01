@@ -51,19 +51,35 @@ const teacher = [
         page: 'TeacherHome', href: '/dashboard', icon: 'dashboard',
         title: ['الرئيسية', 'Home'], text: ['أول صفحة تراها عند الدخول، وفيها مختصر ما تحتاجه.', 'The first page you see, with a summary of what you need.'],
         steps: [
-            menu('كل صفحات حسابك هنا. سنمر عليها واحدة واحدة.', 'All your pages are here. We will go through them one by one.'),
-            bell, looks, me,
+            menu('مقرراتك هنا، واضغط المقرر لتفتح ملفاته.', 'Your subjects are here. Press one to open its files.'),
+            bell, looks,
+            ['header [data-tour="me"]', 'حسابك', 'Your account', 'اضغط الدائرة لتصل إلى حسابك واشتراكك وتشاركنا رأيك، وتسجّل الخروج.', 'Press the circle for your account, your subscription, your review, and to log out.'],
             ['[data-tour="access"]', 'ما يفتحه لك حسابك', 'What your account opens', 'هنا تعرف هل حسابك مجاني أم مشترك، وإلى متى.', 'See whether your account is free or subscribed, and until when.'],
             search('بحث واحد لكل الموقع: اكتب كلمة من اسم الملف أو المادة، مثل: بايثون، واضغط النتيجة لتفتحها.', 'One search for everything: type a word from a file or subject, such as Python, then press a result to open it.'),
             ['main [data-tour="subjects"]', 'موادك', 'Your subjects', 'المواد التي تدرّسها هذا الفصل. اضغط المادة لتفتح ملفاتها.', 'The subjects you teach this semester. Press one to open its files.'],
         ],
     },
     {
+        page: 'Courses/Index', href: '/courses', nav: '/courses', icon: 'course',
+        title: ['الرخصة المهنية', 'Professional licence'], text: ['شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمي الحاسب.', 'The licence standards and questions, and short courses for computer teachers.'],
+        steps: [
+            ['main [data-tour="course"]', 'بطاقة الدورة', 'A course card', 'عدد الدروس وما أنجزته منها. الدورة غير المفتوحة لك قد يكون فيها دروس مجانية تجربها.', 'The number of lessons and how many you finished. A closed course may have free lessons to try.'],
+        ],
+    },
+    {
+        page: 'Courses/Show', link: 'main a[href^="/courses/"]', nav: '/courses', icon: 'course',
+        title: ['صفحة الدورة', 'A course page'], text: ['تشاهد الدروس هنا متى شئت، ويُحفظ تقدمك.', 'Watch the lessons any time. Your progress is saved.'],
+        steps: [
+            ['main [data-tour="lesson"]', 'الدرس', 'The lesson', 'فيديو الدرس وشرحه، وتحته المرفق إن وُجد.', 'The lesson video and notes, with the file below it if there is one.'],
+            ['main [data-tour="progress"]', 'تقدمك', 'Your progress', 'كم درسًا أنجزت من الدورة.', 'How many lessons you finished.'],
+        ],
+    },
+    {
         page: 'Library/Index', when: (p) => !p.curriculum && !p.search, href: '/library', nav: '/library', icon: 'library',
-        title: ['موادي', 'My subjects'], text: ['كل المواد التي اخترتها، ومنها تصل إلى الخدمات والملفات.', 'All the subjects you chose, and the way to their services and files.'],
+        title: ['مقرراتي', 'My subjects'], text: ['كل المواد التي اخترتها، ومنها تصل إلى الخدمات والملفات.', 'All the subjects you chose, and the way to their services and files.'],
         steps: [
             [`${TOOLBAR} select`, 'الفصل الدراسي', 'Semester', 'غيّر الفصل لترى مواده وملفاته.', 'Change the semester to see its subjects and files.'],
-            [`${TOOLBAR} [data-tour="choose"]`, 'تعديل موادك', 'Edit your subjects', '«تعديل موادي» لتغيير المواد التي تدرّسها، و«مادة أخرى» لتصفّح مادة لا تدرّسها.', '"Edit my subjects" changes what you teach. "Another subject" opens one you do not teach.'],
+            [`${TOOLBAR} [data-tour="choose"]`, 'تعديل موادك', 'Edit your subjects', '«تعديل مقرراتي» لتغيير المواد التي تدرّسها، و«مادة أخرى» لتصفّح مادة لا تدرّسها.', '"Edit my subjects" changes what you teach. "Another subject" opens one you do not teach.'],
             ['main [data-tour="ready"]', 'بطاقة المادة', 'A subject card', 'فيها الصف والمادة وعدد الملفات، وهل كلها مفتوحة لك أم المجاني فقط.', 'It shows the grade, the subject, the number of files, and whether all are open to you.'],
             ['main [data-tour="waiting-subjects"]', 'مواد بلا ملفات بعد', 'Without files yet', 'تُضاف ملفاتها لاحقًا.', 'Their files come later.'],
             ['main [data-tour="filter"]', 'تصفية المواد', 'Filter', 'اختر المرحلة والمادة لتقصير القائمة فتجد ما تدرّسه أسرع.', 'Pick a stage and a subject to shorten the list and find what you teach.'],
@@ -90,30 +106,7 @@ const teacher = [
         ],
     },
     {
-        page: 'Courses/Index', href: '/courses', nav: '/courses', icon: 'course',
-        title: ['الرخصة المهنية', 'Professional licence'], text: ['شرح معايير الرخصة وأسئلتها، ودورات قصيرة لمعلمي الحاسب.', 'The licence standards and questions, and short courses for computer teachers.'],
-        steps: [
-            ['main [data-tour="course"]', 'بطاقة الدورة', 'A course card', 'عدد الدروس وما أنجزته منها. الدورة غير المفتوحة لك قد يكون فيها دروس مجانية تجربها.', 'The number of lessons and how many you finished. A closed course may have free lessons to try.'],
-        ],
-    },
-    {
-        page: 'Courses/Show', link: 'main a[href^="/courses/"]', nav: '/courses', icon: 'course',
-        title: ['صفحة الدورة', 'A course page'], text: ['تشاهد الدروس هنا متى شئت، ويُحفظ تقدمك.', 'Watch the lessons any time. Your progress is saved.'],
-        steps: [
-            ['main [data-tour="lesson"]', 'الدرس', 'The lesson', 'فيديو الدرس وشرحه، وتحته المرفق إن وُجد.', 'The lesson video and notes, with the file below it if there is one.'],
-            ['main [data-tour="progress"]', 'تقدمك', 'Your progress', 'كم درسًا أنجزت من الدورة.', 'How many lessons you finished.'],
-        ],
-    },
-    {
-        page: 'Store/MyPurchases', href: '/my-purchases', nav: '/my-purchases', icon: 'file',
-        title: ['مشترياتي', 'My purchases'], text: ['ما اشتريته من المتجر، وتحمّله من هنا.', 'What you bought from the store, ready to download.'],
-        steps: [
-            ['aside a[href="/store"]', 'المتجر', 'The store', 'منتجات تُشترى وحدها دون اشتراك، مثل العروض الجاهزة.', 'Items sold on their own without a subscription, such as ready slides.'],
-            [['main [data-tour="row"]', EMPTY], 'المنتج', 'An item', 'اضغط «تحميل» لتنزيل ما اشتريته. يظهر عدد مرات التحميل المتبقية.', 'Press Download to get what you bought. The number of downloads left is shown.'],
-        ],
-    },
-    {
-        page: 'Subscriptions/Index', href: '/subscriptions', nav: '/subscriptions', icon: 'billing',
+        page: 'Subscriptions/Index', href: '/subscriptions', icon: 'billing',
         title: ['اشتراكي', 'My subscription'], text: ['اشتراكك الحالي والباقات التي يمكنك الاشتراك فيها.', 'Your current subscription and the plans you can choose.'],
         steps: [
             ['main [data-tour="status"]', 'وضعك الآن', 'Where you stand', 'ما هو مفتوح لك الآن، وما يفتحه الاشتراك.', 'What is open to you now, and what a subscription opens.'],
@@ -121,9 +114,10 @@ const teacher = [
             [ACTIONS, 'اشتراكاتك السابقة', 'Past subscriptions', 'كل ما اشتركت فيه من قبل مع المبلغ والتاريخ.', 'Everything you subscribed to, with amounts and dates.'],
         ],
     },
-    account,
+    // A teacher's account pages are under the photo, not in the side menu
+    { ...account, nav: undefined },
     {
-        page: 'Reviews/Submit', href: '/my-review', nav: '/my-review', icon: 'star',
+        page: 'Reviews/Submit', href: '/my-review', icon: 'star',
         title: ['شاركنا رأيك', 'Share your review'], text: ['اكتب تجربتك مع الموقع.', 'Tell us about your experience.'],
         steps: [
             ['main form', 'تقييمك', 'Your rating', 'اختر عدد النجوم واكتب رأيك ثم أرسله. يظهر في الصفحة الرئيسية بعد مراجعته.', 'Choose the stars, write your review, and send it. It appears on the home page after we check it.'],

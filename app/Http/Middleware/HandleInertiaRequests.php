@@ -3,10 +3,15 @@
 namespace App\Http\Middleware;
 
 use App\Models\Role;
+use App\Models\StoreOrder;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Services\MailOutbox;
+use App\Services\TeacherSubjectList;
+use App\Support\SchemaReady;
 use App\Support\SiteNav;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -41,6 +46,13 @@ class HandleInertiaRequests extends Middleware
             'freeAccount' => fn () => (bool) $user?->hasRole(Role::TEACHER)
                 && ! $user->hasPermission('content.view')
                 && ! $user->subscriptions()->where('status', Subscription::STATUS_ACTIVE)->where('ends_at', '>', now())->exists(),
+            // The teacher's own part of the menu. The browser keeps it from page to page, so it costs nothing after the first one.
+            'teacherMenu' => $user?->hasRole(Role::TEACHER) && ! $user->hasPermission('content.view')
+                ? Inertia::once(fn () => $this->teacherMenu($user))
+                    ->as("teacher-menu-{$user->id}")
+                    ->until(now()->addMinutes(10))
+                    ->fresh($request->session()->has('subjects_saved'))
+                : null,
             // Tours this person has not finished yet; null means they cannot be shown at all
             'tours' => fn () => $user?->hasTours() ? $user->unseenTours() : null,
             'siteNav' => fn () => $request->routeIs('home', 'home.*', 'students.*', 'store.index', 'store.show', 'store.orders.show') ? SiteNav::get() : null,
@@ -69,6 +81,16 @@ class HandleInertiaRequests extends Middleware
                     'permissions' => $user->effectivePermissions(),
                 ] : null,
             ],
+        ];
+    }
+
+    /** @return array{subjects: mixed, has_purchases: bool} */
+    private function teacherMenu(User $user): array
+    {
+        return [
+            'subjects' => $user->relationLoaded('teacherSubjects') || SchemaReady::table('teacher_subjects') ? app(TeacherSubjectList::class)->links($user) : [],
+            // What was bought stays within reach, though the store itself is not in the menu
+            'has_purchases' => StoreOrder::where('user_id', $user->id)->orWhere('buyer_email', $user->email)->exists(),
         ];
     }
 }

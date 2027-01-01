@@ -85,7 +85,7 @@ class DashboardController extends Controller
             return true;
         }
         // Nothing to choose from until subjects are added to this year
-        if ($user->teacherSubjects()->exists() || $this->browser->availableSubjects()->isEmpty()) {
+        if ($user->teacherSubjects->isNotEmpty() || $this->browser->availableSubjects()->isEmpty()) {
             return false;
         }
         $user->markSeen(User::START_OPEN);
@@ -97,16 +97,20 @@ class DashboardController extends Controller
     private function teacherHome(User $user): Response
     {
         // An admin updates the database after a new version is live; sign-in must work until then
-        $hasSubjects = SchemaReady::table('teacher_subjects') && $user->teacherSubjects()->exists();
+        $hasSubjects = SchemaReady::table('teacher_subjects') && $user->teacherSubjects->isNotEmpty();
         $year = $hasSubjects ? $this->browser->currentYear() : null;
         $semester = $year ? $this->browser->currentSemester($this->browser->semesters($year->id)) : null;
 
         $subjects = $hasSubjects ? $this->subjects->cards($user, $year?->id, $semester?->id) : collect();
 
+        $subscriptions = $user->activeSubscriptions();
+
         return Inertia::render('TeacherHome', [
             'subjects' => $subjects,
             'semester' => $semester,
-            'subscriptions' => $user->activeSubscriptions(),
+            'subscriptions' => $subscriptions,
+            // The same as on every page, without asking the database again
+            'freeAccount' => $subscriptions->isEmpty(),
         ]);
     }
 }

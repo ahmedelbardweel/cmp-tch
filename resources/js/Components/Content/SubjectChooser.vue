@@ -117,7 +117,7 @@ defineExpose({ save, pickedText, count: computed(() => picked.value.size), savin
                     <p v-if="form.hasErrors" class="text-xs text-danger">{{ Object.values(form.errors)[0] }}</p>
                 </div>
                 <div class="flex items-center gap-2 max-sm:[&>*]:flex-1 max-sm:[&_button]:w-full">
-                    <AppButton action="save" :loading="form.processing" :disabled="form.processing || (!picked.size && !chosen.length)" @click="save">{{ t('حفظ موادي', 'Save my subjects') }}</AppButton>
+                    <AppButton action="save" :loading="form.processing" :disabled="form.processing || (!picked.size && !chosen.length)" @click="save">{{ t('حفظ مقرراتي', 'Save my subjects') }}</AppButton>
                     <AppButton variant="secondary" :action="allShownPicked ? 'cancel' : 'save'" v-if="filtered" @click="toggleShown">{{ allShownPicked ? t('إزالة الكل', 'Clear all') : t('اختيار الكل', 'Choose all') }}</AppButton>
                     <slot name="cancel" />
                 </div>

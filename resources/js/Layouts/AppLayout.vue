@@ -13,6 +13,7 @@ import BrandLogo from '../Components/UI/BrandLogo.vue';
 import ThemeToggle from '../Components/UI/ThemeToggle.vue';
 import NotificationBell from '../Components/UI/NotificationBell.vue';
 import AskGender from '../Components/Content/AskGender.vue';
+import SubjectLinks from '../Components/Content/SubjectLinks.vue';
 import FreeNotice from '../Components/Content/FreeNotice.vue';
 import AppAlert from '../Components/UI/AppAlert.vue';
 import BackButton from '../Components/UI/BackButton.vue';
@@ -171,18 +172,29 @@ const displayUserName = computed(() => {
     return isNameSameAsRole.value ? localizedRoleName.value : user.value.name;
 });
 
-// A teacher has few pages, so each one is a direct link: teaching, then the store, then the account
+// A teacher has few pages, so each one is a direct link. What belongs to the account is under the photo in the header.
 const isTeacher = computed(() => user.value?.role?.slug === 'teacher' && !can('content.view'));
+// A long list would push the rest of the menu away; the page of all subjects is the link above it
+const menuSubjects = computed(() => (page.props.teacherMenu?.subjects || []).slice(0, 8));
+const openSubject = computed(() => {
+    const id = Number(new URLSearchParams(page.url.split('?')[1]).get('curriculum_id'));
+    return menuSubjects.value.some((row) => row.curriculum_id === id) ? id : null;
+});
 const teacherLinks = computed(() => {
     if (!isTeacher.value) return [];
     const isAr = locale.value === 'ar';
     return [
-        { href: '/library', icon: 'library', label: isAr ? 'موادي' : 'My Subjects' },
         { href: '/courses', icon: 'course', label: isAr ? 'الرخصة المهنية' : 'Professional Licence' },
-        { href: '/store', icon: 'tag', label: isAr ? 'المتجر' : 'Store', divided: true },
-        { href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' },
-        { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription', divided: true },
+        { href: '/library', icon: 'library', label: isAr ? 'مقرراتي' : 'My Subjects', subjects: menuSubjects.value, divided: true },
+    ];
+});
+const accountLinks = computed(() => {
+    if (!isTeacher.value) return [];
+    const isAr = locale.value === 'ar';
+    return [
         { href: '/profile', icon: 'account', label: isAr ? 'حسابي' : 'My Account' },
+        { href: '/subscriptions', icon: 'billing', label: isAr ? 'اشتراكي' : 'My Subscription' },
+        ...(page.props.teacherMenu?.has_purchases ? [{ href: '/my-purchases', icon: 'file', label: isAr ? 'مشترياتي' : 'My Purchases' }] : []),
         { href: '/my-review', icon: 'news', label: isAr ? 'شاركنا رأيك' : 'Share Your Review' },
     ];
 });
@@ -200,9 +212,9 @@ const sidebarGroups = computed(() => {
         {
             key: 'teacherLibrary',
             icon: 'library',
-            label: isAr ? 'موادي' : 'My Subjects',
+            label: isAr ? 'مقرراتي' : 'My Subjects',
             items: [
-                { href: '/library', label: isAr ? 'موادي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
+                { href: '/library', label: isAr ? 'مقرراتي وملفاتها' : 'My Subjects & Files', show: !isContentStaff },
                 { href: '/courses', label: isAr ? 'الرخصة المهنية' : 'Professional Licence', show: !isContentStaff },
                 { href: '/my-review', label: isAr ? 'شاركنا رأيك' : 'Share Your Review', show: !isContentStaff },
                 { href: '/store', label: isAr ? 'المتجر' : 'Store', show: !isContentStaff },
@@ -311,6 +323,7 @@ const sidebarGroups = computed(() => {
 // The pages the search box can open are the ones in this person's menu
 const searchPages = computed(() => [
     ...teacherLinks.value,
+    ...accountLinks.value,
     ...sidebarGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, section: group.items.length > 1 ? group.label : '' }))),
 ]);
 
@@ -440,7 +453,8 @@ const isActive = (href) => {
         return true;
     }
     if (href === '/library') {
-        return cleanUrl === '/library' || cleanUrl.startsWith('/library/content/');
+        // An open subject is marked itself, under this link
+        return (cleanUrl === '/library' && !openSubject.value) || cleanUrl.startsWith('/library/content/');
     }
     return cleanUrl === href || (href !== '/' && cleanUrl.startsWith(href + '/'));
 };
@@ -495,6 +509,7 @@ const logout = () => logoutForm.post('/logout');
                         :name="displayUserName"
                         :role="localizedRoleName"
                         :teacher="isTeacher"
+                        :links="accountLinks"
                         :leaving="logoutForm.processing"
                         @logout="logout"
                     />
@@ -592,6 +607,7 @@ const logout = () => logoutForm.post('/logout');
                                 <AppIcon :name="link.icon" size="w-4 h-4" />
                                 <span>{{ link.label }}</span>
                             </Link>
+                            <SubjectLinks v-if="link.subjects?.length" :subjects="link.subjects" :current="openSubject" tall @go="closeMobileDrawer(false)" />
                         </template>
 
                         <!-- Reorder Controls Bar (Mobile) -->
@@ -804,6 +820,7 @@ const logout = () => logoutForm.post('/logout');
                             <AppIcon :name="link.icon" size="w-4 h-4" />
                             <span>{{ link.label }}</span>
                         </Link>
+                        <SubjectLinks v-if="link.subjects?.length" :subjects="link.subjects" :current="openSubject" />
                     </template>
 
                     <!-- Reorder Controls Bar (Desktop) -->

@@ -11,6 +11,8 @@ defineProps({
     name: { type: String, default: '' },
     role: { type: String, default: '' },
     teacher: { type: Boolean, default: false },
+    // A teacher's account pages; they are not in the side menu
+    links: { type: Array, default: () => [] },
     leaving: { type: Boolean, default: false },
 });
 const emit = defineEmits(['logout']);
@@ -89,13 +91,13 @@ const row = 'w-full min-h-[44px] px-3.5 flex items-center gap-3 text-sm text-ink
                 </div>
             </dl>
 
-            <Link href="/profile" :class="row" @click="open = false">
+            <Link v-for="link in links" :key="link.href" :href="link.href" :class="row" @click="open = false">
+                <AppIcon :name="link.icon" size="w-4 h-4" class="text-ink-secondary" />
+                <span>{{ link.label }}</span>
+            </Link>
+            <Link v-if="!links.length" href="/profile" :class="row" @click="open = false">
                 <AppIcon name="account" size="w-4 h-4" class="text-ink-secondary" />
                 <span>{{ user.can_add_avatar ? t('تعديل حسابي وصورتي', 'Edit my account & photo') : t('تعديل حسابي', 'Edit my account') }}</span>
-            </Link>
-            <Link v-if="teacher" href="/subscriptions" :class="row" @click="open = false">
-                <AppIcon name="billing" size="w-4 h-4" class="text-ink-secondary" />
-                <span>{{ t('اشتراكي', 'My subscription') }}</span>
             </Link>
             <button type="button" :disabled="leaving" :class="[row, 'border-t border-border-subtle disabled:opacity-50']" @click="emit('logout')">
                 <AppIcon name="logout" size="w-4 h-4" class="text-ink-secondary" />
