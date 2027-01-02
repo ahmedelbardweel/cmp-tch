@@ -120,7 +120,6 @@ const openSections = reactive({
     contact: false,
     socials: false,
     links: false,
-    footer: false,
 });
 
 const sectionErrorKeys = {
@@ -134,7 +133,6 @@ const sectionErrorKeys = {
     contact: ['contact_title_ar', 'contact_title_en', 'contact_subtitle_ar', 'contact_subtitle_en', 'contact_location_ar', 'contact_location_en', 'contact_email', 'contact_phone', 'contact_whatsapp'],
     socials: ['social_whatsapp', 'social_twitter', 'social_instagram', 'social_youtube', 'social_telegram', 'social_tiktok'],
     links: ['blog_url', 'login_url'],
-    footer: ['footer_text_ar', 'footer_text_en'],
 };
 
 const sectionHasError = (key) => {
@@ -377,11 +375,6 @@ const submit = async () => {
                 <FormSection>
                     <AppInput v-model="form.blog_url" type="url" dir="ltr" :label="t('المدونة', 'Blog')" placeholder="https://blog.example.com" :error="form.errors.blog_url" />
                     <AppInput v-model="form.login_url" dir="ltr" :label="t('صفحة تسجيل الدخول', 'Login page')" placeholder="/login" :error="form.errors.login_url" :hint="t('فارغ = صفحة الموقع المعتادة.', 'Blank = the usual page.')" />
-                </FormSection>
-            </FormFold>
-            <FormFold v-model:open="openSections.footer" :title="t('أسفل الصفحة', 'Footer')" :error="sectionHasError('footer')">
-                <FormSection :title="t('النصوص', 'Texts')">
-                    <AppInput v-model="form.footer_text_ar" class="wide" dir="rtl" :label="t('نص الحقوق', 'Copyright')" placeholder="مثال: جميع الحقوق محفوظة لمعلم الحاسب" :error="form.errors.footer_text_ar" />
                 </FormSection>
             </FormFold>
 
