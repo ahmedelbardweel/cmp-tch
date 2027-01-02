@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -30,9 +32,11 @@ class SiteSecurityTest extends TestCase
         $this->get('http://localhost/login')->assertHeaderMissing('Strict-Transport-Security');
     }
 
-    public function test_starter_accounts_never_get_an_easy_password_outside_the_tests(): void
+    public function test_starter_accounts_never_get_an_easy_password_by_themselves(): void
     {
-        foreach (['local', 'production'] as $environment) {
+        config(['services.seed.admin_password' => null]);
+
+        foreach (['local', 'testing', 'production'] as $environment) {
             User::query()->forceDelete();
             $this->app->detectEnvironment(fn () => $environment);
             app(RolesAndPermissionsSeeder::class)->setContainer($this->app)->run();
@@ -40,5 +44,22 @@ class SiteSecurityTest extends TestCase
             $this->assertTrue(User::exists());
             User::each(fn ($user) => $this->assertFalse(Hash::check('password', $user->password), $user->email));
         }
+    }
+
+    public function test_starter_accounts_are_stopped_only_when_another_admin_can_sign_in(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $active = fn () => User::whereIn('email', ['admin@cmptch.sa', 'teacher@cmptch.sa'])->where('is_active', true)->count();
+        $owner = User::factory()->create(['email' => 'owner@example.test', 'is_active' => true, 'role_id' => Role::where('slug', Role::TEACHER)->value('id')]);
+
+        foreach (['owner@example.test', 'nobody@example.test', 'admin@cmptch.sa'] as $email) {
+            $this->artisan('site:close-starter-accounts', ['keep' => $email])->assertFailed();
+        }
+        $this->assertSame(2, $active());
+
+        $owner->update(['role_id' => Role::where('slug', Role::ADMIN)->value('id')]);
+        $this->artisan('site:close-starter-accounts', ['keep' => 'owner@example.test'])->assertSuccessful();
+        $this->assertSame(0, $active());
+        $this->assertTrue($owner->fresh()->is_active);
     }
 }

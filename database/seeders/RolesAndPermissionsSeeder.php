@@ -104,15 +104,16 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $isLocal = app()->environment(['local', 'testing']);
 
-        // The code is public, so an easy password written here is used by the tests only.
-        $password = config('services.seed.admin_password') ?: (app()->environment('testing') ? 'password' : Str::password(20));
+        // Never an easy password written here, whatever APP_ENV says: a server can be left on "testing" by mistake.
+        // The tests give theirs in phpunit.xml.
+        $password = config('services.seed.admin_password') ?: Str::password(20);
 
         // Seed the first Admin account. An existing account keeps its password.
         $admin = User::firstOrNew(['email' => 'admin@cmptch.sa']);
         if (! $admin->exists) {
             $admin->password = Hash::make($password);
 
-            if (! app()->environment('testing') && ! config('services.seed.admin_password')) {
+            if (! config('services.seed.admin_password')) {
                 $this->command?->warn("Admin password for {$admin->email} (shown once): {$password}");
             }
         }
