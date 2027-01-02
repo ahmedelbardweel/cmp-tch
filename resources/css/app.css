@@ -1566,11 +1566,11 @@ select:not([multiple]):dir(rtl) {
     --part-top: 40px;
     padding-block: var(--part-top);
     background: var(--color-page);
-    /* As tall as the screen under the bar. One with more to show grows past it, so nothing is cut. */
+    /* Seven tenths of the screen; only the picture at the top fills it. One with more to show grows past it, so nothing is cut. */
     display: flex;
     flex-direction: column;
-    min-height: calc((100vh - 4rem) / var(--home-zoom));
-    min-height: calc((100svh - 4rem) / var(--home-zoom));
+    min-height: calc(70vh / var(--home-zoom));
+    min-height: calc(70svh / var(--home-zoom));
 }
 
 /* A step darker than the band of other pages, to be told apart at a glance, with the orange letters darker to stay readable */
@@ -1609,6 +1609,12 @@ select:not([multiple]):dir(rtl) {
 
 @media (min-width: 640px) {
     .home-part {
-        --part-top: 64px;
+        --part-top: 48px;
     }
+}
+
+/* Contact and the footer under it are one section: contact takes only the height it needs, so that both are seen together */
+.home-part.home-part-end {
+    --part-top: 32px;
+    min-height: 0;
 }

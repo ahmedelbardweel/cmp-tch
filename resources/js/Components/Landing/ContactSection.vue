@@ -93,7 +93,7 @@ const submit = () => form.post('/contact', {
                         <AppInput id="contact-email" v-model="form.email" type="email" dir="ltr" inputmode="email" autocomplete="email" :label="t('البريد الإلكتروني', 'Email')" placeholder="name@example.com" :error="form.errors.email" required />
                         <AppInput id="contact-subject" v-model="form.subject" :label="t('الموضوع', 'Subject')" :placeholder="t('مثال: سؤال عن باقة المهارات الرقمية', 'e.g. A question about a plan')" :error="form.errors.subject" required />
                     </div>
-                    <AppTextarea id="contact-message" v-model="form.message" :rows="5" :label="t('الرسالة', 'Message')" :placeholder="t('مثال: أدرّس الصف الأول المتوسط، فما الباقة المناسبة لي؟', 'e.g. I teach grade 7, which plan suits me?')" :error="form.errors.message" required />
+                    <AppTextarea id="contact-message" v-model="form.message" :rows="3" :label="t('الرسالة', 'Message')" :placeholder="t('مثال: أدرّس الصف الأول المتوسط، فما الباقة المناسبة لي؟', 'e.g. I teach grade 7, which plan suits me?')" :error="form.errors.message" required />
                     <AppButton action="send" :loading="form.processing" type="submit" class="w-full sm:w-auto sm:min-w-44 min-h-[48px] !text-[16px]">{{ form.processing ? t('جارٍ الإرسال...', 'Sending...') : t('إرسال الرسالة', 'Send message') }}</AppButton>
                 </form>
             </div>

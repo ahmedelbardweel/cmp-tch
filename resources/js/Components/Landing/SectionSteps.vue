@@ -12,11 +12,12 @@ let goal = null; // Where a press is taking the page, so that quick presses coun
 let goalTimer = 0;
 let frame = 0;
 
-// The places to stop at: the top of the page, then each part right under the bar
+// The places to stop at: the top of the page, then each part right under the bar. The last part and the footer are one section:
+// where the screen is too short for both, the end of the page is a place to stop at too.
 const stops = () => {
     const bar = document.querySelector('header')?.offsetHeight || 0;
     const last = document.documentElement.scrollHeight - window.innerHeight;
-    return [0, ...[...document.querySelectorAll('.home-part')].map((part) => Math.min(last, Math.round(part.getBoundingClientRect().top + window.scrollY - bar)))];
+    return [0, ...[...document.querySelectorAll('.home-part')].map((part) => Math.min(last, Math.round(part.getBoundingClientRect().top + window.scrollY - bar))), last];
 };
 const next = (way) => {
     const from = goal ?? window.scrollY;

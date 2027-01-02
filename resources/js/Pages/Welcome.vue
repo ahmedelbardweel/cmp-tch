@@ -102,7 +102,7 @@ const openFaq = ref(0);
                     </div>
                 </section>
             </div>
-            <div v-if="landing.show_contact ?? true" class="home-part">
+            <div v-if="landing.show_contact ?? true" class="home-part home-part-end">
                 <ContactSection :landing="landing" />
             </div>
         </div>
