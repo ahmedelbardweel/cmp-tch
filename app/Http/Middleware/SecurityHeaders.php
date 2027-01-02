@@ -22,6 +22,11 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        // A browser that came once by https never tries the open http address again
+        if ($request->isSecure()) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+        }
+
         foreach (self::HEADERS as $name => $value) {
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);

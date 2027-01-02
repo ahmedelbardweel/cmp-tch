@@ -104,13 +104,15 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $isLocal = app()->environment(['local', 'testing']);
 
+        // The code is public, so an easy password written here is used by the tests only.
+        $password = config('services.seed.admin_password') ?: (app()->environment('testing') ? 'password' : Str::password(20));
+
         // Seed the first Admin account. An existing account keeps its password.
         $admin = User::firstOrNew(['email' => 'admin@cmptch.sa']);
         if (! $admin->exists) {
-            $password = config('services.seed.admin_password') ?: ($isLocal ? 'password' : Str::password(20));
             $admin->password = Hash::make($password);
 
-            if (! $isLocal && ! config('services.seed.admin_password')) {
+            if (! app()->environment('testing') && ! config('services.seed.admin_password')) {
                 $this->command?->warn("Admin password for {$admin->email} (shown once): {$password}");
             }
         }
@@ -132,7 +134,7 @@ class RolesAndPermissionsSeeder extends Seeder
             $teacher->fill([
                 'role_id' => $teacherRole->id,
                 'name' => 'معلم الحاسب',
-                'password' => Hash::make('password'),
+                'password' => Hash::make($password),
                 'is_active' => true,
                 'max_devices' => 2,
             ])->forceFill(['email_verified_at' => now()])->save();

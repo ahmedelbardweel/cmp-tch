@@ -24,7 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // On Vercel every visit comes through its proxy. On our own server only a proxy on the same machine is believed:
+        // otherwise anyone could write a new address on each try and never reach the limit on wrong passwords.
+        $middleware->trustProxies(at: getenv('VERCEL') ? '*' : ['127.0.0.1', '::1']);
 
         $middleware->prepend(SecurityHeaders::class);
 
