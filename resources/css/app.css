@@ -1310,6 +1310,36 @@ select:not([multiple]):dir(rtl) {
         }
     }
 
+    /* The sections of the home page, drawn a little smaller so more of each shows at once. Their edges stay in line with the bar above. */
+    .home-zoom {
+        --home-zoom: 0.92;
+        zoom: var(--home-zoom);
+    }
+
+    .home-zoom .home-wrap {
+        max-width: calc(1248px / var(--home-zoom));
+        padding-inline: calc(20px / var(--home-zoom));
+    }
+
+    /* An iPhone zooms into a field whose letters are under 16px */
+    .home-zoom :is(input, select, textarea) {
+        font-size: max(1em, calc(16px / var(--home-zoom)));
+    }
+
+    @media (min-width: 640px) {
+        .home-zoom {
+            --home-zoom: 0.85;
+        }
+
+        .home-zoom .home-wrap {
+            padding-inline: calc(24px / var(--home-zoom));
+        }
+
+        .home-zoom :is(input, select, textarea) {
+            font-size: 1rem;
+        }
+    }
+
     /* The top of the home page: a desk seen from above, upright for a phone, and dark in the dark look (HomeDesk.vue) */
     .home-desk {
         --desk: #E9EAE8;

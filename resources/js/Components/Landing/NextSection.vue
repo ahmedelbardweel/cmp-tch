@@ -16,8 +16,8 @@ const WHERE = {
     top: 'absolute bottom-5 inset-x-0 pointer-events-none',
 };
 const go = () => {
-    let next = root.value.nextElementSibling || root.value.parentElement.nextElementSibling;
-    while (next && !next.matches('section')) next = next.nextElementSibling;
+    // The first named section that comes after this arrow in the page
+    const next = [...document.querySelectorAll('main section[id]')].find((section) => root.value.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING);
     next?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
 </script>

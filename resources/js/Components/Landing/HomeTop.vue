@@ -36,7 +36,7 @@ const lines = computed(() => [
     <!-- As tall as the screen, with the bar lying over it, on the picture of a teacher's desk -->
     <section class="home-desk relative isolate flex items-center justify-center text-center px-5 sm:px-6 pt-36 pb-14 sm:pt-24 sm:pb-20">
         <HomeDesk />
-        <div class="w-full max-w-[820px]">
+        <div class="home-zoom w-full max-w-[960px]">
             <TypedTitle :title="title" :lines="lines" />
             <p v-if="text" class="hero-in mt-3 sm:mt-5 text-base sm:text-[19px] lg:text-[21px] xl:text-[clamp(24px,1.5vw,30px)] text-ink-secondary leading-[1.9] text-balance max-w-[500px] lg:max-w-[540px] xl:max-w-[740px] mx-auto">{{ text }}</p>
             <div class="home-top-actions mt-6 xl:mt-8 flex flex-col sm:flex-row sm:justify-center gap-2.5 sm:gap-3">
