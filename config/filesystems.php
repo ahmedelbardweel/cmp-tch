@@ -69,6 +69,9 @@ return [
 
     ],
 
+    // New uploads stay on this server. Vercel keeps nothing on its disk, so there they go to Cloudflare R2.
+    'uploads_on_server' => (bool) env('UPLOADS_ON_SERVER', ! env('VERCEL')),
+
     /*
     |--------------------------------------------------------------------------
     | Symbolic Links
@@ -82,6 +85,9 @@ return [
 
     'links' => [
         public_path('storage') => storage_path('app/public'),
+        // Pictures and videos everyone may see, given by the web server itself: it answers any address that ends
+        // in .mp4 or .jpg without asking the site, and a video plays and seeks faster this way.
+        public_path('media') => storage_path('app/private/public-media'),
     ],
 
 ];

@@ -42,8 +42,8 @@ const submit = async () => {
                 direct.r2_name = sent.filename;
                 file = null;
             }
-        } catch {
-            uploadError.value = r2ErrorMessage(locale.value);
+        } catch (error) {
+            uploadError.value = r2ErrorMessage(locale.value, error);
             return;
         } finally {
             sending.value = false;

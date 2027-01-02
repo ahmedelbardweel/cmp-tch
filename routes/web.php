@@ -225,6 +225,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
 
     // Direct Browser-to-R2 Pre-Signed Upload Endpoint (bypasses Vercel 4.5MB limit)
     Route::post('/r2/presign-upload', [R2UploadController::class, 'presign'])->middleware('throttle:240,1,presign')->name('r2.presign');
+    Route::post('/uploads/part', [R2UploadController::class, 'part'])->middleware('throttle:1200,1,upload-part')->name('uploads.part');
 
     // Digital Store — Buyer History & Admin Management
     Route::get('/my-purchases', [StoreController::class, 'myOrders'])->name('store.my-purchases');

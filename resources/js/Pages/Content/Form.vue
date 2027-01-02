@@ -209,8 +209,8 @@ const submit = async (status = '') => {
             if (res.usedR2) viaR2.push({ key: res.key, name: res.filename, size: file.size, audience });
             else viaServer.push([file, audience]);
         }
-    } catch {
-        problem.value = r2ErrorMessage(locale.value);
+    } catch (error) {
+        problem.value = r2ErrorMessage(locale.value, error);
         return;
     } finally {
         uploading.value = false;

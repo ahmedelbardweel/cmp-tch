@@ -9,7 +9,8 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Stores uploads outside the public folder: Cloudflare R2 when configured, the private local disk otherwise.
+ * Stores uploads outside the public folder: on the private local disk of the server, or on Cloudflare R2 where the
+ * server keeps nothing (see filesystems.uploads_on_server). Files already on R2 are still read from there.
  *
  * Saved paths look like "r2:key" or "local:key". Older rows hold "/uploads/...".
  */
@@ -36,6 +37,12 @@ class PrivateFileStorage
 
     public function __construct(private readonly R2StorageService $r2) {}
 
+    /** Whether new uploads go to R2 */
+    public function sendsToR2(): bool
+    {
+        return ! config('filesystems.uploads_on_server') && $this->r2->isConfigured();
+    }
+
     public function newKey(string $folder, string $extension): string
     {
         return $folder.'/'.date('Y/m').'/'.Str::uuid().'.'.$extension;
@@ -53,13 +60,14 @@ class PrivateFileStorage
         $key = $this->newKey($folder, $extension);
 
         try {
-            if ($this->r2->isConfigured()) {
+            if ($this->sendsToR2()) {
                 $contents = file_get_contents($file->getRealPath());
                 $stored = $contents !== false
                     && $this->r2->putObject($key, $contents, $file->getMimeType() ?: 'application/octet-stream');
                 $path = self::R2.$key;
             } else {
                 $stored = Storage::disk('local')->putFileAs(dirname($key), $file, basename($key)) !== false;
+                $this->letWebServerRead($key);
                 $path = self::LOCAL.$key;
             }
         } catch (\Throwable $e) {
@@ -70,8 +78,8 @@ class PrivateFileStorage
         if (! $stored) {
             throw ValidationException::withMessages([
                 $field => app()->getLocale() === 'ar'
-                    ? 'تعذر حفظ الملف. تأكد من ربط تخزين Cloudflare R2 في إعدادات الاستضافة.'
-                    : 'Could not store the file. Make sure Cloudflare R2 storage is connected.',
+                    ? 'تعذر حفظ الملف. قد تكون مساحة السيرفر ممتلئة.'
+                    : 'Could not store the file. The server may be out of space.',
             ]);
         }
 
@@ -79,7 +87,7 @@ class PrivateFileStorage
     }
 
     /**
-     * Accept a key the browser uploaded straight to R2, only if it has the shape our presign endpoint issues.
+     * Accept the key of a file the browser already sent, only if it has the shape our presign endpoint issues.
      */
     public function assertDirectKey(string $key, string $folder, string $field): string
     {
@@ -95,7 +103,30 @@ class PrivateFileStorage
 
     public function fromDirectUpload(string $key, string $folder, string $field): string
     {
-        return self::R2.$this->assertDirectKey($key, $folder, $field);
+        $this->assertDirectKey($key, $folder, $field);
+        if ($this->localPath(self::LOCAL.$key) !== null) {
+            return self::LOCAL.$key;
+        }
+        if (! $this->sendsToR2()) {
+            throw ValidationException::withMessages([
+                $field => app()->getLocale() === 'ar' ? 'لم يكتمل رفع الملف. ارفعه مرة أخرى.' : 'The file did not arrive. Upload it again.',
+            ]);
+        }
+
+        return self::R2.$key;
+    }
+
+    /** The web server gives public pictures and videos by itself (the link public/media), often as another user of the machine */
+    public function letWebServerRead(string $key): void
+    {
+        if (! str_starts_with($key, 'public-media/')) {
+            return;
+        }
+        $root = Storage::disk('local')->path('');
+        @chmod($root.$key, 0644);
+        for ($folder = dirname($key); $folder !== '.'; $folder = dirname($folder)) {
+            @chmod($root.$folder, 0755);
+        }
     }
 
     /** Public address of a file stored in the "public-media" folder. */

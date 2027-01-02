@@ -41,7 +41,7 @@ class StoreAdminController extends Controller
             ->get()
             ->makeVisible(['file_url', 'file_path', 'file_disk', 'second_file']);
 
-        $hasCloudStorage = $this->r2->isConfigured();
+        $hasCloudStorage = config('filesystems.uploads_on_server') || $this->r2->isConfigured();
 
         return Inertia::render('Store/Manage', [
             'categories' => $categories,
@@ -370,20 +370,15 @@ class StoreAdminController extends Controller
         if ($data['file_source'] === StoreProduct::SOURCE_EXTERNAL) {
             $payload['file_url'] = $data['file_url'] ?? $existing?->file_url;
         } elseif (! empty($data['r2_file_key'])) {
-            app(PrivateFileStorage::class)->assertDirectKey($data['r2_file_key'], 'store-products', 'file_upload');
-            if ($existing && $existing->file_path && $existing->file_disk === 'r2') {
-                try {
-                    $this->r2->deleteObject($existing->file_path);
-                } catch (\Throwable) {
-                }
-            }
-            $payload['file_disk'] = 'r2';
+            $stored = app(PrivateFileStorage::class)->fromDirectUpload($data['r2_file_key'], 'store-products', 'file_upload');
+            $this->deleteFileOf($existing);
+            $payload['file_disk'] = Str::before($stored, ':');
             $payload['file_path'] = $data['r2_file_key'];
             $payload['file_name'] = ($data['r2_file_name'] ?? null) ?: basename($data['r2_file_key']);
             $payload['file_format'] = strtoupper(pathinfo($payload['file_name'], PATHINFO_EXTENSION) ?: 'PPTX');
         } elseif ($request->hasFile('file_upload')) {
             $file = $request->file('file_upload');
-            $useR2 = $this->r2->isConfigured();
+            $useR2 = app(PrivateFileStorage::class)->sendsToR2();
             $disk = $useR2 ? 'r2' : 'local';
 
             if (! $useR2 && ! is_writable(storage_path('app'))) {
@@ -417,16 +412,7 @@ class StoreAdminController extends Controller
                 ]);
             }
 
-            if ($existing && $existing->file_path && $existing->file_disk) {
-                try {
-                    if ($existing->file_disk === 'r2') {
-                        $this->r2->deleteObject($existing->file_path);
-                    } elseif ($existing->file_disk !== 'samples') {
-                        Storage::disk($existing->file_disk)->delete($existing->file_path);
-                    }
-                } catch (\Throwable) {
-                }
-            }
+            $this->deleteFileOf($existing);
 
             $payload['file_disk'] = $disk;
             $payload['file_path'] = $storedPath;
@@ -435,6 +421,22 @@ class StoreAdminController extends Controller
         }
 
         return $payload;
+    }
+
+    private function deleteFileOf(?StoreProduct $product): void
+    {
+        if (! $product?->file_path || ! $product->file_disk) {
+            return;
+        }
+
+        try {
+            if ($product->file_disk === 'r2') {
+                $this->r2->deleteObject($product->file_path);
+            } elseif ($product->file_disk !== 'samples') {
+                Storage::disk($product->file_disk)->delete($product->file_path);
+            }
+        } catch (\Throwable) {
+        }
     }
 
     /**

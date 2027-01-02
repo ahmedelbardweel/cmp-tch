@@ -33,8 +33,8 @@ export async function sendHomeVideo(file, { signal, locale, onStep }) {
             if (!signal.aborted) onStep({ compressing: false, progress });
         });
         url = sent.usedR2 ? sent.key.replace(/^public-media/, '/media') : await sendThroughSite(ready);
-    } catch {
-        throw new Error(r2ErrorMessage(locale));
+    } catch (error) {
+        throw new Error(r2ErrorMessage(locale, error));
     }
     signal.throwIfAborted();
 

@@ -119,10 +119,10 @@ const submit = async () => {
                 attachment = null;
             }
         }
-    } catch {
+    } catch (error) {
         if (run.signal.aborted) return;
         progress.value = null;
-        uploadError.value = r2ErrorMessage(locale.value);
+        uploadError.value = r2ErrorMessage(locale.value, error);
         return;
     } finally {
         // A cancelled run must not touch the state of a newer one
