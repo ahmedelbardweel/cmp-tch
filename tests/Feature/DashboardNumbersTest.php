@@ -67,6 +67,23 @@ class DashboardNumbersTest extends TestCase
         $this->assertCount(12, $numbers['months']);
     }
 
+    public function test_today_begins_at_midnight_in_saudi_arabia(): void
+    {
+        // Half past midnight on the 15th there, and still the 14th in UTC
+        $this->travelTo('2026-12-14 21:30:00');
+        $this->paid(100, '2026-12-14 21:10:00');
+        $this->paid(60, '2026-12-14 20:50:00');
+        $this->paid(5, '2026-12-08 20:50:00');
+
+        $today = app(DashboardNumbers::class)->for($this->admin, 'today');
+        $this->assertSame(['total' => 100.0, 'change' => null, 'points' => [0.0, 0.0, 0.0, 0.0, 0.0, 60.0, 100.0]], $today['cards']['revenue']);
+        $this->assertSame(['2026-12-09', 7], [$today['since'], $today['days']]);
+        $this->assertSame(1, $today['visits']['counted']);
+
+        $week = app(DashboardNumbers::class)->for($this->admin, 'week');
+        $this->assertSame([160.0, 3100], [$week['cards']['revenue']['total'], $week['cards']['revenue']['change']]);
+    }
+
     public function test_a_refund_leaves_the_net_revenue_once(): void
     {
         $this->paid(100, '2026-12-15 01:00:00');
@@ -100,8 +117,9 @@ class DashboardNumbersTest extends TestCase
             ->where('numbers.plans.1.total', 1)
             ->has('numbers.subjects')->has('numbers.services'));
         foreach (['?period=nothing', '?period[]=month', ''] as $query) {
-            $this->get('/dashboard'.$query)->assertInertia(fn (Page $p) => $p->where('numbers.period', 'year')->where('numbers.cards.subscriptions.total', 4));
+            $this->get('/dashboard'.$query)->assertInertia(fn (Page $p) => $p->where('numbers.period', 'today')->where('numbers.cards.subscriptions.total', 0));
         }
+        $this->get('/dashboard?period=year')->assertInertia(fn (Page $p) => $p->where('numbers.cards.subscriptions.total', 4));
     }
 
     public function test_staff_get_only_the_numbers_they_may_see(): void

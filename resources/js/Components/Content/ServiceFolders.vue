@@ -1,15 +1,13 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Folder, FolderOpen, FolderPlus } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
-import { askConfirm } from '../../utils/confirm';
-import ActionBar from '../UI/ActionBar.vue';
 import AppInput from '../UI/AppInput.vue';
 import FormCard from '../Form/FormCard.vue';
 import FormSection from '../Form/FormSection.vue';
 import SideRow from './SideRow.vue';
 
-// The person's own folders of services, above the sections. A card is dragged onto a folder,
+// The person's own folders of services, in the box at the top of the page (FolderBar shows the open one). A card is dragged onto a folder,
 // or moved from its three dots, which also works on a phone.
 const props = defineProps({
     // From useServiceFolders
@@ -24,7 +22,18 @@ const count = (folder) => props.types.filter((type) => folder.types.includes(typ
 
 // Dragging. The folder under the card lights up, and takes it in with a small jump
 const over = ref('');
-watch(() => props.box.dragged, () => { over.value = ''; });
+const place = ref(null);
+// While a card from further down is dragged, the row comes to the top of the screen
+const floating = reactive({ on: false, style: {}, height: '' });
+watch(() => props.box.dragged, (type) => {
+    over.value = '';
+    floating.on = false;
+    const box = type && place.value?.getBoundingClientRect();
+    if (!box || box.top >= 70) return;
+    floating.height = `${box.height}px`;
+    floating.style = { left: `${box.left - 12}px`, width: `${box.width + 24}px` };
+    floating.on = true;
+});
 const jump = (el) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     el.animate([{ scale: 1.06 }, { scale: 0.94 }, { scale: 1.04 }, { scale: 1 }], { duration: 380, easing: 'ease-out' });
@@ -33,18 +42,19 @@ const drop = (id, el) => {
     const type = props.box.dragged;
     props.box.dragged = null;
     if (!type) return;
-    if (id === NEW) return startNaming(null, type);
+    if (id === NEW) return startNaming(type);
     jump(el);
     if (props.box.folderOf(type)?.id !== id) props.box.move(type, id);
 };
 
 // Naming a new folder or an old one
 const name = ref('');
-const startNaming = (folder, type = null) => {
-    name.value = folder?.name || '';
+const startNaming = (type = null) => { props.box.naming = { type }; };
+watch(() => props.box.naming, (now) => {
+    if (!now) return;
+    name.value = props.box.folders.find((f) => f.id === now.id)?.name || '';
     props.box.error = '';
-    props.box.naming = { id: folder?.id, type };
-};
+});
 const clean = computed(() => name.value.trim());
 const wrong = computed(() => {
     if (clean.value.length > 40) return t('الاسم طويل، اجعله 40 حرفًا أو أقل', 'The name is too long: 40 letters at most');
@@ -64,7 +74,7 @@ watch(() => props.box.moving, (type) => {
     props.box.error = '';
     if (!props.box.folders.length) {
         props.box.moving = null;
-        return startNaming(null, type);
+        return startNaming(type);
     }
     choice.value = props.box.folderOf(type)?.id || '';
 });
@@ -74,25 +84,22 @@ const saveChoice = () => {
     const done = () => { props.box.moving = null; };
     if (choice.value !== NEW) return props.box.move(type, choice.value, done);
     done();
-    startNaming(null, type);
+    startNaming(type);
 };
 
-const remove = async () => {
-    const folder = props.box.current;
-    if (await askConfirm(t(`حذف مجلد «${folder.name}»؟ تبقى خدماته وملفاتها كما هي.`, `Delete the folder "${folder.name}"? Its services and files stay.`), 'delete')) props.box.remove(folder.id);
-};
 const chip = 'shrink-0 min-h-[42px] px-3.5 rounded-full border text-sm inline-flex items-center gap-2 whitespace-nowrap transition cursor-pointer focus:outline-none focus-visible:border-ink-muted [&>*]:pointer-events-none';
 const lit = 'bg-primary-soft border-accent text-ink font-bold scale-[1.06]';
 </script>
 
 <template>
-    <!-- Stays in sight while a card from further down is dragged -->
-    <div :class="['space-y-3', box.dragged ? 'sticky top-[76px] z-20 rounded-ctl bg-canvas shadow-[0_0_0_10px_var(--color-canvas)]' : '']">
+    <div ref="place" class="min-w-0 sm:flex-1" :style="floating.on ? { height: floating.height } : null">
+        <Teleport to="body" :disabled="!floating.on">
+        <div :class="floating.on ? 'sheet fixed top-[72px] z-40 p-3 rounded-card border border-border bg-surface' : ''" :style="floating.on ? floating.style : null">
         <SideRow :active="box.current?.id || ''" :items="box.folders" data-tour="folders" :aria-label="t('مجلداتي', 'My folders')" class="py-1">
             <button
                 type="button"
                 :class="[chip, over === NEW ? lit : ['border-dashed border-border-strong text-ink font-medium hover:bg-surface', box.dragged ? 'bg-surface' : '']]"
-                @click="startNaming(null)"
+                @click="startNaming()"
                 @dragenter.prevent="over = NEW"
                 @dragover.prevent
                 @dragleave="over === NEW && (over = '')"
@@ -116,15 +123,8 @@ const lit = 'bg-primary-soft border-accent text-ink font-bold scale-[1.06]';
                 <span :class="['text-xs tabular-nums', box.current?.id === folder.id ? 'text-accent' : 'text-ink-muted']">{{ count(folder) }}</span>
             </button>
         </SideRow>
-
-        <div v-if="box.current" data-folder-open class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="min-w-0 text-base font-bold text-ink break-words">{{ box.current.name }}</h2>
-            <ActionBar>
-                <button type="button" @click="box.toggle(box.current.id)">{{ t('كل الخدمات', 'All services') }}</button>
-                <button type="button" @click="startNaming(box.current)">{{ t('تعديل الاسم', 'Rename') }}</button>
-                <button type="button" class="is-danger" @click="remove">{{ t('حذف المجلد', 'Delete folder') }}</button>
-            </ActionBar>
         </div>
+        </Teleport>
 
         <FormCard
             v-if="box.naming"

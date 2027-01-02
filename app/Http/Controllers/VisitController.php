@@ -49,7 +49,7 @@ class VisitController extends Controller
 
         $period = $request->query('period');
         // Without a choice, the days that the dashboard opens with
-        $period = is_string($period) && isset(VisitNumbers::PERIODS[$period]) ? $period : 'year';
+        $period = is_string($period) && isset(VisitNumbers::PERIODS[$period]) ? $period : 'today';
 
         return Inertia::render('Visits/Index', [
             'numbers' => $numbers->for($period),

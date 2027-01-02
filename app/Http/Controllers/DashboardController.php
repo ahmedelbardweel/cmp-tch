@@ -71,7 +71,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'stats' => $stats,
-            'numbers' => $this->numbers->for($user, in_array($request->query('period'), array_keys(DashboardNumbers::PERIODS), true) ? $request->query('period') : 'year'),
+            'numbers' => $this->numbers->for($user, in_array($request->query('period'), array_keys(DashboardNumbers::PERIODS), true) ? $request->query('period') : 'today'),
             'recentLogs' => $recentLogs,
             'needsUpdate' => $needsUpdate,
         ]);

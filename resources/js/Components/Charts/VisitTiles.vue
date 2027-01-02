@@ -24,11 +24,13 @@ const cards = computed(() => {
     const { totals, today, points, since, days, subscriptions } = props.row;
     const part = (n) => (totals.people ? Math.round((n / totals.people) * 100) : 0);
     const rest = (n) => (totals.people ? 100 - part(n) : 0);
+    // Under longer periods the dashboard also says how many came today
+    const withToday = props.href && props.row.counted !== 1;
     const now = (n) => t(`اليوم: ${amount(n)}`, `Today: ${amount(n)}`);
     const theirs = (n) => t(`زياراتهم: ${amount(n)}`, `Their visits: ${amount(n)}`);
     return [
-        { id: 'visits', kind: 'live', label: t('كل الزيارات', 'All visits'), note: props.href ? now(today.visits) : t('من زار 4 مرات يُحسب 4', 'Four times is four') },
-        { id: 'people', kind: 'people', label: t('الأشخاص المختلفون', 'Different people'), note: props.href ? now(today.people) : t('من زار 4 مرات يُحسب 1', 'Four times is one') },
+        { id: 'visits', kind: 'live', label: t('كل الزيارات', 'All visits'), note: withToday ? now(today.visits) : t('من زار 4 مرات يُحسب 4', 'Four times is four') },
+        { id: 'people', kind: 'people', label: t('الأشخاص المختلفون', 'Different people'), note: withToday ? now(today.people) : t('من زار 4 مرات يُحسب 1', 'Four times is one') },
         { id: 'members', kind: 'bars', label: t('زوار بحساب', 'With an account'), share: part(totals.members), note: theirs(totals.member_visits) },
         { id: 'guests', kind: 'pulse', label: t('زوار بدون حساب', 'Without an account'), share: rest(totals.members), note: theirs(totals.guest_visits) },
         ...(subscriptions ? [

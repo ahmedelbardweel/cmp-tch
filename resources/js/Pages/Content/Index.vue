@@ -16,6 +16,7 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import FillSite from '../../Components/Content/FillSite.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import FolderBar from '../../Components/Content/FolderBar.vue';
 import ServiceFolders from '../../Components/Content/ServiceFolders.vue';
 import ServiceGroups from '../../Components/Content/ServiceGroups.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
@@ -140,8 +141,9 @@ const view = computed(() => {
             </select>
             <AppButton action="add" data-tour="add" v-if="canPlan" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">{{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
-        <template v-else-if="curriculum && !search && canAdd && (openType ? typeFiles.length : usedTypes.length)" #toolbar>
-            <AppButton action="add" v-if="!openType" data-tour="add" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
+        <template v-else-if="curriculum && !search && (openType ? canAdd && typeFiles.length : usedTypes.length && (canAdd || box.folders))" #toolbar>
+            <ServiceFolders v-if="!openType && box.folders" :box="box" :types="usedTypes" />
+            <AppButton action="add" v-if="!openType && canAdd" data-tour="add" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
             <Link v-if="openType" :href="addUrl" data-tour="add-file" class="sm:ms-auto max-sm:w-full">
                 <AppButton action="add" class="w-full">{{ t('إضافة محتوى', 'Add content') }}</AppButton>
             </Link>
@@ -264,7 +266,7 @@ const view = computed(() => {
                         </AppSelect>
                     </FormSection>
                 </FormCard>
-                <ServiceFolders v-if="box.folders && usedTypes.length" :box="box" :types="usedTypes" />
+                <FolderBar :box="box" />
                 <ServiceGroups :groups="groups" :active="group" @choose="choose" />
                 <FileTypeCards v-if="inFolder.length" :types="within(inFolder)" :files="files" :url="typeUrl" :box="box" />
                 <AppCard v-else-if="usedTypes.length"><EmptyState icon="content" :text="t('المجلد فارغ هنا. ارجع إلى «كل الخدمات» واسحب إليه خدمة، أو انقلها من النقاط الثلاث.', 'Nothing here yet. Go back to all services and drag one in, or move it from its three dots.')" /></AppCard>

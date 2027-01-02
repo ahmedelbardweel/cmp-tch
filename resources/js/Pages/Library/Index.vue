@@ -11,6 +11,7 @@ import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
+import FolderBar from '../../Components/Content/FolderBar.vue';
 import ServiceFolders from '../../Components/Content/ServiceFolders.vue';
 import ServiceGroups from '../../Components/Content/ServiceGroups.vue';
 import ServiceArranger from '../../Components/Content/ServiceArranger.vue';
@@ -118,8 +119,9 @@ const view = computed(() => {
 
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <!-- Everything that can be done on the page -->
-        <template v-if="curriculum && !search && !choosing && !openType && layout && usedTypes.length > 1" #toolbar>
-            <AppButton data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
+        <template v-if="curriculum && !search && !choosing && !openType && layout && usedTypes.length" #toolbar>
+            <ServiceFolders v-if="!arranging" :box="box" :types="visible" />
+            <AppButton v-if="usedTypes.length > 1" data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
                 <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب الخدمات', 'Arrange services') }}
             </AppButton>
         </template>
@@ -177,7 +179,7 @@ const view = computed(() => {
                     @cancel="arranging = false"
                 />
                 <template v-else-if="files.length">
-                    <ServiceFolders v-if="box.folders" :box="box" :types="visible" />
+                    <FolderBar :box="box" />
                     <ServiceGroups :groups="groups" :active="group" @choose="choose" />
                     <FileTypeCards v-if="cards.length" :types="cards" :files="files" :url="typeUrl" :starred="layout?.starred" :box="box" @star="star" />
                     <AppCard v-else-if="box.current && !hiddenCount"><EmptyState icon="content" :text="emptyFolder" /></AppCard>

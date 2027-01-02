@@ -85,7 +85,7 @@ const period = computed({
         <section v-if="cards.length || numbers.visits" data-tour="numbers" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-base font-bold text-ink">{{ t('أرقام الموقع', 'Site numbers') }}</h2>
-                <FormChoice v-model="period" data-tour="period" class="max-sm:w-full sm:w-72" :label="t('الفترة', 'Period')" :options="[['month', t('30 يومًا', '30 days')], ['quarter', t('90 يومًا', '90 days')], ['year', t('سنة', 'Year')]]" />
+                <FormChoice v-model="period" data-tour="period" class="max-sm:w-full sm:w-80" :label="t('الفترة', 'Period')" :options="[['year', t('سنة', 'Year')], ['month', t('30 يومًا', '30 days')], ['week', t('7 أيام', '7 days')], ['today', t('اليوم', 'Today')]]" />
             </div>
             <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
                 <StatTile v-for="card in cards" :key="card.href" v-bind="card" />

@@ -135,7 +135,7 @@ class SiteVisitsTest extends TestCase
             $day = now()->subDays($ago);
             SiteVisit::create(['user_id' => $teacher->id, 'visitor' => (string) Str::uuid(), 'day' => $day->toDateString(), 'started_at' => $day, 'last_seen_at' => $day]);
         }
-        foreach (['month' => [30, 10], 'quarter' => [90, 15], 'year' => [365, 12]] as $period => [$days, $count]) {
+        foreach (['week' => [7, 7], 'month' => [30, 10], 'year' => [365, 12]] as $period => [$days, $count]) {
             // The division the other cards use
             $expected = array_fill(0, $count, 0);
             foreach (range(0, $days - 1) as $n) {
@@ -253,7 +253,7 @@ class SiteVisitsTest extends TestCase
         $this->assertSame(0, SiteVisit::count());
         // Without a choice the page shows the same days as the dashboard
         $this->get('/visits')->assertInertia(fn (Page $page) => $page
-            ->where('numbers.period', 'year')->where('numbers.began', null)->where('numbers.cards.counted', 365)->has('numbers.cards.points.visits', 12)->has('numbers.daily', 30)->where('numbers.cards.totals.visits', 0)->where('canReset', true));
+            ->where('numbers.period', 'today')->where('numbers.began', null)->where('numbers.cards.counted', 1)->has('numbers.cards.points.visits', 7)->has('numbers.daily', 7)->where('numbers.cards.totals.visits', 0)->where('canReset', true));
 
         // Whoever comes next is counted
         $this->here($guest);
@@ -270,7 +270,7 @@ class SiteVisitsTest extends TestCase
     {
         $this->get('/visits')->assertRedirect('/login');
         $this->actingAs($this->person(Role::TEACHER))->get('/visits')->assertForbidden();
-        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'year')->where('numbers.began', null)->where('numbers.cards.totals.visits', 0));
+        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'today')->where('numbers.began', null)->where('numbers.cards.totals.visits', 0));
     }
 
     public function test_visits_outlive_the_account(): void
