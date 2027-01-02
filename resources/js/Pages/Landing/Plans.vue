@@ -18,7 +18,7 @@ const text = computed(() => t(props.landing.pricing_subtitle_ar, props.landing.p
 </script>
 
 <template>
-    <Head :title="t('الباقات', 'Plans')" />
+    <Head :title="t('قائمة الأسعار', 'Price list')" />
 
     <PublicLayout :landing="landing">
         <section class="home-wrap py-10 sm:py-[60px] space-y-6 sm:space-y-8">

@@ -69,7 +69,7 @@ const daysText = (n) => {
             </div>
 
             <p class="text-center">
-                <Link href="/plans" class="inline-flex items-center gap-2 min-h-[44px] text-[15px] sm:text-[16px] font-semibold text-accent hover:underline">{{ t('مزايا كل باقة وكود الخصم', 'What each plan has, and coupons') }}<ArrowLeft class="w-4 h-4 ltr:rotate-180" :stroke-width="2" aria-hidden="true" /></Link>
+                <Link href="/plans" class="inline-flex items-center gap-2 min-h-[44px] text-[15px] sm:text-[16px] font-semibold text-accent hover:underline">{{ t('المزايا وكود الخصم', 'What you get, and coupons') }}<ArrowLeft class="w-4 h-4 ltr:rotate-180" :stroke-width="2" aria-hidden="true" /></Link>
             </p>
         </div>
     </section>

@@ -7,7 +7,6 @@ import PublicLayout from '../Layouts/PublicLayout.vue';
 import ContactSection from '../Components/Landing/ContactSection.vue';
 import HomeApp from '../Components/Landing/HomeApp.vue';
 import HomeFeatures from '../Components/Landing/HomeFeatures.vue';
-import HomeFinder from '../Components/Landing/HomeFinder.vue';
 import HomeLicencePanel from '../Components/Landing/HomeLicencePanel.vue';
 import HomePaths from '../Components/Landing/HomePaths.vue';
 import HomePlans from '../Components/Landing/HomePlans.vue';
@@ -23,7 +22,6 @@ const props = defineProps({
     landing: { type: Object, required: true },
     reviews: { type: Array, default: () => [] },
     license: { type: Object, default: null },
-    subjects: { type: Array, default: () => [] },
     services: { type: Array, default: () => [] },
     plans: { type: Array, default: () => [] },
 });
@@ -64,10 +62,6 @@ const openFaq = ref(0);
             </div>
             <div class="home-part">
                 <HomeFeatures :services="services" />
-                <NextSection />
-            </div>
-            <div v-if="subjects.length" class="home-part">
-                <HomeFinder :subjects="subjects" />
                 <NextSection />
             </div>
             <div v-if="extra.show_app ?? true" class="home-part">

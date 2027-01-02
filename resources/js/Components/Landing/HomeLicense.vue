@@ -40,7 +40,7 @@ const steps = computed(() => [
                         {{ signedIn ? t('افتح الرخصة المهنية', 'Open the licence') : license.free ? t('جرّب الجزء المجاني', 'Try the free part') : t('ابدأ الاستعداد', 'Start preparing') }}
                         <ArrowLeft class="w-[18px] h-[18px] shrink-0 ltr:rotate-180" :stroke-width="2" aria-hidden="true" />
                     </Link>
-                    <Link v-if="hasPlans && !signedIn" href="/plans" class="home-btn max-sm:w-full border border-border-strong text-ink hover:bg-surface">{{ t('الباقات', 'Plans') }}</Link>
+                    <Link v-if="hasPlans && !signedIn" href="/plans" class="home-btn max-sm:w-full border border-border-strong text-ink hover:bg-surface">{{ t('قائمة الأسعار', 'Price list') }}</Link>
                 </div>
             </div>
             <div class="home-dots rounded-[20px] bg-panel px-4 py-10 grid place-items-center overflow-hidden">
