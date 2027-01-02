@@ -10,24 +10,38 @@ const openId = ref('');
  */
 export const useServiceFolders = (source) => {
     const folders = ref(source());
-    watch(source, (value) => { folders.value = value; });
     const busy = ref(false);
     const error = ref('');
 
-    // Shown at once, then saved
-    const save = (next, done) => {
-        const before = folders.value;
-        folders.value = next;
+    // Shown at once, then saved. One save at a time: two together could arrive in the other order and lose the newer one.
+    // What changes meanwhile waits, and goes as one list.
+    let waiting = null;
+    watch(source, (value) => { if (!busy.value) folders.value = value; });
+    const send = () => {
+        const { list, done } = waiting;
+        waiting = null;
         busy.value = true;
         error.value = '';
-        router.put('/service-folders', { folders: next }, {
+        router.put('/service-folders', { folders: list }, {
             only: ['serviceFolders'],
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => done?.(),
-            onError: (errors) => { folders.value = before; error.value = Object.values(errors)[0]; },
-            onFinish: () => { busy.value = false; },
+            onSuccess: () => done.forEach((run) => run()),
+            onError: (errors) => {
+                waiting = null;
+                folders.value = source();
+                error.value = Object.values(errors)[0];
+            },
+            onFinish: () => {
+                busy.value = false;
+                if (waiting) send();
+            },
         });
+    };
+    const save = (list, done) => {
+        folders.value = list;
+        waiting = { list, done: [...(waiting?.done || []), ...(done ? [done] : [])] };
+        if (!busy.value) send();
     };
     const without = (id) => folders.value.map((f) => ({ ...f, types: f.types.filter((x) => x !== id) }));
     const current = computed(() => folders.value?.find((f) => f.id === openId.value) || null);

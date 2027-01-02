@@ -142,8 +142,9 @@ const view = computed(() => {
             <AppButton action="add" data-tour="add" v-if="canPlan" class="ms-auto" :aria-expanded="addingSubject" @click="addingSubject = !addingSubject">{{ t('إضافة مادة', 'Add subject') }}</AppButton>
         </template>
         <template v-else-if="curriculum && !search && (openType ? canAdd && typeFiles.length : usedTypes.length && (canAdd || box.folders))" #toolbar>
-            <ServiceFolders v-if="!openType && box.folders" :box="box" :types="usedTypes" />
-            <AppButton action="add" v-if="!openType && canAdd" data-tour="add" class="sm:ms-auto max-sm:w-full" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
+            <ServiceFolders v-if="!openType" :box="box" :types="usedTypes">
+                <AppButton action="add" v-if="canAdd" data-tour="add" :aria-expanded="addingService" @click="addingService = !addingService">{{ t('إضافة خدمة', 'Add service') }}</AppButton>
+            </ServiceFolders>
             <Link v-if="openType" :href="addUrl" data-tour="add-file" class="sm:ms-auto max-sm:w-full">
                 <AppButton action="add" class="w-full">{{ t('إضافة محتوى', 'Add content') }}</AppButton>
             </Link>

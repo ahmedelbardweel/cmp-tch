@@ -120,10 +120,11 @@ const view = computed(() => {
     <AppLayout :title="view.title" :intro="view.intro" :back="view.back">
         <!-- Everything that can be done on the page -->
         <template v-if="curriculum && !search && !choosing && !openType && layout && usedTypes.length" #toolbar>
-            <ServiceFolders v-if="!arranging" :box="box" :types="visible" />
-            <AppButton v-if="usedTypes.length > 1" data-tour="arrange" variant="secondary" class="sm:ms-auto max-sm:w-full" :aria-expanded="arranging" @click="arranging = !arranging">
-                <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب الخدمات', 'Arrange services') }}
-            </AppButton>
+            <ServiceFolders :box="box" :types="visible" :quiet="arranging">
+                <AppButton v-if="usedTypes.length > 1" data-tour="arrange" variant="secondary" :aria-expanded="arranging" @click="arranging = !arranging">
+                    <AppIcon name="settings" size="w-4 h-4" class="text-accent" /> {{ t('ترتيب الخدمات', 'Arrange services') }}
+                </AppButton>
+            </ServiceFolders>
         </template>
         <template v-else-if="!choosing && !curriculum && !search" #toolbar>
             <select

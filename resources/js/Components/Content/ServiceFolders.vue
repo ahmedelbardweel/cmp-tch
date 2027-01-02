@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { Folder, FolderOpen, FolderPlus } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
+import AppButton from '../UI/AppButton.vue';
 import AppInput from '../UI/AppInput.vue';
 import FormCard from '../Form/FormCard.vue';
 import FormSection from '../Form/FormSection.vue';
@@ -14,6 +15,8 @@ const props = defineProps({
     box: { type: Object, required: true },
     // The services of this subject, for the numbers on the folders
     types: { type: Array, required: true },
+    // While something else is done with the services, only the button in the slot stays
+    quiet: { type: Boolean, default: false },
 });
 
 const { t, you, nameOf } = useNames();
@@ -58,11 +61,13 @@ watch(() => props.box.naming, (now) => {
 const clean = computed(() => name.value.trim());
 const wrong = computed(() => {
     if (clean.value.length > 40) return t('الاسم طويل، اجعله 40 حرفًا أو أقل', 'The name is too long: 40 letters at most');
-    return props.box.folders.some((f) => f.id !== props.box.naming?.id && f.name === clean.value) ? t('لديك مجلد بهذا الاسم', 'You already have a folder with this name') : '';
+    // While it is saved, the new folder is already in the list
+    return !props.box.busy && props.box.folders.some((f) => f.id !== props.box.naming?.id && f.name === clean.value) ? t('لديك مجلد بهذا الاسم', 'You already have a folder with this name') : '';
 });
 const saveName = () => {
-    const { id, type } = props.box.naming;
-    const done = () => { props.box.naming = null; };
+    const mine = props.box.naming;
+    const { id, type } = mine;
+    const done = () => { if (props.box.naming === mine) props.box.naming = null; };
     if (id) props.box.rename(id, clean.value, done);
     else props.box.add(clean.value, type, done);
 };
@@ -92,14 +97,15 @@ const lit = 'bg-primary-soft border-accent text-ink font-bold scale-[1.06]';
 </script>
 
 <template>
-    <div ref="place" class="min-w-0 sm:flex-1" :style="floating.on ? { height: floating.height } : null">
+    <div v-if="box.folders && !quiet" ref="place" :class="['min-w-0 sm:flex-1', box.folders.length ? '' : 'max-sm:hidden']" :style="floating.on ? { height: floating.height } : null">
         <Teleport to="body" :disabled="!floating.on">
         <div :class="floating.on ? 'sheet fixed top-[72px] z-40 p-3 rounded-card border border-border bg-surface' : ''" :style="floating.on ? floating.style : null">
-        <SideRow :active="box.current?.id || ''" :items="box.folders" data-tour="folders" :aria-label="t('مجلداتي', 'My folders')" class="py-1">
+        <SideRow v-if="box.folders.length || floating.on" :active="box.current?.id || ''" :items="box.folders" :aria-label="t('مجلداتي', 'My folders')" class="py-1">
+            <!-- The button itself is out of sight then -->
             <button
+                v-if="floating.on"
                 type="button"
-                :class="[chip, over === NEW ? lit : ['border-dashed border-border-strong text-ink font-medium hover:bg-surface', box.dragged ? 'bg-surface' : '']]"
-                @click="startNaming()"
+                :class="[chip, over === NEW ? lit : 'border-dashed border-accent/60 bg-surface text-ink font-medium']"
                 @dragenter.prevent="over = NEW"
                 @dragover.prevent
                 @dragleave="over === NEW && (over = '')"
@@ -125,46 +131,62 @@ const lit = 'bg-primary-soft border-accent text-ink font-bold scale-[1.06]';
         </SideRow>
         </div>
         </Teleport>
-
-        <FormCard
-            v-if="box.naming"
-            :title="box.naming.id ? t('تعديل اسم المجلد', 'Rename the folder') : t('مجلد جديد', 'New folder')"
-            :note="box.naming.type ? t(`توضع فيه خدمة «${nameOf(box.naming.type)}»`, `${nameOf(box.naming.type)} goes into it`) : ''"
-            :submit="box.naming.id ? t('حفظ', 'Save') : t('إنشاء المجلد', 'Create folder')"
-            :busy="box.busy"
-            :disabled="!clean || !!wrong"
-            :error="box.error"
-            @submit="saveName"
-            @cancel="box.naming = null"
-        >
-            <FormSection>
-                <AppInput v-model="name" class="wide" :label="t('اسم المجلد', 'Folder name')" :placeholder="you('اكتب اسمًا، مثل: أسبوعي', 'اكتبي اسمًا، مثل: أسبوعي', 'e.g. Weekly')" :error="wrong" required />
-            </FormSection>
-        </FormCard>
-
-        <FormCard
-            v-if="box.moving"
-            :title="t('نقل إلى مجلد', 'Move to a folder')"
-            :note="nameOf(box.moving)"
-            :submit="choice === NEW ? t('التالي', 'Next') : t('نقل', 'Move')"
-            :busy="box.busy"
-            :disabled="!choice || choice === box.folderOf(box.moving)?.id"
-            :error="box.error"
-            @submit="saveChoice"
-            @cancel="box.moving = null"
-        >
-            <FormSection>
-                <div role="group" :aria-label="t('المجلدات', 'Folders')" class="wide grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                        v-for="[id, label] in choices"
-                        :key="id"
-                        type="button"
-                        :aria-pressed="choice === id"
-                        :class="['min-h-[48px] min-w-0 px-4 py-2 rounded-card border text-sm font-medium inline-flex items-center gap-2.5 text-start transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent', choice === id ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink-secondary hover:text-ink hover:border-border-strong']"
-                        @click="choice = id"
-                    ><component :is="id === NEW ? FolderPlus : Folder" class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" /><span class="min-w-0 break-words">{{ label }}</span></button>
-                </div>
-            </FormSection>
-        </FormCard>
     </div>
+
+    <!-- These stay in their place, however many folders there are -->
+    <div class="shrink-0 sm:ms-auto flex gap-2 max-sm:[&>*]:flex-1">
+        <AppButton
+            v-if="box.folders && !quiet"
+            action="add"
+            data-tour="folders"
+            :class="['transition', over === NEW ? 'scale-[1.06]' : '']"
+            @click="startNaming()"
+            @dragenter.prevent="over = NEW"
+            @dragover.prevent
+            @dragleave="over === NEW && !$event.currentTarget.contains($event.relatedTarget) && (over = '')"
+            @drop.prevent="drop(NEW, $event.currentTarget)"
+        >{{ t('مجلد جديد', 'New folder') }}</AppButton>
+        <slot />
+    </div>
+
+    <FormCard
+        v-if="box.naming"
+        :title="box.naming.id ? t('تعديل اسم المجلد', 'Rename the folder') : t('مجلد جديد', 'New folder')"
+        :note="box.naming.type ? t(`توضع فيه خدمة «${nameOf(box.naming.type)}»`, `${nameOf(box.naming.type)} goes into it`) : ''"
+        :submit="box.naming.id ? t('حفظ', 'Save') : t('إنشاء المجلد', 'Create folder')"
+        :busy="box.busy"
+        :disabled="!clean || !!wrong"
+        :error="box.error"
+        @submit="saveName"
+        @cancel="box.naming = null"
+    >
+        <FormSection>
+            <AppInput v-model="name" class="wide" :label="t('اسم المجلد', 'Folder name')" :placeholder="you('اكتب اسمًا، مثل: أسبوعي', 'اكتبي اسمًا، مثل: أسبوعي', 'e.g. Weekly')" :error="wrong" required />
+        </FormSection>
+    </FormCard>
+
+    <FormCard
+        v-if="box.moving"
+        :title="t('نقل إلى مجلد', 'Move to a folder')"
+        :note="nameOf(box.moving)"
+        :submit="choice === NEW ? t('التالي', 'Next') : t('نقل', 'Move')"
+        :busy="box.busy"
+        :disabled="!choice || choice === box.folderOf(box.moving)?.id"
+        :error="box.error"
+        @submit="saveChoice"
+        @cancel="box.moving = null"
+    >
+        <FormSection>
+            <div role="group" :aria-label="t('المجلدات', 'Folders')" class="wide grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                    v-for="[id, label] in choices"
+                    :key="id"
+                    type="button"
+                    :aria-pressed="choice === id"
+                    :class="['min-h-[48px] min-w-0 px-4 py-2 rounded-card border text-sm font-medium inline-flex items-center gap-2.5 text-start transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent', choice === id ? 'bg-primary border-primary text-white' : 'bg-surface border-border text-ink-secondary hover:text-ink hover:border-border-strong']"
+                    @click="choice = id"
+                ><component :is="id === NEW ? FolderPlus : Folder" class="w-4 h-4 shrink-0" :stroke-width="1.75" aria-hidden="true" /><span class="min-w-0 break-words">{{ label }}</span></button>
+            </div>
+        </FormSection>
+    </FormCard>
 </template>
