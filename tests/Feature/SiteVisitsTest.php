@@ -238,7 +238,26 @@ class SiteVisitsTest extends TestCase
         $this->here('staff');
         $this->here((string) Str::uuid(), $this->person(Role::CONTENT_MANAGER));
         $this->here((string) Str::uuid(), null, null, 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
+        $this->here((string) Str::uuid(), null, null, 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Claude/20.1 Chrome/156.0 Safari/537.36');
         $this->assertSame(0, SiteVisit::count());
+    }
+
+    public function test_an_admin_starts_the_counting_again(): void
+    {
+        $guest = (string) Str::uuid();
+        $this->here($guest);
+        $this->actingAs($this->person(Role::CONTENT_MANAGER))->delete('/visits')->assertForbidden();
+        $this->assertSame(1, SiteVisit::count());
+
+        $this->actingAs($this->admin = $this->person(Role::ADMIN))->delete('/visits')->assertSessionHas('success');
+        $this->assertSame(0, SiteVisit::count());
+        // Without a choice the page shows the same days as the dashboard
+        $this->get('/visits')->assertInertia(fn (Page $page) => $page
+            ->where('numbers.period', 'year')->where('numbers.began', null)->where('numbers.cards.counted', 365)->has('numbers.cards.points.visits', 12)->has('numbers.daily', 30)->where('numbers.cards.totals.visits', 0)->where('canReset', true));
+
+        // Whoever comes next is counted
+        $this->here($guest);
+        $this->assertSame(1, SiteVisit::count());
     }
 
     public function test_a_browser_that_keeps_no_cookies_is_not_counted(): void
@@ -251,7 +270,7 @@ class SiteVisitsTest extends TestCase
     {
         $this->get('/visits')->assertRedirect('/login');
         $this->actingAs($this->person(Role::TEACHER))->get('/visits')->assertForbidden();
-        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'today')->where('numbers.began', null)->where('numbers.cards.totals.visits', 0));
+        $this->numbers('nonsense', fn (Page $page) => $page->where('numbers.period', 'year')->where('numbers.began', null)->where('numbers.cards.totals.visits', 0));
     }
 
     public function test_visits_outlive_the_account(): void

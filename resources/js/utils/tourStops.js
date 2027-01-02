@@ -322,7 +322,7 @@ const staff = [
         page: 'Visits/Index', href: '/visits', nav: '/visits', icon: 'chart',
         title: ['الزيارات', 'Visits'], text: ['كم زيارة للموقع، وكم شخصًا مختلفًا، وكم مرة زار كل حساب.', 'How many visits, how many different people, and how often every account came.'],
         steps: [
-            ['main [data-tour="period"]', 'الفترة', 'Period', 'اختر اليوم أو 7 أيام أو 30 يومًا.', 'Choose today, 7 days or 30 days.'],
+            ['main [data-tour="period"]', 'الفترة', 'Period', 'اختر سنة أو 30 يومًا أو 7 أيام أو اليوم.', 'Choose a year, 30 days, 7 days or today.'],
             ['main [data-tour="totals"]', 'الزيارات والأشخاص', 'Visits and people', 'من زار 4 مرات يُحسب 4 زيارات وشخصًا واحدًا.', 'Someone who came four times is four visits and one person.'],
             ['main [data-tour="days"]', 'كل يوم', 'Every day', 'المس اليوم لترى زياراته وأشخاصه.', 'Touch a day to see its visits and people.'],
             ['main [data-tour="accounts"]', 'زيارات كل حساب', 'Every account', 'الأكثر زيارة أولًا، مع وقت آخر زيارة.', 'The most frequent first, with the time of the last visit.'],

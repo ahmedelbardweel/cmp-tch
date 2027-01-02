@@ -33,7 +33,8 @@ class VisitRecorder
     /** The page speaks up at most this often, so the last time on record can be this old while the person was here */
     private const EVERY = 5;
 
-    private const ROBOTS = '/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|curl|wget|python|monitor|uptime/i';
+    // Checks of the site by its makers say "headless" or "claude" in the name of their browser
+    private const ROBOTS = '/bot|claude|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|curl|wget|python|monitor|uptime/i';
 
     public function record(Request $request, ?int $idle): void
     {

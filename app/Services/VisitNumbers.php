@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 class VisitNumbers
 {
     /** Days of every choice. Today is drawn beside the week it belongs to. */
-    public const PERIODS = ['today' => 1, 'week' => 7, 'month' => 30];
+    public const PERIODS = ['today' => 1, 'week' => 7, 'month' => 30, 'year' => 365];
 
     private const TOTALS = 'count(*) as visits, count(distinct user_id) as members,
         count(distinct case when user_id is null then visitor end) as guests,
@@ -28,9 +28,10 @@ class VisitNumbers
         return [
             'period' => $period,
             'began' => $this->day(SiteVisit::min('day')),
-            // Three days to a point, as on the dashboard; a week has one for every day
-            'cards' => $this->cards($drawn, $drawn > 7 ? 10 : 7, self::PERIODS[$period]),
-            'daily' => $this->daily($drawn),
+            // A month to a point in a year and three days in a month, as on the dashboard; a week has one for every day
+            'cards' => $this->cards($drawn, match (true) { $drawn > 30 => 12, $drawn > 7 => 10, default => 7 }, self::PERIODS[$period]),
+            // Day by day, a year would be too many bars to read
+            'daily' => $this->daily(min(30, $drawn)),
         ];
     }
 
@@ -59,6 +60,7 @@ class VisitNumbers
         return [
             'since' => $since,
             'days' => $days,
+            'counted' => $counted ?? $days,
             'subscriptions' => $known,
             'today' => $this->totals(SiteVisit::where('day', $this->since(1))->selectRaw(self::TOTALS)->toBase()->first()),
             'totals' => $this->totals($visits($this->since($counted ?? $days))->selectRaw($totals)->first()),

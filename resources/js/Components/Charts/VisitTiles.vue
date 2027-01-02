@@ -13,6 +13,13 @@ const props = defineProps({
 
 const { t } = useNames();
 const amount = (value) => Number(value).toLocaleString('en-US');
+// The days are written above the cards: the dashboard and the page of visits can show different ones
+const period = computed(() => {
+    const days = props.row.counted ?? props.row.days;
+    if (days === 1) return t('زيارات اليوم', 'Visits today');
+    if (days === 365) return t('الزيارات في آخر سنة', 'Visits in the last year');
+    return t(`الزيارات في آخر ${days} ${days <= 10 ? 'أيام' : 'يومًا'}`, `Visits in the last ${days} days`);
+});
 const cards = computed(() => {
     const { totals, today, points, since, days, subscriptions } = props.row;
     const part = (n) => (totals.people ? Math.round((n / totals.people) * 100) : 0);
@@ -33,7 +40,10 @@ const cards = computed(() => {
 </script>
 
 <template>
-    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        <StatTile v-for="{ id, wide, card } in cards" :key="id" v-bind="card" :class="wide ? 'xl:col-span-2' : ''" />
+    <div class="space-y-3">
+        <h2 class="text-base font-bold text-ink">{{ period }}</h2>
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            <StatTile v-for="{ id, wide, card } in cards" :key="id" v-bind="card" :class="wide ? 'xl:col-span-2' : ''" />
+        </div>
     </div>
 </template>

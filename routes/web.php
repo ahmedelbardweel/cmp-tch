@@ -164,6 +164,7 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
     Route::post('/system/reset', [ContentResetController::class, 'store'])->middleware('throttle:6,1,reset')->name('system.reset.run');
 
     Route::get('/visits', [VisitController::class, 'index'])->middleware('permission:users.view')->name('visits.index');
+    Route::delete('/visits', [VisitController::class, 'reset'])->middleware('throttle:6,1,visits-reset')->name('visits.reset');
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('permission:activity_logs.view')->name('activity-logs.index');
 
     // Subscriptions & Plans

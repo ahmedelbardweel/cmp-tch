@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SiteVisit;
+use App\Services\ActivityLogger;
 use App\Services\VisitNumbers;
 use App\Services\VisitRecorder;
 use App\Support\SchemaReady;
@@ -22,6 +24,23 @@ class VisitController extends Controller
         return response()->noContent();
     }
 
+    /** Counting begins again, for the day the site opens to people. What was counted is gone for good. */
+    public function reset(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin() && SchemaReady::table('site_visits'), 403);
+        $gone = SiteVisit::query()->delete();
+
+        ActivityLogger::log(
+            category: 'settings',
+            action: 'visits.reset',
+            description: "Started counting visits again and removed {$gone} visits",
+            actor: $request->user(),
+            request: $request,
+        );
+
+        return back()->with('success', app()->getLocale() === 'ar' ? 'بدأ العد من جديد.' : 'Counting has started again.');
+    }
+
     public function index(Request $request, VisitNumbers $numbers): Response|RedirectResponse
     {
         if (! SchemaReady::table('site_visits')) {
@@ -29,11 +48,13 @@ class VisitController extends Controller
         }
 
         $period = $request->query('period');
-        $period = is_string($period) && isset(VisitNumbers::PERIODS[$period]) ? $period : 'today';
+        // Without a choice, the days that the dashboard opens with
+        $period = is_string($period) && isset(VisitNumbers::PERIODS[$period]) ? $period : 'year';
 
         return Inertia::render('Visits/Index', [
             'numbers' => $numbers->for($period),
             'accounts' => $numbers->accounts($period),
+            'canReset' => $request->user()->isAdmin(),
         ]);
     }
 }
