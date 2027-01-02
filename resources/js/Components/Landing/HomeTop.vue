@@ -4,7 +4,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft } from 'lucide-vue-next';
 import { useNames } from '../../composables/useNames';
 import HomeDesk from './HomeDesk.vue';
-import NextSection from './NextSection.vue';
 import TypedTitle from './TypedTitle.vue';
 
 const props = defineProps({
@@ -47,6 +46,5 @@ const lines = computed(() => [
                 <Link href="/plans" class="home-btn bg-logo hover:bg-logo-hover text-on-accent">{{ secondary }}</Link>
             </div>
         </div>
-        <NextSection on="top" />
     </section>
 </template>

@@ -1564,8 +1564,13 @@ select:not([multiple]):dir(rtl) {
    Outside the layers, because the part decides the distances and the background of the section inside it. */
 .home-part {
     --part-top: 40px;
-    padding-block: var(--part-top) 28px;
+    padding-block: var(--part-top);
     background: var(--color-page);
+    /* As tall as the screen under the bar. One with more to show grows past it, so nothing is cut. */
+    display: flex;
+    flex-direction: column;
+    min-height: calc((100vh - 4rem) / var(--home-zoom));
+    min-height: calc((100svh - 4rem) / var(--home-zoom));
 }
 
 /* A step darker than the band of other pages, to be told apart at a glance, with the orange letters darker to stay readable */
@@ -1581,10 +1586,20 @@ select:not([multiple]):dir(rtl) {
     --color-panel: #18211F;
 }
 
+/* What is inside stands in the middle */
 .home-part > section {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
     margin-top: 0;
     background: none;
     scroll-margin-top: calc(4rem / var(--home-zoom) + var(--part-top));
+}
+
+.home-part > section > * {
+    width: 100%;
 }
 
 .home-part > section,
@@ -1595,10 +1610,5 @@ select:not([multiple]):dir(rtl) {
 @media (min-width: 640px) {
     .home-part {
         --part-top: 64px;
-        padding-bottom: 36px;
     }
-}
-
-.home-part:last-child {
-    padding-bottom: var(--part-top);
 }

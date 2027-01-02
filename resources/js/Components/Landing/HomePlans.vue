@@ -48,8 +48,9 @@ const daysText = (n) => {
                 <p v-if="text" class="text-[15px] sm:text-[17px] text-ink-secondary leading-relaxed">{{ text }}</p>
             </div>
 
-            <div data-price-list class="max-w-3xl mx-auto rounded-card border border-border bg-surface overflow-hidden">
-                <section v-for="group in groups" :key="group.key" class="border-b border-border last:border-b-0">
+            <!-- One list on a phone; side by side on a computer, so that all prices are seen on one screen -->
+            <div data-price-list class="max-w-3xl lg:max-w-6xl mx-auto grid lg:grid-cols-2 lg:gap-4 max-lg:rounded-card max-lg:border max-lg:border-border max-lg:bg-surface max-lg:overflow-hidden">
+                <section v-for="group in groups" :key="group.key" class="border-border max-lg:border-b max-lg:last:border-b-0 lg:border lg:rounded-card lg:bg-surface lg:overflow-hidden lg:odd:last:col-span-2">
                     <div class="px-4 sm:px-6 py-3 bg-surface-subtle border-b border-border-subtle flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
                         <h3 class="text-[17px] sm:text-[19px] font-bold text-primary-dark leading-relaxed">{{ group.name }}</h3>
                         <p class="text-[13px] sm:text-sm text-ink-secondary leading-relaxed">{{ group.sells }}</p>

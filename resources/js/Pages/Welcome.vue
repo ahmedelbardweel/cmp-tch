@@ -13,8 +13,8 @@ import HomePlans from '../Components/Landing/HomePlans.vue';
 import HomeReviews from '../Components/Landing/HomeReviews.vue';
 import HomeTop from '../Components/Landing/HomeTop.vue';
 import HomeVideo from '../Components/Landing/HomeVideo.vue';
-import NextSection from '../Components/Landing/NextSection.vue';
 import SectionHead from '../Components/Landing/SectionHead.vue';
+import SectionSteps from '../Components/Landing/SectionSteps.vue';
 import Unfold from '../Components/UI/Unfold.vue';
 import { videosForDevice } from '../utils/homeVideo';
 
@@ -51,34 +51,27 @@ const openFaq = ref(0);
     <PublicLayout :landing="landing" :over="overTop">
         <HomeTop ref="top" :license="Boolean(license)" :title="field('hero_title')" :text="field('hero_subtitle')" :primary="field('hero_cta_primary') || t('تسجيل الدخول', 'Sign in')" :secondary="field('hero_cta_secondary') || t('الاشتراكات', 'Subscriptions')" />
         <div class="home-zoom">
-            <!-- Each part has a background other than the one before it (.home-part), and an arrow to the one after it -->
+            <!-- Each part has a background other than the one before it (.home-part) -->
             <div class="home-part">
                 <HomePaths :license="Boolean(license)" />
-                <NextSection />
             </div>
             <div v-if="videos.length" class="home-part">
                 <HomeVideo :videos="videos" />
-                <NextSection />
             </div>
             <div class="home-part">
                 <HomeFeatures :services="services" />
-                <NextSection />
             </div>
             <div v-if="extra.show_app ?? true" class="home-part">
                 <HomeApp :app="extra" />
-                <NextSection />
             </div>
             <div v-if="license" class="home-part">
                 <HomeLicencePanel :license="license" />
-                <NextSection />
             </div>
             <div v-if="plans.length" class="home-part">
                 <HomePlans :title="field('pricing_title')" :text="field('pricing_subtitle')" :plans="plans" />
-                <NextSection />
             </div>
             <div v-if="landing.show_reviews ?? true" class="home-part">
                 <HomeReviews :reviews="reviews" />
-                <NextSection />
             </div>
 
             <div v-if="landing.show_faq && landing.faqs?.length" class="home-part">
@@ -108,11 +101,11 @@ const openFaq = ref(0);
                         </div>
                     </div>
                 </section>
-                <NextSection v-if="landing.show_contact ?? true" />
             </div>
             <div v-if="landing.show_contact ?? true" class="home-part">
                 <ContactSection :landing="landing" />
             </div>
         </div>
+        <SectionSteps />
     </PublicLayout>
 </template>
