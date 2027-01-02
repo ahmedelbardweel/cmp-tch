@@ -53,6 +53,7 @@ class ContentItemController extends Controller
                 : [],
             'canFill' => fn () => $request->user()->isAdmin() && FullSeeder::canRun(),
             'contentTypes' => ContentType::ordered(),
+            'serviceFolders' => $request->user()->serviceFolders(),
             'allSubjects' => Subject::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
         ]);
     }

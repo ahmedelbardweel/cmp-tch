@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -109,8 +110,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function serviceLayout(): ?array
     {
         return array_key_exists('service_layout', $this->getAttributes())
-            ? [...['order' => [], 'hidden' => [], 'starred' => []], ...($this->service_layout ?? [])]
+            ? [...['order' => [], 'hidden' => [], 'starred' => []], ...Arr::except($this->service_layout ?? [], 'folders')]
             : null;
+    }
+
+    /**
+     * The person's own folders of services, kept beside the order above and seen by nobody else. Null as above.
+     *
+     * @return list<array{id: string, name: string, types: list<int>}>|null
+     */
+    public function serviceFolders(): ?array
+    {
+        return array_key_exists('service_layout', $this->getAttributes()) ? $this->service_layout['folders'] ?? [] : null;
     }
 
     /** @return list<string> */

@@ -9,7 +9,7 @@ import FormSection from '../Form/FormSection.vue';
 import AppTextarea from '../UI/AppTextarea.vue';
 
 // The three dots at the top of a card. They open "report a problem", which is sent with the place of the card.
-// Hidden for visitors, and until the database has a table for the reports.
+// The report is hidden for visitors, and until the database has a table for the reports.
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
     // file, service, subject, course or product (see ProblemReports::KINDS)
@@ -18,6 +18,8 @@ const props = defineProps({
     name: { type: String, required: true },
     // The subject a service was opened in
     curriculumId: { type: Number, default: null },
+    // What else can be done with the card: [{ label, icon, run }]
+    actions: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -39,7 +41,8 @@ const toggle = async () => {
     const box = dots.value.getBoundingClientRect();
     const width = 224;
     at.left = `${Math.min(Math.max(8, document.documentElement.dir === 'rtl' ? box.left : box.right - width), window.innerWidth - width - 8)}px`;
-    at.top = `${box.bottom + 64 > window.innerHeight ? box.top - 60 : box.bottom + 4}px`;
+    const height = 14 + 44 * (props.actions.length + (page.props.canReport ? 1 : 0));
+    at.top = `${box.bottom + height + 6 > window.innerHeight ? box.top - height - 2 : box.bottom + 4}px`;
     at.width = `${width}px`;
     open.value = true;
     document.addEventListener('pointerdown', outside, true);
@@ -58,14 +61,16 @@ const reasons = computed(() => [
     ['missing', t('محتوى ناقص', 'Something is missing')],
     ['other', t('مشكلة أخرى', 'Another problem')],
 ]);
+const run = (action) => { leave(); action.run(); };
 const start = () => { leave(); form.reset(); form.clearErrors(); reporting.value = true; };
 const send = () => form
     .transform((data) => ({ ...data, kind: props.kind, id: props.id, curriculum_id: props.curriculumId }))
     .post('/problem-reports', { preserveScroll: true, preserveState: true, onSuccess: () => { reporting.value = false; } });
+const item = 'w-full min-h-[44px] px-3 inline-flex items-center gap-2.5 rounded-full text-sm font-medium text-ink text-start hover:bg-surface-subtle cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30';
 </script>
 
 <template>
-    <template v-if="page.props.canReport">
+    <template v-if="page.props.canReport || actions.length">
         <button
             ref="dots"
             type="button"
@@ -81,7 +86,10 @@ const send = () => form
 
         <Teleport v-if="open" to="body">
             <div ref="list" role="menu" :style="at" class="sheet window-in fixed z-50 rounded-ctl border border-border bg-surface p-1.5" @keydown.esc.stop="leave" @keydown.tab="close">
-                <button type="button" role="menuitem" class="w-full min-h-[44px] px-3 inline-flex items-center gap-2.5 rounded-full text-sm font-medium text-ink text-start hover:bg-surface-subtle cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30" @click="start">
+                <button v-for="action in actions" :key="action.label" type="button" role="menuitem" :class="item" @click="run(action)">
+                    <component :is="action.icon" class="w-4 h-4 shrink-0 text-accent" :stroke-width="1.75" aria-hidden="true" />{{ action.label }}
+                </button>
+                <button v-if="page.props.canReport" type="button" role="menuitem" :class="item" @click="start">
                     <Flag class="w-4 h-4 shrink-0 text-accent" :stroke-width="1.75" aria-hidden="true" />{{ t('تقديم بلاغ عن مشكلة', 'Report a problem') }}
                 </button>
             </div>

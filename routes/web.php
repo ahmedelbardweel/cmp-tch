@@ -28,6 +28,7 @@ use App\Http\Controllers\R2UploadController;
 use App\Http\Controllers\RegistrationOtpController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ServiceFolderController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StoreAdminController;
 use App\Http\Controllers\StoreController;
@@ -310,6 +311,9 @@ Route::middleware(['auth', 'active', 'verified', 'approved.device'])->group(func
         Route::patch('/{contentItem}/status', [ContentItemController::class, 'updateStatus'])->middleware('permission:content.review')->name('content.status');
         Route::delete('/{contentItem}', [ContentItemController::class, 'destroy'])->middleware('permission:content.delete')->name('content.destroy');
     });
+
+    // Everyone's own folders of services, on the teacher's and the staff's subject pages
+    Route::put('/service-folders', [ServiceFolderController::class, 'update'])->middleware('throttle:60,1,service-folders')->name('service-folders.update');
 
     // Teacher Card-Based Educational Library
     Route::prefix('library')->group(function () {

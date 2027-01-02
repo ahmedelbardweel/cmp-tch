@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { useServiceGroup } from '../../composables/useServiceGroup';
+import { useServiceFolders } from '../../composables/useServiceFolders';
 import { wantsAdd } from '../../utils/quickAdd';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import EmptyState from '../../Components/UI/EmptyState.vue';
@@ -15,6 +16,7 @@ import FormSection from '../../Components/Form/FormSection.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import FillSite from '../../Components/Content/FillSite.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
+import ServiceFolders from '../../Components/Content/ServiceFolders.vue';
 import ServiceGroups from '../../Components/Content/ServiceGroups.vue';
 import FileTypeCards from '../../Components/Content/FileTypeCards.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
@@ -36,6 +38,7 @@ const props = defineProps({
     subjectCards: Array,
     contentTypes: Array,
     canFill: Boolean,
+    serviceFolders: Array,
 });
 
 const page = usePage();
@@ -44,8 +47,12 @@ const can = (p) => (page.props.auth?.user?.permissions || []).includes(p);
 const canPlan = computed(() => can('curriculum.manage'));
 // The open service is in the address, so the back button returns to the cards
 const usedTypes = computed(() => props.contentTypes.filter((ct) => props.curriculum?.service_ids?.includes(ct.id) || props.files.some((f) => f.content_type_id === ct.id)));
+// The person's own folders, and the services of the open one
+const box = useServiceFolders(() => props.serviceFolders);
+const inFolder = computed(() => box.inside(usedTypes.value));
+watch(() => box.current?.id, () => choose(''));
 // One section of them, such as exams alone
-const { groups, group, choose, within } = useServiceGroup(usedTypes);
+const { groups, group, choose, within } = useServiceGroup(inFolder);
 const openType = computed(() => {
     const slug = new URLSearchParams(page.url.split('?')[1]).get('type');
     return props.curriculum && props.contentTypes.find((ct) => ct.slug === slug);
@@ -257,8 +264,10 @@ const view = computed(() => {
                         </AppSelect>
                     </FormSection>
                 </FormCard>
+                <ServiceFolders v-if="box.folders && usedTypes.length" :box="box" :types="usedTypes" />
                 <ServiceGroups :groups="groups" :active="group" @choose="choose" />
-                <FileTypeCards v-if="usedTypes.length" :types="within(usedTypes)" :files="files" :url="typeUrl" />
+                <FileTypeCards v-if="inFolder.length" :types="within(inFolder)" :files="files" :url="typeUrl" :box="box" />
+                <AppCard v-else-if="usedTypes.length"><EmptyState icon="content" :text="t('المجلد فارغ هنا. ارجع إلى «كل الخدمات» واسحب إليه خدمة، أو انقلها من النقاط الثلاث.', 'Nothing here yet. Go back to all services and drag one in, or move it from its three dots.')" /></AppCard>
                 <AppCard v-else>
                     <EmptyState icon="content" :text="t('لا توجد خدمات بعد', 'No services yet')"><AppButton action="add" v-if="canAdd" data-tour="add" @click="addingService = true">{{ t('إضافة خدمة', 'Add service') }}</AppButton></EmptyState>
                 </AppCard>

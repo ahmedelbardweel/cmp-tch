@@ -48,6 +48,7 @@ class TeacherLibraryController extends Controller
             'available' => $choosing ? $this->browser->availableSubjects() : [],
             'contentTypes' => ContentType::ordered(),
             'serviceLayout' => $user->serviceLayout(),
+            'serviceFolders' => $user->serviceFolders(),
             'hasActiveSubscription' => $this->canDownloadAttachments($user),
         ]);
     }
@@ -96,7 +97,10 @@ class TeacherLibraryController extends Controller
         ])->all());
 
         if ($request->user()->serviceLayout() !== null) {
-            $request->user()->forceFill(['service_layout' => array_map(fn ($ids) => array_values(array_unique(array_map('intval', $ids))), $data)])->save();
+            $request->user()->forceFill(['service_layout' => [
+                ...array_map(fn ($ids) => array_values(array_unique(array_map('intval', $ids))), $data),
+                'folders' => $request->user()->serviceFolders(),
+            ]])->save();
         }
 
         return back();

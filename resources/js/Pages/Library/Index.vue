@@ -3,12 +3,15 @@ import { computed, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useNames } from '../../composables/useNames';
 import { useServiceGroup } from '../../composables/useServiceGroup';
+import { useServiceFolders } from '../../composables/useServiceFolders';
 import { arranged, inOrder, placeInto } from '../../utils/serviceLayout';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import AppCard from '../../Components/UI/AppCard.vue';
 import AppButton from '../../Components/UI/AppButton.vue';
 import AppBadge from '../../Components/UI/AppBadge.vue';
 import FileSections from '../../Components/Content/FileSections.vue';
+import EmptyState from '../../Components/UI/EmptyState.vue';
+import ServiceFolders from '../../Components/Content/ServiceFolders.vue';
 import ServiceGroups from '../../Components/Content/ServiceGroups.vue';
 import ServiceArranger from '../../Components/Content/ServiceArranger.vue';
 import AppIcon from '../../Components/UI/AppIcon.vue';
@@ -34,6 +37,7 @@ const props = defineProps({
     contentTypes: Array,
     // Null until the database is updated from the site
     serviceLayout: Object,
+    serviceFolders: Array,
     hasActiveSubscription: Boolean,
 });
 
@@ -61,10 +65,15 @@ const layout = ref(props.serviceLayout);
 watch(() => props.serviceLayout, (value) => { layout.value = value; });
 const saving = ref(false);
 const visible = computed(() => arranged(usedTypes.value, layout.value));
+// The person's own folders, and the services of the open one
+const box = useServiceFolders(() => props.serviceFolders);
+const inFolder = computed(() => box.inside(visible.value));
+watch(() => box.current?.id, () => choose(''));
 // One section of them, such as exams alone
-const { groups, group, choose, within } = useServiceGroup(visible);
-const cards = computed(() => within(visible.value));
-const hiddenCount = computed(() => within(usedTypes.value).length - cards.value.length);
+const { groups, group, choose, within } = useServiceGroup(inFolder);
+const cards = computed(() => within(inFolder.value));
+const hiddenCount = computed(() => within(box.inside(usedTypes.value)).length - cards.value.length);
+const emptyFolder = computed(() => t('المجلد فارغ هنا. ارجع إلى «كل الخدمات» واسحب إليه خدمة، أو انقلها من النقاط الثلاث.', 'Nothing here yet. Go back to all services and drag one in, or move it from its three dots.'));
 const isArranged = computed(() => ['order', 'hidden', 'starred'].some((key) => layout.value?.[key].length));
 const saveLayout = (next, done) => {
     const before = layout.value;
@@ -158,7 +167,7 @@ const view = computed(() => {
             <template v-else>
                 <ServiceArranger
                     v-if="arranging && layout"
-                    :types="within(inOrder(usedTypes, layout))"
+                    :types="within(inOrder(box.inside(usedTypes), layout))"
                     :hidden="layout.hidden"
                     :starred="layout.starred"
                     :busy="saving"
@@ -168,8 +177,10 @@ const view = computed(() => {
                     @cancel="arranging = false"
                 />
                 <template v-else-if="files.length">
+                    <ServiceFolders v-if="box.folders" :box="box" :types="visible" />
                     <ServiceGroups :groups="groups" :active="group" @choose="choose" />
-                    <FileTypeCards v-if="cards.length" :types="cards" :files="files" :url="typeUrl" :starred="layout?.starred" @star="star" />
+                    <FileTypeCards v-if="cards.length" :types="cards" :files="files" :url="typeUrl" :starred="layout?.starred" :box="box" @star="star" />
+                    <AppCard v-else-if="box.current && !hiddenCount"><EmptyState icon="content" :text="emptyFolder" /></AppCard>
                     <p v-if="hiddenCount" class="text-sm text-ink-secondary text-center">
                         {{ t(`خدمات مخفية: ${hiddenCount}`, `Hidden services: ${hiddenCount}`) }}
                         <button type="button" class="min-h-[40px] px-2 font-semibold text-primary hover:underline cursor-pointer" @click="arranging = true">{{ t('إظهارها', 'Show') }}</button>

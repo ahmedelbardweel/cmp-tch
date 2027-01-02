@@ -90,6 +90,7 @@ const teacher = [
         page: 'Library/Index', when: (p, url) => p.curriculum && !url.includes('&type='), link: 'main a[href*="curriculum_id="]', nav: '/library', icon: 'file',
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما في المادة مرتب حسب الخدمة.', 'Everything in the subject, arranged by service.'],
         steps: [
+            ['main [data-tour="folders"]', 'مجلداتي', 'My folders', 'اضغط «مجلد جديد» وسمّه، ثم اسحب إليه الخدمات. وعلى الجوال انقلها من النقاط الثلاث على البطاقة.', 'Press New folder and name it, then drag services into it. On a phone, move them from the three dots of a card.'],
             ['main [data-tour="groups"]', 'أقسام الخدمات', 'Sections', 'اضغط «الاختبارات» أو «المذكرات» لترى خدماتها وحدها. ويبقى القسم مفتوحًا في موادك الأخرى.', 'Press exams or booklets to see them alone. The section stays open in your other subjects.'],
             ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد الملفات. اضغط الخدمة، مثل أوراق العمل، لتفتح ملفاتها.', 'The number on the icon is how many files it has. Press a service, such as worksheets, to open them.'],
             ['main [data-tour="star"]', 'النجمة', 'The star', 'ترفع الخدمة التي تستخدمها كثيرًا إلى الأعلى. اضغطها مرة ثانية لترجع مكانها.', 'Lifts a service you use often to the top. Press it again to put it back.'],
@@ -159,6 +160,7 @@ const staff = [
         title: ['صفحة المادة', 'A subject page'], text: ['كل ما يخص مادة واحدة: خدماتها وملفاتها.', 'Everything of one subject: its services and their files.'],
         steps: [
             ['main [data-tour="add"]', 'إضافة خدمة', 'Add service', 'اختر خدمة لهذه المادة، ثم افتحها وأضف محتواها من داخلها.', 'Choose a service for this subject, then open it and add its content from inside.'],
+            ['main [data-tour="folders"]', 'مجلداتي', 'My folders', 'اضغط «مجلد جديد» وسمّه، ثم اسحب إليه الخدمات. وعلى الجوال انقلها من النقاط الثلاث على البطاقة.', 'Press New folder and name it, then drag services into it. On a phone, move them from the three dots of a card.'],
             ['main [data-tour="types"]', 'الخدمات', 'Services', 'الرقم على الأيقونة هو عدد ملفات الخدمة. اضغط الخدمة لترى ما فيها وتعدّله.', 'Each service with its number of files. Press one to see and edit them.'],
         ],
     },

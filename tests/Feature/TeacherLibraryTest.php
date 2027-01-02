@@ -153,6 +153,39 @@ class TeacherLibraryTest extends TestCase
         $this->assertSame($layout, $teacher->fresh()->serviceLayout());
     }
 
+    public function test_everyone_has_their_own_folders_of_services(): void
+    {
+        $ctx = $this->seedBase();
+        $teacher = $ctx['teacher'];
+        $headers = ['X-Device-ID' => 'teacher-lib-010'];
+        $url = '/library?curriculum_id='.$ctx['curriculum']->id;
+        $folder = fn (string $id, string $name, array $types) => compact('id', 'name', 'types');
+        $as = fn () => $this->actingAs($teacher->fresh())->withHeaders($headers);
+
+        $as()->get($url)->assertInertia(fn ($page) => $page->where('serviceFolders', []));
+        // A service stays in the first folder that has it
+        $as()->from($url)->put('/service-folders', ['folders' => [$folder('a1', 'أسبوعي', [3, 1, 3]), $folder('b2', 'اختبارات', [1, 2])]])->assertRedirect($url);
+        $saved = [$folder('a1', 'أسبوعي', [3, 1]), $folder('b2', 'اختبارات', [2])];
+        $as()->get($url)->assertInertia(fn ($page) => $page->where('serviceFolders', $saved));
+
+        // The order of the services and the folders do not erase each other
+        $layout = ['order' => [3, 1, 2], 'hidden' => [], 'starred' => [1]];
+        $as()->post('/library/services', $layout);
+        $this->assertSame($saved, $teacher->fresh()->serviceFolders());
+        $as()->put('/service-folders', ['folders' => [$saved[1]]]);
+        $this->assertSame([$saved[1]], $teacher->fresh()->serviceFolders());
+        $this->assertSame($layout, $teacher->fresh()->serviceLayout());
+
+        $as()->put('/service-folders', ['folders' => [$folder('a1', '', []), $folder('a1', str_repeat('س', 41), ['x'])]])
+            ->assertSessionHasErrors(['folders.0.name', 'folders.1.name', 'folders.1.id', 'folders.1.types.0']);
+        $as()->put('/service-folders', ['folders' => array_map(fn ($i) => $folder("f{$i}", "{$i}", []), range(1, 31))])->assertSessionHasErrors('folders');
+        $this->assertSame([$saved[1]], $teacher->fresh()->serviceFolders());
+
+        // Those of the admin are the admin's alone
+        $admin = User::factory()->create(['role_id' => Role::where('slug', Role::ADMIN)->value('id'), 'is_active' => true, 'email_verified_at' => now()])->fresh();
+        $this->actingAs($admin)->get('/content?curriculum_id='.$ctx['curriculum']->id)->assertInertia(fn ($page) => $page->where('serviceFolders', []));
+    }
+
     public function test_attachment_download_requires_active_subscription(): void
     {
         $ctx = $this->seedBase();
