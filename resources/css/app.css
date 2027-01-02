@@ -1559,3 +1559,46 @@ select:not([multiple]):dir(rtl) {
         animation: none;
     }
 }
+
+/* The parts of the home page: two backgrounds in turn, counted over the parts that are shown, so neighbours never look like one.
+   Outside the layers, because the part decides the distances and the background of the section inside it. */
+.home-part {
+    --part-top: 40px;
+    padding-block: var(--part-top) 28px;
+    background: var(--color-page);
+}
+
+/* A step darker than the band of other pages, to be told apart at a glance, with the orange letters darker to stay readable */
+.home-part:nth-child(odd) {
+    --color-accent: #8F4F12;
+    background: #DBE4E1;
+}
+
+/* In the dark look a panel has the color of the band, so on a band it goes darker */
+.dark .home-part:nth-child(odd) {
+    --color-accent: inherit;
+    background: var(--color-band);
+    --color-panel: #18211F;
+}
+
+.home-part > section {
+    margin-top: 0;
+    background: none;
+    scroll-margin-top: calc(4rem / var(--home-zoom) + var(--part-top));
+}
+
+.home-part > section,
+.home-part > section > .home-wrap {
+    padding-block: 0;
+}
+
+@media (min-width: 640px) {
+    .home-part {
+        --part-top: 64px;
+        padding-bottom: 36px;
+    }
+}
+
+.home-part:last-child {
+    padding-bottom: var(--part-top);
+}
